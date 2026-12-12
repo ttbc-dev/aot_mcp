@@ -1,0 +1,14 @@
+method: tools/call
+id: 7
+nested: v
+unicode: héllo
+null_present: true
+null_value: nil
+absent_present: false
+absent_value: nil
+float: 1.5
+gen_str_id: {"jsonrpc":"2.0","id":"req-01","result":{}}
+gen_int_id: {"jsonrpc":"2.0","id":42,"result":null}
+gen_escape: {"t":"a\"b\nc\th"}
+gen_utf8: {"t":"日本語"}
+malformed: JSON::ParserError

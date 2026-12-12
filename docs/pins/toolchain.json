@@ -1,0 +1,61 @@
+{
+  "schema": "ruby-mcp-pins/1",
+  "recorded_at": "2026-12-13",
+  "recorded_by": "bootstrap agent",
+  "protocol_revision": "2025-11-25",
+  "cruby": {
+    "version": "3.3.6",
+    "role": "development and check oracle; never implied by native results",
+    "source": "https://cache.ruby-lang.org/pub/ruby/3.3/ruby-3.3.6.tar.gz",
+    "source_sha256": "8dc48fffaf270f86f1019053f28e51e4da4cce32a36760a0603a9aee67d7fd8d",
+    "install": "mise install ruby@3.3.6",
+    "ci_divergence": "GitHub CI uses the '3.3' series (ruby/setup-ruby cannot resolve the exact patch on current runners); each job prints `ruby -v`."
+  },
+  "spinel": {
+    "status": "candidate selected at bootstrap; NOT YET BUILT by this repository — build verification is an M0 issue",
+    "repository": "https://github.com/matz/spinel",
+    "ref": "2026.11.29",
+    "commit": "355f03cb3c2b2fa2ce345dce8986419a0e8b815d",
+    "source_tarball": {
+      "url": "https://github.com/matz/spinel/archive/355f03cb3c2b2fa2ce345dce8986419a0e8b815d.tar.gz",
+      "sha256": "cfaf7b734abf52ad3305b5d24eaab0a891c6618157325245c57a61ddec0b1d19"
+    },
+    "selection_rationale": "Newest dated release tag on the live matz/spinel upstream (the Shopify/spinel fork is archived at 2026.09.12). Chosen over the devflow spike's adopted master commit b3719ce6 (2026-11-30), which carries a recorded packaged-smoke regression (Set#select NoMethodError), and over the older proven baseline 2026.09.12. Rationale and revisit triggers: docs/decisions/0003-spinel-candidate-pin.md.",
+    "alternatives": {
+      "proven_fallback": {
+        "repository": "https://github.com/matz/spinel",
+        "ref": "2026.09.12",
+        "commit": "112bae85c1a25fc5399009a849f805bfe691426b",
+        "source_tarball_sha256": "12d4d6aae05309c9a62684265b102993b6be94b3fa7a57d3f045c9c5846c6ddd",
+        "evidence": "Built and exercised by the devflow spike on macOS arm64 and Linux x86-64; known finding inventory recorded."
+      },
+      "devflow_adopted": {
+        "repository": "https://github.com/matz/spinel",
+        "ref": "master (frozen 2026-11-30)",
+        "commit": "b3719ce658bc12510b34aa18e6417a3818b29a51",
+        "source_tarball_sha256": "4dc2b87d336db98ffaef53eae9d5123a87af40605030ee2fbfd3f0958584c76d",
+        "note": "231 commits ahead of tag 2026.11.29; one recorded packaged-smoke regression in the devflow spike. Evaluated as an alternative candidate in M0."
+      }
+    }
+  },
+  "research": {
+    "ruby_sdk": {
+      "repository": "https://github.com/modelcontextprotocol/ruby-sdk",
+      "commit": "87cb94cc67996bfe15186984e58a128848b20f11",
+      "latest_release": "v1.13.1 (2026-12-08)"
+    },
+    "specification": {
+      "repository": "https://github.com/modelcontextprotocol/modelcontextprotocol",
+      "commit": "f440e1ea5997b8d47a736435652f99ccb7b5eeed"
+    },
+    "conformance": {
+      "repository": "https://github.com/modelcontextprotocol/conformance",
+      "commit": "96a6f9478b7f2e125cf0360a213383cf57533893"
+    },
+    "cmcp_reference": {
+      "repository": "https://github.com/Simon-oid/cMCP",
+      "commit": "4e32a11e3eadf988956cc8a14f9c37e101dc5efa",
+      "note": "Reference only — the C-library+FFI route evaluated by the devflow spike. Not a dependency of ruby-mcp."
+    }
+  }
+}

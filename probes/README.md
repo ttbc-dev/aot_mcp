@@ -1,0 +1,21 @@
+# Probes
+
+Seed-level behavior probes shared by the CRuby and Spinel verification
+paths. Each `*.rb` is a self-contained program with deterministic output;
+optional `*.in` provides stdin and `*.out` is the expected stdout.
+
+| Probe | Pins |
+| --- | --- |
+| `json.rb` | parse/generate, nested values, string vs integer ids, null vs absent, UTF-8, malformed-input error class |
+| `registration.rb` | static handler registration, name lookup, dispatch to `call(arguments)`, unknown-tool result |
+| `exceptions.rb` | literal-class rescue, custom error classes, ensure ordering |
+| `streams.rb` | newline framing, blank/malformed lines, flush, clean EOF exit |
+
+Rules:
+
+- No metaprogramming: these programs must stay compilable under
+  whole-program analysis (`make native-probes`).
+- Golden files are authored expectations, never regenerated from current
+  output.
+- These are primitive probes, not MCP acceptance tests — MCP behavior is
+  verified by the M0 issues and lives under `test/`.

@@ -1,0 +1,9 @@
+/.tmp/
+/build/
+/.gems/
+/vendor/bundle/
+*.gem
+*.o
+*.a
+.DS_Store
+/graft/
