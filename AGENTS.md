@@ -1,0 +1,86 @@
+# Working agreement
+
+ruby-mcp is an independent TTBC project with future OSS publication in
+mind. All code, documentation, issues, and pull requests are in English.
+
+## Development principles
+
+- Ruby-first, explicit over implicit, static structure over runtime
+  metaprogramming, minimal dependencies, protocol correctness, testable
+  behavior, native-compilation compatibility, CRuby compatibility.
+- No `eval`, `method_missing`-based dispatch, runtime code generation,
+  dynamic requires, or reflection-driven handler lookup in `lib/`.
+- Spinel compatibility is a design constraint, not the whole design.
+  Keep Spinel-specific workarounds local, annotated, and regression
+  covered; never let them shape the public API.
+- Keep protocol core, lifecycle, transport, tool registry, schema
+  validation, and consumer/domain logic in separate modules. A new
+  consumer tool must never require edits inside protocol or transport
+  internals.
+
+## Agent responsibilities
+
+- Work through GitHub issues assigned to the active milestone; the M0
+  issue graph is the unit of execution. Do not implement MCP behavior
+  outside an issue's scope.
+- Read the issue's Dependencies section before starting; a prerequisite
+  may hand off a documented blocker — carry the condition forward, never
+  silently downgrade it.
+- Do not modify `ttbc-dev/dan`, `spike-spinel-devflow`,
+  `spike-eval-free-mcp`, matz/spinel, or `modelcontextprotocol/*`. Those
+  are read-only references.
+- Never copy third-party code, tests, or fixtures without the provenance
+  record required by [THIRD_PARTY.md](THIRD_PARTY.md) and
+  [docs/licensing.md](docs/licensing.md).
+
+## Verification requirements
+
+- `ruby tools/check.rb` (or `make check`) must pass before every PR:
+  syntax of all `.rb`, the smoke test, probe goldens, pins structure,
+  and local doc links.
+- Native targets (`make native-probes`, `make native-smoke`) are
+  separate from `check`. A CRuby pass never implies a native pass; an
+  absent toolchain reports NOT RUN — record it, never fake it.
+- Test files use plain-Ruby assertions, not a test framework — framework
+  compatibility must not become a product dependency, and `test/*.rb`
+  files must stay compilable under Spinel. Tests needing CRuby-only
+  facilities go in `test/cruby_only/`.
+- Golden files (`probes/*.out`, future wire fixtures) are authored
+  expectations. Never regenerate them from current output.
+
+## Spinel compatibility constraints
+
+Known upstream behaviors from the devflow-spike evidence (summarized in
+[docs/reference-implementation.md](docs/reference-implementation.md)):
+
+- Prefer literal-class `rescue` operands; `rescue <variable>` and
+  `is_a?`/`===` on variable class operands are unreliable.
+- Avoid yielded-block + `ensure` unwinding paths in native code;
+  restructure to same-frame `begin/rescue`.
+- Do not rely on `autoload`, `Proc#/Method#parameters`,
+  `define_singleton_method`, `const_get`-driven loading, or `extend self`
+  + external calls.
+- Avoid splatting non-literal arrays into calls.
+- Reflection inventories overstate missing APIs; verify by invocation.
+
+## Scope management
+
+- M0 proves feasibility — it does not deliver the library. No public API
+  is frozen before the M0 decision.
+- Do not expand scope: no HTTP transports, OAuth, MCP client,
+  Resources/Prompts/sampling support, or multi-protocol-generation
+  support unless an issue explicitly says so.
+- `experiments/` holds validation code; `lib/` holds the library. Keep
+  them separated.
+
+## Evidence requirements
+
+- Pin exact revisions before recording results; `docs/pins/` is the
+  source of truth.
+- Every result lives under `docs/results/` using
+  [docs/results/TEMPLATE.md](docs/results/TEMPLATE.md): reproduction
+  inputs, exact commands, and an observation table with statuses
+  PASS / FAIL / COMPILE-FAIL / TIMEOUT / NOT RUN — independently per
+  platform.
+- A FAIL result is a valid deliverable when it carries the evidence.
+- Every artifact a results doc cites must resolve to a tracked file.

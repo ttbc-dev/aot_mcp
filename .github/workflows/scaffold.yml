@@ -1,0 +1,36 @@
+name: Scaffold
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scaffold:
+    strategy:
+      fail-fast: false
+      matrix:
+        # CI runner policy (see CONTRIBUTING.md): this repository is
+        # private, so Blacksmith runners are preferred. Platforms or
+        # architectures Blacksmith does not serve fall back to standard
+        # GitHub-hosted runners. On publication (M4) the workflow moves
+        # back to standard GitHub-hosted runners.
+        os: [blacksmith-2vcpu-ubuntu-2404, blacksmith-6vcpu-macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          # The '3.3' series, not the exact 3.3.6 patch: ruby/setup-ruby
+          # cannot resolve the exact patch on current runner images.
+          # `ruby -v` below records the resolved version with each run;
+          # the pinned local toolchain stays at 3.3.6 (docs/pins/).
+          ruby-version: "3.3"
+      - run: ruby -v
+      - run: ruby tools/check.rb
+
+# No Spinel/native gate exists in CI yet: the M0 toolchain issue
+# (milestone M0) first reproduces a pinned compiler build. This workflow
+# makes no native or MCP-protocol claim.

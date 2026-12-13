@@ -1,0 +1,62 @@
+# Licensing
+
+Recorded 2026-12-13. Sources below are at the revisions pinned in
+[pins/toolchain.json](pins/toolchain.json).
+
+## Investigation
+
+| Source | License observed | Notes for reuse |
+| --- | --- | --- |
+| `modelcontextprotocol/ruby-sdk` | **MIT→Apache-2.0 transition.** `LICENSE` states: new code/spec contributions Apache-2.0; contributions with relicensing consent Apache-2.0; unconsented original contributions remain MIT; non-spec docs CC-BY-4.0. Gemspec declares `Apache-2.0` — that label alone does not settle every file. | File-level provenance is mandatory before copying any code or tests. Check file history to determine which license governs each copied file; preserve copyright + license text; record modifications. |
+| `modelcontextprotocol/modelcontextprotocol` (spec, docs, schema) | Same transition text; specifications under their own terms. | Paraphrasing protocol behavior into an independent implementation is normal use; copying schema files verbatim needs the same per-file provenance check. |
+| `modelcontextprotocol/conformance` | Repo license reads as non-standard (`NOASSERTION`); same project family — likely the same transition text; verify per file before reuse. | Reuse requirement definitions or case data only after confirming the governing license; an alternative is re-deriving cases from the spec itself. |
+| `matz/spinel` (compiler + bundled runtime/packages) | MIT. | Using the compiler does not impose its license on our source, but distributed native binaries embed runtime code — inventory bundled-package licenses before OSS release (M3/M4). |
+| Devflow-spike assets (`spike-spinel-devflow`: wire-test battery, transcripts, packaging machinery) | Private TTBC-internal work; no license file. | Internal reuse is allowed, but assets must be sanitized of private references before this repo goes public. Do not copy wholesale — re-derive or port deliberately per file. |
+| json_schemer / hana / regexp_parser / simpleidn / bigdecimal | json_schemer MIT; hana MIT; regexp_parser MIT; simpleidn BSD-2-Clause; bigdecimal BSD-2-Clause (declared; re-verify at the exact versions if ever vendored). | Not dependencies today. Any future addition repeats this audit. |
+| TTBC convention | `ttbc-dev/taisan` and `ttbc-dev/rui` ship `LICENSE-APACHE` + `LICENSE-MIT` — Rust-style dual licensing "MIT OR Apache-2.0". | Precedent only; see recommendation. |
+
+## Proposed project license
+
+**MIT OR Apache-2.0 (dual)** for all original ruby-mcp code.
+
+Rationale:
+
+- Matches existing TTBC product licensing (taisan, rui) so the
+  organization has one licensing posture across products.
+- Compatible with every observed dependency license (MIT, Apache-2.0,
+  BSD-2, CC-BY docs) — ported MIT or Apache files keep their own
+  license and copyright under a `THIRD_PARTY.md` record.
+- Apache-2.0 adds an explicit patent grant, relevant for a protocol
+  library others may implement against.
+- Dual licensing keeps adoption friction low for both communities.
+
+This is a recommendation, not an adoption: the repo ships no LICENSE
+files until a human confirms.
+
+## Attribution requirements
+
+- README states the project is developed with reference to the official
+  MCP specification and Ruby SDK — without implying official status or
+  endorsement (done).
+- Any ported file gets a per-file provenance entry in `THIRD_PARTY.md`:
+  upstream URL, full SHA, source/local paths, original copyright,
+  governing license, NOTICE obligations, modifications.
+- If Apache-2.0-licensed material is incorporated and the upstream
+  project carries a NOTICE file, preserve it. The inspected ruby-sdk
+  root has no NOTICE file; re-verify at reuse time.
+- Compiled-binary distribution later needs a license inventory of
+  embedded Spinel runtime code (Spinel is MIT; bundled packages like
+  Prism/RBS have their own terms).
+
+## Outstanding decisions for humans
+
+1. **Adopt MIT OR Apache-2.0?** If yes: add `LICENSE-MIT`,
+   `LICENSE-APACHE`, copyright line, and decide the copyright holder
+   name ("Tokyo Tiny Builders Club" vs individual).
+2. **NOTICE file policy** — needed only if upstream NOTICE-bearing
+   Apache code is incorporated; decide when the first port lands.
+3. **Conformance-suite reuse** — whether to reuse its requirement
+   definitions under its license or re-derive cases from the spec.
+4. **Timing** — add LICENSE files at repo creation or at M4 publication?
+   (Private until then either way; earlier is cleaner for inbound
+   contribution terms.)

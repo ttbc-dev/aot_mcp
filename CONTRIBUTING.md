@@ -1,0 +1,48 @@
+# Contributing
+
+## Development setup
+
+- Ruby: the pinned CRuby **3.3.6** (see `.ruby-version`; install via
+  `mise install ruby@3.3.6` or any equivalent). `tools/check.rb` needs
+  Ruby >= 3.0.
+- No gems are required. `Gemfile` is intentionally empty; the library
+  has zero runtime dependencies.
+- Spinel: not required for CRuby development. The pinned candidate and
+  build recipe are recorded in
+  [docs/pins/toolchain.json](docs/pins/toolchain.json); the M0 toolchain
+  issue owns reproducing it.
+
+## Test execution
+
+```sh
+make check           # = ruby tools/check.rb — syntax, smoke, probes, pins, links
+make native-probes   # compile+run probes under Spinel (NOT RUN if absent)
+make native-smoke    # compile+run the smoke test under Spinel (NOT RUN if absent)
+```
+
+Run `make check` before opening a pull request. A CRuby pass is not a
+native pass; report native results under their own status.
+
+## CI runner policy (TTBC)
+
+- **Private repository (now):** prefer [Blacksmith](https://blacksmith.sh)
+  runners — e.g. `blacksmith-2vcpu-ubuntu-2404`,
+  `blacksmith-6vcpu-macos-15`.
+- **OS/architectures Blacksmith does not serve:** use standard
+  GitHub-hosted runners (e.g. `ubuntu-24.04`, `macos-15`).
+- **After the repository goes public (M4):** switch all jobs to standard
+  GitHub-hosted runners — this switch is an M4 completion condition.
+
+## Contribution and review guidelines
+
+- One coherent change per PR, sized so a reviewer can hold it. Reference
+  the issue it implements.
+- Tests accompany behavior changes; golden files are authored, never
+  regenerated.
+- New dependencies need prior approval through an issue: they must pass
+  the licensing check ([docs/licensing.md](docs/licensing.md) +
+  [THIRD_PARTY.md](THIRD_PARTY.md)) and a native-compilation review —
+  every gem added is analysis surface for Spinel.
+- Result documents follow [docs/results/TEMPLATE.md](docs/results/TEMPLATE.md)
+  and preserve honest statuses, including FAIL and NOT RUN.
+- Design-changing decisions get an ADR under `docs/decisions/`.
