@@ -1,4 +1,4 @@
-.PHONY: check native-probes native-smoke clean
+.PHONY: check native-probes native-smoke spinel-compat spinel-compat-cruby clean
 
 RUBY ?= ruby
 SPINEL ?= spinel
@@ -50,6 +50,74 @@ native-smoke:
 		build/bin/smoke_test | grep -q "smoke: PASS" && \
 		echo "native smoke: PASS"; \
 	fi
+
+# Compatibility experiments (M0-A, issue #1 — not product verification):
+# each experiments/spinel-compat/compat_*.rb exercises one recorded
+# Spinel/CRuby divergence. Per-probe PASS / FAIL / COMPILE-FAIL results
+# are the experiment output — an observed incompatibility is a finding,
+# not a product defect. Every probe runs even after failures; compile
+# and run logs stay under .tmp/spinel-compat/. The target exits nonzero
+# only when the harness itself cannot evaluate a probe (missing golden,
+# compile reported success but no binary) — ERROR marks an
+# infrastructure fault, distinct from a recorded experiment result.
+spinel-compat:
+	@infra=0; pass=0; fail=0; cfail=0; \
+	if ! command -v $(SPINEL) >/dev/null 2>&1; then \
+		echo "spinel-compat: NOT RUN - $(SPINEL) absent"; \
+	else \
+		mkdir -p .tmp/spinel-compat; \
+		for src in experiments/spinel-compat/compat_*.rb; do \
+			[ -f "$$src" ] || continue; \
+			name=$$(basename $$src .rb); \
+			golden=experiments/spinel-compat/$$name.out; \
+			log=.tmp/spinel-compat/$$name.compile.log; \
+			if [ ! -f "$$golden" ]; then \
+				echo "$$name: ERROR (missing golden $$golden)"; infra=1; continue; \
+			fi; \
+			if $(SPINEL) $$src -o .tmp/spinel-compat/$$name > $$log 2>&1; then \
+				if [ ! -x .tmp/spinel-compat/$$name ]; then \
+					echo "$$name: ERROR (compile succeeded but no binary)"; infra=1; continue; \
+				fi; \
+				if .tmp/spinel-compat/$$name > .tmp/spinel-compat/$$name.run.log 2>&1; then \
+					if cmp -s .tmp/spinel-compat/$$name.run.log $$golden; then \
+						echo "$$name: PASS"; pass=$$((pass+1)); \
+					else \
+						echo "$$name: FAIL (output differs; .tmp/spinel-compat/$$name.run.log)"; fail=$$((fail+1)); \
+					fi; \
+				else \
+					rc=$$?; echo "$$name: FAIL (ran, exit $$rc; log .tmp/spinel-compat/$$name.run.log)"; fail=$$((fail+1)); \
+				fi; \
+			else \
+				echo "$$name: COMPILE-FAIL (log $$log)"; cfail=$$((cfail+1)); \
+			fi; \
+		done; \
+		echo "spinel-compat: $$pass PASS / $$fail FAIL / $$cfail COMPILE-FAIL"; \
+		exit $$infra; \
+	fi
+
+# CRuby oracle for the compat battery: each compat probe under $(RUBY)
+# must reproduce its authored .out golden exactly. A mismatch here IS a
+# harness failure — the golden is the expectation the Spinel experiment
+# is measured against, so this target exits nonzero on any diff.
+spinel-compat-cruby:
+	@status=0; pass=0; fail=0; \
+	mkdir -p .tmp/spinel-compat; \
+	for src in experiments/spinel-compat/compat_*.rb; do \
+		[ -f "$$src" ] || continue; \
+		name=$$(basename $$src .rb); \
+		golden=experiments/spinel-compat/$$name.out; \
+		if [ ! -f "$$golden" ]; then \
+			echo "$$name: FAIL (missing golden $$golden)"; fail=$$((fail+1)); status=1; continue; \
+		fi; \
+		if $(RUBY) $$src > .tmp/spinel-compat/$$name.cruby.log 2>&1 && \
+			cmp -s .tmp/spinel-compat/$$name.cruby.log $$golden; then \
+			echo "$$name: PASS"; pass=$$((pass+1)); \
+		else \
+			echo "$$name: FAIL (output differs or exit nonzero; .tmp/spinel-compat/$$name.cruby.log)"; fail=$$((fail+1)); status=1; \
+		fi; \
+	done; \
+	echo "spinel-compat-cruby: $$pass PASS / $$fail FAIL"; \
+	exit $$status
 
 clean:
 	rm -rf build .tmp

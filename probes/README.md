@@ -1,8 +1,10 @@
 # Probes
 
 Seed-level behavior probes shared by the CRuby and Spinel verification
-paths. Each `*.rb` is a self-contained program with deterministic output;
-optional `*.in` provides stdin and `*.out` is the expected stdout.
+paths — **product verification**: they pin the primitive behaviors
+ruby-mcp itself relies on. Each `*.rb` is a self-contained program with
+deterministic output; optional `*.in` provides stdin and `*.out` is the
+expected stdout.
 
 | Probe | Pins |
 | --- | --- |
@@ -19,3 +21,10 @@ Rules:
   output.
 - These are primitive probes, not MCP acceptance tests — MCP behavior is
   verified by the M0 issues and lives under `test/`.
+
+The Spinel/CRuby compatibility experiments (`compat_*.rb`) are a
+different responsibility — processor-level investigation, not product
+behavior — and live under
+[../experiments/spinel-compat/](../experiments/spinel-compat/). They run
+via `make spinel-compat` / `make spinel-compat-cruby`, never via
+`make check` or `make native-probes`.
