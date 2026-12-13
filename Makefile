@@ -17,7 +17,7 @@ native-probes:
 		echo "native probes: NOT RUN - $(SPINEL) absent"; \
 	else \
 		mkdir -p .tmp/native; \
-		for src in probes/*_probe.rb probes/json.rb probes/registration.rb probes/exceptions.rb probes/streams.rb; do \
+		for src in probes/*_probe.rb probes/compat_*.rb probes/json.rb probes/registration.rb probes/exceptions.rb probes/streams.rb; do \
 			[ -f "$$src" ] || continue; \
 			name=$$(basename $$src .rb); \
 			log=.tmp/native/$$name.compile.log; \
