@@ -1,0 +1,3 @@
+$ make native-smoke SPINEL=/Users/shin/.local/spinel-2026.11.29/bin/spinel
+native smoke: PASS
+exit=0

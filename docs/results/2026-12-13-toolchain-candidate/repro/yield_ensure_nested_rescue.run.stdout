@@ -1,0 +1,4 @@
+caught: RuntimeError: boom
+after inner rescue
+ensure ran
+done

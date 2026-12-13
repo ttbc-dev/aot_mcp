@@ -1,0 +1,37 @@
+tarball version-stamp check — why a bare tarball reports `unreleased`
+Date: 2026-12-14, host: macOS arm64 (Darwin 25.6.0)
+Purpose: verify the claim in 2026-12-13-toolchain-candidate.md that a
+bare GitHub tarball build stamps `unreleased`, without paying for a
+full ~8-minute rebuild. The stamp comes from the Makefile's
+build/csrc/spinel_rev.h recipe (release = `git describe --tags --match
+'YYYY.MM.DD[-suffix]'`, revision = `git rev-parse --short HEAD`), with
+a `.spinel-dist` fallback only for `make dist` output. The recipe's
+exact shell snippet is run below in both tree forms.
+
+Inputs:
+
+  tarball: https://github.com/matz/spinel/archive/355f03cb3c2b2fa2ce345dce8986419a0e8b815d.tar.gz
+           (re-downloaded; extracted to /tmp/spinel-tarball-check/spinel-tarball,
+            outside any enclosing repo)
+  checkout: $HOME/.local/src/spinel-2026.11.29 (the recorded git build tree)
+
+Snippet (verbatim from the Makefile recipe):
+
+  r=$(git rev-parse --short HEAD 2>/dev/null)
+  d=$(git describe --tags --match '[0-9][0-9][0-9][0-9].[0-9][0-9].[0-9][0-9]' \
+       --match '[0-9][0-9][0-9][0-9].[0-9][0-9].[0-9][0-9].[0-9]*' 2>/dev/null)
+  if [ -z "$r" ] && [ -f .spinel-dist ]; then r=$(sed -n 1p .spinel-dist); d=$(sed -n 2p .spinel-dist); fi
+  [ -n "$r" ] || r=unknown
+  case "$d" in "") d=unreleased ;; *-*-g*) d="${d%-*-g*}+..." ;; esac
+
+Observed:
+
+  tarball tree  : no .git, no .spinel-dist → r=unknown   d=unreleased
+  git checkout  : .git present, HEAD=355f03cb → r=355f03cb d=2026.11.29
+
+Result: the tarball tree carries no git metadata and no .spinel-dist, so
+the stamp resolves to `unreleased (unknown)`; only the git-checkout form
+resolves the tag. Consistent with `spinel --version` =
+`spinel 2026.11.29 (355f03cb)` on the recorded build and with the
+ambient ~/.local/bin/spinel (a git checkout of non-tag b3719ce6)
+printing `unreleased (b3719ce6)`.

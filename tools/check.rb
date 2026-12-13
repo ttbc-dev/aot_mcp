@@ -80,7 +80,8 @@ end
 
 def check_doc_links
   docs = Dir.glob(File.join(ROOT, "{README,AGENTS,CONTRIBUTING,THIRD_PARTY}.md")) +
-         Dir.glob(File.join(ROOT, "docs/**/*.md"))
+         Dir.glob(File.join(ROOT, "docs/**/*.md")) +
+         Dir.glob(File.join(ROOT, "{experiments,examples,probes,test}/**/*.md"))
   docs.each do |doc|
     base = File.dirname(doc)
       File.read(doc).scan(/\[[^\]]*\]\(([^)#\s]+)\)/).flatten.each do |link|

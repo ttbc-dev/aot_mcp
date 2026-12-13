@@ -1,6 +1,12 @@
 # ADR 0003 — Spinel candidate pin: matz/spinel tag 2026.11.29
 
-Status: proposed — the M0 toolchain issue verifies or revises it.
+Status: verified 2026-12-13 by
+[results/2026-12-13-toolchain-candidate.md](../results/2026-12-13-toolchain-candidate.md)
+— the candidate builds reproducibly and passes every scaffold gate; the
+pin is kept **with a correction**: the R01 `Set#select` defect turned
+out to be present on this tag too, so the "predates the regression"
+argument below is void. The verified-kept rationale is the fallback
+evaluation in the results doc.
 
 ## Context
 

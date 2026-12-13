@@ -51,12 +51,25 @@ mind. All code, documentation, issues, and pull requests are in English.
 ## Spinel compatibility constraints
 
 Known upstream behaviors from the devflow-spike evidence (summarized in
-[docs/reference-implementation.md](docs/reference-implementation.md)):
+[docs/reference-implementation.md](docs/reference-implementation.md)).
+Items verified against the pinned toolchain (`355f03cb`, tag 2026.11.29)
+by [docs/results/2026-12-13-toolchain-candidate.md](docs/results/2026-12-13-toolchain-candidate.md)
+are marked accordingly.
 
 - Prefer literal-class `rescue` operands; `rescue <variable>` and
   `is_a?`/`===` on variable class operands are unreliable.
-- Avoid yielded-block + `ensure` unwinding paths in native code;
-  restructure to same-frame `begin/rescue`.
+- **R01 (verified PRESENT on the pin):** a `Set`-package-produced
+  receiver (`to_set`, `Set[]`, `-`/`+`/`merge`) whose Enumerable call
+  (`select`, `include?`-adjacent names) sits in a method defined *after*
+  a class-body `Struct.new` and reached only through an implicit caller
+  (`initialize`, `inherited`, `method_missing`) mis-dispatches to a
+  private method at runtime. Keep constants/`Struct.new` lexically
+  before `initialize`, or keep `Set` out of that window; repros in
+  `experiments/toolchain/set_select_*.rb`.
+- Yielded-block + `ensure` unwinding misdelivery: recorded on
+  `112bae85`; verified **not reproduced** on the pin (both minimal and
+  recorded harness shapes). The same-frame `begin/rescue` restructure
+  remains the safer shape but is no longer a hard constraint.
 - Do not rely on `autoload`, `Proc#/Method#parameters`,
   `define_singleton_method`, `const_get`-driven loading, or `extend self`
   + external calls.
