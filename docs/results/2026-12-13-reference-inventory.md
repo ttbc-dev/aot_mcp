@@ -49,11 +49,11 @@ git merge-base --is-ancestor <fix-commit> 355f03cb   # per commit below
   and after `MCP::Server.new(...)` + `StdioTransport.new(server)` with
   one statically declared `Tool` subclass.
 - Spinel probes: the tracked compat battery under
-  [probes/](../../probes/) — 31 self-contained `compat_*.rb` programs
-  with CRuby-3.3.6-authored `.out` goldens (see `probes/README.md`) —
+  [experiments/spinel-compat/](../../experiments/spinel-compat/) — 31 self-contained `compat_*.rb` programs
+  with CRuby-3.3.6-authored `.out` goldens (see `experiments/spinel-compat/README.md`) —
   run on the ambient binary via
-  `make native-probes SPINEL=$HOME/.local/bin/spinel`. Working run logs
-  land in `.tmp/native/*.log` (untracked); per-probe results are
+  `make spinel-compat SPINEL=$HOME/.local/bin/spinel`. Working run logs
+  land in `.tmp/spinel-compat/*.log` (untracked); per-probe results are
   recorded in §3/§6. Same construction style as the spike's `repros/`
   corpus.
 - Fix-commit ancestry, run against the pinned spinel clone with
@@ -140,56 +140,57 @@ the recorded cluster PASSes on ambient and at least one remains
 unsupported or failing; **still-present** = fails on ambient;
 **unverified** = cannot be decided without a candidate build (hand-off
 to #2). All ambient results are informational — the binary is not the
-pin. Every "probe" citation is a tracked file under `probes/`;
-"ancestor" claims refer to the recorded merge-base run in Reproduction.
+pin. Every "probe" citation is a tracked file under
+`experiments/spinel-compat/`; "ancestor" claims refer to the recorded
+merge-base run in Reproduction.
 
 | # | Blocker (recorded on `112bae85`) | SDK still uses it @87cb94cc? | Candidate status | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | `autoload` unresolved at runtime | Yes — 38 sites, `module MCP; autoload` shape | **likely-fixed** — top-level (`probes/compat_autoload.rb`) and namespaced (`probes/compat_autoload_namespaced.rb`, the SDK's `module MCP; autoload` shape) probes PASS on ambient; autoload-runtime commit `6c0e288f64` ∈ candidate | ambient probes; git ancestry |
-| 2 | `extend self` + external `Mod.method` calls | Yes — 8 sites incl. eager `json_rpc_handler`, `string_utils`, `protocol_deprecations` | **likely-fixed** — `probes/compat_extend_self.rb` PASSes on ambient; `cbade1867a` ∈ candidate | ambient probe; git ancestry |
-| 3 | `IO#set_encoding` on stdio | Yes — `stdio_transport.rb:31-32` | **likely-fixed** — `probes/compat_set_encoding.rb` PASSes on ambient | ambient probe |
-| 4 | `&block` captured by nested proc | Yes — `Tool#define` family | **likely-fixed** — `probes/compat_block_capture.rb` PASSes on ambient | ambient probe |
-| 5 | `Proc#/Method#parameters` reflection | Yes — `server.rb:2477,2577`, `server_session.rb:460`, `client.rb:949` | **likely-fixed** — `probes/compat_proc_parameters.rb` (proc + method both correct) and `compat_proc_arity.rb` (regression sentinel) PASS on ambient; `edc8e5f824`, `b94a57f648` ∈ candidate | ambient probe; git ancestry |
-| 6 | Absent packages `bigdecimal`/`psych`/`ipaddr` | All three still loaded (see §2) | **partially-fixed** — all three exist as packages added in range (`352f67d554`, `f5410937ad`, `d1eaa81e99` ∈ candidate); `probes/compat_requires.rb` FAILs on ambient at two recorded divergences — `Psych.respond_to?(:parse)` → false and `Monitor.new.class` → `Thread::Mutex` (see negatives below) — while the rest matches CRuby; `skill/frontmatter.rb` (`BoundedTreeBuilder < Psych::TreeBuilder`) still won't run on the reduced psych | packages/ source; ambient probe |
-| 7 | `.new` on control-flow receiver (`case…end.new`) | In `regexp_parser` (`validation_error.rb`), not SDK lib | **likely-fixed** — `probes/compat_case_end_new.rb` PASSes on ambient | ambient probe |
-| 8 | regexp_parser reflection bootstrap | Unchanged in regexp_parser 2.13.4 | **partially-fixed** — `probes/compat_dir_glob.rb`, `compat_const_get.rb`, `compat_dynamic_require.rb`, `compat_gem_version.rb` all PASS on ambient; `compat_const_missing.rb` FAILs (hook undispatched, `NameError`); `compat_ractor_noenc.rb` FAILs (`defined?(Ractor)` → nil, `Regexp::NOENCODING` → 32). End-to-end compile unverified | ambient probes |
-| 9 | `String#unicode_normalize` (simpleidn) | Unchanged in simpleidn 0.3.0 | **fixed-in-candidate** — `unicode_normalize` package `04424e4629` ∈ candidate; `probes/compat_unicode_normalize.rb` PASSes on ambient | packages/ source; ambient probe |
-| 10 | `Class.new(parent){}` + `define_singleton_method` | Yes — `Tool/Prompt/Resource/ResourceTemplate#define` | **likely-fixed** — `probes/compat_class_new.rb` and `compat_define_singleton.rb` PASS on ambient; `6028046d7d` ∈ candidate; note `d7f09be9ff` ∈ candidate still *refuses* a runtime `Class.new` whose superclass `inherited` reflects on it — the SDK's `define` shape not fully characterized | ambient probes; git ancestry |
-| 11 | `Ractor`/`Regexp::NOENCODING` refs (gem code) | In regexp_parser | **partially-fixed** — `probes/compat_ractor_noenc.rb` FAILs on ambient as recorded: `Regexp::NOENCODING` resolves (32) but `defined?(Ractor)` → nil; all gem refs are `defined?`-guarded → load-safe | ambient probe; gem source |
+| 1 | `autoload` unresolved at runtime | Yes — 38 sites, `module MCP; autoload` shape | **likely-fixed** — top-level (`experiments/spinel-compat/compat_autoload.rb`) and namespaced (`experiments/spinel-compat/compat_autoload_namespaced.rb`, the SDK's `module MCP; autoload` shape) probes PASS on ambient; autoload-runtime commit `6c0e288f64` ∈ candidate | ambient probes; git ancestry |
+| 2 | `extend self` + external `Mod.method` calls | Yes — 8 sites incl. eager `json_rpc_handler`, `string_utils`, `protocol_deprecations` | **likely-fixed** — `experiments/spinel-compat/compat_extend_self.rb` PASSes on ambient; `cbade1867a` ∈ candidate | ambient probe; git ancestry |
+| 3 | `IO#set_encoding` on stdio | Yes — `stdio_transport.rb:31-32` | **likely-fixed** — `experiments/spinel-compat/compat_set_encoding.rb` PASSes on ambient | ambient probe |
+| 4 | `&block` captured by nested proc | Yes — `Tool#define` family | **likely-fixed** — `experiments/spinel-compat/compat_block_capture.rb` PASSes on ambient | ambient probe |
+| 5 | `Proc#/Method#parameters` reflection | Yes — `server.rb:2477,2577`, `server_session.rb:460`, `client.rb:949` | **likely-fixed** — `experiments/spinel-compat/compat_proc_parameters.rb` (proc + method both correct) and `compat_proc_arity.rb` (regression sentinel) PASS on ambient; `edc8e5f824`, `b94a57f648` ∈ candidate | ambient probe; git ancestry |
+| 6 | Absent packages `bigdecimal`/`psych`/`ipaddr` | All three still loaded (see §2) | **partially-fixed** — all three exist as packages added in range (`352f67d554`, `f5410937ad`, `d1eaa81e99` ∈ candidate); `experiments/spinel-compat/compat_requires.rb` FAILs on ambient at two recorded divergences — `Psych.respond_to?(:parse)` → false and `Monitor.new.class` → `Thread::Mutex` (see negatives below) — while the rest matches CRuby; `skill/frontmatter.rb` (`BoundedTreeBuilder < Psych::TreeBuilder`) still won't run on the reduced psych | packages/ source; ambient probe |
+| 7 | `.new` on control-flow receiver (`case…end.new`) | In `regexp_parser` (`validation_error.rb`), not SDK lib | **likely-fixed** — `experiments/spinel-compat/compat_case_end_new.rb` PASSes on ambient | ambient probe |
+| 8 | regexp_parser reflection bootstrap | Unchanged in regexp_parser 2.13.4 | **partially-fixed** — `experiments/spinel-compat/compat_dir_glob.rb`, `compat_const_get.rb`, `compat_dynamic_require.rb`, `compat_gem_version.rb` all PASS on ambient; `compat_const_missing.rb` FAILs (hook undispatched, `NameError`); `compat_ractor_noenc.rb` FAILs (`defined?(Ractor)` → nil, `Regexp::NOENCODING` → 32). End-to-end compile unverified | ambient probes |
+| 9 | `String#unicode_normalize` (simpleidn) | Unchanged in simpleidn 0.3.0 | **fixed-in-candidate** — `unicode_normalize` package `04424e4629` ∈ candidate; `experiments/spinel-compat/compat_unicode_normalize.rb` PASSes on ambient | packages/ source; ambient probe |
+| 10 | `Class.new(parent){}` + `define_singleton_method` | Yes — `Tool/Prompt/Resource/ResourceTemplate#define` | **likely-fixed** — `experiments/spinel-compat/compat_class_new.rb` and `compat_define_singleton.rb` PASS on ambient; `6028046d7d` ∈ candidate; note `d7f09be9ff` ∈ candidate still *refuses* a runtime `Class.new` whose superclass `inherited` reflects on it — the SDK's `define` shape not fully characterized | ambient probes; git ancestry |
+| 11 | `Ractor`/`Regexp::NOENCODING` refs (gem code) | In regexp_parser | **partially-fixed** — `experiments/spinel-compat/compat_ractor_noenc.rb` FAILs on ambient as recorded: `Regexp::NOENCODING` resolves (32) but `defined?(Ractor)` → nil; all gem refs are `defined?`-guarded → load-safe | ambient probe; gem source |
 | 12 | `analyze_program` non-termination on full SDK graph | n/a (compiler bound) | **unverified** — requires the real ~48-file graph on a built candidate; bounded re-attempt is #2's call, not this issue | — |
 
 Related non-SDK findings from the same inventory, re-checked on ambient:
 
 | ID | Recorded finding | Candidate status |
 | --- | --- | --- |
-| S01 | nil-receiver `gsub` swallowed | **fixed-in-candidate** — fix `a4ecc3b6` (upstream #4493) ∈ candidate; `probes/compat_nil_receiver_gsub.rb` PASSes on ambient |
-| S02 | boxed-int `<<` stringified | **fixed-in-candidate** — `3f4f7b09`/`76689968` (PR #9533) ∈ candidate; `probes/compat_append_integer.rb` PASSes on ambient |
-| S03 | frozen-literal dispatch lost | **likely-fixed** — `probes/compat_frozen_dispatch.rb` PASSes on ambient |
-| S04 | Struct `members` field misresolved | **likely-fixed** — `probes/compat_struct_members.rb` PASSes on ambient |
-| S05 | `new(**h.transform_keys(&:to_sym))` codegen | **likely-fixed** — `probes/compat_kwargs_transform.rb` PASSes on ambient |
-| S06 | `when *splat` untyped fast-path | **likely-fixed** — `probes/compat_when_splat.rb` PASSes on ambient |
-| S07 | multi-class `rescue` union dispatch | **likely-fixed** — `probes/compat_rescue_union.rb` PASSes on ambient |
+| S01 | nil-receiver `gsub` swallowed | **fixed-in-candidate** — fix `a4ecc3b6` (upstream #4493) ∈ candidate; `experiments/spinel-compat/compat_nil_receiver_gsub.rb` PASSes on ambient |
+| S02 | boxed-int `<<` stringified | **fixed-in-candidate** — `3f4f7b09`/`76689968` (PR #9533) ∈ candidate; `experiments/spinel-compat/compat_append_integer.rb` PASSes on ambient |
+| S03 | frozen-literal dispatch lost | **likely-fixed** — `experiments/spinel-compat/compat_frozen_dispatch.rb` PASSes on ambient |
+| S04 | Struct `members` field misresolved | **likely-fixed** — `experiments/spinel-compat/compat_struct_members.rb` PASSes on ambient |
+| S05 | `new(**h.transform_keys(&:to_sym))` codegen | **likely-fixed** — `experiments/spinel-compat/compat_kwargs_transform.rb` PASSes on ambient |
+| S06 | `when *splat` untyped fast-path | **likely-fixed** — `experiments/spinel-compat/compat_when_splat.rb` PASSes on ambient |
+| S07 | multi-class `rescue` union dispatch | **likely-fixed** — `experiments/spinel-compat/compat_rescue_union.rb` PASSes on ambient |
 | S08 | `unicode_normalize` unavailable | **fixed-in-candidate** — see blocker 9 |
 | S09 | `each_codepoint`, `Integer#chr`, `pack("U*")`, `each_line` gaps | **unverified** — not re-probed; #2 or M0-B probes |
 | S10 | `String#split` Regexp arg | **unverified** — not re-probed |
 | S11 | 5.98 MB C unit / clang -O2 >15 min | **unverified** — needs real build |
-| I01 | masgn over `Process.waitpid2(pid, WNOHANG)` | **likely-fixed** — `probes/compat_masgn_waitpid.rb` (spawn + `waitpid2` masgn) PASSes on ambient |
-| I02 | stored block + begin/ensure cleanup | **likely-fixed** — `probes/compat_stored_block_ensure.rb` PASSes on ambient |
-| — | `rescue <variable>` class-match | **likely-fixed** — `probes/compat_rescue_var.rb` (`rescue k => e`) PASSes on ambient |
-| — | `method_missing`/`respond_to_missing?` never dispatched | **likely-fixed** — `probes/compat_method_missing.rb` PASSes on ambient (SDK `server_context.rb` relies on it) |
-| — | yielded-block + `ensure` unwinding misdelivery | **likely-fixed** — `probes/compat_yield_ensure.rb` (simple yield + `ensure`) delivers correctly on ambient; the recorded finding was a narrower unwinding shape — keep the conservative rule until #2 re-probes |
+| I01 | masgn over `Process.waitpid2(pid, WNOHANG)` | **likely-fixed** — `experiments/spinel-compat/compat_masgn_waitpid.rb` (spawn + `waitpid2` masgn) PASSes on ambient |
+| I02 | stored block + begin/ensure cleanup | **likely-fixed** — `experiments/spinel-compat/compat_stored_block_ensure.rb` PASSes on ambient |
+| — | `rescue <variable>` class-match | **likely-fixed** — `experiments/spinel-compat/compat_rescue_var.rb` (`rescue k => e`) PASSes on ambient |
+| — | `method_missing`/`respond_to_missing?` never dispatched | **likely-fixed** — `experiments/spinel-compat/compat_method_missing.rb` PASSes on ambient (SDK `server_context.rb` relies on it) |
+| — | yielded-block + `ensure` unwinding misdelivery | **likely-fixed** — `experiments/spinel-compat/compat_yield_ensure.rb` (simple yield + `ensure`) delivers correctly on ambient; the recorded finding was a narrower unwinding shape — keep the conservative rule until #2 re-probes |
 
 Explicit negatives recorded, not smoothed:
 
 - `const_missing` hooks remain undispatched on ambient:
-  `probes/compat_const_missing.rb` exits 1 with
+  `experiments/spinel-compat/compat_const_missing.rb` exits 1 with
   `uninitialized constant CompatM2::Nope (NameError)` — the hook is never
-  called (`.tmp/native/compat_const_missing.run.log`). regexp_parser's
+  called (`.tmp/spinel-compat/compat_const_missing.run.log`). regexp_parser's
   bootstrap uses `const_missing` only as a *definition* fallback, so
   this may not gate the SDK compile — unverified.
 - `require "monitor"` resolves on ambient but `Monitor.new.class`
   reports `Thread::Mutex`, not `Monitor`
-  (`probes/compat_requires.rb` native run log): the package aliases
+  (`experiments/spinel-compat/compat_requires.rb` native run log): the package aliases
   Monitor to the mutex class — `synchronize` works but the wider Monitor
   API surface (condition variables etc.) is unverified. Only the
   out-of-scope `server/task*.rb` chain needs it.
@@ -198,7 +199,7 @@ Explicit negatives recorded, not smoothed:
   confirmed by the `compat_requires` native run log.
 - The recorded `Set#select` NoMethodError packaged-smoke regression
   under ambient `b3719ce6` did **not** reproduce:
-  `probes/compat_set_select.rb` returns `[2, 3]`, matching its CRuby
+  `experiments/spinel-compat/compat_set_select.rb` returns `[2, 3]`, matching its CRuby
   golden. The recorded failure was in a packaged-smoke context; the
   simple shape is not a contradiction nor a clearance — flagged for #2.
 - `analyze_program` termination (blocker 12) cannot be decided here.
@@ -260,10 +261,10 @@ stripped or re-derived.
 | Re-count at `8659de74` | 87/20,321 + 98/55,318 | exact match | PASS | §1 table; commands above |
 | Re-count at `87cb94cc` | recorded | 100/22,549 + 107/59,761 | PASS | §1 table |
 | stdio closure trace | recorded edge set | 48 SDK files incl. psych-via-Skill and openssl-via-request_state_security | PASS | §2 trace |
-| Compat battery on CRuby 3.3.6 (`tools/check.rb`) | goldens match | all 31 `compat_*` probes PASS | PASS | `probes/compat_*.out` |
-| Compat battery on ambient `b3719ce6` (`make native-probes`) | goldens match | 28 PASS / 3 FAIL — `compat_const_missing` (undispatched hook), `compat_ractor_noenc` (`Ractor` absent), `compat_requires` (psych/`Monitor` divergences); all three are the recorded divergences themselves | FAIL (ambient, informational) | `probes/`, `.tmp/native/*.run.log` |
-| Namespaced-autoload characterization | matches SDK shape | `module Holder; autoload :FooA` + file defining `Holder::FooA` → runs; mismatched namespace → `NameError` (correct semantics) | PASS (ambient) | `probes/compat_autoload_namespaced.rb`, `probes/fixtures/` |
-| `Set#select` recorded ambient regression | NoMethodError in packaged smoke | packaged-smoke context not exercised here; the simple shape `probes/compat_set_select.rb` returns `[2, 3]` — golden-identical — and the regression is flagged for #2 | NOT RUN | `probes/compat_set_select.rb` |
+| Compat battery on CRuby 3.3.6 (`make spinel-compat-cruby`) | goldens match | all 31 `compat_*` probes PASS | PASS | `experiments/spinel-compat/compat_*.out` |
+| Compat battery on ambient `b3719ce6` (`make spinel-compat`) | goldens match | 28 PASS / 3 FAIL — `compat_const_missing` (undispatched hook), `compat_ractor_noenc` (`Ractor` absent), `compat_requires` (psych/`Monitor` divergences); all three are the recorded divergences themselves | FAIL (ambient, informational) | `experiments/spinel-compat/`, `.tmp/spinel-compat/*.run.log` |
+| Namespaced-autoload characterization | matches SDK shape | `module Holder; autoload :FooA` + file defining `Holder::FooA` → runs; mismatched namespace → `NameError` (correct semantics) | PASS (ambient) | `experiments/spinel-compat/compat_autoload_namespaced.rb`, `experiments/spinel-compat/fixtures/` |
+| `Set#select` recorded ambient regression | NoMethodError in packaged smoke | packaged-smoke context not exercised here; the simple shape `experiments/spinel-compat/compat_set_select.rb` returns `[2, 3]` — golden-identical — and the regression is flagged for #2 | NOT RUN | `experiments/spinel-compat/compat_set_select.rb` |
 
 ## Compatibility and maintenance cost
 
@@ -278,7 +279,7 @@ stripped or re-derived.
   — but **unverified end-to-end**: blocker 12 (analysis non-termination)
   and the `Set#select` packaged-smoke regression belong to the
   toolchain build (#2). All constructs above are pinned as tracked
-  `probes/compat_*.rb` files, so the candidate re-run is the same
+  `experiments/spinel-compat/compat_*.rb` files, so the candidate re-run is the same
   battery, not a re-authoring.
 - `psych` under Spinel is a reduced API (`safe_load`/`load`, no
   `Psych.parse`/`TreeBuilder`) — the SDK's skill frontmatter needs the
