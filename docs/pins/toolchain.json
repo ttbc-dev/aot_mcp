@@ -12,15 +12,45 @@
     "ci_divergence": "GitHub CI uses the '3.3' series (ruby/setup-ruby cannot resolve the exact patch on current runners); each job prints `ruby -v`."
   },
   "spinel": {
-    "status": "candidate selected at bootstrap; NOT YET BUILT by this repository — build verification is an M0 issue",
+    "status": "VERIFIED build on macOS arm64 (2026-12-13, issue #2) — compiles the scaffold probes; carries the R01 Set#select dispatch defect (present on this tag, workaround recorded). See docs/results/2026-12-13-toolchain-candidate.md.",
     "repository": "https://github.com/matz/spinel",
     "ref": "2026.11.29",
     "commit": "355f03cb3c2b2fa2ce345dce8986419a0e8b815d",
+    "version_output": "spinel 2026.11.29 (355f03cb) [apple clang 21.0.0 (cc)]",
     "source_tarball": {
       "url": "https://github.com/matz/spinel/archive/355f03cb3c2b2fa2ce345dce8986419a0e8b815d.tar.gz",
-      "sha256": "cfaf7b734abf52ad3305b5d24eaab0a891c6618157325245c57a61ddec0b1d19"
+      "sha256_recorded_at_bootstrap": "cfaf7b734abf52ad3305b5d24eaab0a891c6618157325245c57a61ddec0b1d19",
+      "sha256_observed_2026-12-13": "e84be4760cebe4c6831f35fcb18e49e6e2d13e187fd4682fc8465333f312381a",
+      "note": "GitHub archive tarballs are generated artifacts; the served bytes changed between bootstrap and build (re-compression — identical for two independent downloads today). The extracted tree was verified byte-identical to a `git fetch --depth 1` checkout of commit 355f03cb (`diff -r`, no differences) — tree equality, not the byte hash, is the pinning property. Evidence: docs/results/2026-12-13-toolchain-candidate/tarball-verification.txt."
     },
-    "selection_rationale": "Newest dated release tag on the live matz/spinel upstream (the Shopify/spinel fork is archived at 2026.09.12). Chosen over the devflow spike's adopted master commit b3719ce6 (2026-11-30), which carries a recorded packaged-smoke regression (Set#select NoMethodError), and over the older proven baseline 2026.09.12. Rationale and revisit triggers: docs/decisions/0003-spinel-candidate-pin.md.",
+    "build": {
+      "platform": "macOS arm64 (Darwin 25.6.0)",
+      "checkout": "$HOME/.local/src/spinel-2026.11.29 via git init + `git fetch --depth 1 origin 355f03cb…` + checkout FETCH_HEAD + `git fetch --depth 1 origin tag 2026.11.29` (equivalent to `git clone --depth 1 --branch 2026.11.29`; HEAD = 355f03cb, `git describe` = 2026.11.29, tree verified identical to the tarball)",
+      "commands": ["make deps", "make -j1", "make install PREFIX=$HOME/.local/spinel-2026.11.29"],
+      "build_ruby": "ruby 3.3.6 (2024-11-05 revision 75015d4c1f) [arm64-darwin25] via mise, on PATH for the Makefile's ruby shell-outs",
+      "jobs": "-j1 (host has 8 GB RAM; serialized deliberately, same as the recorded recipe)",
+      "c_compiler": "cc = Apple clang 21.0.0 (clang-2100.1.1.101), Target: arm64-apple-darwin25.6.0",
+      "copt": "-O2 (upstream default; no config.mk/local.mk overrides)",
+      "cflags": "-O2 -Wno-all -Wno-unknown-warning-option -Wno-alloc-size-larger-than -Wno-format-truncation -ffp-contract=off (common.mk defaults)",
+      "openssl": "/opt/homebrew/opt/openssl@3 (auto-detected by Makefile probe; packages/openssl compiled in)",
+      "make_deps_fetch": {
+        "prism": {"version": "1.9.0", "source": "https://rubygems.org/gems/prism-1.9.0.gem", "gem_sha256": "7b530c6a9f92c24300014919c9dcbc055bf4cdf51ec30aed099b06cd6674ef85"},
+        "rbs": {"version": "4.0.1", "source": "https://rubygems.org/gems/rbs-4.0.1.gem", "gem_sha256": "e237fd49787fb265bf0f389f2f0f5788fdcdf1f49bb54b4f7952cea904162a07"}
+      },
+      "timings_seconds": {"make_deps": 13.8, "make_j1": 494.7, "make_install": 12.8},
+      "log": "docs/results/2026-12-13-toolchain-candidate/build.log + install.log"
+    },
+    "installed": {
+      "prefix": "$HOME/.local/spinel-2026.11.29 (isolated — the ambient $HOME/.local/bin/spinel remains b3719ce6)",
+      "spinel_sha256": "884c46a6787b59e5c56ce474105773bf9169c79e0113cf3ce01afb1c2a4fcb0c (lib/spinel/spinel; bin/spinel is a symlink to it)",
+      "spin_sha256": "5b05f55b0ee89aa0c5b8fc12ed389260056f8bb1ec184349b4022f3e454c7ef2",
+      "libspinel_rt_a_sha256": "94890d7b0072159ea9aa5bab6c5cb8ebe5ccdd93f4e59b68d7b6d851c4d2127b",
+      "libspinel_rt_mt_a_sha256": "36c34b059f6b7c0e5e93f19b79c1a5a29ef5ff6ea25345f816d6519b653e95b7"
+    },
+    "known_defects": {
+      "R01_set_select_dispatch": "PRESENT on this tag: `private method 'select' called for an instance of Set` when a Set-built receiver's Enumerable call sits in a method defined after a class-body Struct.new whose only live caller is implicit. Repros: experiments/toolchain/set_select_*.rb. The ADR-0003 assumption that this tag predates the regression is falsified — it does not. Workaround: lexical ordering (constant/Struct before initialize) or avoid the shape; tracked as ttbc-dev/ruby-mcp#12 and in docs/results/2026-12-13-toolchain-candidate.md."
+    },
+    "selection_rationale": "Newest dated release tag on the live matz/spinel upstream (the Shopify/spinel fork is archived at 2026.09.12). Chosen over the devflow spike's adopted master commit b3719ce6 (2026-11-30), which carries a recorded packaged-smoke regression (Set#select NoMethodError), and over the older proven baseline 2026.09.12. Rationale and revisit triggers: docs/decisions/0003-spinel-candidate-pin.md. NOTE: build verification (issue #2) found R01 present on this tag too — the 'predates the regression' argument is void; the pin is kept because the scaffold probes pass, the fallback loses ~3 months of upstream fixes, and the defect has a recorded workaround.",
     "alternatives": {
       "proven_fallback": {
         "repository": "https://github.com/matz/spinel",

@@ -1,0 +1,16 @@
+# tarball verification, run 2026-12-13T04:20:01Z
+URL: https://github.com/matz/spinel/archive/355f03cb3c2b2fa2ce345dce8986419a0e8b815d.tar.gz
+recorded sha256 (pins, bootstrap): cfaf7b734abf52ad3305b5d24eaab0a891c6618157325245c57a61ddec0b1d19
+observed sha256 (2 independent downloads today): e84be4760cebe4c6831f35fcb18e49e6e2d13e187fd4682fc8465333f312381a
+tag tarball sha256 (refs/tags/2026.11.29.tar.gz): 23886dbf70ef81ec865d83aeb5aafec85c2c5334eeaf5728f0da6d2004d8e4bf
+
+Content verification: extracted tree == git tree at 355f03cb
+  git fetch --depth 1 origin 355f03cb3c2b2fa2ce345dce8986419a0e8b815d
+  diff -r --exclude=.git <tarball-extract> <checkout>  ->  no differences
+  git describe --tags -> 2026.11.29; git rev-parse HEAD -> 355f03cb3c2b2fa2ce345dce8986419a0e8b815d
+
+Note: GitHub archive tarballs are generated artifacts; their byte
+hash is not stable across re-generation. The recorded bootstrap
+hash no longer matches the bytes served; the extracted tree was
+verified identical to the pinned commit instead (the stronger
+property).

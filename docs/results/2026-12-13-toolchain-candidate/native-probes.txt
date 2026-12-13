@@ -1,0 +1,6 @@
+$ make native-probes SPINEL=/Users/shin/.local/spinel-2026.11.29/bin/spinel
+json: PASS
+registration: PASS
+exceptions: PASS
+streams: PASS
+exit=0

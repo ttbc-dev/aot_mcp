@@ -1,0 +1,4 @@
+names: echo,add
+echo: echo:hi
+add: sum:5
+missing: unknown_tool:nope

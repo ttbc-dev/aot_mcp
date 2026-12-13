@@ -1,0 +1,32 @@
+== experiments/toolchain/set_select_dispatch_fail.rb
+[1, 2, 3]
+exit=0
+== experiments/toolchain/set_select_dispatch_include_fail.rb
+[1, 2, 3]
+exit=0
+== experiments/toolchain/set_select_dispatch_ordered_pass.rb
+[1, 2, 3]
+exit=0
+== experiments/toolchain/set_select_via_implicit_caller.rb
+[1, 2, 3]
+exit=0
+== experiments/toolchain/stored_block_ensure.rb
+clean
+exit=0
+== experiments/toolchain/yield_ensure_control.rb
+experiments/toolchain/yield_ensure_control.rb:10:in `same_frame': boom (RuntimeError)
+	from experiments/toolchain/yield_ensure_control.rb:16:in `<main>'
+ensure ran
+exit=1
+== experiments/toolchain/yield_ensure_nested_rescue.rb
+caught: RuntimeError: boom
+after inner rescue
+ensure ran
+done
+exit=0
+== experiments/toolchain/yield_ensure_raise.rb
+experiments/toolchain/yield_ensure_raise.rb:18:in `block in <main>': boom (RuntimeError)
+	from experiments/toolchain/yield_ensure_raise.rb:11:in `with_ensure'
+	from experiments/toolchain/yield_ensure_raise.rb:17:in `<main>'
+ensure ran
+exit=1

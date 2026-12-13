@@ -1,0 +1,4 @@
+protocol: -32601 Method not found
+argument: bad argument
+standard: RuntimeError
+ensure_order: first,second,third
