@@ -36,8 +36,9 @@ make install PREFIX=$HOME/.local/spinel-2026.11.29   # isolated prefix
 
 - `spinel --version`: `spinel 2026.11.29 (355f03cb) [apple clang 21.0.0
   (cc)]`. Installed binary sha256
-  `884c46a6…4fcb0c` (`lib/spinel/spinel`); full artifact hashes in the
-  pins file.
+  `884c46a6…4fcb0c` (`lib/spinel/spinel`); hashes for `spinel`, `spin`,
+  and the two runtime archives (`libspinel_rt.a`, `libspinel_rt_mt.a`)
+  in the pins file.
 - Native gates run from the repo root with the installed binary:
 
 ```sh
@@ -70,7 +71,7 @@ the pins file now carries both hashes.
 | Check | Expected | Actual | Result | Evidence |
 | --- | --- | --- | --- | --- |
 | Tarball fetch + verify | sha match or honest anomaly | bytes differ from bootstrap-recorded sha256; extracted tree identical to commit `355f03cb` | PASS (verified by tree equality) | [tarball-verification.txt](2026-12-13-toolchain-candidate/tarball-verification.txt) |
-| `make deps` | vendored parsers fetched | prism 1.9.0 `7b530c6a…`, rbs 4.0.1 `e237fd49…` (match spike-recorded checksums), 13.8 s | PASS | [build.log](2026-12-13-toolchain-candidate/build.log) |
+| `make deps` | vendored parsers fetched | prism 1.9.0 `7b530c6a…`, rbs 4.0.1 `e237fd49…` (match spike-recorded checksums — re-verified), 13.8 s | PASS | [build.log](2026-12-13-toolchain-candidate/build.log), [gem-checksums.txt](2026-12-13-toolchain-candidate/gem-checksums.txt) |
 | `make -j1` | completes | Apple clang 21.0.0, `-O2` defaults, openssl@3 auto-detected; 494.7 s | PASS | [build.log](2026-12-13-toolchain-candidate/build.log) |
 | `make install` | isolated prefix | `$HOME/.local/spinel-2026.11.29` (ambient `~/.local/bin/spinel` = b3719ce6 untouched), 12.8 s | PASS | [install.log](2026-12-13-toolchain-candidate/install.log) |
 | `spinel --version` | tag-stamped | `spinel 2026.11.29 (355f03cb) [apple clang 21.0.0 (cc)]` | PASS | this doc; pins |
@@ -143,13 +144,16 @@ the pins file now carries both hashes.
   lives at `$HOME/.local/spinel-2026.11.29`. Any native make target must
   pass `SPINEL=` explicitly (as above) or put that prefix on PATH.
 - `spinel --version` stamps correctly because the build tree is a git
-  checkout of the tag; a bare GitHub tarball builds but reports
-  `unreleased` — recipe requires the git form.
+  checkout of the tag; a bare GitHub tarball carries no git metadata, so
+  the Makefile's stamp recipe resolves to `unreleased` — recipe requires
+  the git form. Mechanism check:
+  [tarball-version-check.txt](2026-12-13-toolchain-candidate/tarball-version-check.txt).
 
 ## Bounded conclusion
 
-- Proven: the pinned candidate fetches, builds reproducibly (≈8.5 min at
-  `-j1` on this host), and compiles + runs all four scaffold probes and
+- Proven: the pinned candidate fetches, builds reproducibly (≈8.2 min —
+  494.7 s — at `-j1` on this host), and compiles + runs all four
+  scaffold probes and
   the smoke test byte-identically on macOS arm64. The pin flips from
   "candidate" to **verified** in `docs/pins/toolchain.json`.
 - Proven against a prior assumption: R01 is present on tag 2026.11.29 —
