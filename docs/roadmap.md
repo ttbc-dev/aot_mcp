@@ -46,4 +46,6 @@ API freeze for v0.x, complete documentation and examples, adopted
 license + attribution, distribution mechanics, repository made public.
 
 Done when: the repository is public with a tagged release and a
-consumable package/entry point.
+consumable package/entry point, **and** CI has been switched from
+Blacksmith runners to standard GitHub-hosted runners per the runner
+policy in [../CONTRIBUTING.md](../CONTRIBUTING.md).

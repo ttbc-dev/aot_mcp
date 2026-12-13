@@ -23,6 +23,16 @@ make native-smoke    # compile+run the smoke test under Spinel (NOT RUN if absen
 Run `make check` before opening a pull request. A CRuby pass is not a
 native pass; report native results under their own status.
 
+## CI runner policy (TTBC)
+
+- **Private repository (now):** prefer [Blacksmith](https://blacksmith.sh)
+  runners — e.g. `blacksmith-2vcpu-ubuntu-2404`,
+  `blacksmith-6vcpu-macos-15`.
+- **OS/architectures Blacksmith does not serve:** use standard
+  GitHub-hosted runners (e.g. `ubuntu-24.04`, `macos-15`).
+- **After the repository goes public (M4):** switch all jobs to standard
+  GitHub-hosted runners — this switch is an M4 completion condition.
+
 ## Contribution and review guidelines
 
 - One coherent change per PR, sized so a reviewer can hold it. Reference
