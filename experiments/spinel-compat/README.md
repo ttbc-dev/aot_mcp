@@ -53,13 +53,21 @@ Per-probe statuses follow `docs/results/TEMPLATE.md`:
 
 ## Revisions and results
 
-- Pinned Spinel candidate: `355f03cb3c2b2fa2ce345dce8986419a0e8b815d`
-  (tag 2026.11.29, `docs/pins/toolchain.json`) — **not built**; the
-  candidate build is toolchain issue #2.
+- Pinned Spinel: `355f03cb3c2b2fa2ce345dce8986419a0e8b815d`
+  (tag 2026.11.29, `docs/pins/toolchain.json`) — **verified built** by
+  toolchain issue #2; installed at `~/.local/spinel-2026.11.29` (the
+  ambient `~/.local/bin/spinel` remains `b3719ce6` — pass `SPINEL=`
+  explicitly).
 - Recorded run: ambient `spinel unreleased (b3719ce6)`, informational
   only — 28 PASS / 3 FAIL (`compat_const_missing`,
   `compat_ractor_noenc`, `compat_requires`), each FAIL the recorded
   divergence.
+- `compat_hash_inspect` was added by M0-B (issue #3): it records a newly
+  observed divergence on the pinned `355f03cb` — `Hash#inspect` renders
+  `{"k" => 1}` under Spinel where CRuby renders `{"k"=>1}`. Expected
+  status on the pin: FAIL (the recorded divergence itself); details and
+  workaround classification in
+  [../../docs/results/2026-12-14-json-messages.md](../../docs/results/2026-12-14-json-messages.md).
 - Full per-blocker mapping and observations:
   [../../docs/results/2026-12-13-reference-inventory.md](../../docs/results/2026-12-13-reference-inventory.md).
 
