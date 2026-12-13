@@ -18,7 +18,9 @@ def show(label, value)
 end
 
 # Runs the parse/generate expression and prints the rescued exception
-# class on failure; the class name is the parity signal.
+# class on failure; the class name is the parity signal. The normal-exit
+# fallback must never receive a block returning a Hash — Hash#inspect
+# would reintroduce divergence D01 on the byte-parity path.
 def show_err(label)
   show label, yield.inspect
 rescue StandardError => e
