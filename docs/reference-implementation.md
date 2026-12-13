@@ -10,8 +10,13 @@ what exists; it does not authorize copying — see
 Inspected at `87cb94cc` (main HEAD, 2026-12-12); latest release
 v1.13.1 (2026-12-08). A prior measurement at `8659de74` (2026-11-30)
 counted **87 lib files / 20,321 lines** and **98 test files / 55,318
-lines**; a fresh file count at `87cb94cc` gives **100 lib** and
-**107 test** `.rb` files (line counts not re-measured).
+lines**; re-measurement at `87cb94cc` gives **100 lib files / 22,549
+lines** and **107 test files / 59,761 lines**. The +13 lib files are
+all extension surface (SEP-2663 tasks, SEP-2577 subscriptions,
+`client_capabilities`, `duration`); the server-stdio core grew
+moderately via dual-era dispatch. Full structural diff and component
+classification:
+[results/2026-12-13-reference-inventory.md](results/2026-12-13-reference-inventory.md).
 
 - Entry point `lib/mcp.rb` uses `autoload`. `MCP::Server` handles
   protocol requests; `MCP::Server::Transports::StdioTransport` does
@@ -19,8 +24,18 @@ lines**; a fresh file count at `87cb94cc` gives **100 lib** and
   input-output schema metadata plus call/response APIs, set up via
   inherited hooks and instance-variable metadata.
 - Runtime dependencies: `json_schemer >= 2.4` only, which transitively
-  pulls `hana`, `regexp_parser`, `simpleidn`, and `bigdecimal` (a native
-  extension). Gemspec requires Ruby >= 2.7.
+  pulls `hana`, `regexp_parser`, `simpleidn`, `bigdecimal` (a native
+  extension), `net/http`, `uri`, `ipaddr`, `openssl`, `set`, `pathname`,
+  `forwardable`, and `timeout`. Gemspec requires Ruby >= 2.7.
+- Measured load closure (CRuby 3.3.6 trace at `87cb94cc`): a stdio
+  tool server touches **48 of 100 lib files** plus ~195 stdlib/gem
+  files. Notable eager edges: `openssl` via
+  `server/request_state_security.rb`, `monitor`/`time` via the new
+  `server/task*` machinery, and — correcting an earlier note that put
+  `psych` behind unused json_schemer vocabularies — `psych` loads at
+  `Server.new` because `Server#initialize` unconditionally calls
+  `Skill.file_map`/`file_roots` → `skill/frontmatter` → `psych` (true
+  at both SHAs).
 - Supported protocol surface at pin time: legacy `initialize` handshake
   negotiating 2024-11-05 … 2025-11-25, plus the modern `server/discover`
   handshake negotiating 2026-07-28 (evidence: devflow-spike wire
@@ -55,6 +70,21 @@ From the devflow spike's nine compile iterations against the SDK
 12. After all constructs were rewritten, `analyze_program` did not
     terminate (`specialize_inherited_cls_new` → `cmethod_reaches_override`
     recursion; 78 CPU-min, killed). A compiler bound, not an adaptation.
+
+Status against candidate `355f03cb` (2026-12-13, per
+[results/2026-12-13-reference-inventory.md](results/2026-12-13-reference-inventory.md)):
+the constructs behind items 1–11 all have in-range upstream fix commits
+and/or passing ambient-`b3719ce6` probes — `autoload` (incl. the SDK's
+namespaced shape), `extend self`, `IO#set_encoding`, nested-`&block`
+capture, `Proc#/Method#parameters`, `case…end.new`, `Class.new` +
+`define_singleton_method`, `method_missing`, `Dir[]`/`const_get`/
+interpolated `require_relative`/`Gem::Version`, and `unicode_normalize`
+— while `bigdecimal`, `psych` (reduced API), `ipaddr`, `net/http`,
+`openssl`, and `monitor` now exist as packages. `const_missing` stays
+undispatched, `Ractor` stays absent (gem refs are `defined?`-guarded),
+and item 12 (`analyze_program` non-termination) is undecidable without
+a candidate build — handed to the toolchain issue. Ambient probes are
+informational; native claims wait for the pinned build.
 
 Conclusion drawn there and adopted here: **an independent, statically
 written implementation is the route under test** — the SDK remains the
