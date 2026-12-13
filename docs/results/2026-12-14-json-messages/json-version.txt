@@ -1,0 +1,15 @@
+# json library version exercised per runtime (M0-B, issue #3).
+# 2026-12-14, macOS arm64 (Darwin 25.6.0).
+# Probe source (.tmp/version-probe/json_version.rb):
+#   require "json"
+#   puts JSON::VERSION
+
+$ ruby -v && ruby -rjson -e 'puts JSON::VERSION'
+ruby 3.3.6 (2024-11-05 revision 75015d4c1f) [arm64-darwin25]
+2.7.2
+
+$ spinel json_version.rb -o json_version
+spinel: .tmp/version-probe/json_version.rb:2: warning: uninitialized constant JSON::VERSION: defined nowhere in the program (raises NameError when reached)
+$ ./json_version
+uninitialized constant JSON::VERSION (NameError)
+exit=1

@@ -47,6 +47,8 @@ malformed_bare_inf: JSON::ParserError
 malformed_empty: JSON::ParserError
 malformed_ws_only: JSON::ParserError
 parse_nesting_99: [1]
+parse_nesting_100: [1]
+parse_nesting_101: JSON::NestingError
 parse_nesting_120: JSON::NestingError
 rescue_parsererror_nesting: JSON::NestingError
 gen_nested: {"a":{"b":[1,{"d":"deep"}]}}

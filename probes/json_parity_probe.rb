@@ -96,10 +96,16 @@ show_err("malformed_bare_inf") { JSON.parse("Infinity") }
 show_err("malformed_empty") { JSON.parse("") }
 show_err("malformed_ws_only") { JSON.parse("   ") }
 
-# Depth limit: the default max_nesting boundary.
+# Depth limit: the default max_nesting boundary is 100 — accepted at
+# exactly 100, rejected at 101. Probing only far-off depths would leave
+# a shifted boundary undetectable.
 deep_ok = "[" * 99 + "1" + "]" * 99
+deep_edge = "[" * 100 + "1" + "]" * 100
+deep_over = "[" * 101 + "1" + "]" * 101
 deep_no = "[" * 120 + "]" * 120
 show "parse_nesting_99", JSON.parse(deep_ok).flatten.inspect
+show "parse_nesting_100", JSON.parse(deep_edge).flatten.inspect
+show_err("parse_nesting_101") { JSON.parse(deep_over) }
 show_err("parse_nesting_120") { JSON.parse(deep_no) }
 
 # A single literal-class rescue must cover the parse-failure surface an

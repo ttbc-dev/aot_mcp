@@ -1,10 +1,10 @@
 # Experiment result: M0-B — JSON and message representation parity
 
-Status: **PASS** on CRuby 3.3.6 (all 124 matrix cells, `make check`);
-**PASS with one recorded divergence** on the pinned Spinel `355f03cb`
-(tag 2026.11.29) — all 124 matrix cells byte-identical; divergence
-D01 (`Hash#inspect` rocket spacing) is in `experiments/spinel-compat/`,
-not in the parity cells.
+Status: **PASS** on CRuby 3.3.6 (all 126 matrix cells, `make check`);
+**PASS** on the pinned Spinel `355f03cb` (tag 2026.11.29) — all 126
+matrix cells byte-identical; divergence D01 (`Hash#inspect` rocket
+spacing) is in `experiments/spinel-compat/`, not in the parity cells
+(see Divergences).
 
 Issue: #3 — M0-B: JSON and message representation parity. Hypothesis
 H2: the JSON semantics an MCP message layer depends on behave
@@ -22,8 +22,12 @@ identically on CRuby and the pinned Spinel candidate.
   MUST be a non-null string or integer; notifications MUST NOT carry an
   id; error objects carry integer `code`, `message`, optional `data`;
   a response to an unparseable request MAY use a null id.
+- json library exercised: CRuby `JSON::VERSION` = 2.7.2; the pinned
+  Spinel's `json` package does not define `JSON::VERSION` (compile
+  warns, `NameError` if reached) — per-runtime transcript:
+  [json-version.txt](2026-12-14-json-messages/json-version.txt).
 - Probe sources: [probes/json_parity_probe.rb](../../probes/json_parity_probe.rb)
-  (73 cells), [probes/messages_probe.rb](../../probes/messages_probe.rb)
+  (75 cells), [probes/messages_probe.rb](../../probes/messages_probe.rb)
   (51 cells). Both match the `probes/*_probe.rb` glob, so
   `make native-probes` picks them up with no Makefile change;
   `tools/check.rb` covers every `probes/*.rb`.
@@ -50,14 +54,14 @@ Gate-level:
 | `ruby tools/check.rb` (CRuby 3.3.6) | all green | all green incl. both new probes + goldens | PASS | `check` output; golden files |
 | `make native-probes` (Spinel `355f03cb`) | all probes byte-match goldens | `json_parity_probe`, `messages_probe`, `json`, `registration`, `exceptions`, `streams`: all PASS | PASS | [native-probes.txt](2026-12-14-json-messages/native-probes.txt), [compile/run logs](2026-12-14-json-messages/) |
 | `make native-smoke` | `smoke: PASS` | `smoke: PASS` | PASS | [native-probes.txt](2026-12-14-json-messages/native-probes.txt) run context |
-| `make spinel-compat-cruby` | 32/32 goldens reproduced | 32 PASS / 0 FAIL | PASS | `.tmp/spinel-compat/*.cruby.log` (untracked) |
-| `make spinel-compat` (Spinel `355f03cb`) | recorded divergences reproduce | 28 PASS / 4 FAIL — `const_missing`, `ractor_noenc`, `requires` (all recorded on `b3719ce6`) plus new `hash_inspect` (D01) | recorded | [.tmp/spinel-compat logs](2026-12-14-json-messages/compat_hash_inspect.run.log) |
+| `make spinel-compat-cruby` | 32/32 goldens reproduced | 32 PASS / 0 FAIL | PASS | [spinel-compat-cruby.txt](2026-12-14-json-messages/spinel-compat-cruby.txt) |
+| `make spinel-compat` (Spinel `355f03cb`) | recorded divergences reproduce | 28 PASS / 4 FAIL — `const_missing`, `ractor_noenc`, `requires` (all recorded on `b3719ce6`) plus new `hash_inspect` (D01); target exits 0 — FAIL rows are experiment output, infra faults exit nonzero | PASS | [spinel-compat.txt](2026-12-14-json-messages/spinel-compat.txt), [compat_hash_inspect logs](2026-12-14-json-messages/compat_hash_inspect.run.log) |
 | Linux x86-64 | out of scope | — | NOT RUN | M0-F owns the second platform |
 
 ### Matrix cells — `json_parity_probe` (parse/generate, unicode, numbers, malformed)
 
 Every cell is one labeled line of deterministic output; both runtimes
-must match the authored golden byte-for-byte. All 73 cells: PASS on
+must match the authored golden byte-for-byte. All 75 cells: PASS on
 CRuby 3.3.6, PASS on Spinel `355f03cb`.
 
 | Cell | CRuby 3.3.6 | Spinel 355f03cb |
@@ -111,6 +115,8 @@ CRuby 3.3.6, PASS on Spinel `355f03cb`.
 | `malformed_empty` | PASS | PASS |
 | `malformed_ws_only` | PASS | PASS |
 | `parse_nesting_99` | PASS | PASS |
+| `parse_nesting_100` | PASS | PASS |
+| `parse_nesting_101` | PASS | PASS |
 | `parse_nesting_120` | PASS | PASS |
 | `rescue_parsererror_nesting` | PASS | PASS |
 | `gen_nested` | PASS | PASS |
@@ -203,7 +209,8 @@ string/integer id + `method` => `request`; absent id + `method` =>
 **D01 — `Hash#inspect` hash-rocket spacing.** Spinel `355f03cb`
 renders `{"k" => 1}` and `{"outer" => {"inner" => 2}}`; CRuby 3.3.6
 renders `{"k"=>1}` / `{"outer"=>{"inner"=>2}}` for the same hashes.
-Found by `messages_probe` while inspecting a parsed error `data` field.
+Isolated while authoring the M0-B parity probes; the minimal repro is
+`compat_hash_inspect.rb`.
 
 - Minimal repro:
   [experiments/spinel-compat/compat_hash_inspect.rb](../../experiments/spinel-compat/compat_hash_inspect.rb)
@@ -219,7 +226,7 @@ Found by `messages_probe` while inspecting a parsed error `data` field.
   [issue #15](https://github.com/ttbc-dev/ruby-mcp/issues/15)
   (`compiler` label); not a blocker for the message layer.
 
-No other divergence observed: all 124 cells byte-identical.
+No other divergence observed: all 126 cells byte-identical.
 
 ## Compatibility and maintenance cost
 
@@ -233,7 +240,8 @@ No other divergence observed: all 124 cells byte-identical.
 - `json` package on the pin fully covers the probed surface: bignum
   parse/generate to 2^100, IEEE-754 float formatting incl. subnormals
   and overflow to `Infinity`, `JSON::ParserError`/`NestingError`/
-  `GeneratorError` class set, default `max_nesting` = 100, unicode
+  `GeneratorError` class set, default `max_nesting` = 100 (boundary
+  pinned by `parse_nesting_100`/`parse_nesting_101`), unicode
   escapes + surrogate pairs.
 
 ## Bounded conclusion

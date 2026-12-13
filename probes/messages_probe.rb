@@ -219,7 +219,7 @@ p_arr = JSON.parse('{"jsonrpc":"2.0","id":1,"method":"m","params":[1,2]}')
 show "params_absent_present", p_absent.key?("params")
 show "params_null_present", p_null.key?("params")
 show "params_null_value", p_null["params"].inspect
-show "params_empty_value", p_empty["params"].inspect
+show "params_empty_value", JSON.generate(p_empty["params"])
 show "params_arr_class", p_arr["params"].class
 
 # --- Error object fields -----------------------------------------------------
