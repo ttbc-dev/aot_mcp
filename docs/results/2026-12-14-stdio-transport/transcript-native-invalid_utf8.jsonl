@@ -1,0 +1,7 @@
+{"event":"case","name":"invalid_utf8","runtime":"native","cmd":"/Users/shin/.herdr/worktrees/ruby-mcp/issue-4-agent/.tmp/native/stdio_probe_server"}
+{"event":"write","bytes":13}
+{"event":"read","line":"{\"ok\":false,\"error\":\"invalid_utf8\"}"}
+{"event":"check","label":"invalid UTF-8 rejected","ok":true}
+{"event":"write","bytes":59}
+{"event":"read","line":"{\"ok\":true,\"seq\":1,\"bytes\":58}"}
+{"event":"check","label":"valid frame after invalid UTF-8","ok":true}

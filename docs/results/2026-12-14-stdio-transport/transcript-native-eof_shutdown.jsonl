@@ -1,0 +1,8 @@
+{"event":"case","name":"eof_shutdown","runtime":"native","cmd":"/Users/shin/.herdr/worktrees/ruby-mcp/issue-4-agent/.tmp/native/stdio_probe_server"}
+{"event":"write","bytes":59}
+{"event":"read","line":"{\"ok\":true,\"seq\":1,\"bytes\":58}"}
+{"event":"check","label":"reply before EOF","ok":true}
+{"event":"close_stdin"}
+{"event":"read","line":"{\"ok\":true,\"event\":\"eof\",\"frames\":1,\"errors\":0,\"discarded_frames\":0}"}
+{"event":"check","label":"eof summary frame","ok":true}
+{"event":"check","label":"exit 0 within 10.0s","ok":true}

@@ -1,0 +1,18 @@
+{
+  "runtime": "cruby",
+  "cases": {
+    "single_frame_flush": "PASS",
+    "pipelined_flush": "PASS",
+    "batch_write": "PASS",
+    "split_frame": "PASS",
+    "partial_no_reply": "PASS",
+    "oversize_with_newline": "PASS",
+    "oversize_no_newline": "PASS",
+    "malformed_line": "PASS",
+    "invalid_utf8": "PASS",
+    "blank_lines": "PASS",
+    "unterminated_tail": "PASS",
+    "eof_shutdown": "PASS",
+    "clean_stdout": "PASS"
+  }
+}

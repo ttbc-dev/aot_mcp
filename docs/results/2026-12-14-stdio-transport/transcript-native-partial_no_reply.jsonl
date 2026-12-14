@@ -1,0 +1,6 @@
+{"event":"case","name":"partial_no_reply","runtime":"native","cmd":"/Users/shin/.herdr/worktrees/ruby-mcp/issue-4-agent/.tmp/native/stdio_probe_server"}
+{"event":"write","bytes":58}
+{"event":"check","label":"no reply before frame terminator","ok":true}
+{"event":"write","bytes":1}
+{"event":"read","line":"{\"ok\":true,\"seq\":1,\"bytes\":58}"}
+{"event":"check","label":"reply after terminator","ok":true}

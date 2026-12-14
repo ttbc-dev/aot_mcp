@@ -1,0 +1,10 @@
+{"event":"case","name":"malformed_line","runtime":"native","cmd":"/Users/shin/.herdr/worktrees/ruby-mcp/issue-4-agent/.tmp/native/stdio_probe_server"}
+{"event":"write","bytes":12}
+{"event":"read","line":"{\"ok\":false,\"error\":\"malformed\"}"}
+{"event":"check","label":"non-JSON line rejected","ok":true}
+{"event":"write","bytes":11}
+{"event":"read","line":"{\"ok\":false,\"error\":\"malformed\"}"}
+{"event":"check","label":"brace-shaped non-JSON rejected","ok":true}
+{"event":"write","bytes":59}
+{"event":"read","line":"{\"ok\":true,\"seq\":1,\"bytes\":58}"}
+{"event":"check","label":"valid frame after malformed input","ok":true}

@@ -1,0 +1,5 @@
+{"event":"case","name":"batch_write","runtime":"cruby","cmd":"/Users/shin/.local/share/mise/installs/ruby/3.3.6/bin/ruby /Users/shin/.herdr/worktrees/ruby-mcp/issue-4-agent/experiments/stdio-transport/stdio_probe_server.rb"}
+{"event":"write","bytes":118}
+{"event":"read","line":"{\"ok\":true,\"seq\":1,\"bytes\":58}"}
+{"event":"read","line":"{\"ok\":true,\"seq\":2,\"bytes\":58}"}
+{"event":"check","label":"one write, two replies","ok":true}
