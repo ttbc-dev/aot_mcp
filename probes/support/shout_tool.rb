@@ -8,9 +8,10 @@
 
 class ShoutTool
   def call(arguments)
-    raise ArgumentError, "shout expects a string" unless arguments.is_a?(String)
-    raise RangeError, "shout text too long" if arguments.length > 16
+    raise ArgumentError, "shout expects an object" unless arguments.is_a?(Hash)
+    raise ArgumentError, "shout expects string text" unless arguments["text"].is_a?(String)
+    raise RangeError, "shout text too long" if arguments["text"].length > 16
 
-    {"content" => [{"type" => "text", "text" => "shout:#{arguments.upcase}!"}]}
+    {"content" => [{"type" => "text", "text" => "shout:#{arguments["text"].upcase}!"}]}
   end
 end

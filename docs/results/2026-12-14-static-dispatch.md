@@ -1,6 +1,6 @@
 # Experiment result: M0-D — static tool registration and dispatch
 
-Status: **PASS** on CRuby 3.3.6 (all 24 probe cells byte-identical to
+Status: **PASS** on CRuby 3.3.6 (all 28 probe cells byte-identical to
 the authored golden via `tools/check.rb`); **PASS** on the pinned Spinel
 `355f03cb` (tag 2026.11.29) — same source compiles natively and output
 is byte-identical. No divergences observed.
@@ -24,9 +24,15 @@ class.
   `tools/call` name is a protocol-level error (`Invalid params`,
   -32602, matching the official SDKs' mapping); a tool execution
   failure is reported in-band as a result object with `isError: true`
-  and text content — never a protocol error.
+  and text content — never a protocol error. `Tool.inputSchema.type`
+  is fixed to `"object"` and `tools/call` `params.arguments` is always
+  an object, so every registered schema in the probe is object-typed
+  and every happy-path `call_*` cell passes an object matching its
+  tool's declared schema; the `err_*` cells that pass non-object
+  arguments are deliberate dispatch-strength cases outside what a
+  conformant request can produce (see Decisions below).
 - Probe sources: [probes/registration.rb](../../probes/registration.rb)
-  (24 cells) plus the consumer-extension fixture
+  (28 cells) plus the consumer-extension fixture
   [probes/support/shout_tool.rb](../../probes/support/shout_tool.rb),
   loaded by literal `require_relative`. `probes/registration.rb` is
   already in the `make native-probes` list; the support file sits under
@@ -55,7 +61,7 @@ Gate-level:
 | `make native-smoke` | `smoke: PASS` | `smoke: PASS` | PASS | [native-smoke.txt](2026-12-14-static-dispatch/native-smoke.txt) |
 | Linux x86-64 | out of scope | — | NOT RUN | M0-F owns the second platform |
 
-### Matrix cells — `registration` (24 cells)
+### Matrix cells — `registration` (28 cells)
 
 Every cell is one labeled line of deterministic output; both runtimes
 match the authored golden byte-for-byte.
@@ -64,24 +70,28 @@ match the authored golden byte-for-byte.
 | --- | --- | --- | --- |
 | `sealed_initial` | registry starts unsealed | PASS | PASS |
 | `names_after_two` | register stores two handlers' metadata | PASS | PASS |
+| `register_duplicate` | duplicate tool name raises `DuplicateToolError` — unique-name policy is reject | PASS | PASS |
+| `names_after_dup` | rejected duplicate leaves the tool set unchanged | PASS | PASS |
 | `sealed_after` | `seal!` flips the registry immutable | PASS | PASS |
 | `names_final` | third (consumer) tool registered pre-seal | PASS | PASS |
 | `lookup_hit` / `lookup_miss` | name lookup found/miss | PASS | PASS |
-| `list_wire` | name + description + inputSchema serialize as plain data (tools/list shape) | PASS | PASS |
+| `list_wire` | name + description + inputSchema serialize as plain data; every inputSchema is object-typed per MCP 2025-11-25 | PASS | PASS |
 | `register_after_seal` | post-seal `register` raises `RegistrySealedError` (literal-class rescue) | PASS | PASS |
 | `names_unchanged` | rejected post-seal register leaves the tool set unchanged | PASS | PASS |
+| `metadata_isolated` | mutating lookup/list results cannot reach stored metadata (detached deep copies) | PASS | PASS |
 | `call_echo` | object arguments `{text}` dispatched to handler | PASS | PASS |
 | `call_echo_extra` | extra object keys tolerated (no schema validation at dispatch — M1 scope) | PASS | PASS |
-| `call_sum` | top-level array arguments dispatched | PASS | PASS |
-| `call_sum_empty` | empty array arguments | PASS | PASS |
-| `call_sum_float` | float array arguments; `4.0` string form identical | PASS | PASS |
-| `call_shout` | scalar string arguments dispatched to the consumer tool | PASS | PASS |
-| `err_echo_scalar` | integer argument → handler `ArgumentError` → `isError` result | PASS | PASS |
-| `err_echo_null` | null argument → `isError` result | PASS | PASS |
+| `call_sum` | object arguments `{numbers: [...]}` dispatched | PASS | PASS |
+| `call_sum_empty` | empty numbers array | PASS | PASS |
+| `call_sum_float` | float elements; `4.0` string form identical | PASS | PASS |
+| `call_shout` | object arguments `{text}` dispatched to the consumer tool | PASS | PASS |
+| `err_echo_scalar` | non-object integer argument → handler `ArgumentError` → `isError` result (dispatch-strength case: a conformant tools/call always carries an object) | PASS | PASS |
+| `err_echo_null` | null argument → `isError` result (dispatch-strength case) | PASS | PASS |
 | `err_echo_int_text` | wrong field type → `isError` result | PASS | PASS |
-| `err_sum_object` | object passed to an array-expecting handler → `isError` | PASS | PASS |
+| `err_sum_object` | object missing `numbers` → `isError` | PASS | PASS |
 | `err_sum_mixed` | non-number element → `isError` | PASS | PASS |
-| `err_shout_null` | null passed to string-expecting consumer handler → `isError` | PASS | PASS |
+| `err_sum_array` | bare array argument → `isError` (dispatch-strength case: non-object shape still reaches the handler) | PASS | PASS |
+| `err_shout_null` | null passed to consumer handler → `isError` | PASS | PASS |
 | `err_shout_long` | `RangeError` through the same `rescue StandardError` → `isError` | PASS | PASS |
 | `err_unknown` | unregistered name → `{"error":{"code":-32602}}` protocol error | PASS | PASS |
 | `err_unknown_empty` | empty-string name → `{"error":{"code":-32602}}` | PASS | PASS |
@@ -96,6 +106,40 @@ side in `probes/registration.rb` adds one `require_relative` and one
 `registry.register("shout", …, ShoutTool.new)` call; `call_shout` and
 `err_shout_*` cells then exercise it through the same dispatch path as
 the built-in tools.
+
+### Decisions recorded from review
+
+Policy and boundary calls pinned by this probe (raised in the PR #18
+review round and decided here, not deferred):
+
+- **Duplicate tool names: reject.** `register` raises
+  `DuplicateToolError` when the name is already taken. MCP expects
+  unique names in `tools/list`; silently keeping the first entry would
+  make the duplicate unreachable, and silently overwriting would hide a
+  consumer bug — an explicit error is the honest failure.
+- **Seal covers metadata too.** `register` stores a detached deep copy
+  of the schema (JSON round-trip — metadata is already pinned as plain
+  JSON data), and `lookup`/`list` return detached copies, so no caller
+  or reader can mutate registered entries after seal.
+- **The dispatcher pins the envelope only.** `Registry#call` returns
+  `{"result" => handler_return}` verbatim; it does not check that the
+  handler produced a CallToolResult. Result-shape validation is M1+
+  scope — the consumer-extension story is "return whatever" by design
+  at this layer.
+- **err_* convention: handler self-validates → isError.** Cells like
+  `err_echo_int_text` pass inputs that violate the tool's declared
+  inputSchema and pin `isError`. The official SDKs map schema-violating
+  inputs to `-32602` at a validation layer that runs *before* dispatch;
+  this probe has no such layer (M1 scope) and pins the dispatch-layer
+  contract instead: whatever reaches the handler and raises maps
+  in-band to `isError`. When M1 schema validation lands, these inputs
+  will be rejected earlier at the protocol layer and the dispatch-layer
+  cells keep their meaning as dispatch-strength coverage.
+- **Non-object arguments are deliberate dispatch-strength cases.**
+  `err_echo_scalar`, `err_echo_null`, `err_sum_array`, `err_shout_null`
+  pass scalar/null/array arguments a conformant `tools/call` can never
+  carry; they prove the dispatch layer is shape-agnostic, not that the
+  wire can produce them.
 
 ### Source adaptations required
 
@@ -137,7 +181,13 @@ None observed. In particular:
 - `probes/support/` is a new convention: files below `probes/*.rb` that
   are compiled into probes via `require_relative` but never run as
   probes themselves (syntax-checked by `tools/check.rb`, ignored by
-  `check_probes` and the `native-probes` loop).
+  `check_probes` and the `native-probes` loop). The contract is stated
+  in [probes/README.md](../../probes/README.md).
+- Metadata isolation is implemented with a JSON round-trip deep copy —
+  no `Marshal`, no `freeze` dependency; schemas are pinned as plain
+  JSON data so the round-trip is the natural copy. A production
+  registry could freeze-once instead of copy-per-read; the probe pins
+  the isolation property, not the mechanism.
 - Open polymorphism risk is bounded: dispatch specialisation covers the
   classes present at compile time — since Spinel is whole-program, a
   consumer's tool classes are all visible at compile time, so closed-
@@ -148,13 +198,14 @@ None observed. In particular:
 - **Verdict: static dispatch proven** — no workaround required on the
   pinned toolchain.
 - Proven on both runtimes: explicit registration of name + description
-  + JSON Schema object + handler instance; seal-then-immutable
-  registration phase with late-registration rejection; dispatch to
-  `call(arguments)` over object/array/scalar/null parsed-JSON
-  arguments; handler raise → in-band `isError: true` result across two
-  exception classes; unknown name → `-32602` protocol-level error;
-  consumer tool addition via one new class file with zero library
-  edits; metadata serialization as plain data.
+  + JSON Schema object + handler instance; duplicate-name rejection;
+  seal-then-immutable registration with stored metadata unreachable
+  from caller/reader mutation; dispatch to `call(arguments)` over
+  object/array/scalar/null parsed-JSON arguments; handler raise →
+  in-band `isError: true` result across two exception classes; unknown
+  name → `-32602` protocol-level error; consumer tool addition via one
+  new class file with zero library edits; metadata serialization as
+  plain data.
 - Not verified here: wire serving (M0-E), schema-validation semantics
   (M1), dispatch over handler sets not visible at compile time,
   handler-side state or concurrency, Linux x86-64 (M0-F), runtime-
