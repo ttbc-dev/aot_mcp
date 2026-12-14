@@ -71,6 +71,12 @@ are marked accordingly.
   private method at runtime. Keep constants/`Struct.new` lexically
   before `initialize`, or keep `Set` out of that window; repros in
   `experiments/toolchain/set_select_*.rb`.
+- **D01 (recorded by M0-B, issue #3):** `Hash#inspect` renders hash
+  rockets as `"k" => v` under the pin where CRuby renders `"k"=>v`.
+  Display-layer only — `JSON.generate` wire output is identical. Never
+  emit `Hash#inspect` where byte-identical output is required;
+  serialize through `JSON.generate`. Repro:
+  `experiments/spinel-compat/compat_hash_inspect.rb`.
 - Yielded-block + `ensure` unwinding misdelivery: recorded on
   `112bae85`; verified **not reproduced** on the pin (both minimal and
   recorded harness shapes). The same-frame `begin/rescue` restructure

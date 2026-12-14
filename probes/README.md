@@ -9,6 +9,8 @@ expected stdout.
 | Probe | Pins |
 | --- | --- |
 | `json.rb` | parse/generate, nested values, string vs integer ids, null vs absent, UTF-8, malformed-input error class |
+| `json_parity_probe.rb` | full JSON matrix (M0-B): nesting/depth limits, unicode + surrogate pairs, escapes, integer/float range & precision, duplicate keys, malformed-input error classes |
+| `messages_probe.rb` | explicit protocol message structures, request/response id shapes per MCP 2025-11-25, null-vs-absent params, error objects, message classification |
 | `registration.rb` | static handler registration, name lookup, dispatch to `call(arguments)`, unknown-tool result |
 | `exceptions.rb` | literal-class rescue, custom error classes, ensure ordering |
 | `streams.rb` | newline framing, blank/malformed lines, flush, clean EOF exit |
@@ -19,6 +21,13 @@ Rules:
   whole-program analysis (`make native-probes`).
 - Golden files are authored expectations, never regenerated from current
   output.
+- Never emit `Hash#inspect` where byte-identical output is required
+  (divergence D01); serialize through `JSON.generate`.
+- Exception output prints rescued exception class names — the parity
+  signal — and never runtime-chosen message text, which legitimately
+  differs between runtimes. `exceptions.rb` prints `e.message` only
+  because the probe itself raises errors with literal messages: the
+  message content there is program-supplied, not runtime-chosen.
 - These are primitive probes, not MCP acceptance tests — MCP behavior is
   verified by the M0 issues and lives under `test/`.
 
