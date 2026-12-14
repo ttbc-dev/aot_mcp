@@ -20,6 +20,14 @@ make native-probes   # compile+run probes under Spinel (NOT RUN if absent)
 make native-smoke    # compile+run the smoke test under Spinel (NOT RUN if absent)
 ```
 
+CRuby support checks retain the development pin above. Differential
+checks of Spinel language behavior use a separately recorded CRuby 4.0
+with `--enable-frozen-string-literal`. Record exact versions and report
+each runtime independently; differing `inspect` formats across Ruby
+versions are not automatically compiler defects. This policy does not
+claim a completed CI matrix or a finalized minimum supported version.
+See [ADR 0004](docs/decisions/0004-runtime-compatibility-and-oracles.md).
+
 Run `make check` before opening a pull request. A CRuby pass is not a
 native pass; report native results under their own status.
 

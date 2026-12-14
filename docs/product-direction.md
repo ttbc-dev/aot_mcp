@@ -18,6 +18,19 @@ a CRuby program or an ahead-of-time-compiled native binary.
 - Target platforms for native distribution: macOS arm64 and Linux
   x86-64.
 
+## Runtime compatibility
+
+Ruby 3.3 remains the candidate minimum series, with CRuby 3.3.6 as the
+current development/check pin. The released support matrix is not yet
+final. Spinel semantic comparisons use a separately recorded CRuby 4.0
+oracle with `--enable-frozen-string-literal`; this does not raise the
+candidate minimum or replace CRuby compatibility checks.
+
+Compatibility covers library behavior and MCP messages. Version-dependent
+diagnostic output such as `Hash#inspect` need not be byte-identical.
+See [ADR 0004](decisions/0004-runtime-compatibility-and-oracles.md) for
+the verification policy and D01's reclassification.
+
 ## Non-goals
 
 - Not Spinel-only: it must remain a good CRuby library. Spinel

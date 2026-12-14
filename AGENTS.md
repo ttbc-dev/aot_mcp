@@ -35,6 +35,11 @@ mind. All code, documentation, issues, and pull requests are in English.
 
 ## Verification requirements
 
+- Follow [ADR 0004](docs/decisions/0004-runtime-compatibility-and-oracles.md):
+  CRuby support checks and Spinel semantic comparisons have distinct
+  oracles. Record exact versions and classify known Ruby-version display
+  differences before treating them as compiler defects. MCP wire checks
+  use JSON, never `Hash#inspect`.
 - `ruby tools/check.rb` (or `make check`) must pass before every PR:
   syntax of all `.rb`, the smoke test, probe goldens, pins structure,
   and local doc links.
