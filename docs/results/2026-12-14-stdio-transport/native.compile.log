@@ -1,1 +1,1 @@
-/Users/shin/.herdr/worktrees/ruby-mcp/issue-4-agent/experiments/stdio-transport/stdio_probe_server.rb -> /Users/shin/.herdr/worktrees/ruby-mcp/issue-4-agent/.tmp/native/stdio_probe_server
+experiments/stdio-transport/stdio_probe_server.rb -> .tmp/native/stdio_probe_server

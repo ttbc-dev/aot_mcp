@@ -23,7 +23,8 @@
 #     over-limit line gets frame_too_large even when it also ends in CR
 #     or is otherwise malformed.
 #   - EOF: pending unterminated tail discarded; eof summary frame emitted;
-#     exit 0.
+#     exit 0. discarded_frames counts every frame dropped by resync,
+#     including a discard cut short by EOF.
 #   - stdout carries only JSON frames; diagnostics go only to stderr.
 #
 # Spinel constraints honored here: literal-class rescue operands, no
@@ -116,6 +117,8 @@ begin
   end
 rescue EOFError
   # Clean shutdown: the unterminated tail in buf is discarded per policy.
+  # A discard cut short by EOF still dropped a frame's bytes — count it.
+  $discarded += 1 if discarding
 end
 
 reply({ "ok" => true, "event" => "eof", "frames" => $seq,

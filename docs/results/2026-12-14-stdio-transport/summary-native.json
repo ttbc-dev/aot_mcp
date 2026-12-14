@@ -8,6 +8,7 @@
     "partial_no_reply": "PASS",
     "oversize_with_newline": "PASS",
     "oversize_no_newline": "PASS",
+    "oversize_then_eof": "PASS",
     "limit_boundary": "PASS",
     "malformed_line": "PASS",
     "crlf_terminator": "PASS",

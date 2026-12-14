@@ -1,4 +1,4 @@
-{"event":"case","name":"invalid_utf8","runtime":"cruby","cmd":"/Users/shin/.local/share/mise/installs/ruby/3.3.6/bin/ruby /Users/shin/.herdr/worktrees/ruby-mcp/issue-4-agent/experiments/stdio-transport/stdio_probe_server.rb"}
+{"event":"case","name":"invalid_utf8","runtime":"cruby","cmd":"/Users/shin/.local/share/mise/installs/ruby/3.3.6/bin/ruby experiments/stdio-transport/stdio_probe_server.rb"}
 {"event":"write","bytes":13}
 {"event":"read","line":"{\"ok\":false,\"error\":\"invalid_utf8\"}"}
 {"event":"check","label":"invalid UTF-8 rejected","ok":true}

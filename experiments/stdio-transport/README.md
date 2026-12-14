@@ -27,7 +27,7 @@ Layout:
 | Blank line | zero bytes | ignored silently — a CR-only line (e.g. an empty CRLF line `\r\n`) is a 1-byte frame ending in CR, so it is `malformed`, not blank |
 | Invalid UTF-8 | per complete frame | `invalid_utf8` reply |
 | Non-JSON content | per complete frame | `malformed` reply |
-| EOF | stdin close | unterminated tail discarded (never delivered as a frame); `eof` summary frame; exit 0 |
+| EOF | stdin close | unterminated tail discarded (never delivered as a frame); `eof` summary frame — `discarded_frames` counts every frame dropped by resync, including a discard cut short by EOF; exit 0 |
 | Diagnostics | stderr only | stdout carries only JSON frames |
 
 Driver deadlines (harness assertions, not product guarantees): reply ≤ 10 s,
@@ -37,7 +37,8 @@ silence window 1 s, exit ≤ 10 s.
 
 `single_frame_flush`, `pipelined_flush`, `batch_write`, `split_frame`
 (mid-UTF-8 split), `partial_no_reply`, `oversize_with_newline`,
-`oversize_no_newline`, `limit_boundary` (exact-limit accept +
+`oversize_no_newline`, `oversize_then_eof` (resync ended by EOF),
+`limit_boundary` (exact-limit accept +
 size-over-content precedence), `malformed_line`, `crlf_terminator`,
 `invalid_utf8`, `blank_lines` (incl. a bare `\r\n` → `malformed`),
 `unterminated_tail`, `eof_shutdown`, `clean_stdout`.

@@ -247,6 +247,22 @@ CASES = {
             "oversize tail counted once in eof summary")
   end,
 
+  # Resync can also end at EOF: the over-limit bytes carry no LF at all,
+  # so the discard runs until stdin closes. The eof summary must still
+  # count the dropped frame once.
+  "oversize_then_eof" => lambda do |s, c|
+    s.write("x" * OVER_LIMIT_BYTES)
+    f = s.read_json_line
+    c.check(error_reply?(f, "frame_too_large"),
+            "limit enforced while accumulating (EOF resync)")
+    s.close_stdin
+    f = s.read_json_line
+    c.check(f.is_a?(Hash) && f["event"] == "eof" && f["discarded_frames"] == 1,
+            "discard cut short by EOF still counts the dropped frame")
+    st = s.wait_exit
+    c.check(st && st.exitstatus == 0, "clean exit 0 after EOF discard")
+  end,
+
   # The complete-line size check is strictly `>`: a frame of exactly
   # MAX_FRAME_BYTES is accepted, and a line one byte over that also ends
   # in CR is `frame_too_large` — the limit check precedes content rules.
@@ -420,9 +436,14 @@ def main
   end
 
   summary = { "runtime" => runtime, "cases" => results }
-  File.write(File.join(opts["out"], "summary-#{runtime}.json"),
-             JSON.pretty_generate(summary) + "\n")
-  puts "summary: #{File.join(opts['out'], "summary-#{runtime}.json")}"
+  summary_path = File.join(opts["out"], "summary-#{runtime}.json")
+  File.write(summary_path, JSON.pretty_generate(summary) + "\n")
+  # Display repo-relative when the out dir sits under the cwd — committed
+  # run logs must not carry host-absolute worktree paths.
+  display = summary_path
+  prefix = Dir.pwd + "/"
+  display = display.sub(prefix, "") if display.start_with?(prefix)
+  puts "summary: #{display}"
 end
 
 main

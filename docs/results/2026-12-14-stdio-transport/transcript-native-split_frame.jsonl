@@ -1,4 +1,4 @@
-{"event":"case","name":"split_frame","runtime":"native","cmd":"/Users/shin/.herdr/worktrees/ruby-mcp/issue-4-agent/.tmp/native/stdio_probe_server"}
+{"event":"case","name":"split_frame","runtime":"native","cmd":".tmp/native/stdio_probe_server"}
 {"event":"write","bytes":30}
 {"event":"write","bytes":33}
 {"event":"write","bytes":10}

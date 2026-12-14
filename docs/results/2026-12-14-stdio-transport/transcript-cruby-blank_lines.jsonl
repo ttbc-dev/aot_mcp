@@ -1,4 +1,4 @@
-{"event":"case","name":"blank_lines","runtime":"cruby","cmd":"/Users/shin/.local/share/mise/installs/ruby/3.3.6/bin/ruby /Users/shin/.herdr/worktrees/ruby-mcp/issue-4-agent/experiments/stdio-transport/stdio_probe_server.rb"}
+{"event":"case","name":"blank_lines","runtime":"cruby","cmd":"/Users/shin/.local/share/mise/installs/ruby/3.3.6/bin/ruby experiments/stdio-transport/stdio_probe_server.rb"}
 {"event":"write","bytes":3}
 {"event":"check","label":"blank lines ignored","ok":true}
 {"event":"write","bytes":2}

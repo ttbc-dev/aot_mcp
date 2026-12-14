@@ -1,4 +1,4 @@
-{"event":"case","name":"limit_boundary","runtime":"native","cmd":"/Users/shin/.herdr/worktrees/ruby-mcp/issue-4-agent/.tmp/native/stdio_probe_server"}
+{"event":"case","name":"limit_boundary","runtime":"native","cmd":".tmp/native/stdio_probe_server"}
 {"event":"write","bytes":1048577}
 {"event":"read","line":"{\"ok\":true,\"seq\":1,\"bytes\":1048576}"}
 {"event":"check","label":"frame at exactly MAX_FRAME_BYTES accepted","ok":true}
