@@ -4,14 +4,17 @@ Seed-level behavior probes shared by the CRuby and Spinel verification
 paths — **product verification**: they pin the primitive behaviors
 ruby-mcp itself relies on. Each `*.rb` is a self-contained program with
 deterministic output; optional `*.in` provides stdin and `*.out` is the
-expected stdout.
+expected stdout. Files under `support/` are consumer-side fixtures
+loaded by probes via `require_relative` — not probes themselves: they
+sit below the `probes/*.rb` glob, carry no `.out`, and are only
+syntax-checked by `tools/check.rb` (never run against a golden).
 
 | Probe | Pins |
 | --- | --- |
 | `json.rb` | parse/generate, nested values, string vs integer ids, null vs absent, UTF-8, malformed-input error class |
 | `json_parity_probe.rb` | full JSON matrix (M0-B): nesting/depth limits, unicode + surrogate pairs, escapes, integer/float range & precision, duplicate keys, malformed-input error classes |
 | `messages_probe.rb` | explicit protocol message structures, request/response id shapes per MCP 2025-11-25, null-vs-absent params, error objects, message classification |
-| `registration.rb` | static handler registration, name lookup, dispatch to `call(arguments)`, unknown-tool result |
+| `registration.rb` | static handler registration (name + description + inputSchema + instance), duplicate-name rejection, seal-then-immutable registry (stored metadata detached via deep copy), dispatch to `call(arguments)` with object arguments per MCP 2025-11-25 plus non-object dispatch-strength error cases, handler-raise → isError result, unknown tool → -32602 protocol error, consumer tool added via `support/shout_tool.rb` (class only) |
 | `exceptions.rb` | literal-class rescue, custom error classes, ensure ordering |
 | `streams.rb` | newline framing, blank/malformed lines, flush, clean EOF exit |
 

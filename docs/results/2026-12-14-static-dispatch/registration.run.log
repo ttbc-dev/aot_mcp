@@ -1,0 +1,28 @@
+sealed_initial: false
+names_after_two: echo,sum
+register_duplicate: DuplicateToolError:duplicate tool name: echo
+names_after_dup: echo,sum,shout
+sealed_after: true
+names_final: echo,sum,shout
+lookup_hit: true
+lookup_miss: true
+list_wire: {"tools":[{"name":"echo","description":"Echo the text argument back","inputSchema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false}},{"name":"sum","description":"Sum a JSON array of numbers","inputSchema":{"type":"object","properties":{"numbers":{"type":"array","items":{"type":"number"}}},"required":["numbers"],"additionalProperties":false}},{"name":"shout","description":"Upcase a string and add a bang","inputSchema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false}}]}
+register_after_seal: RegistrySealedError:registry is sealed
+names_unchanged: echo,sum,shout
+metadata_isolated: [{"name":"echo","description":"Echo the text argument back","inputSchema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false}},{"name":"sum","description":"Sum a JSON array of numbers","inputSchema":{"type":"object","properties":{"numbers":{"type":"array","items":{"type":"number"}}},"required":["numbers"],"additionalProperties":false}},{"name":"shout","description":"Upcase a string and add a bang","inputSchema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false}}]
+call_echo: {"result":{"content":[{"type":"text","text":"echo:hi"}]}}
+call_echo_extra: {"result":{"content":[{"type":"text","text":"echo:hi"}]}}
+call_sum: {"result":{"content":[{"type":"text","text":"sum:6"}]}}
+call_sum_empty: {"result":{"content":[{"type":"text","text":"sum:0"}]}}
+call_sum_float: {"result":{"content":[{"type":"text","text":"sum:4.0"}]}}
+call_shout: {"result":{"content":[{"type":"text","text":"shout:YO!"}]}}
+err_echo_scalar: {"result":{"isError":true,"content":[{"type":"text","text":"echo expects an object"}]}}
+err_echo_null: {"result":{"isError":true,"content":[{"type":"text","text":"echo expects an object"}]}}
+err_echo_int_text: {"result":{"isError":true,"content":[{"type":"text","text":"echo expects string text"}]}}
+err_sum_object: {"result":{"isError":true,"content":[{"type":"text","text":"sum expects a numbers array"}]}}
+err_sum_mixed: {"result":{"isError":true,"content":[{"type":"text","text":"sum elements must be numbers"}]}}
+err_sum_array: {"result":{"isError":true,"content":[{"type":"text","text":"sum expects an object"}]}}
+err_shout_null: {"result":{"isError":true,"content":[{"type":"text","text":"shout expects an object"}]}}
+err_shout_long: {"result":{"isError":true,"content":[{"type":"text","text":"shout text too long"}]}}
+err_unknown: {"error":{"code":-32602,"message":"unknown tool: nope"}}
+err_unknown_empty: {"error":{"code":-32602,"message":"unknown tool: "}}
