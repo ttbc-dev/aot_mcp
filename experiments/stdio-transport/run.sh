@@ -20,18 +20,27 @@ NATIVE_BIN="$ROOT/.tmp/native/stdio_probe_server"
 
 mkdir -p "$OUT" "$ROOT/.tmp/native"
 
+# Harness-level status follows the sibling Makefile pattern: track a
+# status variable and exit with it. A case FAIL inside the driver is a
+# recorded divergence (driver still exits 0); a nonzero exit here means
+# the harness itself could not evaluate (driver exit 2, compile-fail).
+status=0
+
 echo "== cruby =="
-"$RUBY" -v
-"$RUBY" "$DRIVER" --runtime cruby --server "$SERVER" --out "$OUT"
+"$RUBY" -v || status=$?
+"$RUBY" "$DRIVER" --runtime cruby --server "$SERVER" --out "$OUT" || status=$?
 
 echo "== native =="
 if ! [ -x "$SPINEL" ]; then
   echo "native probes: NOT RUN - $SPINEL absent"
-  exit 0
-fi
-"$SPINEL" --version
-if "$SPINEL" "$SERVER" -o "$NATIVE_BIN" > "$OUT/native.compile.log" 2>&1; then
-  "$RUBY" "$DRIVER" --runtime native --bin "$NATIVE_BIN" --out "$OUT"
 else
-  echo "native compile: COMPILE-FAIL (log $OUT/native.compile.log)"
+  "$SPINEL" --version
+  if "$SPINEL" "$SERVER" -o "$NATIVE_BIN" > "$OUT/native.compile.log" 2>&1; then
+    "$RUBY" "$DRIVER" --runtime native --bin "$NATIVE_BIN" --out "$OUT" || status=$?
+  else
+    echo "native compile: COMPILE-FAIL (log $OUT/native.compile.log)"
+    status=1
+  fi
 fi
+
+exit $status

@@ -37,9 +37,10 @@ silence window 1 s, exit ≤ 10 s.
 
 `single_frame_flush`, `pipelined_flush`, `batch_write`, `split_frame`
 (mid-UTF-8 split), `partial_no_reply`, `oversize_with_newline`,
-`oversize_no_newline`, `malformed_line`, `crlf_terminator`,
-`invalid_utf8`, `blank_lines`, `unterminated_tail`, `eof_shutdown`,
-`clean_stdout`.
+`oversize_no_newline`, `limit_boundary` (exact-limit accept +
+size-over-content precedence), `malformed_line`, `crlf_terminator`,
+`invalid_utf8`, `blank_lines` (incl. a bare `\r\n` → `malformed`),
+`unterminated_tail`, `eof_shutdown`, `clean_stdout`.
 
 ## Running
 

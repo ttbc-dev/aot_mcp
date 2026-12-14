@@ -27,7 +27,8 @@ EXIT_TIMEOUT = 10.0
 SPLIT_DELAY = 0.1
 VALID_FRAME = '{"jsonrpc":"2.0","id":1,"method":"probe/ping","params":{}}'
 UTF8_FRAME = '{"jsonrpc":"2.0","id":2,"method":"probe/utf8","params":{"s":"日本語"}}'
-OVER_LIMIT_BYTES = 1_048_576 + 1 # MAX_FRAME_BYTES + 1, mirrors server policy
+MAX_FRAME_BYTES = 1_048_576 # mirrors server policy
+OVER_LIMIT_BYTES = MAX_FRAME_BYTES + 1
 
 def now
   Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -193,8 +194,9 @@ CASES = {
   "split_frame" => lambda do |s, c|
     raw = UTF8_FRAME.b
     # Split inside the multi-byte 日本語 sequence so no write boundary
-    # aligns with a character boundary.
-    parts = [raw.slice(0, 30), raw.slice(30, 40), raw.slice(70, raw.bytesize - 70)]
+    # aligns with a character boundary. 日本語 occupies bytes 61..69;
+    # the boundary at 63 bisects 日 (bytes 61..63).
+    parts = [raw.slice(0, 30), raw.slice(30, 33), raw.slice(63, raw.bytesize - 63)]
     parts.each { |p| s.write(p); sleep(SPLIT_DELAY) }
     s.write("\n")
     f = s.read_json_line
@@ -239,6 +241,34 @@ CASES = {
     s.write("\n")
     s.write(VALID_FRAME + "\n")
     c.check(valid_reply?(s.read_json_line, 1), "resynced after discard")
+    s.close_stdin
+    f = s.read_json_line
+    c.check(f.is_a?(Hash) && f["event"] == "eof" && f["discarded_frames"] == 1,
+            "oversize tail counted once in eof summary")
+  end,
+
+  # The complete-line size check is strictly `>`: a frame of exactly
+  # MAX_FRAME_BYTES is accepted, and a line one byte over that also ends
+  # in CR is `frame_too_large` — the limit check precedes content rules.
+  # The over-limit tail is <= PIPE_BUF, so it arrives unsplit and the
+  # complete-line branch (not accumulate-then-discard) produces the
+  # reply — same delivery assumption as oversize_with_newline.
+  "limit_boundary" => lambda do |s, c|
+    pad = MAX_FRAME_BYTES - 8 # {"a":"<pad>"}
+    s.write('{"a":"' + "x" * pad + '"}' + "\n")
+    f = s.read_json_line
+    c.check(valid_reply?(f, 1) && f["bytes"] == MAX_FRAME_BYTES,
+            "frame at exactly MAX_FRAME_BYTES accepted")
+    s.write("x" * (OVER_LIMIT_BYTES - 256))
+    sleep(SPLIT_DELAY)
+    s.write("x" * 255 + "\r\n")
+    f = s.read_json_line
+    c.check(error_reply?(f, "frame_too_large"),
+            "over-limit line ending in CR rejected on size, not content")
+    s.close_stdin
+    f = s.read_json_line
+    c.check(f.is_a?(Hash) && f["event"] == "eof" && f["discarded_frames"] == 0,
+            "over-limit CRLF line rejected on the complete-line branch")
   end,
 
   "malformed_line" => lambda do |s, c|
@@ -271,6 +301,9 @@ CASES = {
   "blank_lines" => lambda do |s, c|
     s.write("\n\n\n")
     c.check(s.probe_quiet == :quiet, "blank lines ignored")
+    s.write("\r\n")
+    c.check(error_reply?(s.read_json_line, "malformed"),
+            "CR-only line is malformed, not blank")
     s.write(VALID_FRAME + "\n")
     c.check(valid_reply?(s.read_json_line, 1), "valid frame after blanks")
   end,

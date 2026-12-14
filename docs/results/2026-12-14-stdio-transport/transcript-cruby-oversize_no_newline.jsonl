@@ -7,3 +7,6 @@
 {"event":"write","bytes":59}
 {"event":"read","line":"{\"ok\":true,\"seq\":1,\"bytes\":58}"}
 {"event":"check","label":"resynced after discard","ok":true}
+{"event":"close_stdin"}
+{"event":"read","line":"{\"ok\":true,\"event\":\"eof\",\"frames\":1,\"errors\":1,\"discarded_frames\":1}"}
+{"event":"check","label":"oversize tail counted once in eof summary","ok":true}

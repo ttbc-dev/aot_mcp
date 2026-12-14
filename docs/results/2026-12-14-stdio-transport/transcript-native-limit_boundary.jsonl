@@ -1,0 +1,11 @@
+{"event":"case","name":"limit_boundary","runtime":"native","cmd":"/Users/shin/.herdr/worktrees/ruby-mcp/issue-4-agent/.tmp/native/stdio_probe_server"}
+{"event":"write","bytes":1048577}
+{"event":"read","line":"{\"ok\":true,\"seq\":1,\"bytes\":1048576}"}
+{"event":"check","label":"frame at exactly MAX_FRAME_BYTES accepted","ok":true}
+{"event":"write","bytes":1048321}
+{"event":"write","bytes":257}
+{"event":"read","line":"{\"ok\":false,\"error\":\"frame_too_large\",\"limit\":1048576}"}
+{"event":"check","label":"over-limit line ending in CR rejected on size, not content","ok":true}
+{"event":"close_stdin"}
+{"event":"read","line":"{\"ok\":true,\"event\":\"eof\",\"frames\":1,\"errors\":1,\"discarded_frames\":0}"}
+{"event":"check","label":"over-limit CRLF line rejected on the complete-line branch","ok":true}

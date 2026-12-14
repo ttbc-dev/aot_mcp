@@ -1,6 +1,6 @@
 # Experiment result: M0-C — stdio transport probes (bounded LF framing on both runtimes)
 
-Status: **PASS** for all 14 cases on CRuby 3.3.6 and on the pinned Spinel
+Status: **PASS** for all 15 cases on CRuby 3.3.6 and on the pinned Spinel
 build (`355f03cb` / tag `2026.11.29`), macOS arm64. Linux x86-64: NOT RUN
 (M0-F scope).
 
@@ -39,7 +39,13 @@ PATH="$HOME/.local/share/mise/installs/ruby/3.3.6/bin:$PATH" \
   tolerated a trailing CR as RFC 8259 whitespace), the `crlf_terminator`
   case was added to the matrix, and `oversize_with_newline` now proves
   the complete-line branch via the eof `discarded_frames` counter. A
-  scratch re-run is `make stdio-probes` (writes `.tmp/stdio-probes/`).
+  second re-run (shadow-review round 3) made `split_frame` bisect a
+  multi-byte character for real, added `limit_boundary` (exact-limit
+  accept + size-over-content precedence), extended `oversize_no_newline`
+  to observe `discarded_frames:1` in the eof summary and `blank_lines`
+  to cover a bare `\r\n`, and made `run.sh` propagate harness-level
+  exit status like the sibling Makefile targets. A scratch re-run is
+  `make stdio-probes` (writes `.tmp/stdio-probes/`).
 
 ### Bounds policy (chosen before implementation — full table in
 [experiments/stdio-transport/README.md](../../experiments/stdio-transport/README.md))
@@ -65,7 +71,7 @@ Every case is a fresh spawned server; `PASS` means every deadline-asserted
 check in the case transcript held. Evidence column points into
 [2026-12-14-stdio-transport/](2026-12-14-stdio-transport/).
 
-| Check | Expected | Actual | Result | Evidence |
+| Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
 | `single_frame_flush` — CRuby 3.3.6 | `ok` reply within 10 s while stdin stays open | reply seq 1 within deadline, stdin open | PASS | `transcript-cruby-single_frame_flush.jsonl` |
 | `single_frame_flush` — Spinel 355f03cb | same | same | PASS | `transcript-native-single_frame_flush.jsonl` |
@@ -79,15 +85,17 @@ check in the case transcript held. Evidence column points into
 | `partial_no_reply` — Spinel 355f03cb | same | same | PASS | `transcript-native-partial_no_reply.jsonl` |
 | `oversize_with_newline` — CRuby 3.3.6 | 1 MiB+1 line → one `frame_too_large` on the complete line, `discarded_frames:0` in eof summary, server keeps serving | as expected | PASS | `transcript-cruby-oversize_with_newline.jsonl` |
 | `oversize_with_newline` — Spinel 355f03cb | same | same | PASS | `transcript-native-oversize_with_newline.jsonl` |
-| `oversize_no_newline` — CRuby 3.3.6 | >1 MiB with no LF, stdin open → `frame_too_large` while accumulating; resync after LF | as expected | PASS | `transcript-cruby-oversize_no_newline.jsonl` |
+| `oversize_no_newline` — CRuby 3.3.6 | >1 MiB with no LF, stdin open → `frame_too_large` while accumulating; resync after LF; eof `discarded_frames:1` | as expected | PASS | `transcript-cruby-oversize_no_newline.jsonl` |
 | `oversize_no_newline` — Spinel 355f03cb | same | same | PASS | `transcript-native-oversize_no_newline.jsonl` |
+| `limit_boundary` — CRuby 3.3.6 | exactly 1 MiB frame → `ok` with `bytes:1048576`; 1 MiB+1 line ending in CR → `frame_too_large` (size precedes content), eof `discarded_frames:0` | as expected | PASS | `transcript-cruby-limit_boundary.jsonl` |
+| `limit_boundary` — Spinel 355f03cb | same | same | PASS | `transcript-native-limit_boundary.jsonl` |
 | `malformed_line` — CRuby 3.3.6 | non-JSON and brace-shaped non-JSON → `malformed` ×2, then valid frame served | as expected | PASS | `transcript-cruby-malformed_line.jsonl` |
 | `malformed_line` — Spinel 355f03cb | same | same | PASS | `transcript-native-malformed_line.jsonl` |
 | `crlf_terminator` — CRuby 3.3.6 | CRLF-terminated valid JSON → `malformed` (trailing CR is payload), then valid frame served | as expected | PASS | `transcript-cruby-crlf_terminator.jsonl` |
 | `crlf_terminator` — Spinel 355f03cb | same | same | PASS | `transcript-native-crlf_terminator.jsonl` |
 | `invalid_utf8` — CRuby 3.3.6 | `0xFF 0xFE` inside a frame → `invalid_utf8`, then valid frame served | as expected | PASS | `transcript-cruby-invalid_utf8.jsonl` |
 | `invalid_utf8` — Spinel 355f03cb | same | same | PASS | `transcript-native-invalid_utf8.jsonl` |
-| `blank_lines` — CRuby 3.3.6 | silence, then valid frame served | as expected | PASS | `transcript-cruby-blank_lines.jsonl` |
+| `blank_lines` — CRuby 3.3.6 | silence on blank lines, a bare `\r\n` → `malformed` (CR-only is not blank), then valid frame served | as expected | PASS | `transcript-cruby-blank_lines.jsonl` |
 | `blank_lines` — Spinel 355f03cb | same | same | PASS | `transcript-native-blank_lines.jsonl` |
 | `unterminated_tail` — CRuby 3.3.6 | partial tail then EOF: tail never delivered; `eof` summary `frames:1`; exit 0 | as expected | PASS | `transcript-cruby-unterminated_tail.jsonl` |
 | `unterminated_tail` — Spinel 355f03cb | same | same | PASS | `transcript-native-unterminated_tail.jsonl` |
@@ -96,7 +104,7 @@ check in the case transcript held. Evidence column points into
 | `clean_stdout` — CRuby 3.3.6 | mixed-input session: every stdout line parses as JSON; diagnostics on stderr; exit 0 | as expected | PASS | `transcript-cruby-clean_stdout.jsonl` |
 | `clean_stdout` — Spinel 355f03cb | same | same | PASS | `transcript-native-clean_stdout.jsonl` |
 | Native compile — Spinel 355f03cb | server compiles under pinned Spinel | compiled | PASS | `native.compile.log` |
-| Run log | both legs green end-to-end | 14/14 PASS × 2 runtimes | PASS | `run.log` |
+| Run log | both legs green end-to-end | 15/15 PASS × 2 runtimes | PASS | `run.log` |
 | Linux x86-64 | out of scope | — | NOT RUN | M0-F owns the second platform |
 
 Acceptance criteria mapping:
@@ -105,7 +113,7 @@ Acceptance criteria mapping:
   `single_frame_flush` and `pipelined_flush` PASS on the compiled binary —
   replies arrived within the 10 s deadline while the driver's stdin pipe
   stayed open (transcripts show `write` → `read` with no `close_stdin`).
-- **Every input-shape case has a recorded per-runtime status**: 14 cases ×
+- **Every input-shape case has a recorded per-runtime status**: 15 cases ×
   2 runtimes in `summary-cruby.json` / `summary-native.json` and the
   table above.
 - **Bounds policy written down with values**:
