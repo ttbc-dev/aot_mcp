@@ -1,6 +1,6 @@
 wire_request_int: {"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"x"}}
 wire_request_str: {"jsonrpc":"2.0","id":"req-01","method":"ping"}
-wire_request_bignum_id: {"jsonrpc":"2.0","id":9007199254740993,"method":"ping"}
+wire_request_2pow53_p1_id: {"jsonrpc":"2.0","id":9007199254740993,"method":"ping"}
 wire_notification: {"jsonrpc":"2.0","method":"notifications/initialized"}
 wire_result: {"jsonrpc":"2.0","id":7,"result":{"ok":true}}
 wire_result_null: {"jsonrpc":"2.0","id":7,"result":null}
@@ -9,7 +9,7 @@ wire_error_data: {"jsonrpc":"2.0","id":7,"error":{"code":-32602,"message":"Inval
 wire_error_null_id: {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
 id_int: integer
 id_str: string
-id_bigint: integer
+id_2pow53_p1: integer
 id_null: null
 id_absent: absent
 id_float: float
@@ -31,8 +31,16 @@ cls_notification: notification
 cls_response_result: response
 cls_response_null_result: response
 cls_response_error: response
+cls_response_str_id: response
+cls_result_absent_id: invalid:bad-id
+cls_result_null_id: invalid:bad-id
+cls_result_float_id: invalid:bad-id
+cls_result_bool_id: invalid:bad-id
+cls_result_arr_id: invalid:bad-id
+cls_result_obj_id: invalid:bad-id
 cls_error_null_id: response
-cls_error_absent_id: response
+cls_error_absent_id: invalid:bad-id
+cls_error_float_id: invalid:bad-id
 cls_no_jsonrpc: invalid:bad-jsonrpc
 cls_wrong_jsonrpc: invalid:bad-jsonrpc
 cls_bare: invalid:unknown

@@ -10,7 +10,7 @@ expected stdout.
 | --- | --- |
 | `json.rb` | parse/generate, nested values, string vs integer ids, null vs absent, UTF-8, malformed-input error class |
 | `json_parity_probe.rb` | full JSON matrix (M0-B): nesting/depth limits, unicode + surrogate pairs, escapes, integer/float range & precision, duplicate keys, malformed-input error classes |
-| `messages_probe.rb` | explicit protocol message structures, request-id shapes per MCP 2025-11-25, null-vs-absent params, error objects, message classification |
+| `messages_probe.rb` | explicit protocol message structures, request/response id shapes per MCP 2025-11-25, null-vs-absent params, error objects, message classification |
 | `registration.rb` | static handler registration, name lookup, dispatch to `call(arguments)`, unknown-tool result |
 | `exceptions.rb` | literal-class rescue, custom error classes, ensure ordering |
 | `streams.rb` | newline framing, blank/malformed lines, flush, clean EOF exit |

@@ -8,9 +8,11 @@
 #   Request      jsonrpc "2.0", id (string|integer, non-null), method,
 #                optional params
 #   Notification jsonrpc "2.0", method, optional params — MUST NOT carry id
-#   ResultResp   jsonrpc "2.0", same id, result (may be null)
-#   ErrorResp    jsonrpc "2.0", id (null allowed when the request was
-#                unparseable), error {code: integer, message, data?}
+#   ResultResp   jsonrpc "2.0", same id (string|integer), result
+#                (may be null)
+#   ErrorResp    jsonrpc "2.0", id (string|integer; null allowed when
+#                the request was unparseable), error {code: integer,
+#                message, data?}
 #
 # Deterministic output; compared against probes/messages_probe.out by
 # tools/check.rb (CRuby) and `make native-probes` (Spinel). No
@@ -133,7 +135,9 @@ end
 
 # Message classification per MCP 2025-11-25: requests carry a non-null
 # string|integer id, notifications carry no id, responses carry result
-# or error. Anything else is invalid.
+# or error plus a valid id. Ordinary responses use the request's
+# string|integer id; an error response to an unparseable request may
+# carry null. Anything else is invalid.
 def classify(msg)
   return "invalid:not-object" unless msg.is_a?(Hash)
   return "invalid:bad-jsonrpc" unless msg["jsonrpc"] == "2.0"
@@ -148,7 +152,13 @@ def classify(msg)
       "invalid:bad-id"
     end
   elsif msg.key?("result") || msg.key?("error")
-    "response"
+    shape = id_shape(msg)
+    if shape == "integer" || shape == "string" ||
+       (shape == "null" && msg.key?("error"))
+      "response"
+    else
+      "invalid:bad-id"
+    end
   else
     "invalid:unknown"
   end
@@ -162,7 +172,7 @@ end
 
 show "wire_request_int", Request.new(7, "tools/call", {"name" => "x"}).wire
 show "wire_request_str", Request.new("req-01", "ping").wire
-show "wire_request_bignum_id", Request.new(9_007_199_254_740_993, "ping").wire
+show "wire_request_2pow53_p1_id", Request.new(9_007_199_254_740_993, "ping").wire
 show "wire_notification", Notification.new("notifications/initialized").wire
 show "wire_result", ResultResponse.new(7, {"ok" => true}).wire
 show "wire_result_null", ResultResponse.new(7, nil).wire
@@ -178,7 +188,7 @@ end
 
 shape_wire "id_int", '{"jsonrpc":"2.0","id":7,"method":"m"}'
 shape_wire "id_str", '{"jsonrpc":"2.0","id":"a-b-c","method":"m"}'
-shape_wire "id_bigint", '{"jsonrpc":"2.0","id":9007199254740993,"method":"m"}'
+shape_wire "id_2pow53_p1", '{"jsonrpc":"2.0","id":9007199254740993,"method":"m"}'
 shape_wire "id_null", '{"jsonrpc":"2.0","id":null,"method":"m"}'
 shape_wire "id_absent", '{"jsonrpc":"2.0","method":"m"}'
 shape_wire "id_float", '{"jsonrpc":"2.0","id":1.5,"method":"m"}'
@@ -203,8 +213,16 @@ classify_wire "cls_notification", '{"jsonrpc":"2.0","method":"notifications/canc
 classify_wire "cls_response_result", '{"jsonrpc":"2.0","id":7,"result":{"ok":true}}'
 classify_wire "cls_response_null_result", '{"jsonrpc":"2.0","id":7,"result":null}'
 classify_wire "cls_response_error", '{"jsonrpc":"2.0","id":7,"error":{"code":-32600,"message":"Invalid Request"}}'
+classify_wire "cls_response_str_id", '{"jsonrpc":"2.0","id":"r1","result":{"ok":true}}'
+classify_wire "cls_result_absent_id", '{"jsonrpc":"2.0","result":{"ok":true}}'
+classify_wire "cls_result_null_id", '{"jsonrpc":"2.0","id":null,"result":{"ok":true}}'
+classify_wire "cls_result_float_id", '{"jsonrpc":"2.0","id":1.5,"result":{"ok":true}}'
+classify_wire "cls_result_bool_id", '{"jsonrpc":"2.0","id":true,"result":{"ok":true}}'
+classify_wire "cls_result_arr_id", '{"jsonrpc":"2.0","id":[],"result":{"ok":true}}'
+classify_wire "cls_result_obj_id", '{"jsonrpc":"2.0","id":{},"result":{"ok":true}}'
 classify_wire "cls_error_null_id", '{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}'
 classify_wire "cls_error_absent_id", '{"jsonrpc":"2.0","error":{"code":-32700,"message":"Parse error"}}'
+classify_wire "cls_error_float_id", '{"jsonrpc":"2.0","id":1.5,"error":{"code":-32700,"message":"Parse error"}}'
 classify_wire "cls_no_jsonrpc", '{"id":1,"method":"m"}'
 classify_wire "cls_wrong_jsonrpc", '{"jsonrpc":"1.0","id":1,"method":"m"}'
 classify_wire "cls_bare", '{"jsonrpc":"2.0"}'

@@ -1,7 +1,7 @@
 # Experiment result: M0-B — JSON and message representation parity
 
-Status: **PASS** on CRuby 3.3.6 (all 126 matrix cells, `make check`);
-**PASS** on the pinned Spinel `355f03cb` (tag 2026.11.29) — all 126
+Status: **PASS** on CRuby 3.3.6 (all 134 matrix cells, `make check`);
+**PASS** on the pinned Spinel `355f03cb` (tag 2026.11.29) — all 134
 matrix cells byte-identical; divergence D01 (`Hash#inspect` rocket
 spacing) is in `experiments/spinel-compat/`, not in the parity cells
 (see Divergences).
@@ -20,15 +20,17 @@ identically on CRuby and the pinned Spinel candidate.
   always passed explicitly).
 - Protocol rules: MCP spec 2025-11-25 at pin `f440e1ea` — request id
   MUST be a non-null string or integer; notifications MUST NOT carry an
-  id; error objects carry integer `code`, `message`, optional `data`;
-  a response to an unparseable request MAY use a null id.
-- json library exercised: CRuby `JSON::VERSION` = 2.7.2; the pinned
-  Spinel's `json` package does not define `JSON::VERSION` (compile
-  warns, `NameError` if reached) — per-runtime transcript:
+  id; responses echo the request's string|integer id; error objects
+  carry integer `code`, `message`, optional `data`; an error response
+  to an unparseable request MAY use a null id.
+- json library context (background evidence, not a scored gate row):
+  CRuby `JSON::VERSION` = 2.7.2; the pinned Spinel's `json` package
+  does not define `JSON::VERSION` (compile warns, `NameError` if
+  reached) — per-runtime transcript:
   [json-version.txt](2026-12-14-json-messages/json-version.txt).
 - Probe sources: [probes/json_parity_probe.rb](../../probes/json_parity_probe.rb)
   (75 cells), [probes/messages_probe.rb](../../probes/messages_probe.rb)
-  (51 cells). Both match the `probes/*_probe.rb` glob, so
+  (59 cells). Both match the `probes/*_probe.rb` glob, so
   `make native-probes` picks them up with no Makefile change;
   `tools/check.rb` covers every `probes/*.rb`.
 - Golden files authored from spec expectations and the CRuby 3.3.6
@@ -144,17 +146,19 @@ CRuby 3.3.6, PASS on Spinel `355f03cb`.
 
 ### Matrix cells — `messages_probe` (message structures, id shapes, null-vs-absent, error objects)
 
-All 51 cells: PASS on CRuby 3.3.6, PASS on Spinel `355f03cb`.
+All 59 cells: PASS on CRuby 3.3.6, PASS on Spinel `355f03cb`.
 Classification semantics pinned per MCP 2025-11-25: non-null
 string/integer id + `method` => `request`; absent id + `method` =>
-`notification`; any other id shape => `invalid:bad-id`; `result`/`error`
-=> `response` (null/absent id allowed); otherwise `invalid:*`.
+`notification`; any other request id shape => `invalid:bad-id`;
+`result`/`error` + string/integer id => `response`; `error` + null id
+=> `response` for an unparseable request; absent or malformed response
+id => `invalid:bad-id`; otherwise `invalid:*`.
 
 | Cell | CRuby 3.3.6 | Spinel 355f03cb |
 | --- | --- | --- |
 | `wire_request_int` | PASS | PASS |
 | `wire_request_str` | PASS | PASS |
-| `wire_request_bignum_id` | PASS | PASS |
+| `wire_request_2pow53_p1_id` | PASS | PASS |
 | `wire_notification` | PASS | PASS |
 | `wire_result` | PASS | PASS |
 | `wire_result_null` | PASS | PASS |
@@ -163,7 +167,7 @@ string/integer id + `method` => `request`; absent id + `method` =>
 | `wire_error_null_id` | PASS | PASS |
 | `id_int` | PASS | PASS |
 | `id_str` | PASS | PASS |
-| `id_bigint` | PASS | PASS |
+| `id_2pow53_p1` | PASS | PASS |
 | `id_null` | PASS | PASS |
 | `id_absent` | PASS | PASS |
 | `id_float` | PASS | PASS |
@@ -185,8 +189,16 @@ string/integer id + `method` => `request`; absent id + `method` =>
 | `cls_response_result` | PASS | PASS |
 | `cls_response_null_result` | PASS | PASS |
 | `cls_response_error` | PASS | PASS |
+| `cls_response_str_id` | PASS | PASS |
+| `cls_result_absent_id` | PASS | PASS |
+| `cls_result_null_id` | PASS | PASS |
+| `cls_result_float_id` | PASS | PASS |
+| `cls_result_bool_id` | PASS | PASS |
+| `cls_result_arr_id` | PASS | PASS |
+| `cls_result_obj_id` | PASS | PASS |
 | `cls_error_null_id` | PASS | PASS |
 | `cls_error_absent_id` | PASS | PASS |
+| `cls_error_float_id` | PASS | PASS |
 | `cls_no_jsonrpc` | PASS | PASS |
 | `cls_wrong_jsonrpc` | PASS | PASS |
 | `cls_bare` | PASS | PASS |
@@ -226,7 +238,7 @@ Isolated while authoring the M0-B parity probes; the minimal repro is
   [issue #15](https://github.com/ttbc-dev/ruby-mcp/issues/15)
   (`compiler` label); not a blocker for the message layer.
 
-No other divergence observed: all 126 cells byte-identical.
+No other divergence observed: all 134 cells byte-identical.
 
 ## Compatibility and maintenance cost
 
@@ -251,10 +263,12 @@ No other divergence observed: all 126 cells byte-identical.
   byte-identical output is required; use `JSON.generate`.
 - Proven: every matrix cell — parse/generate of nested structures,
   unicode and escaping, integer range/precision through bignum, float
-  edge cases (-0.0, subnormal, overflow), request-id shapes per
-  2025-11-25 (string, integer, bignum, null, absent, float, boolean,
-  array, object, zero, negative, empty string), null-vs-absent params,
-  error-object fields, explicit static message structures, malformed
-  JSON rescue classes — behaves identically on both runtimes.
+  edge cases (-0.0, subnormal, overflow), request/response id shapes
+  per 2025-11-25 (string, integer, 2^53+1, true bignum, null, absent,
+  float, boolean, array, object, zero, negative, empty string),
+  null-vs-absent params, error-object fields, explicit static message
+  structures, malformed JSON rescue classes — behaves identically on
+  both runtimes.
 - Not verified here: transport framing (M0-C), schema validation (M1),
-  Linux x86-64 (M0-F), performance.
+  Linux x86-64 (M0-F), performance, independent second-host/native CI
+  re-verification of the Spinel run logs.
