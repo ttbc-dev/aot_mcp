@@ -209,12 +209,13 @@ CASES = {
     c.check(valid_reply?(s.read_json_line, 1), "reply after terminator")
   end,
 
-  # Deliver the oversize line as a drained prefix plus one atomic
-  # (<= PIPE_BUF) tail carrying the LF, so the limit is crossed only on
-  # the complete-line branch. The eof summary's discarded_frames then
-  # proves no discard-mode resync happened — a runtime that split reads
-  # differently would record FAIL instead of silently exercising the
-  # accumulate-then-discard branch.
+  # Deliver the oversize line as a drained prefix plus one <= PIPE_BUF
+  # tail carrying the LF. On both pinned runtimes the tail arrives in a
+  # single read, so the limit is crossed on the complete-line branch and
+  # the eof summary's discarded_frames stays 0. POSIX does not guarantee
+  # an unsplit delivery — a runtime that splits the tail takes the
+  # accumulate-then-discard branch instead and this case records FAIL,
+  # a surfaced divergence rather than a silently different pass.
   "oversize_with_newline" => lambda do |s, c|
     s.write("x" * (OVER_LIMIT_BYTES - 256))
     sleep(SPLIT_DELAY)
@@ -362,7 +363,15 @@ def main
     File.open(path, "w") do |log|
       log.puts(JSON.generate({ "event" => "case", "name" => name, "runtime" => runtime,
                               "cmd" => cmd.join(" ") }))
-      session = Session.new(cmd, log)
+      # A spawn failure means the harness cannot evaluate the runtime at
+      # all — same cmd for every case — so it is the contract's exit 2,
+      # not a per-case FAIL (which is reserved for runtime divergences).
+      begin
+        session = Session.new(cmd, log)
+      rescue StandardError => e
+        warn "driver: spawn failed for #{name}: #{e.class}: #{e.message}"
+        exit 2
+      end
       check = Check.new(log)
       begin
         body.call(session, check)

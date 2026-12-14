@@ -15,9 +15,13 @@
 #     is discarded until the frame's terminating LF or EOF (resync).
 #   - READ_CHUNK: readpartial granularity; delivery boundaries are
 #     meaningless to the framer.
-#   - blank line (zero bytes): ignored.
+#   - blank line (zero bytes): ignored. A CR-only line — e.g. an empty
+#     CRLF line — is a non-empty frame ending in CR: malformed.
 #   - invalid UTF-8 in a complete frame: invalid_utf8 reply.
 #   - non-JSON content: malformed reply.
+#   - precedence: the size limit is enforced before content rules — an
+#     over-limit line gets frame_too_large even when it also ends in CR
+#     or is otherwise malformed.
 #   - EOF: pending unterminated tail discarded; eof summary frame emitted;
 #     exit 0.
 #   - stdout carries only JSON frames; diagnostics go only to stderr.

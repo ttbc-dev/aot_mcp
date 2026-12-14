@@ -21,10 +21,10 @@ Layout:
 | Bound | Value | Enforcement |
 | --- | --- | --- |
 | Frame terminator | LF (`0x0A`) only | a trailing CR is frame payload — any frame ending in CR is `malformed` (CRLF input), checked before UTF-8 validation |
-| `MAX_FRAME_BYTES` | 1,048,576 (1 MiB) | enforced while accumulating — an over-limit frame is rejected the moment the limit is crossed, newline or not; one `frame_too_large` reply, then input discarded until the frame's LF or EOF (resync) |
+| `MAX_FRAME_BYTES` | 1,048,576 (1 MiB) | enforced while accumulating — an over-limit frame is rejected the moment the limit is crossed, newline or not; one `frame_too_large` reply, then input discarded until the frame's LF or EOF (resync). The limit check precedes content rules: an over-limit line is `frame_too_large` even when it also ends in CR or is otherwise malformed |
 | `READ_CHUNK` | 4,096 | readpartial granularity; write boundaries never matter |
 | Discard buffer | unbounded count, bounded memory | buffer cleared per chunk while discarding, so an unterminated oversize stream cannot grow memory |
-| Blank line | zero bytes | ignored silently |
+| Blank line | zero bytes | ignored silently — a CR-only line (e.g. an empty CRLF line `\r\n`) is a 1-byte frame ending in CR, so it is `malformed`, not blank |
 | Invalid UTF-8 | per complete frame | `invalid_utf8` reply |
 | Non-JSON content | per complete frame | `malformed` reply |
 | EOF | stdin close | unterminated tail discarded (never delivered as a frame); `eof` summary frame; exit 0 |
