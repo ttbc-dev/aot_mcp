@@ -9,6 +9,7 @@
     "oversize_with_newline": "PASS",
     "oversize_no_newline": "PASS",
     "malformed_line": "PASS",
+    "crlf_terminator": "PASS",
     "invalid_utf8": "PASS",
     "blank_lines": "PASS",
     "unterminated_tail": "PASS",

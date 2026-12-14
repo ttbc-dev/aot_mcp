@@ -209,12 +209,24 @@ CASES = {
     c.check(valid_reply?(s.read_json_line, 1), "reply after terminator")
   end,
 
+  # Deliver the oversize line as a drained prefix plus one atomic
+  # (<= PIPE_BUF) tail carrying the LF, so the limit is crossed only on
+  # the complete-line branch. The eof summary's discarded_frames then
+  # proves no discard-mode resync happened — a runtime that split reads
+  # differently would record FAIL instead of silently exercising the
+  # accumulate-then-discard branch.
   "oversize_with_newline" => lambda do |s, c|
-    s.write("x" * OVER_LIMIT_BYTES + "\n")
+    s.write("x" * (OVER_LIMIT_BYTES - 256))
+    sleep(SPLIT_DELAY)
+    s.write("x" * 256 + "\n")
     f = s.read_json_line
     c.check(error_reply?(f, "frame_too_large"), "oversize complete line rejected")
     s.write(VALID_FRAME + "\n")
     c.check(valid_reply?(s.read_json_line, 1), "server still serves after oversize")
+    s.close_stdin
+    f = s.read_json_line
+    c.check(f.is_a?(Hash) && f["event"] == "eof" && f["discarded_frames"] == 0,
+            "oversize line rejected on the complete-line branch (no discard resync)")
   end,
 
   "oversize_no_newline" => lambda do |s, c|
@@ -235,6 +247,17 @@ CASES = {
     c.check(error_reply?(s.read_json_line, "malformed"), "brace-shaped non-JSON rejected")
     s.write(VALID_FRAME + "\n")
     c.check(valid_reply?(s.read_json_line, 1), "valid frame after malformed input")
+  end,
+
+  "crlf_terminator" => lambda do |s, c|
+    s.write(VALID_FRAME + "\r\n")
+    c.check(error_reply?(s.read_json_line, "malformed"),
+            "CRLF-terminated frame rejected (trailing CR is payload)")
+    s.write("{\"bad\":\"\xff\xfe\"}\r\n".b)
+    c.check(error_reply?(s.read_json_line, "malformed"),
+            "trailing CR wins over invalid UTF-8 (byte-shape rule)")
+    s.write(VALID_FRAME + "\n")
+    c.check(valid_reply?(s.read_json_line, 1), "valid frame after CRLF input")
   end,
 
   "invalid_utf8" => lambda do |s, c|

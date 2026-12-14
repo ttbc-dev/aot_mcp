@@ -49,6 +49,11 @@ end
 def handle_line(line)
   return if line.empty?
 
+  if line.end_with?("\r")
+    $errors += 1
+    reply({ "ok" => false, "error" => "malformed" })
+    return
+  end
   line.force_encoding(Encoding::UTF_8)
   unless line.valid_encoding?
     $errors += 1

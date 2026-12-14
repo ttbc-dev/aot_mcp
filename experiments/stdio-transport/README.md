@@ -20,7 +20,7 @@ Layout:
 
 | Bound | Value | Enforcement |
 | --- | --- | --- |
-| Frame terminator | LF (`0x0A`) only | a trailing CR is frame payload (CRLF input becomes `malformed`) |
+| Frame terminator | LF (`0x0A`) only | a trailing CR is frame payload — any frame ending in CR is `malformed` (CRLF input), checked before UTF-8 validation |
 | `MAX_FRAME_BYTES` | 1,048,576 (1 MiB) | enforced while accumulating — an over-limit frame is rejected the moment the limit is crossed, newline or not; one `frame_too_large` reply, then input discarded until the frame's LF or EOF (resync) |
 | `READ_CHUNK` | 4,096 | readpartial granularity; write boundaries never matter |
 | Discard buffer | unbounded count, bounded memory | buffer cleared per chunk while discarding, so an unterminated oversize stream cannot grow memory |
@@ -37,8 +37,9 @@ silence window 1 s, exit ≤ 10 s.
 
 `single_frame_flush`, `pipelined_flush`, `batch_write`, `split_frame`
 (mid-UTF-8 split), `partial_no_reply`, `oversize_with_newline`,
-`oversize_no_newline`, `malformed_line`, `invalid_utf8`, `blank_lines`,
-`unterminated_tail`, `eof_shutdown`, `clean_stdout`.
+`oversize_no_newline`, `malformed_line`, `crlf_terminator`,
+`invalid_utf8`, `blank_lines`, `unterminated_tail`, `eof_shutdown`,
+`clean_stdout`.
 
 ## Running
 
@@ -49,6 +50,9 @@ PATH="$HOME/.local/share/mise/installs/ruby/3.3.6/bin:$PATH" \
 
 # non-default Spinel:
 experiments/stdio-transport/run.sh <outdir> /path/to/spinel
+
+# scratch re-run into .tmp/stdio-probes/ (same run.sh):
+make stdio-probes
 ```
 
 Outputs per runtime: `transcript-<runtime>-<case>.jsonl`,
