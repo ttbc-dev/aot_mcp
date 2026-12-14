@@ -11,7 +11,7 @@ expected stdout.
 | `json.rb` | parse/generate, nested values, string vs integer ids, null vs absent, UTF-8, malformed-input error class |
 | `json_parity_probe.rb` | full JSON matrix (M0-B): nesting/depth limits, unicode + surrogate pairs, escapes, integer/float range & precision, duplicate keys, malformed-input error classes |
 | `messages_probe.rb` | explicit protocol message structures, request/response id shapes per MCP 2025-11-25, null-vs-absent params, error objects, message classification |
-| `registration.rb` | static handler registration, name lookup, dispatch to `call(arguments)`, unknown-tool result |
+| `registration.rb` | static handler registration (name + description + inputSchema + instance), seal-then-immutable registry, dispatch to `call(arguments)` over heterogeneous parsed-JSON argument shapes, handler-raise → isError result, unknown tool → -32602 protocol error, consumer tool added via `support/shout_tool.rb` (class only) |
 | `exceptions.rb` | literal-class rescue, custom error classes, ensure ordering |
 | `streams.rb` | newline framing, blank/malformed lines, flush, clean EOF exit |
 
