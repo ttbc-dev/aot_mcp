@@ -1,0 +1,15 @@
+== env precondition: ruby/python/spinel/gh must NOT resolve ==
+  ruby: absent
+  python3: absent
+  python: absent
+  spinel: absent
+  spin: absent
+  gh: absent
+== MCP session under env -i (bundled session.jsonl) ==
+== stdout: every line is a valid JSON-RPC message ==
+  stdout lines: 3
+== response contents ==
+  initialize / tools/list / tools/call: ok
+== stderr diagnostics (stdout stays a pure MCP stream) ==
+  ready + eof: ok
+smoke: PASS (packaged binary served initialize + tools/list + tools/call with no ruby/python/spinel/gh on PATH)

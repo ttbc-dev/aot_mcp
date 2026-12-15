@@ -1,0 +1,20 @@
+experiments/vertical-slice/mcp_slice_server.rb -> build/bin/mcp-slice-server
+dist: build/dist/mcp-slice-server-0.0.0-darwin-arm64.tar.gz
+== contents (tar -tzf) ==
+mcp-slice-server-0.0.0-darwin-arm64/
+mcp-slice-server-0.0.0-darwin-arm64/bin/
+mcp-slice-server-0.0.0-darwin-arm64/examples/
+mcp-slice-server-0.0.0-darwin-arm64/README.txt
+mcp-slice-server-0.0.0-darwin-arm64/examples/session.jsonl
+mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server
+== contents whitelist ==
+whitelist: ok
+== sizes ==
+tarball_bytes=253016
+binary_bytes=537280
+extracted_tree_bytes=538557
+== file type ==
+/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/tmp.HFyYLz1JuY/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server: Mach-O 64-bit executable arm64
+== shared libraries ==
+/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/tmp.HFyYLz1JuY/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server:
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
