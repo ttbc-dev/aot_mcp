@@ -50,8 +50,13 @@ for tool in ruby python3 python spinel spin gh; do
     echo "  $tool: absent"
 done
 
+# Recorded paths collapse $HOME to "~" — committed evidence must not
+# carry host-absolute user paths. The assertions below compare the raw
+# paths, never the displayed ones.
+display_path() { case "$1" in "$HOME"|"$HOME"/*) echo "~${1#"$HOME"}" ;; *) echo "$1" ;; esac; }
+
 echo "== run cwd: outside the checkout (issue #7 requirement) =="
-echo "  checkout root: $ROOT"
+echo "  checkout root: $(display_path "$ROOT")"
 echo "  run cwd:       $rundir"
 case "$rundir" in
     "$ROOT"|"$ROOT"/*) echo "smoke: FAIL - run cwd is inside the checkout" >&2; exit 1 ;;

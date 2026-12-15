@@ -10,7 +10,12 @@
 #
 # Defaults: the pinned install $HOME/.local/spinel-2026.11.29/bin/spinel;
 # logs under .tmp/toolchain-repros/. --require turns an absent toolchain
-# into exit 1 — CI passes it so a NOT RUN can never masquerade as green.
+# into exit 1 — CI passes it so a NOT RUN can never masquerade as green —
+# and also fails on verdicts that diverge from the recorded expectations
+# (UNEXPECTED, CONTROL FAIL, COMPILE-FAIL, R01 appearing fixed,
+# unclassified repros). Without --require the run is purely
+# observational: unexpected verdicts are logged and counted in the
+# summary, the script still exits 0.
 set -u
 
 REQUIRE=0
@@ -31,12 +36,14 @@ fi
 mkdir -p "$OUT"
 cd "$ROOT"
 
+faults=0
 for src in experiments/toolchain/*.rb; do
   name=$(basename "$src" .rb)
   bin="$OUT/$name"
   log="$OUT/$name.compile.log"
   if ! "$SPINEL" "$src" -o "$bin" > "$log" 2>&1; then
     echo "$name: COMPILE-FAIL (log $log)"
+    faults=$((faults + 1))
     continue
   fi
   run_log="$OUT/$name.run.log"
@@ -83,5 +90,18 @@ for src in experiments/toolchain/*.rb; do
     *)
       verdict="observed rc=$rc" ;;
   esac
+  # Recorded expectations stay green; everything else is a fault —
+  # an unexpected platform outcome, a broken control, expectation drift
+  # (R01 fixed), or a repro nobody classified.
+  case "$verdict" in
+    "R01 PRESENT"*|control\ PASS|correct\ delivery|PASS) ;;
+    *) faults=$((faults + 1)) ;;
+  esac
   echo "$name: $verdict (rc=$rc; ${stderr_note:-stdout: $stdout_head})"
 done
+
+echo "toolchain repros: $faults fault/unexpected verdict(s)"
+if [ "$REQUIRE" -eq 1 ] && [ "$faults" -gt 0 ]; then
+  echo "toolchain repros: FAIL - unexpected verdicts (--require)"
+  exit 1
+fi

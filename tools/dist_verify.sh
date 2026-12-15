@@ -73,8 +73,12 @@ bin_bytes=$(wc -c < "$bin" | tr -d ' ')
 # not carry host-absolute worktree paths.
 bin_rel=$bin; case "$bin" in "$ROOT"/*) bin_rel=${bin#"$ROOT"/} ;; esac
 
+# Same rule for paths this script itself prints into committed logs:
+# strip the checkout prefix when the path lives under it.
+rel() { case "$1" in "$ROOT"/*) echo "${1#"$ROOT"/}" ;; *) echo "$1" ;; esac; }
+
 echo "dist-verify: artifact"
-echo "  tarball: $tarball"
+echo "  tarball: $(rel "$tarball")"
 echo "  tarball sha256: $tar_sha ($tar_bytes bytes)"
 echo "  binary sha256:  $bin_sha ($bin_bytes bytes)"
 
@@ -93,7 +97,7 @@ run_check() {
         echo "-- $name: PASS"
     else
         CHECK_NAMES+=("$name"); CHECK_STATUS+=("FAIL")
-        echo "-- $name: FAIL (exit $rc; $log)"
+        echo "-- $name: FAIL (exit $rc; $(rel "$log"))"
     fi
     return 0
 }
@@ -161,5 +165,5 @@ overall=PASS
 for s in "${CHECK_STATUS[@]}"; do
     [ "$s" = "FAIL" ] && overall=FAIL
 done
-echo "dist-verify: $overall (manifest: $manifest)"
+echo "dist-verify: $overall (manifest: $(rel "$manifest"))"
 [ "$overall" = PASS ]
