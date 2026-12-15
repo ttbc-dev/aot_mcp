@@ -68,6 +68,11 @@ session="$top/examples/session.jsonl"
 bin_sha=$(sha256 "$bin")
 bin_bytes=$(wc -c < "$bin" | tr -d ' ')
 
+# The path recorded in battery transcripts / the sdk smoke cmd is the
+# repo-relative one when under the checkout — committed evidence must
+# not carry host-absolute worktree paths.
+bin_rel=$bin; case "$bin" in "$ROOT"/*) bin_rel=${bin#"$ROOT"/} ;; esac
+
 echo "dist-verify: artifact"
 echo "  tarball: $tarball"
 echo "  tarball sha256: $tar_sha ($tar_bytes bytes)"
@@ -98,7 +103,7 @@ run_check() {
 # missing summary fails the check.
 battery_check() {
     "$RUBY" experiments/vertical-slice/slice_driver.rb --runtime native \
-        --bin "$bin" --out "$out/battery" || return $?
+        --bin "$bin_rel" --out "$out/battery" || return $?
     "$RUBY" -rjson -e '
         s = JSON.parse(File.read(ARGV[0]))
         bad = s["cases"].reject { |_k, v| v == "PASS" }
@@ -123,7 +128,7 @@ run_check battery "$out/battery.log" battery_check
 if [ -n "$sdk_lib" ]; then
     run_check sdk "$out/sdk-smoke-packaged.json" \
         "$RUBY" -I "$sdk_lib" experiments/vertical-slice/sdk_client_smoke.rb \
-            --runtime native --bin "$bin"
+            --runtime native --bin "$bin_rel"
 else
     CHECK_NAMES+=("sdk"); CHECK_STATUS+=("SKIPPED")
     echo "== sdk == SKIPPED (no --sdk-lib; never counted as PASS)"

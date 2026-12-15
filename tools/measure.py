@@ -214,7 +214,8 @@ def main() -> int:
             print(f"measure: FAIL - workload '{name}' had non-zero exit", file=sys.stderr)
             return 1
         report["workloads"][name] = {
-            "stdin": spec["stdin"], "samples": samples, "summary": summarize(samples),
+            "stdin": display_path(spec["stdin"]) if spec["stdin"] else None,
+            "samples": samples, "summary": summarize(samples),
         }
 
     payload = json.dumps(report, indent=2) + "\n"
