@@ -1,4 +1,4 @@
-{"event":"case","name":"partial_no_reply","runtime":"native","cmd":".tmp/pkg/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server"}
+{"event":"case","name":"partial_no_reply","runtime":"native","cmd":"/home/runner/_work/ruby-mcp/ruby-mcp/.tmp/evidence/extracted/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server"}
 {"event":"write","bytes":159}
 {"event":"check","label":"no reply before frame terminator","ok":true}
 {"event":"write","bytes":1}

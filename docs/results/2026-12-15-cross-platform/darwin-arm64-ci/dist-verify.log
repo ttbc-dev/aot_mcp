@@ -1,0 +1,504 @@
+dist-verify: artifact
+  tarball: /Users/runner/_work/ruby-mcp/ruby-mcp/build/dist/mcp-slice-server-0.0.0-darwin-arm64.tar.gz
+  tarball sha256: 11c0c13b05019c8078d280e6ee656ed9ed16abaa197ef60c57f24d98a652472f (252511 bytes)
+  binary sha256:  f52977227436b467aafd654fa3c0ba0f2f19219d5bd87c84ec751bdab04b89ac (535472 bytes)
+== inspect ==
+== contents (tar -tzf) ==
+mcp-slice-server-0.0.0-darwin-arm64/
+mcp-slice-server-0.0.0-darwin-arm64/bin/
+mcp-slice-server-0.0.0-darwin-arm64/examples/
+mcp-slice-server-0.0.0-darwin-arm64/README.txt
+mcp-slice-server-0.0.0-darwin-arm64/examples/session.jsonl
+mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server
+== contents whitelist ==
+whitelist: ok
+== sizes ==
+tarball_bytes=252511
+binary_bytes=535472
+extracted_tree_bytes=536749
+== file type ==
+/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.AjZ3Evzq9P/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server: Mach-O 64-bit executable arm64
+== shared libraries + dependency gate ==
+/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.AjZ3Evzq9P/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server:
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1351.0.0)
+dependency gate (otool): PASS - all deps within allowlist
+-- inspect: PASS
+== clean-smoke ==
+== env precondition: ruby/python/spinel/gh must NOT resolve ==
+  ruby: absent
+  python3: absent
+  python: absent
+  spinel: absent
+  spin: absent
+  gh: absent
+== run cwd: outside the checkout (issue #7 requirement) ==
+  checkout root: /Users/runner/_work/ruby-mcp/ruby-mcp
+  run cwd:       /private/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.9dVYXNghSn/run
+  env -i pwd:    /private/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.9dVYXNghSn/run
+  binary:        /private/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.9dVYXNghSn/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server (extracted package, outside checkout)
+  session input: /private/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.9dVYXNghSn/mcp-slice-server-0.0.0-darwin-arm64/examples/session.jsonl (bundled, outside checkout)
+== MCP session under env -i, cwd outside checkout (bundled session.jsonl) ==
+  stdout lines: 3
+== semantic wire oracle (tools/verify_session.rb) ==
+  ok   response count 3 == 3 (one reply per id-carrying request; the notification produced none)
+  ok   response 1 id 1 echoes request id 1 (order preserved)
+  ok   response 1 jsonrpc == "2.0"
+  ok   response 1 carries result XOR error
+  ok   response 1 initialize result protocolVersion == "2025-11-25"
+  ok   response 1 serverInfo {name:"ruby-mcp-m0e-slice", version:String}
+  ok   response 1 capabilities advertises tools
+  ok   response 2 id 2 echoes request id 2 (order preserved)
+  ok   response 2 jsonrpc == "2.0"
+  ok   response 2 carries result XOR error
+  ok   response 2 tools/list returns exactly one tool
+  ok   response 2 tools[0].name == "echo"
+  ok   response 2 echo tool has a description
+  ok   response 2 echo inputSchema is object-typed
+  ok   response 3 id 3 echoes request id 3 (order preserved)
+  ok   response 3 jsonrpc == "2.0"
+  ok   response 3 carries result XOR error
+  ok   response 3 tools/call isError == false
+  ok   response 3 tools/call content == [text "echo:clean-smoke"]
+verify_session: PASS
+== stderr diagnostics (stdout stays a pure MCP stream) ==
+  ready + eof: ok
+smoke: PASS (packaged binary served initialize + tools/list + tools/call from cwd outside the checkout, no ruby/python/spinel/gh on PATH)
+-- clean-smoke: PASS
+== measure ==
+{
+  "recorded_at": "2026-12-15T05:16:07Z",
+  "platform": {
+    "system": "Darwin",
+    "release": "24.6.0",
+    "machine": "arm64"
+  },
+  "binary": {
+    "path": ".tmp/evidence/extracted/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server",
+    "bytes": 535472,
+    "sha256": "sha256:f52977227436b467aafd654fa3c0ba0f2f19219d5bd87c84ec751bdab04b89ac"
+  },
+  "package": {
+    "tarball": "build/dist/mcp-slice-server-0.0.0-darwin-arm64.tar.gz",
+    "tarball_bytes": 252511,
+    "extracted_tree_bytes": 536749,
+    "extracted_binary_sha256": "sha256:f52977227436b467aafd654fa3c0ba0f2f19219d5bd87c84ec751bdab04b89ac",
+    "binary_matches_shipped": true
+  },
+  "rss_unit": "bytes",
+  "samples_per_workload": 20,
+  "inputs": {
+    "session": {
+      "path": ".tmp/evidence/extracted/mcp-slice-server-0.0.0-darwin-arm64/examples/session.jsonl",
+      "bytes": 370,
+      "sha256": "sha256:c96fd1cbdb42547f753058ea5e7069be1d376b796047163b1d8352d52a4bd58f"
+    },
+    "bulk_session": {
+      "path": ".tmp/evidence/bulk-session.jsonl",
+      "calls": 200,
+      "bytes": 21128,
+      "sha256": "sha256:48fc66e983fc5f1541a335bd91573de3f7b6c9a36ec31f949470e863c3c9c3a2",
+      "generator": "tools/measure.py make_bulk_session (deterministic, seed-free)"
+    }
+  },
+  "workloads": {
+    "startup (stdin EOF)": {
+      "stdin": null,
+      "samples": [
+        {
+          "wall_ms": 1.806,
+          "exit": 0,
+          "max_rss_raw": 1998848
+        },
+        {
+          "wall_ms": 1.521,
+          "exit": 0,
+          "max_rss_raw": 1998848
+        },
+        {
+          "wall_ms": 1.418,
+          "exit": 0,
+          "max_rss_raw": 1998848
+        },
+        {
+          "wall_ms": 1.379,
+          "exit": 0,
+          "max_rss_raw": 1998848
+        },
+        {
+          "wall_ms": 1.326,
+          "exit": 0,
+          "max_rss_raw": 1998848
+        },
+        {
+          "wall_ms": 1.287,
+          "exit": 0,
+          "max_rss_raw": 1998848
+        },
+        {
+          "wall_ms": 1.422,
+          "exit": 0,
+          "max_rss_raw": 1998848
+        },
+        {
+          "wall_ms": 1.266,
+          "exit": 0,
+          "max_rss_raw": 1998848
+        },
+        {
+          "wall_ms": 1.301,
+          "exit": 0,
+          "max_rss_raw": 1998848
+        },
+        {
+          "wall_ms": 1.275,
+          "exit": 0,
+          "max_rss_raw": 1998848
+        },
+        {
+          "wall_ms": 1.261,
+          "exit": 0,
+          "max_rss_raw": 1998848
+        },
+        {
+          "wall_ms": 1.223,
+          "exit": 0,
+          "max_rss_raw": 1998848
+        },
+        {
+          "wall_ms": 1.26,
+          "exit": 0,
+          "max_rss_raw": 1998848
+        },
+        {
+          "wall_ms": 1.383,
+          "exit": 0,
+          "max_rss_raw": 1998848
+        },
+        {
+          "wall_ms": 1.243,
+          "exit": 0,
+          "max_rss_raw": 1998848
+        },
+        {
+          "wall_ms": 1.315,
+          "exit": 0,
+          "max_rss_raw": 1998848
+        },
+        {
+          "wall_ms": 1.593,
+          "exit": 0,
+          "max_rss_raw": 1998848
+        },
+        {
+          "wall_ms": 1.297,
+          "exit": 0,
+          "max_rss_raw": 1998848
+        },
+        {
+          "wall_ms": 1.272,
+          "exit": 0,
+          "max_rss_raw": 1998848
+        },
+        {
+          "wall_ms": 1.283,
+          "exit": 0,
+          "max_rss_raw": 1998848
+        }
+      ],
+      "summary": {
+        "n": 20,
+        "wall_ms": {
+          "min": 1.223,
+          "median": 1.299,
+          "mean": 1.357,
+          "max": 1.806
+        },
+        "max_rss_raw": {
+          "min": 1998848,
+          "median": 1998848.0,
+          "max": 1998848
+        },
+        "exits": [
+          0
+        ]
+      }
+    },
+    "mcp session (4 frames)": {
+      "stdin": "/Users/runner/_work/ruby-mcp/ruby-mcp/.tmp/evidence/extracted/mcp-slice-server-0.0.0-darwin-arm64/examples/session.jsonl",
+      "samples": [
+        {
+          "wall_ms": 1.33,
+          "exit": 0,
+          "max_rss_raw": 2080768
+        },
+        {
+          "wall_ms": 1.267,
+          "exit": 0,
+          "max_rss_raw": 2080768
+        },
+        {
+          "wall_ms": 1.268,
+          "exit": 0,
+          "max_rss_raw": 2080768
+        },
+        {
+          "wall_ms": 1.25,
+          "exit": 0,
+          "max_rss_raw": 2080768
+        },
+        {
+          "wall_ms": 1.25,
+          "exit": 0,
+          "max_rss_raw": 2080768
+        },
+        {
+          "wall_ms": 1.395,
+          "exit": 0,
+          "max_rss_raw": 2080768
+        },
+        {
+          "wall_ms": 1.271,
+          "exit": 0,
+          "max_rss_raw": 2080768
+        },
+        {
+          "wall_ms": 1.3,
+          "exit": 0,
+          "max_rss_raw": 2080768
+        },
+        {
+          "wall_ms": 1.274,
+          "exit": 0,
+          "max_rss_raw": 2080768
+        },
+        {
+          "wall_ms": 1.235,
+          "exit": 0,
+          "max_rss_raw": 2080768
+        },
+        {
+          "wall_ms": 1.268,
+          "exit": 0,
+          "max_rss_raw": 2080768
+        },
+        {
+          "wall_ms": 1.252,
+          "exit": 0,
+          "max_rss_raw": 2080768
+        },
+        {
+          "wall_ms": 1.242,
+          "exit": 0,
+          "max_rss_raw": 2080768
+        },
+        {
+          "wall_ms": 1.304,
+          "exit": 0,
+          "max_rss_raw": 2080768
+        },
+        {
+          "wall_ms": 1.28,
+          "exit": 0,
+          "max_rss_raw": 2080768
+        },
+        {
+          "wall_ms": 1.297,
+          "exit": 0,
+          "max_rss_raw": 2080768
+        },
+        {
+          "wall_ms": 1.232,
+          "exit": 0,
+          "max_rss_raw": 2080768
+        },
+        {
+          "wall_ms": 1.261,
+          "exit": 0,
+          "max_rss_raw": 2080768
+        },
+        {
+          "wall_ms": 1.222,
+          "exit": 0,
+          "max_rss_raw": 2080768
+        },
+        {
+          "wall_ms": 1.234,
+          "exit": 0,
+          "max_rss_raw": 2080768
+        }
+      ],
+      "summary": {
+        "n": 20,
+        "wall_ms": {
+          "min": 1.222,
+          "median": 1.268,
+          "mean": 1.272,
+          "max": 1.395
+        },
+        "max_rss_raw": {
+          "min": 2080768,
+          "median": 2080768.0,
+          "max": 2080768
+        },
+        "exits": [
+          0
+        ]
+      }
+    },
+    "echo bulk (200 pipelined calls)": {
+      "stdin": "/Users/runner/_work/ruby-mcp/ruby-mcp/.tmp/evidence/bulk-session.jsonl",
+      "samples": [
+        {
+          "wall_ms": 1.806,
+          "exit": 0,
+          "max_rss_raw": 2490368
+        },
+        {
+          "wall_ms": 2.03,
+          "exit": 0,
+          "max_rss_raw": 2490368
+        },
+        {
+          "wall_ms": 1.731,
+          "exit": 0,
+          "max_rss_raw": 2490368
+        },
+        {
+          "wall_ms": 1.824,
+          "exit": 0,
+          "max_rss_raw": 2490368
+        },
+        {
+          "wall_ms": 1.84,
+          "exit": 0,
+          "max_rss_raw": 2490368
+        },
+        {
+          "wall_ms": 1.758,
+          "exit": 0,
+          "max_rss_raw": 2490368
+        },
+        {
+          "wall_ms": 1.9,
+          "exit": 0,
+          "max_rss_raw": 2490368
+        },
+        {
+          "wall_ms": 1.778,
+          "exit": 0,
+          "max_rss_raw": 2490368
+        },
+        {
+          "wall_ms": 1.818,
+          "exit": 0,
+          "max_rss_raw": 2490368
+        },
+        {
+          "wall_ms": 1.812,
+          "exit": 0,
+          "max_rss_raw": 2490368
+        },
+        {
+          "wall_ms": 1.858,
+          "exit": 0,
+          "max_rss_raw": 2490368
+        },
+        {
+          "wall_ms": 1.835,
+          "exit": 0,
+          "max_rss_raw": 2490368
+        },
+        {
+          "wall_ms": 1.796,
+          "exit": 0,
+          "max_rss_raw": 2490368
+        },
+        {
+          "wall_ms": 1.8,
+          "exit": 0,
+          "max_rss_raw": 2490368
+        },
+        {
+          "wall_ms": 1.699,
+          "exit": 0,
+          "max_rss_raw": 2490368
+        },
+        {
+          "wall_ms": 1.832,
+          "exit": 0,
+          "max_rss_raw": 2490368
+        },
+        {
+          "wall_ms": 1.812,
+          "exit": 0,
+          "max_rss_raw": 2490368
+        },
+        {
+          "wall_ms": 1.818,
+          "exit": 0,
+          "max_rss_raw": 2490368
+        },
+        {
+          "wall_ms": 1.778,
+          "exit": 0,
+          "max_rss_raw": 2490368
+        },
+        {
+          "wall_ms": 1.81,
+          "exit": 0,
+          "max_rss_raw": 2490368
+        }
+      ],
+      "summary": {
+        "n": 20,
+        "wall_ms": {
+          "min": 1.699,
+          "median": 1.812,
+          "mean": 1.817,
+          "max": 2.03
+        },
+        "max_rss_raw": {
+          "min": 2490368,
+          "median": 2490368.0,
+          "max": 2490368
+        },
+        "exits": [
+          0
+        ]
+      }
+    }
+  }
+}
+-- measure: PASS
+== battery ==
+handshake                PASS
+initialize_bad_params    PASS
+initialize_twice         PASS
+version_negotiation      PASS
+tools_list               PASS
+tools_call               PASS
+tools_call_handler_error PASS
+unknown_method           PASS
+unknown_tool             PASS
+invalid_params           PASS
+malformed_json           PASS
+invalid_request          PASS
+notification_silence     PASS
+pre_init_serving         PASS
+client_response_ignored  PASS
+id_echo                  PASS
+pipelined                PASS
+split_frame              PASS
+limit_boundary           PASS
+oversize_frame           PASS
+partial_no_reply         PASS
+unterminated_tail        PASS
+eof_shutdown             PASS
+clean_stdout             PASS
+summary: .tmp/evidence/battery/summary-native.json
+battery: all 24 cases PASS
+-- battery: PASS
+== sdk ==
+{"runtime":"native","sdk_version":"1.13.1","sdk_dir":"/Users/runner/.local/src/ruby-sdk/lib","sdk_commit":"87cb94cc67996bfe15186984e58a128848b20f11","checks":{"connect":true,"protocol_version":true,"server_info":true,"capabilities_tools_only":true,"tools_list_single_echo":true,"call_echo":true,"call_echo_bad_args_iserror":true,"close":true},"status":"PASS"}
+-- sdk: PASS
+dist-verify: PASS (manifest: /Users/runner/_work/ruby-mcp/ruby-mcp/.tmp/evidence/manifest.json)

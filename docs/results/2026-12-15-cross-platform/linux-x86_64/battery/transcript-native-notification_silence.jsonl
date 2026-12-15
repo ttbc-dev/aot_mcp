@@ -1,4 +1,4 @@
-{"event":"case","name":"notification_silence","runtime":"native","cmd":".tmp/pkg/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server"}
+{"event":"case","name":"notification_silence","runtime":"native","cmd":"/home/runner/_work/ruby-mcp/ruby-mcp/.tmp/evidence/extracted/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server"}
 {"event":"write","bytes":55}
 {"event":"write","bytes":92}
 {"event":"write","bytes":51}

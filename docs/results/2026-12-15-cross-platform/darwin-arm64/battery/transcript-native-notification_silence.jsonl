@@ -1,4 +1,4 @@
-{"event":"case","name":"notification_silence","runtime":"native","cmd":".tmp/pkg/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server"}
+{"event":"case","name":"notification_silence","runtime":"native","cmd":"/Users/shin/.herdr/worktrees/ruby-mcp/issue-7-agent/.tmp/evidence-darwin/extracted/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server"}
 {"event":"write","bytes":55}
 {"event":"write","bytes":92}
 {"event":"write","bytes":51}

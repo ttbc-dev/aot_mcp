@@ -1,6 +1,3 @@
-./tools/package.sh
-experiments/vertical-slice/mcp_slice_server.rb -> build/bin/mcp-slice-server
-dist: build/dist/mcp-slice-server-0.0.0-darwin-arm64.tar.gz
 == contents (tar -tzf) ==
 mcp-slice-server-0.0.0-darwin-arm64/
 mcp-slice-server-0.0.0-darwin-arm64/bin/
@@ -15,7 +12,8 @@ tarball_bytes=252511
 binary_bytes=535472
 extracted_tree_bytes=536749
 == file type ==
-/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.velNwNVGgH/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server: Mach-O 64-bit executable arm64
-== shared libraries ==
-/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.velNwNVGgH/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server:
+/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.AjZ3Evzq9P/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server: Mach-O 64-bit executable arm64
+== shared libraries + dependency gate ==
+/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.AjZ3Evzq9P/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server:
 	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1351.0.0)
+dependency gate (otool): PASS - all deps within allowlist

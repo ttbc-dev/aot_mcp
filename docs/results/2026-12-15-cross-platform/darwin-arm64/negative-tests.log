@@ -1,0 +1,52 @@
+== negative-test evidence (post-hardening, head 17b14ea) ==
+host: Darwin arm64, 2026-12-15T05:15:17Z
+
+-- pipefail propagation: 'false | tee log' under bash -eo pipefail --
+exit=1 (nonzero propagated through tee)
+
+-- dist_verify.sh on a missing artifact --
+dist-verify: FAIL - artifact build/dist/nonexistent.tar.gz absent
+dist-verify: run 'make dist' first; if the pinned toolchain is
+dist-verify: absent this is a NOT RUN condition, not a pass
+exit=1
+
+-- dist_require.sh three states --
+artifact present: exit=0
+probe: FAIL - build/dist/nonexistent.tar.gz absent though the toolchain is present
+toolchain present, artifact absent: exit=1
+probe: NOT RUN - /nonexistent absent
+toolchain absent, artifact absent: exit=0
+
+-- run_repros.sh --require with an absent toolchain --
+platform: Darwin arm64
+toolchain repros: NOT RUN - /nonexistent/spinel absent
+exit=1
+
+-- verify_session.rb --self-test --
+  ok   positive: real server transcript accepted (verifier: PASS, expected PASS)
+  ok   negative: non-JSON line mixed into stdout (verifier: FAIL, expected FAIL)
+  ok   negative: reply to the notification appended (verifier: FAIL, expected FAIL)
+  ok   negative: tools/call reply dropped (verifier: FAIL, expected FAIL)
+  ok   negative: replies 2 and 3 swapped (verifier: FAIL, expected FAIL)
+  ok   negative: initialize response id corrupted (verifier: FAIL, expected FAIL)
+  ok   negative: wrong jsonrpc version (verifier: FAIL, expected FAIL)
+  ok   negative: result AND error present (verifier: FAIL, expected FAIL)
+  ok   negative: wrong protocolVersion (verifier: FAIL, expected FAIL)
+  ok   negative: wrong serverInfo.name (verifier: FAIL, expected FAIL)
+  ok   negative: echo tool renamed (verifier: FAIL, expected FAIL)
+  ok   negative: tools/call isError true (verifier: FAIL, expected FAIL)
+  ok   negative: tools/call echo text wrong (verifier: FAIL, expected FAIL)
+  ok   negative: scalar frame on stdout (verifier: FAIL, expected FAIL)
+verify_session self-test: PASS (14 cases)
+exit=0
+
+-- inspect_package.sh --self-test --
+  ok   darwin: libSystem only
+  ok   darwin: homebrew dep rejected
+  ok   linux: vdso+libm+libc+ld-linux
+  ok   linux: non-system dep rejected
+  ok   linux: unresolved dep rejected
+  ok   linux: objdump NEEDED fallback
+  ok   linux: objdump disallowed NEEDED
+inspect self-test: 7 ok / 0 bad
+exit=0

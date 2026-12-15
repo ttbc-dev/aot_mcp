@@ -1,4 +1,4 @@
-{"event":"case","name":"invalid_request","runtime":"native","cmd":".tmp/pkg/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server"}
+{"event":"case","name":"invalid_request","runtime":"native","cmd":"/Users/runner/_work/ruby-mcp/ruby-mcp/.tmp/evidence/extracted/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server"}
 {"event":"write","bytes":3}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}"}
 {"event":"check","label":"scalar message -> -32600 null id","ok":true}

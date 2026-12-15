@@ -1,0 +1,404 @@
+{
+  "recorded_at": "2026-12-15T05:22:34Z",
+  "platform": {
+    "system": "Linux",
+    "release": "6.6.141",
+    "machine": "x86_64"
+  },
+  "binary": {
+    "path": ".tmp/evidence/extracted/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server",
+    "bytes": 634056,
+    "sha256": "sha256:7e47ee488069b1f7bd88bc52e2a9533d43cb25f20efb5eb7669df287251f2426"
+  },
+  "package": {
+    "tarball": "build/dist/mcp-slice-server-0.0.0-linux-x86_64.tar.gz",
+    "tarball_bytes": 305359,
+    "extracted_tree_bytes": 635333,
+    "extracted_binary_sha256": "sha256:7e47ee488069b1f7bd88bc52e2a9533d43cb25f20efb5eb7669df287251f2426",
+    "binary_matches_shipped": true
+  },
+  "rss_unit": "kilobytes",
+  "samples_per_workload": 20,
+  "inputs": {
+    "session": {
+      "path": ".tmp/evidence/extracted/mcp-slice-server-0.0.0-linux-x86_64/examples/session.jsonl",
+      "bytes": 370,
+      "sha256": "sha256:c96fd1cbdb42547f753058ea5e7069be1d376b796047163b1d8352d52a4bd58f"
+    },
+    "bulk_session": {
+      "path": ".tmp/evidence/bulk-session.jsonl",
+      "calls": 200,
+      "bytes": 21128,
+      "sha256": "sha256:48fc66e983fc5f1541a335bd91573de3f7b6c9a36ec31f949470e863c3c9c3a2",
+      "generator": "tools/measure.py make_bulk_session (deterministic, seed-free)"
+    }
+  },
+  "workloads": {
+    "startup (stdin EOF)": {
+      "stdin": null,
+      "samples": [
+        {
+          "wall_ms": 0.833,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.681,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.645,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.512,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.475,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.425,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.412,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.399,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.401,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.406,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.39,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.399,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.406,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.396,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.472,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.396,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.39,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.401,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.397,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.415,
+          "exit": 0,
+          "max_rss_raw": 19072
+        }
+      ],
+      "summary": {
+        "n": 20,
+        "wall_ms": {
+          "min": 0.39,
+          "median": 0.406,
+          "mean": 0.463,
+          "max": 0.833
+        },
+        "max_rss_raw": {
+          "min": 19072,
+          "median": 19072.0,
+          "max": 19072
+        },
+        "exits": [
+          0
+        ]
+      }
+    },
+    "mcp session (4 frames)": {
+      "stdin": "/home/runner/_work/ruby-mcp/ruby-mcp/.tmp/evidence/extracted/mcp-slice-server-0.0.0-linux-x86_64/examples/session.jsonl",
+      "samples": [
+        {
+          "wall_ms": 0.472,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.445,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.439,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.451,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.423,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.424,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.413,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.42,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.42,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.419,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.434,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.408,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.531,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.425,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.416,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.393,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.382,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.39,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.374,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.381,
+          "exit": 0,
+          "max_rss_raw": 19072
+        }
+      ],
+      "summary": {
+        "n": 20,
+        "wall_ms": {
+          "min": 0.374,
+          "median": 0.42,
+          "mean": 0.423,
+          "max": 0.531
+        },
+        "max_rss_raw": {
+          "min": 19072,
+          "median": 19072.0,
+          "max": 19072
+        },
+        "exits": [
+          0
+        ]
+      }
+    },
+    "echo bulk (200 pipelined calls)": {
+      "stdin": "/home/runner/_work/ruby-mcp/ruby-mcp/.tmp/evidence/bulk-session.jsonl",
+      "samples": [
+        {
+          "wall_ms": 1.018,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 1.038,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 1.026,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 1.026,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 1.617,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 1.033,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 1.001,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 1.001,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 1.076,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 1.051,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 1.042,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 1.049,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 1.031,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 1.027,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 1.021,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 1.193,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 1.031,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 1.033,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 1.023,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 1.041,
+          "exit": 0,
+          "max_rss_raw": 19072
+        }
+      ],
+      "summary": {
+        "n": 20,
+        "wall_ms": {
+          "min": 1.001,
+          "median": 1.032,
+          "mean": 1.069,
+          "max": 1.617
+        },
+        "max_rss_raw": {
+          "min": 19072,
+          "median": 19072.0,
+          "max": 19072
+        },
+        "exits": [
+          0
+        ]
+      }
+    }
+  }
+}

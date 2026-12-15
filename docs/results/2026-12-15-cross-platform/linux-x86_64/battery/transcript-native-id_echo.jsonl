@@ -1,4 +1,4 @@
-{"event":"case","name":"id_echo","runtime":"native","cmd":".tmp/pkg/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server"}
+{"event":"case","name":"id_echo","runtime":"native","cmd":"/home/runner/_work/ruby-mcp/ruby-mcp/.tmp/evidence/extracted/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server"}
 {"event":"write","bytes":59}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":\"str-abc-123\",\"result\":{\"tools\":[{\"name\":\"echo\",\"description\":\"Echo the text argument back\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"],\"additionalProperties\":false}}]}}"}
 {"event":"check","label":"string id echoed","ok":true}

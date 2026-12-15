@@ -1,0 +1,18 @@
+{
+  "recorded_at": "2026-12-15T05:22:39Z",
+  "platform": {"system": "Linux", "machine": "x86_64"},
+  "artifact": {
+    "tarball": "build/dist/mcp-slice-server-0.0.0-linux-x86_64.tar.gz",
+    "tarball_sha256": "470d4d62b6dc3d03a81d228b3eba0db467fef2b5c5f7d3ca53a71c4125f3df2d",
+    "tarball_bytes": 305359,
+    "binary_sha256": "7e47ee488069b1f7bd88bc52e2a9533d43cb25f20efb5eb7669df287251f2426",
+    "binary_bytes": 634056
+  },
+  "checks": [
+    {"name": "inspect", "status": "PASS", "verified_artifact_sha256": "7e47ee488069b1f7bd88bc52e2a9533d43cb25f20efb5eb7669df287251f2426"},
+    {"name": "clean-smoke", "status": "PASS", "verified_artifact_sha256": "7e47ee488069b1f7bd88bc52e2a9533d43cb25f20efb5eb7669df287251f2426"},
+    {"name": "measure", "status": "PASS", "verified_artifact_sha256": "7e47ee488069b1f7bd88bc52e2a9533d43cb25f20efb5eb7669df287251f2426"},
+    {"name": "battery", "status": "PASS", "verified_artifact_sha256": "7e47ee488069b1f7bd88bc52e2a9533d43cb25f20efb5eb7669df287251f2426"},
+    {"name": "sdk", "status": "PASS", "verified_artifact_sha256": "7e47ee488069b1f7bd88bc52e2a9533d43cb25f20efb5eb7669df287251f2426"}
+  ]
+}

@@ -1,4 +1,4 @@
-{"event":"case","name":"initialize_bad_params","runtime":"native","cmd":".tmp/pkg/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server"}
+{"event":"case","name":"initialize_bad_params","runtime":"native","cmd":"/Users/shin/.herdr/worktrees/ruby-mcp/issue-7-agent/.tmp/evidence-darwin/extracted/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server"}
 {"event":"write","bytes":47}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32602,\"message\":\"Invalid params: initialize params must be an object\"}}"}
 {"event":"check","label":"no params -> -32602","ok":true}
