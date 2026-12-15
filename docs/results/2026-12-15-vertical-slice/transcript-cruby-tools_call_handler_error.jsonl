@@ -1,0 +1,10 @@
+{"event":"case","name":"tools_call_handler_error","runtime":"cruby","cmd":"/Users/shin/.local/share/mise/installs/ruby/3.3.6/bin/ruby experiments/vertical-slice/mcp_slice_server.rb"}
+{"event":"write","bytes":160}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-m0e-slice\",\"version\":\"0.0.0\"}}}"}
+{"event":"check","label":"initialize result frame","ok":true}
+{"event":"write","bytes":95}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"echo expects string text\"}],\"isError\":true}}"}
+{"event":"check","label":"wrong-typed arg -> in-band isError result (not a protocol error)","ok":true}
+{"event":"write","bytes":72}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"echo expects string text\"}],\"isError\":true}}"}
+{"event":"check","label":"absent arguments -> {} -> isError result","ok":true}

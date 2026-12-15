@@ -1,4 +1,4 @@
-.PHONY: check native-probes native-smoke spinel-compat spinel-compat-cruby stdio-probes clean
+.PHONY: check native-probes native-smoke spinel-compat spinel-compat-cruby stdio-probes slice-probes clean
 
 RUBY ?= ruby
 SPINEL ?= spinel
@@ -126,6 +126,13 @@ spinel-compat-cruby:
 # explicit outdir to experiments/stdio-transport/run.sh.
 stdio-probes:
 	experiments/stdio-transport/run.sh .tmp/stdio-probes $(if $(filter file,$(origin SPINEL)),,$(SPINEL))
+
+# vertical-slice battery (M0-E, issue #6): same pattern as stdio-probes —
+# scratch transcripts in .tmp/slice-probes/; curated evidence for a
+# results doc comes from an explicit outdir. MCP_SDK_LIB (a ruby-sdk
+# checkout's lib/) additionally runs the real-client smoke.
+slice-probes:
+	experiments/vertical-slice/run.sh .tmp/slice-probes $(if $(filter file,$(origin SPINEL)),,$(SPINEL))
 
 clean:
 	rm -rf build .tmp

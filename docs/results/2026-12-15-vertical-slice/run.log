@@ -1,0 +1,57 @@
+== cruby ==
+ruby 3.3.6 (2024-11-05 revision 75015d4c1f) [arm64-darwin25]
+handshake                PASS
+initialize_bad_params    PASS
+initialize_twice         PASS
+version_negotiation      PASS
+tools_list               PASS
+tools_call               PASS
+tools_call_handler_error PASS
+unknown_method           PASS
+unknown_tool             PASS
+invalid_params           PASS
+malformed_json           PASS
+invalid_request          PASS
+notification_silence     PASS
+pre_init_serving         PASS
+client_response_ignored  PASS
+id_echo                  PASS
+pipelined                PASS
+split_frame              PASS
+limit_boundary           PASS
+oversize_frame           PASS
+partial_no_reply         PASS
+unterminated_tail        PASS
+eof_shutdown             PASS
+clean_stdout             PASS
+summary: docs/results/2026-12-15-vertical-slice/summary-cruby.json
+== native ==
+spinel 2026.11.29 (355f03cb) [apple clang 21.0.0 (cc)]
+handshake                PASS
+initialize_bad_params    PASS
+initialize_twice         PASS
+version_negotiation      PASS
+tools_list               PASS
+tools_call               PASS
+tools_call_handler_error PASS
+unknown_method           PASS
+unknown_tool             PASS
+invalid_params           PASS
+malformed_json           PASS
+invalid_request          PASS
+notification_silence     PASS
+pre_init_serving         PASS
+client_response_ignored  PASS
+id_echo                  PASS
+pipelined                PASS
+split_frame              PASS
+limit_boundary           PASS
+oversize_frame           PASS
+partial_no_reply         PASS
+unterminated_tail        PASS
+eof_shutdown             PASS
+clean_stdout             PASS
+summary: docs/results/2026-12-15-vertical-slice/summary-native.json
+== real-client smoke (ruby-sdk legacy mode) ==
+{"runtime":"cruby","sdk_version":"1.13.1","sdk_dir":"/Users/shin/src-jj/github.com/modelcontextprotocol/ruby-sdk/lib","sdk_commit":"87cb94cc67996bfe15186984e58a128848b20f11","checks":{"connect":true,"protocol_version":true,"server_info":true,"capabilities_tools_only":true,"tools_list_single_echo":true,"call_echo":true,"call_echo_bad_args_iserror":true,"close":true},"status":"PASS"}
+{"runtime":"native","sdk_version":"1.13.1","sdk_dir":"/Users/shin/src-jj/github.com/modelcontextprotocol/ruby-sdk/lib","sdk_commit":"87cb94cc67996bfe15186984e58a128848b20f11","checks":{"connect":true,"protocol_version":true,"server_info":true,"capabilities_tools_only":true,"tools_list_single_echo":true,"call_echo":true,"call_echo_bad_args_iserror":true,"close":true},"status":"PASS"}

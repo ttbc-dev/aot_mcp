@@ -1,0 +1,16 @@
+{"event":"case","name":"initialize_bad_params","runtime":"cruby","cmd":"/Users/shin/.local/share/mise/installs/ruby/3.3.6/bin/ruby experiments/vertical-slice/mcp_slice_server.rb"}
+{"event":"write","bytes":47}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32602,\"message\":\"Invalid params: initialize params must be an object\"}}"}
+{"event":"check","label":"no params -> -32602","ok":true}
+{"event":"write","bytes":59}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32602,\"message\":\"Invalid params: protocolVersion must be a string\"}}"}
+{"event":"check","label":"empty params -> -32602","ok":true}
+{"event":"write","bytes":78}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32602,\"message\":\"Invalid params: protocolVersion must be a string\"}}"}
+{"event":"check","label":"non-string protocolVersion -> -32602","ok":true}
+{"event":"write","bytes":60}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":4,\"error\":{\"code\":-32602,\"message\":\"Invalid params: initialize params must be an object\"}}"}
+{"event":"check","label":"scalar params -> -32602","ok":true}
+{"event":"write","bytes":160}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-m0e-slice\",\"version\":\"0.0.0\"}}}"}
+{"event":"check","label":"valid initialize still accepted","ok":true}

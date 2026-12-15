@@ -1,0 +1,11 @@
+{"event":"case","name":"handshake","runtime":"native","cmd":".tmp/native/mcp_slice_server"}
+{"event":"write","bytes":160}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-m0e-slice\",\"version\":\"0.0.0\"}}}"}
+{"event":"check","label":"initialize echoes protocolVersion 2025-11-25","ok":true}
+{"event":"check","label":"capabilities advertise tools only (nothing unimplemented)","ok":true}
+{"event":"check","label":"serverInfo carries name+version","ok":true}
+{"event":"write","bytes":55}
+{"event":"check","label":"notifications/initialized is silent","ok":true}
+{"event":"write","bytes":47}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"tools\":[{\"name\":\"echo\",\"description\":\"Echo the text argument back\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"],\"additionalProperties\":false}}]}}"}
+{"event":"check","label":"server serves after initialized","ok":true}
