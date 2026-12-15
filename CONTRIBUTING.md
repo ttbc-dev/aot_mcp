@@ -20,6 +20,17 @@ make native-probes   # compile+run probes under Spinel (NOT RUN if absent)
 make native-smoke    # compile+run the smoke test under Spinel (NOT RUN if absent)
 ```
 
+Distribution checks (M0-F; report NOT RUN when the pinned Spinel is
+absent — `$HOME/.local/spinel-2026.11.29` or `$SPINEL`):
+
+```sh
+make dist            # compile the slice + build/dist/mcp-slice-server-<ver>-<os>-<arch>.tar.gz
+make dist-inspect    # contents whitelist, sizes, otool -L / ldd shared libs
+make dist-smoke      # env -i clean-runtime MCP session against the packaged binary
+make dist-measure    # size/startup/RSS observations -> .tmp/measure/measure-*.json
+make toolchain-repros # per-platform divergence repros (R01, yield-ensure, I02)
+```
+
 CRuby support checks retain the development pin above. Differential
 checks of Spinel language behavior use a separately recorded CRuby 4.0
 with `--enable-frozen-string-literal`. Record exact versions and report

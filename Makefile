@@ -1,4 +1,4 @@
-.PHONY: check native-probes native-smoke spinel-compat spinel-compat-cruby stdio-probes slice-probes clean
+.PHONY: check native-probes native-smoke spinel-compat spinel-compat-cruby stdio-probes slice-probes dist dist-inspect dist-smoke dist-measure toolchain-repros clean
 
 RUBY ?= ruby
 SPINEL ?= spinel
@@ -133,6 +133,36 @@ stdio-probes:
 # checkout's lib/) additionally runs the real-client smoke.
 slice-probes:
 	experiments/vertical-slice/run.sh .tmp/slice-probes $(if $(filter file,$(origin SPINEL)),,$(SPINEL))
+
+# M0-F distribution targets (issue #7). `dist` compiles and packs the
+# slice binary; inspect/smoke/measure depend on it so they always consume
+# the freshly built, deterministically named artifact — never a stale or
+# glob-picked tarball. Like native-probes, `dist` reports
+# NOT RUN when the pinned toolchain is absent.
+DIST_TARBALL := $(shell ./tools/dist_name.sh)
+
+dist:
+	./tools/package.sh
+
+dist-inspect: dist
+	@if [ ! -f "$(DIST_TARBALL)" ]; then echo "dist-inspect: NOT RUN - $(DIST_TARBALL) absent"; else \
+		./tools/inspect_package.sh "$(DIST_TARBALL)"; fi
+
+dist-smoke: dist
+	@if [ ! -f "$(DIST_TARBALL)" ]; then echo "dist-smoke: NOT RUN - $(DIST_TARBALL) absent"; else \
+		./tools/clean_runtime_smoke.sh "$(DIST_TARBALL)"; fi
+
+dist-measure: dist
+	@if [ ! -f "$(DIST_TARBALL)" ]; then echo "dist-measure: NOT RUN - $(DIST_TARBALL) absent"; else \
+		python3 tools/measure.py --binary build/bin/mcp-slice-server \
+			--session experiments/vertical-slice/clean_session.jsonl \
+			--tarball "$(DIST_TARBALL)" \
+			--out .tmp/measure/measure-$$(uname -s | tr '[:upper:]' '[:lower:]')-$$(uname -m).json; fi
+
+# M0-F divergence check (issue #7): compile+run the toolchain repros
+# under the pinned Spinel, logging observed-vs-expected per repro.
+toolchain-repros:
+	experiments/toolchain/run_repros.sh $(if $(filter file,$(origin SPINEL)),,$(SPINEL))
 
 clean:
 	rm -rf build .tmp

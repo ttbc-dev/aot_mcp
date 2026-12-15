@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""M0-F measurement harness (issue #7).
+
+Runs each workload N times as a fresh process of the PACKAGED slice
+binary, records per-sample wall time and per-child peak RSS
+(os.wait4 rusage.ru_maxrss; bytes on macOS, KiB on Linux — the unit is
+recorded, never silently converted from the wrong base), plus
+binary/tarball/install-tree sizes. The server is stdio-driven, so each
+workload pairs the binary with a recorded stdin file. Ambient-python dev
+tool: the binary under measurement has no Python dependency.
+
+Output: JSON report (atomic write). These are observations, not gates.
+
+Ported from devflow-spike tools/measure.py @ 0b14801f — provenance in
+THIRD_PARTY.md. Workloads are re-derived for the MCP slice (the spike
+measured a snapshot-selection CLI).
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import platform
+import resource
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
+
+
+def display_path(path: str) -> str:
+    """Committed evidence stays host-independent: paths under the cwd are
+    recorded repo-relative, everything else absolute."""
+    cwd = os.path.abspath(os.getcwd())
+    if path == cwd or path.startswith(cwd + os.sep):
+        return os.path.relpath(path, cwd)
+    return path
+
+
+def sha256_file(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return "sha256:" + h.hexdigest()
+
+
+def run_sample(argv: list[str], stdin_path: str | None) -> dict:
+    start = time.perf_counter()
+    if stdin_path is None:
+        proc = subprocess.Popen(
+            argv, stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        _, status, ru = os.wait4(proc.pid, 0)
+    else:
+        with open(stdin_path, "rb") as stdin:
+            proc = subprocess.Popen(
+                argv, stdin=stdin,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            _, status, ru = os.wait4(proc.pid, 0)
+    wall_ms = (time.perf_counter() - start) * 1000.0
+    proc.returncode = os.waitstatus_to_exitcode(status)
+    return {
+        "wall_ms": round(wall_ms, 3),
+        "exit": proc.returncode,
+        "max_rss_raw": ru.ru_maxrss,
+    }
+
+
+def summarize(samples: list[dict]) -> dict:
+    walls = [s["wall_ms"] for s in samples]
+    rss = [s["max_rss_raw"] for s in samples]
+    return {
+        "n": len(samples),
+        "wall_ms": {
+            "min": round(min(walls), 3),
+            "median": round(statistics.median(walls), 3),
+            "mean": round(statistics.mean(walls), 3),
+            "max": round(max(walls), 3),
+        },
+        "max_rss_raw": {"min": min(rss), "median": statistics.median(rss), "max": max(rss)},
+        "exits": sorted({s["exit"] for s in samples}),
+    }
+
+
+def make_bulk_session(path: str, n_calls: int) -> None:
+    """Deterministic pipelined session: initialize + initialized +
+    n tools/call echo requests written back-to-back."""
+    frames = [
+        {"jsonrpc": "2.0", "id": 0, "method": "initialize",
+         "params": {"protocolVersion": "2025-11-25"}},
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+    ]
+    for i in range(1, n_calls + 1):
+        frames.append({"jsonrpc": "2.0", "id": i, "method": "tools/call",
+                       "params": {"name": "echo",
+                                  "arguments": {"text": f"bulk-{i}"}}})
+    with open(path, "w", encoding="utf-8") as f:
+        for frame in frames:
+            f.write(json.dumps(frame, separators=(",", ":")) + "\n")
+
+
+def tree_bytes(root: str) -> int:
+    total = 0
+    for dirpath, _dirs, files in os.walk(root):
+        for name in files:
+            total += os.path.getsize(os.path.join(dirpath, name))
+    return total
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--binary", required=True)
+    ap.add_argument("--session", required=True,
+                    help="canned MCP session file (as bundled in the tarball)")
+    ap.add_argument("--tarball", default=None, help="optional dist tarball to size/extract")
+    ap.add_argument("--samples", type=int, default=int(os.environ.get("MEASURE_SAMPLES", "30")))
+    ap.add_argument("--bulk-calls", type=int, default=200)
+    ap.add_argument("--out", default=None, help="JSON report path (atomic write)")
+    args = ap.parse_args()
+
+    binary = os.path.abspath(args.binary)
+    if not os.path.isfile(binary):
+        print(f"measure: no such binary: {binary}", file=sys.stderr)
+        return 1
+    session = os.path.abspath(args.session)
+    if not os.path.isfile(session):
+        print(f"measure: no such session file: {session}", file=sys.stderr)
+        return 1
+    rss_unit = "bytes" if sys.platform == "darwin" else "kilobytes"
+
+    if args.out:
+        # Persist the generated workload next to the report so the measured
+        # input is itself recorded evidence, not a vanished tempfile.
+        work = os.path.dirname(os.path.abspath(args.out))
+        os.makedirs(work, exist_ok=True)
+    else:
+        work = tempfile.mkdtemp(prefix="measure-")
+    bulk_session = os.path.join(work, "bulk-session.jsonl")
+    make_bulk_session(bulk_session, args.bulk_calls)
+
+    extracted_bytes = None
+    tarball_bin_sha = None
+    if args.tarball:
+        with tempfile.TemporaryDirectory(prefix="measure-extract-") as ext:
+            subprocess.run(["tar", "-xzf", args.tarball, "-C", ext], check=True)
+            extracted_bytes = tree_bytes(ext)
+            extracted_bins = [
+                os.path.join(dirpath, "mcp-slice-server")
+                for dirpath, _d, files in os.walk(ext)
+                if "mcp-slice-server" in files
+            ]
+            if len(extracted_bins) != 1:
+                print(f"measure: FAIL - expected 1 binary in tarball, found {len(extracted_bins)}",
+                      file=sys.stderr)
+                return 1
+            tarball_bin_sha = sha256_file(extracted_bins[0])
+
+    binary_sha = sha256_file(binary)
+    if tarball_bin_sha is not None and tarball_bin_sha != binary_sha:
+        print("measure: FAIL - --binary sha256 != tarball binary sha256 "
+              f"({binary_sha} != {tarball_bin_sha}); the measured object must be "
+              "the shipped artifact", file=sys.stderr)
+        return 1
+
+    workloads = {
+        "startup (stdin EOF)": {"argv": [binary], "stdin": None},
+        "mcp session (4 frames)": {"argv": [binary], "stdin": session},
+        f"echo bulk ({args.bulk_calls} pipelined calls)": {
+            "argv": [binary], "stdin": bulk_session},
+    }
+
+    report = {
+        "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "platform": {
+            "system": platform.system(), "release": platform.release(),
+            "machine": platform.machine(),
+        },
+        "binary": {
+            "path": display_path(binary),
+            "bytes": os.path.getsize(binary),
+            "sha256": binary_sha,
+        },
+        "package": None,
+        "rss_unit": rss_unit,
+        "samples_per_workload": args.samples,
+        "inputs": {
+            "session": {"path": display_path(session), "bytes": os.path.getsize(session),
+                        "sha256": sha256_file(session)},
+            "bulk_session": {
+                "path": display_path(os.path.abspath(bulk_session)),
+                "calls": args.bulk_calls,
+                "bytes": os.path.getsize(bulk_session),
+                "sha256": sha256_file(bulk_session),
+                "generator": "tools/measure.py make_bulk_session (deterministic, seed-free)",
+            },
+        },
+        "workloads": {},
+    }
+    if args.tarball:
+        report["package"] = {
+            "tarball": display_path(os.path.abspath(args.tarball)),
+            "tarball_bytes": os.path.getsize(args.tarball),
+            "extracted_tree_bytes": extracted_bytes,
+            "extracted_binary_sha256": tarball_bin_sha,
+            "binary_matches_shipped": tarball_bin_sha == binary_sha,
+        }
+
+    for name, spec in workloads.items():
+        samples = [run_sample(spec["argv"], spec["stdin"]) for _ in range(args.samples)]
+        if any(s["exit"] != 0 for s in samples):
+            print(f"measure: FAIL - workload '{name}' had non-zero exit", file=sys.stderr)
+            return 1
+        report["workloads"][name] = {
+            "stdin": spec["stdin"], "samples": samples, "summary": summarize(samples),
+        }
+
+    payload = json.dumps(report, indent=2) + "\n"
+    if args.out:
+        os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+        fd, tmppath = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(args.out)))
+        with os.fdopen(fd, "w") as f:
+            f.write(payload)
+        os.replace(tmppath, args.out)
+    sys.stdout.write(payload)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

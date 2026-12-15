@@ -1,0 +1,82 @@
+#!/bin/sh
+# M0-F per-platform divergence check (issue #7): compile and run each
+# experiments/toolchain repro under the pinned Spinel and record the
+# observed outcome against its documented expectation
+# (experiments/toolchain/README.md). Observational — the per-line verdict
+# is the deliverable; the script exits nonzero only when it cannot run at
+# all (missing toolchain). NOT RUN is reported, never faked.
+#
+#   run_repros.sh [spinel-binary] [outdir]
+#
+# Defaults: the pinned install $HOME/.local/spinel-2026.11.29/bin/spinel;
+# logs under .tmp/toolchain-repros/.
+set -u
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+SPINEL=${1:-"$HOME/.local/spinel-2026.11.29/bin/spinel"}
+OUT=${2:-"$ROOT/.tmp/toolchain-repros"}
+
+echo "platform: $(uname -sm)"
+if ! [ -x "$SPINEL" ]; then
+  echo "toolchain repros: NOT RUN - $SPINEL absent"
+  exit 0
+fi
+"$SPINEL" --version || true
+
+mkdir -p "$OUT"
+cd "$ROOT"
+
+for src in experiments/toolchain/*.rb; do
+  name=$(basename "$src" .rb)
+  bin="$OUT/$name"
+  log="$OUT/$name.compile.log"
+  if ! "$SPINEL" "$src" -o "$bin" > "$log" 2>&1; then
+    echo "$name: COMPILE-FAIL (log $log)"
+    continue
+  fi
+  run_log="$OUT/$name.run.log"
+  "$bin" > "$run_log" 2>&1
+  rc=$?
+  stdout_head=$(head -1 "$run_log")
+  stderr_note=$(grep -m1 "Error\|error" "$run_log" || true)
+  case "$name" in
+    set_select_dispatch_fail|set_select_dispatch_include_fail|set_select_via_implicit_caller)
+      # R01: defect PRESENT on the pin = NoMethodError, exit nonzero.
+      if [ "$rc" -eq 0 ] && grep -q "\[1, 2, 3\]" "$run_log"; then
+        verdict="R01 fixed on this platform"
+      elif [ "$rc" -ne 0 ] && grep -q "private method" "$run_log"; then
+        verdict="R01 PRESENT (recorded defect)"
+      else
+        verdict="UNEXPECTED (rc=$rc)"
+      fi ;;
+    set_select_dispatch_ordered_pass)
+      # Control: must pass everywhere.
+      if [ "$rc" -eq 0 ] && grep -q "\[1, 2, 3\]" "$run_log"; then
+        verdict="control PASS"
+      else
+        verdict="CONTROL FAIL (rc=$rc)"
+      fi ;;
+    yield_ensure_raise|yield_ensure_control)
+      # Correct delivery = raise propagates (nonzero exit).
+      if [ "$rc" -ne 0 ] && grep -q "RuntimeError\|boom" "$run_log"; then
+        verdict="correct delivery"
+      else
+        verdict="UNEXPECTED (rc=$rc, out: $stdout_head)"
+      fi ;;
+    yield_ensure_nested_rescue)
+      if [ "$rc" -eq 0 ] && grep -q "done" "$run_log"; then
+        verdict="correct delivery"
+      else
+        verdict="UNEXPECTED (rc=$rc, out: $stdout_head)"
+      fi ;;
+    stored_block_ensure)
+      if [ "$rc" -eq 0 ] && grep -q "clean" "$run_log"; then
+        verdict="PASS"
+      else
+        verdict="UNEXPECTED (rc=$rc, out: $stdout_head)"
+      fi ;;
+    *)
+      verdict="observed rc=$rc" ;;
+  esac
+  echo "$name: $verdict (rc=$rc; ${stderr_note:-stdout: $stdout_head})"
+done

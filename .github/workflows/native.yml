@@ -1,0 +1,91 @@
+name: Native (pinned Spinel)
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Runner policy: CONTRIBUTING.md — private repo prefers
+        # Blacksmith; ubuntu-2404 gives the Linux x86-64 leg, macos-15
+        # the arm64 leg. Building the pinned toolchain takes ~8–10 min
+        # per leg at -j1 (serialized, matching docs/pins/toolchain.json).
+        os: [blacksmith-2vcpu-ubuntu-2404, blacksmith-6vcpu-macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        # Series pin, not the exact 3.3.6 patch — same recorded
+        # divergence as scaffold.yml (docs/pins/toolchain.json
+        # cruby.ci_divergence).
+        with:
+          ruby-version: '3.3'
+      - name: Record resolved ruby
+        run: ruby -v
+      - name: Fetch pinned Spinel toolchain (docs/pins/toolchain.json)
+        run: |
+          mkdir -p "$HOME/.local/src"
+          git init "$HOME/.local/src/spinel-2026.11.29"
+          git -C "$HOME/.local/src/spinel-2026.11.29" remote add origin https://github.com/matz/spinel
+          git -C "$HOME/.local/src/spinel-2026.11.29" fetch --depth 1 origin 355f03cb3c2b2fa2ce345dce8986419a0e8b815d
+          git -C "$HOME/.local/src/spinel-2026.11.29" checkout FETCH_HEAD
+      - name: Build and install pinned Spinel
+        run: |
+          cd "$HOME/.local/src/spinel-2026.11.29"
+          make deps
+          # -j1 matches the serialized build in docs/pins/toolchain.json.
+          make -j1
+          make install PREFIX="$HOME/.local/spinel-2026.11.29"
+          echo "$HOME/.local/spinel-2026.11.29/bin" >> "$GITHUB_PATH"
+      - name: Record built Spinel version
+        run: |
+          "$HOME/.local/spinel-2026.11.29/bin/spinel" --version
+      - name: Distribution evidence (M0-F)
+        run: |
+          make dist
+          # Gating hole guard: a NOT RUN exit-0 from `dist` must not
+          # leave this step green with zero evidence — require the
+          # deterministically named tarball to exist before continuing.
+          test -f "$(tools/dist_name.sh)"
+          mkdir -p .tmp/evidence
+          make dist-inspect 2>&1 | tee .tmp/evidence/inspect.log
+          make dist-smoke 2>&1 | tee .tmp/evidence/clean-smoke.log
+          make dist-measure MEASURE_SAMPLES=20
+          cp .tmp/measure/measure-*.json .tmp/evidence/
+      - name: Packaged-binary protocol battery
+        run: |
+          name=$(basename "$(tools/dist_name.sh)" .tar.gz)
+          mkdir -p .tmp/pkg .tmp/evidence/battery
+          tar -xzf "build/dist/$name.tar.gz" -C .tmp/pkg
+          ruby experiments/vertical-slice/slice_driver.rb \
+            --runtime native --bin ".tmp/pkg/$name/bin/mcp-slice-server" \
+            --out .tmp/evidence/battery
+      - name: Toolchain divergence check (R01 / yield-ensure / I02)
+        run: |
+          experiments/toolchain/run_repros.sh 2>&1 | tee .tmp/evidence/toolchain-repros.log
+      - name: Fetch pinned ruby-sdk (interop client, docs/pins/toolchain.json)
+        run: |
+          mkdir -p "$HOME/.local/src"
+          git init "$HOME/.local/src/ruby-sdk"
+          git -C "$HOME/.local/src/ruby-sdk" remote add origin https://github.com/modelcontextprotocol/ruby-sdk
+          git -C "$HOME/.local/src/ruby-sdk" fetch --depth 1 origin 87cb94cc67996bfe15186984e58a128848b20f11
+          git -C "$HOME/.local/src/ruby-sdk" checkout FETCH_HEAD
+      - name: Real-client smoke (ruby-sdk, legacy 2025-11-25 mode)
+        run: |
+          # Runtime dep of the SDK's client (>= 2.4 per mcp.gemspec at the
+          # pin); the slice itself has no gem dependencies.
+          gem install json_schemer -v 2.5.0
+          name=$(basename "$(tools/dist_name.sh)" .tar.gz)
+          ruby -I "$HOME/.local/src/ruby-sdk/lib" \
+            experiments/vertical-slice/sdk_client_smoke.rb \
+            --runtime native --bin ".tmp/pkg/$name/bin/mcp-slice-server" \
+            | tee .tmp/evidence/sdk-smoke-packaged.json
+      - name: Upload per-platform evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cross-platform-${{ matrix.os }}
+          path: .tmp/evidence/
