@@ -1,8 +1,8 @@
 # Experiment result: M0-E — minimal MCP vertical slice over stdio
 
-Status: **PASS** on CRuby 3.3.6 (all 21 battery cases); **PASS** on the
+Status: **PASS** on CRuby 3.3.6 (all 24 battery cases); **PASS** on the
 pinned Spinel `355f03cb` (tag 2026.11.29) — same source compiled and all
-21 cases PASS identically. Real-client smoke (official ruby-sdk client,
+24 cases PASS identically. Real-client smoke (official ruby-sdk client,
 legacy 2025-11-25 mode): **PASS on both runtimes**.
 
 Issue: #6 — M0-E minimal MCP vertical slice. Hypothesis H5: a single
@@ -61,21 +61,21 @@ MCP_SDK_LIB=<ruby-sdk checkout>/lib \
 
 Gate-level:
 
-| Check | Expected | Actual | Result | Evidence |
+| Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
 | `ruby tools/check.rb` (CRuby 3.3.6) | all green | all green incl. the 3 new slice sources' syntax rows | PASS | `check` output |
-| Driver battery — CRuby 3.3.6 | 21/21 PASS | 21/21 PASS | PASS | [summary-cruby.json](2026-12-15-vertical-slice/summary-cruby.json), `transcript-cruby-*.jsonl` |
-| Driver battery — Spinel `355f03cb` | 21/21 PASS | 21/21 PASS | PASS | [summary-native.json](2026-12-15-vertical-slice/summary-native.json), `transcript-native-*.jsonl` |
+| Driver battery — CRuby 3.3.6 | 24/24 PASS | 24/24 PASS | PASS | [summary-cruby.json](2026-12-15-vertical-slice/summary-cruby.json), `transcript-cruby-*.jsonl` |
+| Driver battery — Spinel `355f03cb` | 24/24 PASS | 24/24 PASS | PASS | [summary-native.json](2026-12-15-vertical-slice/summary-native.json), `transcript-native-*.jsonl` |
 | Native compile — Spinel `355f03cb` | server compiles under pinned Spinel | compiled (537,280-byte binary) | PASS | [native.compile.log](2026-12-15-vertical-slice/native.compile.log) |
 | SDK smoke — CRuby server | connect + list + call PASS | PASS (all 8 checks) | PASS | [sdk-smoke-cruby.json](2026-12-15-vertical-slice/sdk-smoke-cruby.json) |
 | SDK smoke — native server | connect + list + call PASS | PASS (all 8 checks) | PASS | [sdk-smoke-native.json](2026-12-15-vertical-slice/sdk-smoke-native.json) |
-| Run log | both legs green end-to-end | 21/21 × 2 + smoke × 2 | PASS | [run.log](2026-12-15-vertical-slice/run.log) |
+| Run log | both legs green end-to-end | 24/24 × 2 + smoke × 2 | PASS | [run.log](2026-12-15-vertical-slice/run.log) |
 | Linux x86-64 | out of scope | — | NOT RUN | M0-F owns the second platform |
 
-### Battery cases (21 × 2 runtimes)
+### Battery cases (24 × 2 runtimes)
 
 Every case is a fresh spawned server; `PASS` means every deadline-asserted
-check in the case transcript held. All 21 cases PASS identically on both
+check in the case transcript held. All 24 cases PASS identically on both
 runtimes — no divergence observed.
 
 | Case | What it pins | CRuby 3.3.6 | Spinel 355f03cb |
@@ -83,6 +83,7 @@ runtimes — no divergence observed.
 | `handshake` | initialize → result carries `protocolVersion:"2025-11-25"`, `capabilities == {"tools":{}}` (nothing unimplemented advertised), `serverInfo{name,version}`; `notifications/initialized` silent; server serves afterward | PASS | PASS |
 | `initialize_bad_params` | absent/empty/scalar params and non-string `protocolVersion` → `-32602`, id echoed; valid initialize still accepted | PASS | PASS |
 | `initialize_twice` | second `initialize` on an initialized session → `-32600 "Server already initialized"` (ruby-sdk parity), id echoed | PASS | PASS |
+| `version_negotiation` | `initialize` with an unsupported `protocolVersion` ("1999-01-01") → result still carries `"2025-11-25"`; session usable afterward | PASS | PASS |
 | `tools_list` | `result.tools` = `[echo]` with object-typed `inputSchema`, no `nextCursor` | PASS | PASS |
 | `tools_call` | `echo {text:"hi"}` → `content:[{type:"text",text:"echo:hi"}]`, `isError:false`; UTF-8 text round-trips | PASS | PASS |
 | `tools_call_handler_error` | schema-violating/absent arguments → in-band `isError:true` result (never a protocol error) | PASS | PASS |
@@ -96,6 +97,8 @@ runtimes — no divergence observed.
 | `client_response_ignored` | a client-sent response (result, no method) gets no reply; server still serves | PASS | PASS |
 | `id_echo` | string, 2^53+1, 0, negative, and empty-string ids echoed byte-exactly | PASS | PASS |
 | `pipelined` | three requests written back-to-back → three ordered replies | PASS | PASS |
+| `split_frame` | one `tools/call` frame split on a write boundary inside a multi-byte UTF-8 character → reassembled and echoed correctly | PASS | PASS |
+| `limit_boundary` | a complete frame of exactly `MAX_FRAME_BYTES` → accepted and served (strict `>` size check) | PASS | PASS |
 | `oversize_frame` | >1 MiB frame → single `-32600` (null id); complete-line and accumulate-then-discard paths; resync and continued service | PASS | PASS |
 | `partial_no_reply` | unterminated input → silence; reply after the LF | PASS | PASS |
 | `unterminated_tail` | partial tail + stdin close → tail discarded, no reply, exit 0 | PASS | PASS |
@@ -143,10 +146,15 @@ Policy calls pinned by this slice (spec leaves them open):
 - **Version negotiation degenerates honestly.** Only `2025-11-25` is
   supported, so it is always the response; a client that does not
   support it disconnects per spec.
+- **Registry guards are load-time contract.** `RegistrySealedError` and
+  `DuplicateToolError` are the M0-D registry shape (verified there on
+  both runtimes); the slice registers one tool then seals, so they are
+  unreachable over the wire by design and kept as the API-surface shape
+  for future tools.
 
 ## Divergences
 
-None observed. All 21 battery cases and all 8 smoke checks pass
+None observed. All 24 battery cases and all 8 smoke checks pass
 identically on CRuby 3.3.6 and the pinned Spinel binary.
 
 ## Compatibility and maintenance cost

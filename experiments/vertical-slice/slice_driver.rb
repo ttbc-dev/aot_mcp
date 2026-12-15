@@ -242,6 +242,21 @@ CASES = {
             "duplicate initialize -> -32600 id echoed")
   end,
 
+  # Single-version negotiation: any string protocolVersion is accepted,
+  # and the response always carries the server's 2025-11-25 — the spec's
+  # "answer with a supported version" branch, pinned so a regression to
+  # echoing the client's version cannot pass silently.
+  "version_negotiation" => lambda do |s, c|
+    s.write_json(req(1, "initialize",
+                     INIT_PARAMS.merge("protocolVersion" => "1999-01-01")))
+    f = s.read_json_line
+    c.check(result_frame?(f, 1) && f["result"]["protocolVersion"] == "2025-11-25",
+            "unsupported client version -> server answers 2025-11-25")
+    s.write_json(req(2, "tools/list"))
+    c.check(result_frame?(s.read_json_line, 2),
+            "session usable after negotiating an unsupported version")
+  end,
+
   "tools_list" => lambda do |s, c|
     handshake(s, c)
     s.write_json(req(2, "tools/list"))
@@ -414,6 +429,45 @@ CASES = {
     c.check(result_frame?(s.read_json_line, 1), "reply 1")
     c.check(result_frame?(s.read_json_line, 2), "reply 2")
     c.check(result_frame?(s.read_json_line, 3), "reply 3 in order")
+  end,
+
+  # Byte-exact reassembly across write boundaries: the split lands inside
+  # 日's 3-byte UTF-8 sequence, so no single write carries a whole
+  # character. The server accumulates bytes until the LF, so the frame
+  # must still parse and echo correctly (M0-C split_frame precedent).
+  "split_frame" => lambda do |s, c|
+    raw = JSON.generate(req(1, "tools/call",
+                            { "name" => "echo",
+                              "arguments" => { "text" => "split-日本語" } })).b
+    cut = raw.index("日".b) + 1
+    s.write(raw.slice(0, cut))
+    sleep(SPLIT_DELAY)
+    s.write(raw.slice(cut, raw.bytesize - cut))
+    sleep(SPLIT_DELAY)
+    s.write("\n")
+    f = s.read_json_line
+    c.check(result_frame?(f, 1) &&
+            f["result"]["content"] ==
+              [{ "type" => "text", "text" => "echo:split-日本語" }],
+            "frame split mid-UTF-8 reassembled into one reply")
+  end,
+
+  # The size check is strictly `>`: a complete frame of exactly
+  # MAX_FRAME_BYTES is accepted and served (a >= regression would
+  # silently reject it — M0-C limit_boundary precedent). The request is
+  # padded via the echo text so the reply also proves normal service.
+  "limit_boundary" => lambda do |s, c|
+    base = JSON.generate(req(1, "tools/call",
+                             { "name" => "echo", "arguments" => { "text" => "" } }))
+    text = "x" * (MAX_FRAME_BYTES - base.bytesize)
+    s.write(JSON.generate(req(1, "tools/call",
+                              { "name" => "echo",
+                                "arguments" => { "text" => text } })) + "\n")
+    f = s.read_json_line
+    c.check(result_frame?(f, 1) &&
+            f["result"]["content"] ==
+              [{ "type" => "text", "text" => "echo:#{text}" }],
+            "frame at exactly MAX_FRAME_BYTES accepted and served")
   end,
 
   "oversize_frame" => lambda do |s, c|

@@ -79,6 +79,11 @@ def deep_copy(value)
   JSON.parse(JSON.generate(value))
 end
 
+# Registry mutation guards: the M0-D registry contract shape (seal-then-
+# immutable registration, unique tool names — verified on both runtimes
+# by the M0-D battery). In this slice registration is a load-time
+# single-shot, so neither error is reachable over the wire; they are kept
+# intentionally as the API-surface shape future consumer tools rely on.
 class RegistrySealedError < StandardError
 end
 

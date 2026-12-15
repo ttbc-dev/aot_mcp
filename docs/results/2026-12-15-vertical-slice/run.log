@@ -3,6 +3,7 @@ ruby 3.3.6 (2024-11-05 revision 75015d4c1f) [arm64-darwin25]
 handshake                PASS
 initialize_bad_params    PASS
 initialize_twice         PASS
+version_negotiation      PASS
 tools_list               PASS
 tools_call               PASS
 tools_call_handler_error PASS
@@ -16,6 +17,8 @@ pre_init_serving         PASS
 client_response_ignored  PASS
 id_echo                  PASS
 pipelined                PASS
+split_frame              PASS
+limit_boundary           PASS
 oversize_frame           PASS
 partial_no_reply         PASS
 unterminated_tail        PASS
@@ -27,6 +30,7 @@ spinel 2026.11.29 (355f03cb) [apple clang 21.0.0 (cc)]
 handshake                PASS
 initialize_bad_params    PASS
 initialize_twice         PASS
+version_negotiation      PASS
 tools_list               PASS
 tools_call               PASS
 tools_call_handler_error PASS
@@ -40,6 +44,8 @@ pre_init_serving         PASS
 client_response_ignored  PASS
 id_echo                  PASS
 pipelined                PASS
+split_frame              PASS
+limit_boundary           PASS
 oversize_frame           PASS
 partial_no_reply         PASS
 unterminated_tail        PASS
