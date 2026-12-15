@@ -6,11 +6,15 @@
 # is the deliverable; the script exits nonzero only when it cannot run at
 # all (missing toolchain). NOT RUN is reported, never faked.
 #
-#   run_repros.sh [spinel-binary] [outdir]
+#   run_repros.sh [--require] [spinel-binary] [outdir]
 #
 # Defaults: the pinned install $HOME/.local/spinel-2026.11.29/bin/spinel;
-# logs under .tmp/toolchain-repros/.
+# logs under .tmp/toolchain-repros/. --require turns an absent toolchain
+# into exit 1 — CI passes it so a NOT RUN can never masquerade as green.
 set -u
+
+REQUIRE=0
+[ "${1:-}" = "--require" ] && { REQUIRE=1; shift; }
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 SPINEL=${1:-"$HOME/.local/spinel-2026.11.29/bin/spinel"}
@@ -19,6 +23,7 @@ OUT=${2:-"$ROOT/.tmp/toolchain-repros"}
 echo "platform: $(uname -sm)"
 if ! [ -x "$SPINEL" ] && ! command -v "$SPINEL" >/dev/null 2>&1; then
   echo "toolchain repros: NOT RUN - $SPINEL absent"
+  [ "$REQUIRE" -eq 1 ] && exit 1
   exit 0
 fi
 "$SPINEL" --version || true

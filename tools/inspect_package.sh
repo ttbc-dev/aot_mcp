@@ -1,13 +1,148 @@
 #!/usr/bin/env bash
 # Inspect an mcp-slice-server dist tarball: contents whitelist, sizes, and
-# shared-library dependencies. Never equates native compilation with
-# static linking — the otool/ldd listing is the evidence.
+# a shared-library dependency GATE — not just a listing. Never equates
+# native compilation with static linking: the otool/ldd evidence plus the
+# allowlist verdict together are the claim.
 #
 # Ported from devflow-spike tools/inspect_package.sh @ 0b14801f —
-# provenance in THIRD_PARTY.md.
+# provenance in THIRD_PARTY.md. The dependency gate (allowlist + FAIL on
+# disallowed/unresolved deps) is new for the PR #20 hardening.
+#
+# Dependency policy (the regression baseline recorded by M0-F):
+#   macOS arm64 (otool -L): every linked path must be
+#       /usr/lib/libSystem.B.dylib — the only dep the pinned toolchain
+#       emits. Compatibility/current version annotations and the
+#       header line are ignored; any other path (Homebrew, /usr/local,
+#       /opt, a framework) is a disallowed new dependency -> FAIL.
+#   Linux x86-64 (ldd): every resolved soname must be in
+#       {linux-vdso.so.1, libm.so.6, libc.so.6, ld-linux-x86-64.so.2}.
+#       "not found" (unresolved) -> FAIL. A new legit dep requires a
+#       reviewed policy change recorded in the results doc — silent
+#       widening is the regression this gate exists to catch.
+#   Linux without ldd falls back to `objdump -p` NEEDED entries (same
+#   soname policy; unresolved-detection unavailable — recorded as such).
+#   Unsupported platform, or the inspection tool absent -> FAIL:
+#   "cannot inspect" is never a PASS.
+#
+#   inspect_package.sh <tarball>     — inspect and gate
+#   inspect_package.sh --self-test   — feed the gate corrupted listings
 set -euo pipefail
 
-tarball=${1:?usage: inspect_package.sh <tarball>}
+# dep_gate MODE — read dependency-listing lines on stdin, apply the
+# allowlist policy, FAIL (return 1) on any violation. MODE: otool | ldd |
+# objdump.
+dep_gate() {
+    local mode=$1 line dep soname fail=0
+    case "$mode" in
+    otool)
+        # otool -L output: header line "<path>:", then one
+        # "\t<path> (compat version ...)" per linked library.
+        while IFS= read -r line; do
+            case "$line" in
+                *:) continue ;;          # header "<bin>:"
+                "") continue ;;
+            esac
+            dep=$(printf '%s' "$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*(.*$//')
+            [ -n "$dep" ] || continue
+            case "$dep" in
+                /usr/lib/libSystem.B.dylib) ;;
+                *) echo "inspect: FAIL - disallowed dependency: $dep" >&2; fail=1 ;;
+            esac
+        done
+        ;;
+    ldd)
+        # ldd output shapes: "soname => /path (addr)", "soname (addr)",
+        # "/abs/path (addr)", and "soname => not found".
+        while IFS= read -r line; do
+            [ -n "$line" ] || continue
+            case "$line" in
+                *"not found"*)
+                    echo "inspect: FAIL - unresolved dependency: ${line## }" >&2
+                    fail=1; continue ;;
+            esac
+            soname=$(printf '%s' "$line" \
+                | sed -e 's/[[:space:]]*=>.*$//' -e 's/[[:space:]]*(.*$//' \
+                      -e 's/^[[:space:]]*//' -e 's/.*\///')
+            [ -n "$soname" ] || continue
+            case "$soname" in
+                linux-vdso.so.1|libm.so.6|libc.so.6|ld-linux-x86-64.so.2) ;;
+                *) echo "inspect: FAIL - disallowed dependency: $soname (line: $line)" >&2; fail=1 ;;
+            esac
+        done
+        ;;
+    objdump)
+        # objdump -p: "  NEEDED               <soname>" — names only;
+        # unresolved detection needs ldd.
+        while IFS= read -r soname; do
+            [ -n "$soname" ] || continue
+            case "$soname" in
+                linux-vdso.so.1|libm.so.6|libc.so.6|ld-linux-x86-64.so.2) ;;
+                *) echo "inspect: FAIL - disallowed dependency: $soname" >&2; fail=1 ;;
+            esac
+        done
+        ;;
+    *) echo "inspect: FAIL - dep_gate called with unknown mode $mode" >&2; return 1 ;;
+    esac
+    if [ "$fail" -eq 0 ]; then
+        echo "dependency gate ($mode): PASS - all deps within allowlist"
+    fi
+    return "$fail"
+}
+
+self_test() {
+    local pass=0 fail=0
+    expect() { # expect <want:pass|fail> <mode> <label> <<< lines
+        local want=$1 mode=$2 label=$3
+        if [ "$want" = pass ]; then
+            if dep_gate "$mode" >/dev/null 2>&1; then echo "  ok   $label"; pass=$((pass+1));
+            else echo "  FAIL $label (gate rejected a valid listing)"; fail=$((fail+1)); fi
+        else
+            if dep_gate "$mode" >/dev/null 2>&1; then echo "  FAIL $label (gate accepted a bad listing)"; fail=$((fail+1));
+            else echo "  ok   $label"; pass=$((pass+1)); fi
+        fi
+    }
+    expect pass otool "darwin: libSystem only" <<'EOF'
+.../bin/mcp-slice-server:
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
+EOF
+    expect fail otool "darwin: homebrew dep rejected" <<'EOF'
+.../bin/mcp-slice-server:
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
+	/opt/homebrew/lib/libfoo.dylib (compatibility version 0.0.0, current version 0.0.0)
+EOF
+    expect pass ldd "linux: vdso+libm+libc+ld-linux" <<'EOF'
+linux-vdso.so.1 (0x00007ffca3b4f000)
+libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007fad1f717000)
+libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fad1f400000)
+/lib64/ld-linux-x86-64.so.2 (0x00007fad1fae1000)
+EOF
+    expect fail ldd "linux: non-system dep rejected" <<'EOF'
+linux-vdso.so.1 (0x00007ffca3b4f000)
+libssl.so.3 => /lib/x86_64-linux-gnu/libssl.so.3 (0x00007fad1f717000)
+libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fad1f400000)
+EOF
+    expect fail ldd "linux: unresolved dep rejected" <<'EOF'
+libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007fad1f717000)
+libfoo.so.1 => not found
+EOF
+    expect pass objdump "linux: objdump NEEDED fallback" <<'EOF'
+libm.so.6
+libc.so.6
+EOF
+    expect fail objdump "linux: objdump disallowed NEEDED" <<'EOF'
+libm.so.6
+libssl.so.3
+EOF
+    echo "inspect self-test: $pass ok / $fail bad"
+    [ "$fail" -eq 0 ]
+}
+
+if [ "${1:-}" = "--self-test" ]; then
+    self_test
+    exit $?
+fi
+
+tarball=${1:?usage: inspect_package.sh <tarball> | --self-test}
 [ -f "$tarball" ] || { echo "inspect: no such tarball: $tarball" >&2; exit 1; }
 
 tmp=$(mktemp -d)
@@ -38,12 +173,30 @@ echo "extracted_tree_bytes=$(find "$top" -type f -exec wc -c {} + | awk '$2 != "
 echo "== file type =="
 file "$bin" || true
 
-echo "== shared libraries =="
-case "$(uname -s)" in
-    Darwin) otool -L "$bin" ;;
+echo "== shared libraries + dependency gate =="
+platform=$(uname -s)
+deps="$tmp/deps.txt"
+case "$platform" in
+    Darwin)
+        if ! command -v otool >/dev/null 2>&1; then
+            echo "inspect: FAIL - otool unavailable; dependency gate cannot run" >&2; exit 1
+        fi
+        otool -L "$bin" | tee "$deps"
+        dep_gate otool < "$deps" || exit 1
+        ;;
     Linux)
-        if command -v ldd >/dev/null 2>&1; then ldd "$bin"; else
-            echo "ldd absent; objdump NEEDED:"; objdump -p "$bin" | grep NEEDED || true
+        if command -v ldd >/dev/null 2>&1; then
+            ldd "$bin" | tee "$deps"
+            dep_gate ldd < "$deps" || exit 1
+        elif command -v objdump >/dev/null 2>&1; then
+            echo "ldd absent; objdump NEEDED (unresolved detection unavailable):"
+            objdump -p "$bin" | grep NEEDED | awk '{print $2}' | tee "$deps"
+            dep_gate objdump < "$deps" || exit 1
+        else
+            echo "inspect: FAIL - neither ldd nor objdump available; dependency gate cannot run" >&2
+            exit 1
         fi ;;
-    *) echo "inspect: uname $(uname -s) unsupported — shared libs NOT CHECKED" ;;
+    *)
+        echo "inspect: FAIL - uname $platform unsupported; dependency gate has no policy for it" >&2
+        exit 1 ;;
 esac

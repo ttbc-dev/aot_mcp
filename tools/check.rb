@@ -93,10 +93,26 @@ def check_doc_links
   report(true, "doc links")
 end
 
+# Negative-test the verification tooling itself (PR #20 hardening): the
+# semantic oracle must reject corrupted wire output and the dependency
+# gate must reject off-policy libraries — each tool's --self-test feeds
+# deliberately broken inputs and demands rejection.
+def check_tool_selftests
+  tools = [
+    [RUBY, "tools/verify_session.rb"],
+    ["bash", "tools/inspect_package.sh"]
+  ]
+  tools.each do |cmd, script|
+    out, status = Open3.capture2e(cmd, File.join(ROOT, script), "--self-test", chdir: ROOT)
+    report(status.success?, "self-test #{script}", status.success? ? nil : out.lines.last&.strip)
+  end
+end
+
 check_syntax
 check_smoke
 check_probes
 check_pins
+check_tool_selftests
 check_doc_links
 
 puts

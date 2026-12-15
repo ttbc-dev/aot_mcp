@@ -1,20 +1,30 @@
 #!/usr/bin/env bash
 # Clean-runtime demonstration (issue #7): run the PACKAGED slice binary
-# with env -i and a PATH that resolves no ruby/python/spinel/gh, feed it
-# the bundled MCP session, and assert on the wire responses — not merely
-# the process exit.
+# with env -i and a PATH that resolves no ruby/python/spinel/gh, from a
+# working directory OUTSIDE this checkout, feed it the bundled MCP
+# session, and assert on the wire responses semantically — not merely
+# the process exit, and never on byte renderings (ADR 0004: the oracle
+# is tools/verify_session.rb on parsed JSON).
 #
 # Ported from devflow-spike tools/clean_runtime_smoke.sh @ 0b14801f —
 # provenance in THIRD_PARTY.md. Protocol assertions are re-derived for
-# the ruby-mcp slice (the spike asserted a CLI fingerprint).
+# the ruby-mcp slice (the spike asserted a CLI fingerprint); the
+# outside-the-checkout cwd contract is the issue's explicit requirement.
 set -euo pipefail
 
 tarball=${1:?usage: clean_runtime_smoke.sh <tarball>}
 [ -f "$tarball" ] || { echo "smoke: no such tarball: $tarball" >&2; exit 1; }
+tarball=$(cd "$(dirname "$tarball")" && pwd -P)/$(basename "$tarball")
 
 RUBY=${RUBY:-ruby}
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
 
 tmp=$(mktemp -d)
+# Canonicalize to the physical path: on macOS mktemp returns
+# /var/folders/... while /var is a symlink to /private/var, and the
+# env -i child observes getcwd() — the physical path. Comparing
+# logical-vs-physical would falsely flag the cwd check.
+tmp=$(cd "$tmp" && pwd -P)
 trap 'rm -rf "$tmp"' EXIT
 tar -xzf "$tarball" -C "$tmp"
 top=$(find "$tmp" -mindepth 1 -maxdepth 1 -type d | head -1)
@@ -22,6 +32,11 @@ bin="$top/bin/mcp-slice-server"
 session="$top/examples/session.jsonl"
 empty="$tmp/empty-path"
 mkdir "$empty"
+# The clean-run working directory: a fresh dir under the same mktemp
+# root, outside the checkout. The binary, its session input, and its
+# cwd must all resolve without touching repository paths.
+rundir="$tmp/run"
+mkdir "$rundir"
 
 # Run a shell probe under the stripped env (absolute /bin/sh; nothing else resolves).
 stripped() { env -i PATH="$empty" /bin/sh -c "$1"; }
@@ -35,9 +50,26 @@ for tool in ruby python3 python spinel spin gh; do
     echo "  $tool: absent"
 done
 
-run() { env -i PATH="$empty" "$bin" "$@"; }
+echo "== run cwd: outside the checkout (issue #7 requirement) =="
+echo "  checkout root: $ROOT"
+echo "  run cwd:       $rundir"
+case "$rundir" in
+    "$ROOT"|"$ROOT"/*) echo "smoke: FAIL - run cwd is inside the checkout" >&2; exit 1 ;;
+esac
+# cwd observed by the stripped-env process itself, not by this shell.
+observed_pwd=$(cd "$rundir" && env -i PATH="$empty" /bin/sh -c 'pwd')
+echo "  env -i pwd:    $observed_pwd"
+[ "$observed_pwd" = "$rundir" ] || {
+    echo "smoke: FAIL - env -i cwd $observed_pwd != $rundir" >&2; exit 1; }
+# Nothing the child touches may live under the checkout.
+case "$bin" in "$ROOT"|"$ROOT"/*) echo "smoke: FAIL - binary inside checkout" >&2; exit 1 ;; esac
+case "$session" in "$ROOT"|"$ROOT"/*) echo "smoke: FAIL - session input inside checkout" >&2; exit 1 ;; esac
+echo "  binary:        $bin (extracted package, outside checkout)"
+echo "  session input: $session (bundled, outside checkout)"
 
-echo "== MCP session under env -i (bundled session.jsonl) =="
+run() { (cd "$rundir" && env -i PATH="$empty" "$bin" "$@"); }
+
+echo "== MCP session under env -i, cwd outside checkout (bundled session.jsonl) =="
 out="$tmp/stdout.txt"
 err="$tmp/stderr.txt"
 rc=0
@@ -47,26 +79,11 @@ if [ "$rc" -ne 0 ]; then
     cat "$err" >&2 || true
     exit 1
 fi
+echo "  stdout lines: $(wc -l < "$out" | tr -d ' ')"
 
-echo "== stdout: every line is a valid JSON-RPC message =="
-lines=$(wc -l < "$out" | tr -d ' ')
-echo "  stdout lines: $lines"
-[ "$lines" -eq 3 ] || { echo "smoke: FAIL - expected 3 replies (4 frames, 1 notification), got $lines" >&2; exit 1; }
-"$RUBY" -rjson -e 'ARGF.each_line { |l| JSON.parse(l) }' < "$out" || {
-    echo "smoke: FAIL - non-JSON output on stdout" >&2; exit 1; }
-
-echo "== response contents =="
-grep -q '"protocolVersion":"2025-11-25"' "$out" || {
-    echo "smoke: FAIL - initialize result missing protocolVersion 2025-11-25" >&2; exit 1; }
-grep -q '"serverInfo":{"name":"ruby-mcp-m0e-slice"' "$out" || {
-    echo "smoke: FAIL - initialize result missing serverInfo name" >&2; exit 1; }
-grep -q '"name":"echo"' "$out" || {
-    echo "smoke: FAIL - tools/list missing echo tool" >&2; exit 1; }
-grep -q '"text":"echo:clean-smoke"' "$out" || {
-    echo "smoke: FAIL - tools/call missing echo:clean-smoke" >&2; exit 1; }
-grep -q '"isError":false' "$out" || {
-    echo "smoke: FAIL - tools/call isError != false" >&2; exit 1; }
-echo "  initialize / tools/list / tools/call: ok"
+echo "== semantic wire oracle (tools/verify_session.rb) =="
+"$RUBY" "$ROOT/tools/verify_session.rb" "$session" "$out" || {
+    echo "smoke: FAIL - semantic wire verification failed" >&2; exit 1; }
 
 echo "== stderr diagnostics (stdout stays a pure MCP stream) =="
 grep -q "mcp-slice-server ready" "$err" || {
@@ -75,4 +92,4 @@ grep -q "^eof" "$err" || {
     echo "smoke: FAIL - no eof diagnostic on stderr" >&2; exit 1; }
 echo "  ready + eof: ok"
 
-echo "smoke: PASS (packaged binary served initialize + tools/list + tools/call with no ruby/python/spinel/gh on PATH)"
+echo "smoke: PASS (packaged binary served initialize + tools/list + tools/call from cwd outside the checkout, no ruby/python/spinel/gh on PATH)"

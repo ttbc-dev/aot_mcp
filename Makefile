@@ -1,4 +1,4 @@
-.PHONY: check native-probes native-smoke spinel-compat spinel-compat-cruby stdio-probes slice-probes dist dist-inspect dist-smoke dist-measure toolchain-repros clean
+.PHONY: check native-probes native-smoke spinel-compat spinel-compat-cruby stdio-probes slice-probes dist dist-inspect dist-smoke dist-measure dist-verify toolchain-repros clean
 
 RUBY ?= ruby
 SPINEL ?= spinel
@@ -134,30 +134,61 @@ stdio-probes:
 slice-probes:
 	experiments/vertical-slice/run.sh .tmp/slice-probes $(if $(filter file,$(origin SPINEL)),,$(SPINEL))
 
-# M0-F distribution targets (issue #7). `dist` compiles and packs the
-# slice binary; inspect/smoke/measure depend on it so they always consume
-# the freshly built, deterministically named artifact — never a stale or
-# glob-picked tarball. Like native-probes, `dist` reports
-# NOT RUN when the pinned toolchain is absent.
+# M0-F distribution targets (issue #7), build-once-verify-many per the
+# PR #20 review: the tarball is a real FILE target, so it is rebuilt
+# only when a real input drifts (slice source, canned session, packaging
+# machinery, or the pinned compiler binary itself). Repeated
+# inspect/smoke/measure/verify invocations therefore consume the SAME
+# artifact — make's mtime graph replaces the old phony-`dist` rebuilds
+# that could hand each check a different binary. The stale-artifact
+# guard is preserved: when the toolchain is absent, package.sh still
+# removes stale artifacts and reports NOT RUN (never a fake pass), and
+# tools/dist_require.sh distinguishes that NOT RUN from a real
+# missing-artifact FAIL (toolchain present but no tarball).
 DIST_TARBALL := $(shell ./tools/dist_name.sh)
+DIST_INPUTS := experiments/vertical-slice/mcp_slice_server.rb \
+	experiments/vertical-slice/clean_session.jsonl \
+	tools/package.sh tools/dist_name.sh
+# The compiler as an mtime input: an absolute SPINEL override is
+# wildcarded directly; the default falls back to the pinned install
+# (matching package.sh's SPINEL resolution). A bare command name cannot
+# be wildcarded — package.sh's absence guard covers that case.
+DIST_SPINEL := $(wildcard $(if $(findstring /,$(SPINEL)),$(SPINEL),$(HOME)/.local/spinel-2026.11.29/bin/spinel))
 
-dist:
+dist: $(DIST_TARBALL)
+	@if [ -f "$(DIST_TARBALL)" ]; then echo "dist: $(DIST_TARBALL) ready"; \
+	else echo "dist: NOT RUN - $(DIST_TARBALL) absent"; fi
+
+$(DIST_TARBALL): $(DIST_INPUTS) $(DIST_SPINEL)
 	./tools/package.sh
 
 dist-inspect: dist
-	@if [ ! -f "$(DIST_TARBALL)" ]; then echo "dist-inspect: NOT RUN - $(DIST_TARBALL) absent"; else \
-		./tools/inspect_package.sh "$(DIST_TARBALL)"; fi
+	@./tools/dist_require.sh "$(DIST_TARBALL)" dist-inspect || exit 1; \
+	[ -f "$(DIST_TARBALL)" ] || exit 0; \
+	./tools/inspect_package.sh "$(DIST_TARBALL)"
 
 dist-smoke: dist
-	@if [ ! -f "$(DIST_TARBALL)" ]; then echo "dist-smoke: NOT RUN - $(DIST_TARBALL) absent"; else \
-		./tools/clean_runtime_smoke.sh "$(DIST_TARBALL)"; fi
+	@./tools/dist_require.sh "$(DIST_TARBALL)" dist-smoke || exit 1; \
+	[ -f "$(DIST_TARBALL)" ] || exit 0; \
+	RUBY="$(RUBY)" ./tools/clean_runtime_smoke.sh "$(DIST_TARBALL)"
 
 dist-measure: dist
-	@if [ ! -f "$(DIST_TARBALL)" ]; then echo "dist-measure: NOT RUN - $(DIST_TARBALL) absent"; else \
-		python3 tools/measure.py --binary build/bin/mcp-slice-server \
-			--session experiments/vertical-slice/clean_session.jsonl \
-			--tarball "$(DIST_TARBALL)" \
-			--out .tmp/measure/measure-$$(uname -s | tr '[:upper:]' '[:lower:]')-$$(uname -m).json; fi
+	@./tools/dist_require.sh "$(DIST_TARBALL)" dist-measure || exit 1; \
+	[ -f "$(DIST_TARBALL)" ] || exit 0; \
+	python3 tools/measure.py --binary build/bin/mcp-slice-server \
+		--session experiments/vertical-slice/clean_session.jsonl \
+		--tarball "$(DIST_TARBALL)" \
+		--out .tmp/measure/measure-$$(uname -s | tr '[:upper:]' '[:lower:]')-$$(uname -m).json
+
+# The verify-many entry used by CI and for curated local evidence: all
+# checks against ONE tarball, each bound to its SHA256 in manifest.json.
+# A missing artifact is an explicit FAIL here — NOT RUN semantics live
+# in the per-tool targets above. MCP_SDK_LIB=<ruby-sdk>/lib adds the
+# real-client check; without it the sdk check records SKIPPED.
+dist-verify: dist
+	RUBY="$(RUBY)" ./tools/dist_verify.sh "$(DIST_TARBALL)" \
+		--out .tmp/dist-verify --samples $(or $(MEASURE_SAMPLES),30) \
+		$(if $(MCP_SDK_LIB),--sdk-lib "$(MCP_SDK_LIB)",)
 
 # M0-F divergence check (issue #7): compile+run the toolchain repros
 # under the pinned Spinel, logging observed-vs-expected per repro.

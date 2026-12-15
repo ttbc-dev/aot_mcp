@@ -4,6 +4,12 @@ on:
   pull_request:
 permissions:
   contents: read
+defaults:
+  run:
+    # GitHub's bash shell runs as `bash --noprofile --norc -eo pipefail`
+    # on every runner — failures inside tee'd pipelines propagate to the
+    # step instead of being masked by tee's exit 0 (PR #20 review).
+    shell: bash
 jobs:
   native:
     strategy:
@@ -43,29 +49,6 @@ jobs:
       - name: Record built Spinel version
         run: |
           "$HOME/.local/spinel-2026.11.29/bin/spinel" --version
-      - name: Distribution evidence (M0-F)
-        run: |
-          make dist
-          # Gating hole guard: a NOT RUN exit-0 from `dist` must not
-          # leave this step green with zero evidence — require the
-          # deterministically named tarball to exist before continuing.
-          test -f "$(tools/dist_name.sh)"
-          mkdir -p .tmp/evidence
-          make dist-inspect 2>&1 | tee .tmp/evidence/inspect.log
-          make dist-smoke 2>&1 | tee .tmp/evidence/clean-smoke.log
-          make dist-measure MEASURE_SAMPLES=20
-          cp .tmp/measure/measure-*.json .tmp/evidence/
-      - name: Packaged-binary protocol battery
-        run: |
-          name=$(basename "$(tools/dist_name.sh)" .tar.gz)
-          mkdir -p .tmp/pkg .tmp/evidence/battery
-          tar -xzf "build/dist/$name.tar.gz" -C .tmp/pkg
-          ruby experiments/vertical-slice/slice_driver.rb \
-            --runtime native --bin ".tmp/pkg/$name/bin/mcp-slice-server" \
-            --out .tmp/evidence/battery
-      - name: Toolchain divergence check (R01 / yield-ensure / I02)
-        run: |
-          experiments/toolchain/run_repros.sh 2>&1 | tee .tmp/evidence/toolchain-repros.log
       - name: Fetch pinned ruby-sdk (interop client, docs/pins/toolchain.json)
         run: |
           mkdir -p "$HOME/.local/src"
@@ -73,16 +56,31 @@ jobs:
           git -C "$HOME/.local/src/ruby-sdk" remote add origin https://github.com/modelcontextprotocol/ruby-sdk
           git -C "$HOME/.local/src/ruby-sdk" fetch --depth 1 origin 87cb94cc67996bfe15186984e58a128848b20f11
           git -C "$HOME/.local/src/ruby-sdk" checkout FETCH_HEAD
-      - name: Real-client smoke (ruby-sdk, legacy 2025-11-25 mode)
+      - name: Install SDK harness dependency
+        # Runtime dep of the SDK's client (>= 2.4 per mcp.gemspec at the
+        # pin); the slice itself has no gem dependencies.
+        run: gem install json_schemer -v 2.5.0
+      - name: Build dist once (M0-F)
         run: |
-          # Runtime dep of the SDK's client (>= 2.4 per mcp.gemspec at the
-          # pin); the slice itself has no gem dependencies.
-          gem install json_schemer -v 2.5.0
-          name=$(basename "$(tools/dist_name.sh)" .tar.gz)
-          ruby -I "$HOME/.local/src/ruby-sdk/lib" \
-            experiments/vertical-slice/sdk_client_smoke.rb \
-            --runtime native --bin ".tmp/pkg/$name/bin/mcp-slice-server" \
-            | tee .tmp/evidence/sdk-smoke-packaged.json
+          make dist
+          # Gating-hole guard: a NOT RUN exit-0 from `dist` must not
+          # leave this step green with zero evidence — require the
+          # deterministically named tarball to exist before continuing.
+          test -f "$(tools/dist_name.sh)"
+      - name: Verify the one artifact (inspect + clean smoke + measure + battery + SDK client)
+        run: |
+          mkdir -p .tmp/evidence
+          # Build-once-verify-many: every check runs against the SAME
+          # tarball and is bound to its SHA256 in manifest.json.
+          ./tools/dist_verify.sh "$(tools/dist_name.sh)" \
+            --out .tmp/evidence \
+            --sdk-lib "$HOME/.local/src/ruby-sdk/lib" \
+            --samples 20 2>&1 | tee .tmp/evidence/dist-verify.log
+      - name: Toolchain divergence check (R01 / yield-ensure / I02)
+        run: |
+          # --require: a missing toolchain must fail the step, never
+          # report NOT RUN behind a green checkmark.
+          experiments/toolchain/run_repros.sh --require 2>&1 | tee .tmp/evidence/toolchain-repros.log
       - name: Upload per-platform evidence
         uses: actions/upload-artifact@v4
         if: always()
