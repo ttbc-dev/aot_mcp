@@ -1,0 +1,16 @@
+{"event":"case","name":"malformed_json","runtime":"native","cmd":".tmp/pkg/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server"}
+{"event":"write","bytes":11}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}"}
+{"event":"check","label":"non-JSON line -> -32700 null id","ok":true}
+{"event":"write","bytes":46}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}"}
+{"event":"check","label":"truncated JSON -> -32700","ok":true}
+{"event":"write","bytes":13}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}"}
+{"event":"check","label":"invalid UTF-8 -> -32700","ok":true}
+{"event":"write","bytes":48}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}"}
+{"event":"check","label":"CRLF-terminated frame -> -32700","ok":true}
+{"event":"write","bytes":160}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":8,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-m0e-slice\",\"version\":\"0.0.0\"}}}"}
+{"event":"check","label":"server still serves after malformed input","ok":true}

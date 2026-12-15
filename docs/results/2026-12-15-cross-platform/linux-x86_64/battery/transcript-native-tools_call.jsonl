@@ -1,0 +1,10 @@
+{"event":"case","name":"tools_call","runtime":"native","cmd":".tmp/pkg/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server"}
+{"event":"write","bytes":160}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-m0e-slice\",\"version\":\"0.0.0\"}}}"}
+{"event":"check","label":"initialize result frame","ok":true}
+{"event":"write","bytes":98}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"echo:hi\"}],\"isError\":false}}"}
+{"event":"check","label":"echo returns echo:hi content","ok":true}
+{"event":"write","bytes":105}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"echo:日本語\"}],\"isError\":false}}"}
+{"event":"check","label":"echo round-trips UTF-8","ok":true}

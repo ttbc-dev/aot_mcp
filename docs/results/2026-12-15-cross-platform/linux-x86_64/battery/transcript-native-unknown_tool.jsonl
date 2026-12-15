@@ -1,0 +1,10 @@
+{"event":"case","name":"unknown_tool","runtime":"native","cmd":".tmp/pkg/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server"}
+{"event":"write","bytes":160}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-m0e-slice\",\"version\":\"0.0.0\"}}}"}
+{"event":"check","label":"initialize result frame","ok":true}
+{"event":"write","bytes":87}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32602,\"message\":\"Invalid params: unknown tool: nope\"}}"}
+{"event":"check","label":"unregistered tool name -> -32602 id echoed","ok":true}
+{"event":"write","bytes":83}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32602,\"message\":\"Invalid params: unknown tool: \"}}"}
+{"event":"check","label":"empty name -> -32602","ok":true}

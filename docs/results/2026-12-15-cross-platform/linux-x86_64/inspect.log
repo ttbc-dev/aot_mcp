@@ -1,0 +1,23 @@
+./tools/package.sh
+experiments/vertical-slice/mcp_slice_server.rb -> build/bin/mcp-slice-server
+dist: build/dist/mcp-slice-server-0.0.0-linux-x86_64.tar.gz
+== contents (tar -tzf) ==
+mcp-slice-server-0.0.0-linux-x86_64/
+mcp-slice-server-0.0.0-linux-x86_64/bin/
+mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server
+mcp-slice-server-0.0.0-linux-x86_64/examples/
+mcp-slice-server-0.0.0-linux-x86_64/examples/session.jsonl
+mcp-slice-server-0.0.0-linux-x86_64/README.txt
+== contents whitelist ==
+whitelist: ok
+== sizes ==
+tarball_bytes=305359
+binary_bytes=634056
+extracted_tree_bytes=635333
+== file type ==
+/tmp/tmp.AvXGvsL7Sl/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=a851df6cacdb8699ed8a3342fd61b066f90d410b, for GNU/Linux 3.2.0, not stripped
+== shared libraries ==
+	linux-vdso.so.1 (0x00007ffca3b4f000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007fad1f717000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fad1f400000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007fad1fae1000)

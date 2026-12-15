@@ -1,9 +1,11 @@
 # Experiment result: M0-F — cross-platform and real-client validation
 
-Status: **PASS on macOS arm64** (package, deps audit, clean-env run,
-protocol battery, two real clients); **pending CI** on Linux x86-64 —
-the leg runs via `.github/workflows/native.yml` on
-`blacksmith-2vcpu-ubuntu-2404`; recorded once run IDs are known.
+Status: **PASS on macOS arm64** (local host: package, deps audit,
+clean-env run, protocol battery, two real clients); **PASS on Linux
+x86-64** (CI `blacksmith-2vcpu-ubuntu-2404`, run `49459119945` job
+`152251492671`: same contract, all green); the `macos-15` CI leg also
+ran the same steps green (job `152251492169`, figures recorded
+separately as CI-observed).
 
 Issue: #7 — M0-F cross-platform and real-client validation.
 Hypothesis H6: the vertical-slice binary runs on macOS arm64 **and**
@@ -92,22 +94,46 @@ macOS arm64 (this host, `build/dist/mcp-slice-server-0.0.0-darwin-arm64.tar.gz`)
 	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
 ```
 
-Linux x86-64 (`blacksmith-2vcpu-ubuntu-2404` CI leg):
+Linux x86-64 (`blacksmith-2vcpu-ubuntu-2404` CI leg, run `49459119945`
+job `152251492671`, head `f13b897`; `rss_unit` is KiB — `ru_maxrss`
+base differs by OS, never conflated):
 
 | Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
-| Spinel toolchain build on Linux | pinned `355f03cb` compiles | pending first workflow run | NOT RUN | [linux-x86_64/](2026-12-15-cross-platform/linux-x86_64/) |
-| Package / inspect / clean-smoke / measure | same contract as macOS leg | pending | NOT RUN | same |
-| Packaged battery + SDK smoke | same as macOS leg | pending | NOT RUN | same |
-| Divergence repros on Linux | record per-platform status | pending | NOT RUN | same |
+| Spinel toolchain build on Linux | pinned `355f03cb` compiles via `make deps && make -j1 && make install` | built, `spinel unreleased (355f03cb) [gcc 13.3.0 (cc)]` — the commit-only fetch (no tag) reports "unreleased"; commit is the pin | PASS | CI job log |
+| Package + contents | same whitelist under `linux-x86_64` name | `mcp-slice-server-0.0.0-linux-x86_64/` same 6 entries; whitelist ok | PASS | [linux-x86_64/inspect.log](2026-12-15-cross-platform/linux-x86_64/inspect.log) |
+| Shared libraries | `ldd` listing; system libs only | `ELF 64-bit LSB pie executable, x86-64` → linux-vdso, libm.so.6, libc.so.6, ld-linux-x86-64.so.2 | PASS | same |
+| Clean runtime smoke | same `env -i` contract + wire assertions | all six tools absent; initialize + tools/list + tools/call served; exit 0 | PASS | [linux-x86_64/clean-smoke.log](2026-12-15-cross-platform/linux-x86_64/clean-smoke.log) |
+| Packaged protocol battery | 24/24 cases PASS | 24/24 PASS | PASS | [linux-x86_64/battery/](2026-12-15-cross-platform/linux-x86_64/battery/) |
+| SDK client (legacy mode) | connect + list + call PASS | PASS (all 8 checks, ruby-sdk @ `87cb94cc` fetched at pin) | PASS | [linux-x86_64/sdk-smoke-packaged.json](2026-12-15-cross-platform/linux-x86_64/sdk-smoke-packaged.json) |
+| Binary / install size | observation | binary 634,056 B (sha256 `dcceba6f…e7bb`); tarball 305,359 B; extracted 635,333 B | OBSERVED | [linux-x86_64/measure-linux-x86_64.json](2026-12-15-cross-platform/linux-x86_64/measure-linux-x86_64.json) |
+| Startup (stdin EOF), n=20 | observation | median 0.32 ms; peak RSS 18,948 KiB | OBSERVED | same |
+| MCP session (4 frames), n=20 | observation | median 0.33 ms; peak RSS 18,948 KiB | OBSERVED | same |
+| Echo bulk (200 pipelined calls), n=20 | observation | median 0.87 ms; peak RSS 18,948 KiB | OBSERVED | same (shared-runner noise caveat) |
+
+`ldd` on the packaged Linux binary (verbatim):
+
+```text
+linux-vdso.so.1 (0x00007ffca3b4f000)
+libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007fad1f717000)
+libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fad1f400000)
+/lib64/ld-linux-x86-64.so.2 (0x00007fad1fae1000)
+```
+
+The `blacksmith-6vcpu-macos-15` CI leg (job `152251492169`) also ran the
+full step list green: whitelist ok, libSystem-only link, clean-env smoke
+PASS, 24/24 battery, SDK smoke PASS — binary 535,472 B, startup median
+1.40 ms on the runner toolchain (distinct from the local 537,280 B /
+2.1 ms figures; clang 17.0.0 vs local clang 21.0.0 — kept separate).
+Evidence: [darwin-arm64-ci/](2026-12-15-cross-platform/darwin-arm64-ci/).
 
 ### Spinel divergence classes — explicitly checked (per platform)
 
 | Divergence | macOS arm64 | Linux x86-64 | Evidence |
 | --- | --- | --- | --- |
-| R01 `Set#select` mis-dispatch (recorded PRESENT on pin `355f03cb`) | **PRESENT** — all 3 repros raise `private method 'select' called for an instance of Set`, exit 1; ordered control passes | pending CI | [darwin-arm64/toolchain-repros.log](2026-12-15-cross-platform/darwin-arm64/toolchain-repros.log) |
-| Yielded-block + `ensure` misdelivery (recorded absent on pin) | absent — `yield_ensure_*` deliver correctly | pending CI | same |
-| I02 stored-block + `ensure` compile defect | absent — compiles, prints `clean`, exit 0 | pending CI | same |
+| R01 `Set#select` mis-dispatch (recorded PRESENT on pin `355f03cb`) | **PRESENT** — all 3 repros raise `private method 'select' called for an instance of Set`, exit 1; ordered control passes | **PRESENT** — identical NoMethodError shape on the Linux build | [darwin-arm64/toolchain-repros.log](2026-12-15-cross-platform/darwin-arm64/toolchain-repros.log), [linux-x86_64/toolchain-repros.log](2026-12-15-cross-platform/linux-x86_64/toolchain-repros.log) |
+| Yielded-block + `ensure` misdelivery (recorded absent on pin) | absent — `yield_ensure_*` deliver correctly | absent — identical | same |
+| I02 stored-block + `ensure` compile defect | absent — compiles, prints `clean`, exit 0 | absent — identical | same |
 | D01 `Hash#inspect` `"k" => v` rendering | not emitted — every wire byte goes through `JSON.generate`; the smoke asserts stdout parses as JSON | same (source-level, platform-independent) | `tools/clean_runtime_smoke.sh` JSON-line assertion |
 | Slice source in an R01 window | no — the slice has no `Set`, no `Struct.new`, no implicit-caller dispatch; audited source shape | same | `experiments/vertical-slice/mcp_slice_server.rb` |
 
@@ -144,10 +170,18 @@ defect cannot fire in the shipped artifact.
   24-case battery passes against the packaged binary; and two real
   clients — the pinned ruby-sdk (legacy mode) and MCP Inspector 2.13.0 —
   drive the lifecycle successfully.
-- **Linux x86-64: pending CI.** The workflow is in place; rows above
-  will be recorded from the first run's artifacts. Should CI be
-  unavailable, the honest status is NOT RUN — H6 then holds on one of
-  two platforms.
+- **H6 holds on Linux x86-64** (CI `blacksmith-2vcpu-ubuntu-2404`, run
+  `49459119945`): the same pinned commit builds under gcc 13.3.0 into a
+  634 KB ELF linking only libm/libc/ld-linux; the same whitelist,
+  clean-env session, 24-case battery, and SDK-client smoke all pass.
+  The CI-built `spinel --version` reports "unreleased (355f03cb)"
+  because the workflow fetches the commit without the tag — a
+  version-string display difference on an identical commit, classified
+  per ADR 0004, not a toolchain defect.
+- Second-platform provenance complete: both platforms build
+  `355f03cb`, package an identical-content tarball shape, and serve a
+  real client. **H6 holds on both platforms — hypothesis confirmed.**
 - Not verified here: production packaging/signing, other platforms,
-  performance budgets (numbers are observations), Inspector on Linux
-  (the SDK client is the cross-platform real-client oracle).
+  performance budgets (numbers are observations), MCP Inspector on
+  Linux (the pinned ruby-sdk client is the cross-platform real-client
+  oracle).

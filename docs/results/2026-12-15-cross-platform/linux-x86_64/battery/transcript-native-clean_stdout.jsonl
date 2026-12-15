@@ -1,0 +1,17 @@
+{"event":"case","name":"clean_stdout","runtime":"native","cmd":".tmp/pkg/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server"}
+{"event":"write","bytes":12}
+{"event":"write","bytes":13}
+{"event":"write","bytes":1}
+{"event":"write","bytes":160}
+{"event":"write","bytes":97}
+{"event":"write","bytes":44}
+{"event":"close_stdin"}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}"}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}"}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-m0e-slice\",\"version\":\"0.0.0\"}}}"}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"echo:x\"}],\"isError\":false}}"}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32601,\"message\":\"Method not found\"}}"}
+{"event":"check","label":"every stdout line parses as JSON (5 lines)","ok":true}
+{"event":"check","label":"5 frames: 2 parse errors + initialize + call + method-not-found","ok":true}
+{"event":"check","label":"diagnostics present on stderr","ok":true}
+{"event":"check","label":"clean exit","ok":true}

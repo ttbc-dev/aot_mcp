@@ -1,0 +1,13 @@
+{"event":"case","name":"unknown_method","runtime":"native","cmd":".tmp/pkg/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server"}
+{"event":"write","bytes":160}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-m0e-slice\",\"version\":\"0.0.0\"}}}"}
+{"event":"check","label":"initialize result frame","ok":true}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32601,\"message\":\"Method not found\"}}"}
+{"event":"check","label":"ping -> -32601","ok":true}
+{"event":"write","bytes":51}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32601,\"message\":\"Method not found\"}}"}
+{"event":"check","label":"unadvertised family -> -32601","ok":true}
+{"event":"write","bytes":66}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":\"n-1\",\"error\":{\"code\":-32601,\"message\":\"Method not found\"}}"}
+{"event":"check","label":"notification method as a request -> -32601","ok":true}

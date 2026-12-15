@@ -1,0 +1,10 @@
+{"event":"case","name":"tools_list","runtime":"native","cmd":".tmp/pkg/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server"}
+{"event":"write","bytes":160}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-m0e-slice\",\"version\":\"0.0.0\"}}}"}
+{"event":"check","label":"initialize result frame","ok":true}
+{"event":"write","bytes":47}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"tools\":[{\"name\":\"echo\",\"description\":\"Echo the text argument back\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"],\"additionalProperties\":false}}]}}"}
+{"event":"check","label":"tools/list returns a tools array","ok":true}
+{"event":"check","label":"exactly one echo tool","ok":true}
+{"event":"check","label":"inputSchema is an object-typed JSON Schema","ok":true}
+{"event":"check","label":"no nextCursor for a single page","ok":true}
