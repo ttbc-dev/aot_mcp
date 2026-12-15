@@ -40,7 +40,13 @@ run() { env -i PATH="$empty" "$bin" "$@"; }
 echo "== MCP session under env -i (bundled session.jsonl) =="
 out="$tmp/stdout.txt"
 err="$tmp/stderr.txt"
-run < "$session" > "$out" 2> "$err"
+rc=0
+run < "$session" > "$out" 2> "$err" || rc=$?
+if [ "$rc" -ne 0 ]; then
+    echo "smoke: FAIL - packaged binary exited $rc under env -i" >&2
+    cat "$err" >&2 || true
+    exit 1
+fi
 
 echo "== stdout: every line is a valid JSON-RPC message =="
 lines=$(wc -l < "$out" | tr -d ' ')
