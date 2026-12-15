@@ -1,0 +1,8 @@
+{"event":"case","name":"oversize_then_eof","runtime":"native","cmd":".tmp/native/stdio_probe_server"}
+{"event":"write","bytes":1048577}
+{"event":"read","line":"{\"ok\":false,\"error\":\"frame_too_large\",\"limit\":1048576}"}
+{"event":"check","label":"limit enforced while accumulating (EOF resync)","ok":true}
+{"event":"close_stdin"}
+{"event":"read","line":"{\"ok\":true,\"event\":\"eof\",\"frames\":0,\"errors\":1,\"discarded_frames\":1}"}
+{"event":"check","label":"discard cut short by EOF still counts the dropped frame","ok":true}
+{"event":"check","label":"clean exit 0 after EOF discard","ok":true}

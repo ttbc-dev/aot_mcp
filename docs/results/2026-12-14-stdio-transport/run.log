@@ -1,0 +1,38 @@
+== cruby ==
+ruby 3.3.6 (2024-11-05 revision 75015d4c1f) [arm64-darwin25]
+single_frame_flush       PASS
+pipelined_flush          PASS
+batch_write              PASS
+split_frame              PASS
+partial_no_reply         PASS
+oversize_with_newline    PASS
+oversize_no_newline      PASS
+oversize_then_eof        PASS
+limit_boundary           PASS
+malformed_line           PASS
+crlf_terminator          PASS
+invalid_utf8             PASS
+blank_lines              PASS
+unterminated_tail        PASS
+eof_shutdown             PASS
+clean_stdout             PASS
+summary: docs/results/2026-12-14-stdio-transport/summary-cruby.json
+== native ==
+spinel 2026.11.29 (355f03cb) [apple clang 21.0.0 (cc)]
+single_frame_flush       PASS
+pipelined_flush          PASS
+batch_write              PASS
+split_frame              PASS
+partial_no_reply         PASS
+oversize_with_newline    PASS
+oversize_no_newline      PASS
+oversize_then_eof        PASS
+limit_boundary           PASS
+malformed_line           PASS
+crlf_terminator          PASS
+invalid_utf8             PASS
+blank_lines              PASS
+unterminated_tail        PASS
+eof_shutdown             PASS
+clean_stdout             PASS
+summary: docs/results/2026-12-14-stdio-transport/summary-native.json

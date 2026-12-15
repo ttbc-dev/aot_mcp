@@ -1,4 +1,4 @@
-.PHONY: check native-probes native-smoke spinel-compat spinel-compat-cruby clean
+.PHONY: check native-probes native-smoke spinel-compat spinel-compat-cruby stdio-probes clean
 
 RUBY ?= ruby
 SPINEL ?= spinel
@@ -118,6 +118,14 @@ spinel-compat-cruby:
 	done; \
 	echo "spinel-compat-cruby: $$pass PASS / $$fail FAIL"; \
 	exit $$status
+
+# stdio-transport matrix (M0-C, issue #4): runs the interactive case
+# matrix on both runtimes via run.sh. Scratch transcripts land in
+# .tmp/stdio-probes/ — a case FAIL there is a recorded divergence, not a
+# gate. Curated evidence for a results doc is produced by passing an
+# explicit outdir to experiments/stdio-transport/run.sh.
+stdio-probes:
+	experiments/stdio-transport/run.sh .tmp/stdio-probes $(if $(filter file,$(origin SPINEL)),,$(SPINEL))
 
 clean:
 	rm -rf build .tmp

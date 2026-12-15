@@ -1,0 +1,7 @@
+{"event":"case","name":"split_frame","runtime":"native","cmd":".tmp/native/stdio_probe_server"}
+{"event":"write","bytes":30}
+{"event":"write","bytes":33}
+{"event":"write","bytes":10}
+{"event":"write","bytes":1}
+{"event":"read","line":"{\"ok\":true,\"seq\":1,\"bytes\":73}"}
+{"event":"check","label":"frame split mid-UTF-8 reassembled into one reply","ok":true}
