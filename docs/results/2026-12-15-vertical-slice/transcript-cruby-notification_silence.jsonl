@@ -1,0 +1,8 @@
+{"event":"case","name":"notification_silence","runtime":"cruby","cmd":"/Users/shin/.local/share/mise/installs/ruby/3.3.6/bin/ruby experiments/vertical-slice/mcp_slice_server.rb"}
+{"event":"write","bytes":55}
+{"event":"write","bytes":92}
+{"event":"write","bytes":51}
+{"event":"check","label":"all notifications silent","ok":true}
+{"event":"write","bytes":160}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-m0e-slice\",\"version\":\"0.0.0\"}}}"}
+{"event":"check","label":"server still serves after notifications","ok":true}

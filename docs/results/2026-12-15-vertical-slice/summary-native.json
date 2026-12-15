@@ -1,0 +1,26 @@
+{
+  "runtime": "native",
+  "cases": {
+    "handshake": "PASS",
+    "initialize_bad_params": "PASS",
+    "initialize_twice": "PASS",
+    "tools_list": "PASS",
+    "tools_call": "PASS",
+    "tools_call_handler_error": "PASS",
+    "unknown_method": "PASS",
+    "unknown_tool": "PASS",
+    "invalid_params": "PASS",
+    "malformed_json": "PASS",
+    "invalid_request": "PASS",
+    "notification_silence": "PASS",
+    "pre_init_serving": "PASS",
+    "client_response_ignored": "PASS",
+    "id_echo": "PASS",
+    "pipelined": "PASS",
+    "oversize_frame": "PASS",
+    "partial_no_reply": "PASS",
+    "unterminated_tail": "PASS",
+    "eof_shutdown": "PASS",
+    "clean_stdout": "PASS"
+  }
+}

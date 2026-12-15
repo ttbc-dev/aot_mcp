@@ -1,0 +1,7 @@
+{"event":"case","name":"eof_shutdown","runtime":"cruby","cmd":"/Users/shin/.local/share/mise/installs/ruby/3.3.6/bin/ruby experiments/vertical-slice/mcp_slice_server.rb"}
+{"event":"write","bytes":160}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-m0e-slice\",\"version\":\"0.0.0\"}}}"}
+{"event":"check","label":"reply before EOF","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"exit 0 within 10.0s","ok":true}
+{"event":"check","label":"eof logged on stderr","ok":true}
