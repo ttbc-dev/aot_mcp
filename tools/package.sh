@@ -13,7 +13,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 SPINEL_BIN=${SPINEL:-"$HOME/.local/spinel-2026.11.29/bin/spinel"}
-if ! [ -x "$SPINEL_BIN" ]; then
+if ! [ -x "$SPINEL_BIN" ] && ! command -v "$SPINEL_BIN" >/dev/null 2>&1; then
     # Without the toolchain no fresh artifact can exist; remove stale ones so
     # dist-* targets report NOT RUN instead of passing on old evidence.
     rm -f build/bin/mcp-slice-server "$(tools/dist_name.sh)"

@@ -17,7 +17,7 @@ SPINEL=${1:-"$HOME/.local/spinel-2026.11.29/bin/spinel"}
 OUT=${2:-"$ROOT/.tmp/toolchain-repros"}
 
 echo "platform: $(uname -sm)"
-if ! [ -x "$SPINEL" ]; then
+if ! [ -x "$SPINEL" ] && ! command -v "$SPINEL" >/dev/null 2>&1; then
   echo "toolchain repros: NOT RUN - $SPINEL absent"
   exit 0
 fi
