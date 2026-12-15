@@ -1,4 +1,4 @@
-{"event":"case","name":"clean_stdout","runtime":"native","cmd":"/Users/runner/_work/ruby-mcp/ruby-mcp/.tmp/evidence/extracted/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server"}
+{"event":"case","name":"clean_stdout","runtime":"native","cmd":".tmp/evidence/extracted/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server"}
 {"event":"write","bytes":12}
 {"event":"write","bytes":13}
 {"event":"write","bytes":1}

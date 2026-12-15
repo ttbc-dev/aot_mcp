@@ -1,4 +1,4 @@
-{"event":"case","name":"oversize_frame","runtime":"native","cmd":"/home/runner/_work/ruby-mcp/ruby-mcp/.tmp/evidence/extracted/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server"}
+{"event":"case","name":"oversize_frame","runtime":"native","cmd":".tmp/evidence/extracted/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server"}
 {"event":"write","bytes":1048578}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32600,\"message\":\"Invalid Request: frame too large\"}}"}
 {"event":"check","label":"oversize complete line -> -32600 null id","ok":true}

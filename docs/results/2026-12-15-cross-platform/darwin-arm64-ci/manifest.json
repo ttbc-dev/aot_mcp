@@ -1,10 +1,10 @@
 {
-  "recorded_at": "2026-12-15T05:16:11Z",
+  "recorded_at": "2026-12-15T05:46:22Z",
   "platform": {"system": "Darwin", "machine": "arm64"},
   "artifact": {
     "tarball": "build/dist/mcp-slice-server-0.0.0-darwin-arm64.tar.gz",
-    "tarball_sha256": "11c0c13b05019c8078d280e6ee656ed9ed16abaa197ef60c57f24d98a652472f",
-    "tarball_bytes": 252511,
+    "tarball_sha256": "febef56370dbfcf01a1a9aee417a726f1a1e478c4c0e34444ab1f82c916067d4",
+    "tarball_bytes": 252512,
     "binary_sha256": "f52977227436b467aafd654fa3c0ba0f2f19219d5bd87c84ec751bdab04b89ac",
     "binary_bytes": 535472
   },

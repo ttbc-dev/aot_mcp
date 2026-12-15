@@ -1,5 +1,5 @@
 {
-  "recorded_at": "2026-12-15T05:22:34Z",
+  "recorded_at": "2026-12-15T05:51:07Z",
   "platform": {
     "system": "Linux",
     "release": "6.6.141",
@@ -8,13 +8,13 @@
   "binary": {
     "path": ".tmp/evidence/extracted/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server",
     "bytes": 634056,
-    "sha256": "sha256:7e47ee488069b1f7bd88bc52e2a9533d43cb25f20efb5eb7669df287251f2426"
+    "sha256": "sha256:66f912863068e898c056b5a27edddb9c3ecc1ef1ac57689e13dfafbfb7d03344"
   },
   "package": {
     "tarball": "build/dist/mcp-slice-server-0.0.0-linux-x86_64.tar.gz",
-    "tarball_bytes": 305359,
+    "tarball_bytes": 305358,
     "extracted_tree_bytes": 635333,
-    "extracted_binary_sha256": "sha256:7e47ee488069b1f7bd88bc52e2a9533d43cb25f20efb5eb7669df287251f2426",
+    "extracted_binary_sha256": "sha256:66f912863068e898c056b5a27edddb9c3ecc1ef1ac57689e13dfafbfb7d03344",
     "binary_matches_shipped": true
   },
   "rss_unit": "kilobytes",
@@ -38,118 +38,118 @@
       "stdin": null,
       "samples": [
         {
-          "wall_ms": 0.833,
+          "wall_ms": 0.672,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 0.681,
+          "wall_ms": 0.939,
           "exit": 0,
-          "max_rss_raw": 19072
-        },
-        {
-          "wall_ms": 0.645,
-          "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
           "wall_ms": 0.512,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 0.475,
+          "wall_ms": 0.478,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 0.425,
+          "wall_ms": 0.457,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
+        },
+        {
+          "wall_ms": 0.456,
+          "exit": 0,
+          "max_rss_raw": 18948
+        },
+        {
+          "wall_ms": 0.431,
+          "exit": 0,
+          "max_rss_raw": 18948
+        },
+        {
+          "wall_ms": 0.416,
+          "exit": 0,
+          "max_rss_raw": 18948
+        },
+        {
+          "wall_ms": 0.398,
+          "exit": 0,
+          "max_rss_raw": 18948
+        },
+        {
+          "wall_ms": 0.401,
+          "exit": 0,
+          "max_rss_raw": 18948
+        },
+        {
+          "wall_ms": 0.426,
+          "exit": 0,
+          "max_rss_raw": 18948
+        },
+        {
+          "wall_ms": 0.379,
+          "exit": 0,
+          "max_rss_raw": 18948
+        },
+        {
+          "wall_ms": 0.391,
+          "exit": 0,
+          "max_rss_raw": 18948
         },
         {
           "wall_ms": 0.412,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 0.399,
+          "wall_ms": 0.372,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 0.401,
+          "wall_ms": 0.381,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 0.406,
+          "wall_ms": 0.383,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 0.39,
+          "wall_ms": 0.379,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 0.399,
+          "wall_ms": 0.374,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 0.406,
+          "wall_ms": 0.38,
           "exit": 0,
-          "max_rss_raw": 19072
-        },
-        {
-          "wall_ms": 0.396,
-          "exit": 0,
-          "max_rss_raw": 19072
-        },
-        {
-          "wall_ms": 0.472,
-          "exit": 0,
-          "max_rss_raw": 19072
-        },
-        {
-          "wall_ms": 0.396,
-          "exit": 0,
-          "max_rss_raw": 19072
-        },
-        {
-          "wall_ms": 0.39,
-          "exit": 0,
-          "max_rss_raw": 19072
-        },
-        {
-          "wall_ms": 0.401,
-          "exit": 0,
-          "max_rss_raw": 19072
-        },
-        {
-          "wall_ms": 0.397,
-          "exit": 0,
-          "max_rss_raw": 19072
-        },
-        {
-          "wall_ms": 0.415,
-          "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         }
       ],
       "summary": {
         "n": 20,
         "wall_ms": {
-          "min": 0.39,
+          "min": 0.372,
           "median": 0.406,
-          "mean": 0.463,
-          "max": 0.833
+          "mean": 0.452,
+          "max": 0.939
         },
         "max_rss_raw": {
-          "min": 19072,
-          "median": 19072.0,
-          "max": 19072
+          "min": 18948,
+          "median": 18948.0,
+          "max": 18948
         },
         "exits": [
           0
@@ -157,121 +157,121 @@
       }
     },
     "mcp session (4 frames)": {
-      "stdin": "/home/runner/_work/ruby-mcp/ruby-mcp/.tmp/evidence/extracted/mcp-slice-server-0.0.0-linux-x86_64/examples/session.jsonl",
+      "stdin": ".tmp/evidence/extracted/mcp-slice-server-0.0.0-linux-x86_64/examples/session.jsonl",
       "samples": [
         {
-          "wall_ms": 0.472,
+          "wall_ms": 0.464,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 0.445,
+          "wall_ms": 0.427,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 0.439,
+          "wall_ms": 0.426,
           "exit": 0,
-          "max_rss_raw": 19072
-        },
-        {
-          "wall_ms": 0.451,
-          "exit": 0,
-          "max_rss_raw": 19072
-        },
-        {
-          "wall_ms": 0.423,
-          "exit": 0,
-          "max_rss_raw": 19072
-        },
-        {
-          "wall_ms": 0.424,
-          "exit": 0,
-          "max_rss_raw": 19072
-        },
-        {
-          "wall_ms": 0.413,
-          "exit": 0,
-          "max_rss_raw": 19072
-        },
-        {
-          "wall_ms": 0.42,
-          "exit": 0,
-          "max_rss_raw": 19072
-        },
-        {
-          "wall_ms": 0.42,
-          "exit": 0,
-          "max_rss_raw": 19072
-        },
-        {
-          "wall_ms": 0.419,
-          "exit": 0,
-          "max_rss_raw": 19072
-        },
-        {
-          "wall_ms": 0.434,
-          "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
           "wall_ms": 0.408,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 0.531,
+          "wall_ms": 0.423,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 0.425,
+          "wall_ms": 0.414,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
+        },
+        {
+          "wall_ms": 0.407,
+          "exit": 0,
+          "max_rss_raw": 18948
+        },
+        {
+          "wall_ms": 0.418,
+          "exit": 0,
+          "max_rss_raw": 18948
+        },
+        {
+          "wall_ms": 0.408,
+          "exit": 0,
+          "max_rss_raw": 18948
+        },
+        {
+          "wall_ms": 0.739,
+          "exit": 0,
+          "max_rss_raw": 18948
+        },
+        {
+          "wall_ms": 0.411,
+          "exit": 0,
+          "max_rss_raw": 18948
+        },
+        {
+          "wall_ms": 0.411,
+          "exit": 0,
+          "max_rss_raw": 18948
+        },
+        {
+          "wall_ms": 0.404,
+          "exit": 0,
+          "max_rss_raw": 18948
+        },
+        {
+          "wall_ms": 0.405,
+          "exit": 0,
+          "max_rss_raw": 18948
+        },
+        {
+          "wall_ms": 0.402,
+          "exit": 0,
+          "max_rss_raw": 18948
         },
         {
           "wall_ms": 0.416,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 0.393,
+          "wall_ms": 0.404,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 0.382,
+          "wall_ms": 0.401,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 0.39,
+          "wall_ms": 0.434,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 0.374,
+          "wall_ms": 0.404,
           "exit": 0,
-          "max_rss_raw": 19072
-        },
-        {
-          "wall_ms": 0.381,
-          "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         }
       ],
       "summary": {
         "n": 20,
         "wall_ms": {
-          "min": 0.374,
-          "median": 0.42,
-          "mean": 0.423,
-          "max": 0.531
+          "min": 0.401,
+          "median": 0.411,
+          "mean": 0.431,
+          "max": 0.739
         },
         "max_rss_raw": {
-          "min": 19072,
-          "median": 19072.0,
-          "max": 19072
+          "min": 18948,
+          "median": 18948.0,
+          "max": 18948
         },
         "exits": [
           0
@@ -279,121 +279,121 @@
       }
     },
     "echo bulk (200 pipelined calls)": {
-      "stdin": "/home/runner/_work/ruby-mcp/ruby-mcp/.tmp/evidence/bulk-session.jsonl",
+      "stdin": ".tmp/evidence/bulk-session.jsonl",
       "samples": [
         {
-          "wall_ms": 1.018,
+          "wall_ms": 0.958,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 1.038,
+          "wall_ms": 0.98,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 1.026,
+          "wall_ms": 0.954,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 1.026,
+          "wall_ms": 1.093,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 1.617,
+          "wall_ms": 0.955,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 1.033,
+          "wall_ms": 0.95,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 1.001,
+          "wall_ms": 0.948,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 1.001,
+          "wall_ms": 0.978,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 1.076,
+          "wall_ms": 0.946,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 1.051,
+          "wall_ms": 0.948,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 1.042,
+          "wall_ms": 0.948,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 1.049,
+          "wall_ms": 1.201,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 1.031,
+          "wall_ms": 0.971,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 1.027,
+          "wall_ms": 0.993,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 1.021,
+          "wall_ms": 1.658,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 1.193,
+          "wall_ms": 1.527,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 1.031,
+          "wall_ms": 1.561,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 1.033,
+          "wall_ms": 1.558,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 1.023,
+          "wall_ms": 1.532,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         },
         {
-          "wall_ms": 1.041,
+          "wall_ms": 1.609,
           "exit": 0,
-          "max_rss_raw": 19072
+          "max_rss_raw": 18948
         }
       ],
       "summary": {
         "n": 20,
         "wall_ms": {
-          "min": 1.001,
-          "median": 1.032,
-          "mean": 1.069,
-          "max": 1.617
+          "min": 0.946,
+          "median": 0.979,
+          "mean": 1.163,
+          "max": 1.658
         },
         "max_rss_raw": {
-          "min": 19072,
-          "median": 19072.0,
-          "max": 19072
+          "min": 18948,
+          "median": 18948.0,
+          "max": 18948
         },
         "exits": [
           0

@@ -1,8 +1,8 @@
-== negative-test evidence (post-hardening, head 17b14ea) ==
-host: Darwin arm64, 2026-12-15T05:15:17Z
+== negative-test evidence (post-hardening, worktree head) ==
+host: Darwin arm64, 2026-12-15T05:44:24Z
 
 -- pipefail propagation: 'false | tee log' under bash -eo pipefail --
-exit=1 (nonzero propagated through tee)
+exit=1
 
 -- dist_verify.sh on a missing artifact --
 dist-verify: FAIL - artifact build/dist/nonexistent.tar.gz absent
@@ -14,13 +14,20 @@ exit=1
 artifact present: exit=0
 probe: FAIL - build/dist/nonexistent.tar.gz absent though the toolchain is present
 toolchain present, artifact absent: exit=1
-probe: NOT RUN - /nonexistent absent
-toolchain absent, artifact absent: exit=0
+/nonexistent: FAIL - build/dist/nonexistent.tar.gz absent though the toolchain is present
+toolchain absent, artifact absent: exit=1
 
 -- run_repros.sh --require with an absent toolchain --
 platform: Darwin arm64
 toolchain repros: NOT RUN - /nonexistent/spinel absent
 exit=1
+
+-- run_repros.sh fault aggregation: toolchain that fails every compile --
+require exit=1 (8x COMPILE-FAIL => FAIL)
+toolchain repros: 8 fault/unexpected verdict(s)
+toolchain repros: FAIL - unexpected verdicts (--require)
+observational exit=0 (same faults, no --require => still 0)
+toolchain repros: 8 fault/unexpected verdict(s)
 
 -- verify_session.rb --self-test --
   ok   positive: real server transcript accepted (verifier: PASS, expected PASS)

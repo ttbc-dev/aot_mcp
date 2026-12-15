@@ -1,4 +1,4 @@
-{"event":"case","name":"client_response_ignored","runtime":"native","cmd":"/home/runner/_work/ruby-mcp/ruby-mcp/.tmp/evidence/extracted/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server"}
+{"event":"case","name":"client_response_ignored","runtime":"native","cmd":".tmp/evidence/extracted/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server"}
 {"event":"write","bytes":37}
 {"event":"check","label":"a client-sent response gets no reply","ok":true}
 {"event":"write","bytes":160}

@@ -1,5 +1,5 @@
 {
-  "recorded_at": "2026-12-15T05:13:58Z",
+  "recorded_at": "2026-12-15T05:43:47Z",
   "platform": {"system": "Darwin", "machine": "arm64"},
   "artifact": {
     "tarball": "build/dist/mcp-slice-server-0.0.0-darwin-arm64.tar.gz",

@@ -1,4 +1,4 @@
-{"event":"case","name":"malformed_json","runtime":"native","cmd":"/Users/runner/_work/ruby-mcp/ruby-mcp/.tmp/evidence/extracted/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server"}
+{"event":"case","name":"malformed_json","runtime":"native","cmd":".tmp/evidence/extracted/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server"}
 {"event":"write","bytes":11}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}"}
 {"event":"check","label":"non-JSON line -> -32700 null id","ok":true}

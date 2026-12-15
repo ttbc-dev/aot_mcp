@@ -8,12 +8,12 @@ mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server
 == contents whitelist ==
 whitelist: ok
 == sizes ==
-tarball_bytes=252511
+tarball_bytes=252512
 binary_bytes=535472
 extracted_tree_bytes=536749
 == file type ==
-/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.AjZ3Evzq9P/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server: Mach-O 64-bit executable arm64
+/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.25lMMd10ey/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server: Mach-O 64-bit executable arm64
 == shared libraries + dependency gate ==
-/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.AjZ3Evzq9P/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server:
+/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.25lMMd10ey/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server:
 	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1351.0.0)
 dependency gate (otool): PASS - all deps within allowlist

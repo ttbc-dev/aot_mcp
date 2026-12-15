@@ -22,5 +22,5 @@ partial_no_reply         PASS
 unterminated_tail        PASS
 eof_shutdown             PASS
 clean_stdout             PASS
-summary: .tmp/evidence-darwin/battery/summary-native.json
+summary: .tmp/dist-verify/battery/summary-native.json
 battery: all 24 cases PASS

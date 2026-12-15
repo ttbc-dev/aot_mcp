@@ -6,11 +6,11 @@
   spin: absent
   gh: absent
 == run cwd: outside the checkout (issue #7 requirement) ==
-  checkout root: /Users/runner/_work/ruby-mcp/ruby-mcp
-  run cwd:       /private/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.9dVYXNghSn/run
-  env -i pwd:    /private/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.9dVYXNghSn/run
-  binary:        /private/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.9dVYXNghSn/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server (extracted package, outside checkout)
-  session input: /private/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.9dVYXNghSn/mcp-slice-server-0.0.0-darwin-arm64/examples/session.jsonl (bundled, outside checkout)
+  checkout root: ~/_work/ruby-mcp/ruby-mcp
+  run cwd:       /private/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.rVPIYNPxgn/run
+  env -i pwd:    /private/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.rVPIYNPxgn/run
+  binary:        /private/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.rVPIYNPxgn/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server (extracted package, outside checkout)
+  session input: /private/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/tmp.rVPIYNPxgn/mcp-slice-server-0.0.0-darwin-arm64/examples/session.jsonl (bundled, outside checkout)
 == MCP session under env -i, cwd outside checkout (bundled session.jsonl) ==
   stdout lines: 3
 == semantic wire oracle (tools/verify_session.rb) ==

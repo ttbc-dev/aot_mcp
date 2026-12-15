@@ -1,4 +1,4 @@
-{"event":"case","name":"pipelined","runtime":"native","cmd":"/home/runner/_work/ruby-mcp/ruby-mcp/.tmp/evidence/extracted/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server"}
+{"event":"case","name":"pipelined","runtime":"native","cmd":".tmp/evidence/extracted/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server"}
 {"event":"write","bytes":160}
 {"event":"write","bytes":47}
 {"event":"write","bytes":97}
