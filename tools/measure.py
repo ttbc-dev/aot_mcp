@@ -116,10 +116,24 @@ def main() -> int:
     ap.add_argument("--session", required=True,
                     help="canned MCP session file (as bundled in the tarball)")
     ap.add_argument("--tarball", default=None, help="optional dist tarball to size/extract")
-    ap.add_argument("--samples", type=int, default=int(os.environ.get("MEASURE_SAMPLES", "30")))
+    ap.add_argument("--samples", type=int, default=None,
+                    help="samples per workload (default: $MEASURE_SAMPLES or 30)")
     ap.add_argument("--bulk-calls", type=int, default=200)
     ap.add_argument("--out", default=None, help="JSON report path (atomic write)")
     args = ap.parse_args()
+
+    if args.samples is not None:
+        n_samples = args.samples
+    else:
+        try:
+            n_samples = int(os.environ.get("MEASURE_SAMPLES", "30"))
+        except ValueError:
+            print(f"measure: FAIL - MEASURE_SAMPLES is not an integer: "
+                  f"{os.environ['MEASURE_SAMPLES']!r}", file=sys.stderr)
+            return 1
+    if n_samples < 1:
+        print(f"measure: FAIL - --samples must be >= 1 (got {n_samples})", file=sys.stderr)
+        return 1
 
     binary = os.path.abspath(args.binary)
     if not os.path.isfile(binary):
@@ -145,7 +159,12 @@ def main() -> int:
     tarball_bin_sha = None
     if args.tarball:
         with tempfile.TemporaryDirectory(prefix="measure-extract-") as ext:
-            subprocess.run(["tar", "-xzf", args.tarball, "-C", ext], check=True)
+            try:
+                subprocess.run(["tar", "-xzf", args.tarball, "-C", ext], check=True)
+            except (subprocess.CalledProcessError, OSError) as e:
+                print(f"measure: FAIL - cannot extract tarball {args.tarball}: {e}",
+                      file=sys.stderr)
+                return 1
             extracted_bytes = tree_bytes(ext)
             extracted_bins = [
                 os.path.join(dirpath, "mcp-slice-server")
@@ -185,7 +204,7 @@ def main() -> int:
         },
         "package": None,
         "rss_unit": rss_unit,
-        "samples_per_workload": args.samples,
+        "samples_per_workload": n_samples,
         "inputs": {
             "session": {"path": display_path(session), "bytes": os.path.getsize(session),
                         "sha256": sha256_file(session)},
@@ -209,7 +228,7 @@ def main() -> int:
         }
 
     for name, spec in workloads.items():
-        samples = [run_sample(spec["argv"], spec["stdin"]) for _ in range(args.samples)]
+        samples = [run_sample(spec["argv"], spec["stdin"]) for _ in range(n_samples)]
         if any(s["exit"] != 0 for s in samples):
             print(f"measure: FAIL - workload '{name}' had non-zero exit", file=sys.stderr)
             return 1

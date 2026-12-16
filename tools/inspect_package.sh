@@ -25,8 +25,10 @@
 #   "cannot inspect" is never a PASS.
 #
 #   inspect_package.sh <tarball>     — inspect and gate
-#   inspect_package.sh --self-test   — feed the gate corrupted listings
+#   inspect_package.sh --self-test   — feed the gates corrupted listings
 set -euo pipefail
+
+source "$(dirname "$0")/dist_layout.sh"
 
 # dep_gate MODE — read dependency-listing lines on stdin, apply the
 # allowlist policy, FAIL (return 1) on any violation. MODE: otool | ldd |
@@ -89,6 +91,36 @@ dep_gate() {
     return "$fail"
 }
 
+# whitelist_gate TOP-NAME — read `tar -tzf` entries on stdin, require
+# every entry to be part of the canonical layout anchored at TOP-NAME:
+# the top dir itself, its bin/ and examples/ subdirs, the three shipped
+# files, nothing else. A match at any other depth or under any other
+# top component FAILs (the old `*/...` globs let a nested binary slip
+# through while the dep gate inspected a different tree).
+whitelist_gate() {
+    local name=$1 entry fail=0
+    while IFS= read -r entry; do
+        case "$entry" in
+            "$name/"|"$name/bin/"|"$name/bin/mcp-slice-server"|"$name/README.txt"|"$name/examples/"|"$name/examples/session.jsonl") ;;
+            *) echo "inspect: UNEXPECTED entry: $entry" >&2; fail=1 ;;
+        esac
+    done
+    return "$fail"
+}
+
+# plain_entries_gate TOP-DIR — every extracted entry is a regular file
+# or directory. A symlinked bin/mcp-slice-server would make the
+# dependency gate inspect the link's HOST target instead of the shipped
+# artifact, so link/fifo/device entries FAIL.
+plain_entries_gate() {
+    local top=$1 stray
+    stray=$(find "$top" ! -type d ! -type f -print -quit)
+    if [ -n "$stray" ]; then
+        echo "inspect: FAIL - non-plain entry in package: $stray" >&2
+        return 1
+    fi
+}
+
 self_test() {
     local pass=0 fail=0
     expect() { # expect <want:pass|fail> <mode> <label> <<< lines
@@ -100,6 +132,42 @@ self_test() {
             if dep_gate "$mode" >/dev/null 2>&1; then echo "  FAIL $label (gate accepted a bad listing)"; fail=$((fail+1));
             else echo "  ok   $label"; pass=$((pass+1)); fi
         fi
+    }
+    expect_wl() { # expect_wl <want:pass|fail> <top-name> <label> <<< entries
+        local want=$1 name=$2 label=$3
+        if [ "$want" = pass ]; then
+            if whitelist_gate "$name" >/dev/null 2>&1; then echo "  ok   $label"; pass=$((pass+1));
+            else echo "  FAIL $label (whitelist rejected a canonical listing)"; fail=$((fail+1)); fi
+        else
+            if whitelist_gate "$name" >/dev/null 2>&1; then echo "  FAIL $label (whitelist accepted a bad listing)"; fail=$((fail+1));
+            else echo "  ok   $label"; pass=$((pass+1)); fi
+        fi
+    }
+    expect_top() { # expect_top <want:pass|fail> <setup:subdirs/files> <label>
+        local want=$1 setup=$2 label=$3 t
+        t=$(mktemp -d)
+        (cd "$t" && eval "$setup")
+        if [ "$want" = pass ]; then
+            if dist_resolve_top "$t" test >/dev/null 2>&1; then echo "  ok   $label"; pass=$((pass+1));
+            else echo "  FAIL $label (resolver rejected a canonical layout)"; fail=$((fail+1)); fi
+        else
+            if dist_resolve_top "$t" test >/dev/null 2>&1; then echo "  FAIL $label (resolver accepted a non-canonical layout)"; fail=$((fail+1));
+            else echo "  ok   $label"; pass=$((pass+1)); fi
+        fi
+        rm -rf "$t"
+    }
+    expect_plain() { # expect_plain <want:pass|fail> <setup> <label>
+        local want=$1 setup=$2 label=$3 t
+        t=$(mktemp -d); mkdir -p "$t/pkg/bin"
+        (cd "$t" && eval "$setup")
+        if [ "$want" = pass ]; then
+            if plain_entries_gate "$t/pkg" >/dev/null 2>&1; then echo "  ok   $label"; pass=$((pass+1));
+            else echo "  FAIL $label (plain-entries gate rejected a plain tree)"; fail=$((fail+1)); fi
+        else
+            if plain_entries_gate "$t/pkg" >/dev/null 2>&1; then echo "  FAIL $label (plain-entries gate accepted a non-plain entry)"; fail=$((fail+1));
+            else echo "  ok   $label"; pass=$((pass+1)); fi
+        fi
+        rm -rf "$t"
     }
     expect pass otool "darwin: libSystem only" <<'EOF'
 .../bin/mcp-slice-server:
@@ -133,6 +201,50 @@ EOF
 libm.so.6
 libssl.so.3
 EOF
+    # Contents whitelist — anchored at the resolved top-dir name.
+    expect_wl pass pkg "whitelist: canonical listing" <<'EOF'
+pkg/
+pkg/bin/
+pkg/bin/mcp-slice-server
+pkg/README.txt
+pkg/examples/
+pkg/examples/session.jsonl
+EOF
+    expect_wl pass pkg "whitelist: dir entries optional" <<'EOF'
+pkg/bin/mcp-slice-server
+pkg/README.txt
+pkg/examples/session.jsonl
+EOF
+    expect_wl fail pkg "whitelist: nested binary rejected" <<'EOF'
+pkg/
+pkg/bin/mcp-slice-server
+pkg/README.txt
+pkg/examples/session.jsonl
+pkg/nested/bin/mcp-slice-server
+EOF
+    expect_wl fail pkg "whitelist: second top component rejected" <<'EOF'
+pkg/
+pkg/bin/mcp-slice-server
+pkg/README.txt
+pkg/examples/session.jsonl
+evil/
+evil/bin/mcp-slice-server
+EOF
+    expect_wl fail pkg "whitelist: extra file rejected" <<'EOF'
+pkg/
+pkg/bin/mcp-slice-server
+pkg/README.txt
+pkg/examples/session.jsonl
+pkg/bin/extra-tool
+EOF
+    # Layout resolution — exactly one top-level directory.
+    expect_top pass "mkdir pkg" "layout: single top dir"
+    expect_top fail "mkdir pkg other" "layout: two top dirs rejected"
+    expect_top fail "mkdir pkg; touch loose" "layout: top-level file rejected"
+    expect_top fail "true" "layout: empty extract rejected"
+    # Plain-entries — links/fifos must not pass as package content.
+    expect_plain pass "touch pkg/bin/mcp-slice-server" "entries: plain binary"
+    expect_plain fail "ln -s /bin/sh pkg/bin/mcp-slice-server" "entries: symlink binary rejected"
     echo "inspect self-test: $pass ok / $fail bad"
     [ "$fail" -eq 0 ]
 }
@@ -148,21 +260,16 @@ tarball=${1:?usage: inspect_package.sh <tarball> | --self-test}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 tar -xzf "$tarball" -C "$tmp"
-top=$(find "$tmp" -mindepth 1 -maxdepth 1 -type d | head -1)
+top=$(dist_resolve_top "$tmp" inspect) || exit 1
+name=${top##*/}
 bin="$top/bin/mcp-slice-server"
 
 echo "== contents (tar -tzf) =="
 tar -tzf "$tarball"
 
-echo "== contents whitelist =="
-fail=0
-while IFS= read -r entry; do
-    case "$entry" in
-        */bin/mcp-slice-server|*/README.txt|*/examples/session.jsonl|*/) ;;
-        *) echo "inspect: UNEXPECTED entry: $entry" >&2; fail=1 ;;
-    esac
-done < <(tar -tzf "$tarball")
-[ "$fail" -eq 0 ] || exit 1
+echo "== contents whitelist (anchored at $name/) =="
+whitelist_gate "$name" < <(tar -tzf "$tarball") || exit 1
+plain_entries_gate "$top" || exit 1
 echo "whitelist: ok"
 
 echo "== sizes =="

@@ -12,6 +12,8 @@
 # outside-the-checkout cwd contract is the issue's explicit requirement.
 set -euo pipefail
 
+source "$(dirname "$0")/dist_layout.sh"
+
 tarball=${1:?usage: clean_runtime_smoke.sh <tarball>}
 [ -f "$tarball" ] || { echo "smoke: no such tarball: $tarball" >&2; exit 1; }
 tarball=$(cd "$(dirname "$tarball")" && pwd -P)/$(basename "$tarball")
@@ -27,7 +29,7 @@ tmp=$(mktemp -d)
 tmp=$(cd "$tmp" && pwd -P)
 trap 'rm -rf "$tmp"' EXIT
 tar -xzf "$tarball" -C "$tmp"
-top=$(find "$tmp" -mindepth 1 -maxdepth 1 -type d | head -1)
+top=$(dist_resolve_top "$tmp" smoke) || exit 1
 bin="$top/bin/mcp-slice-server"
 session="$top/examples/session.jsonl"
 empty="$tmp/empty-path"
@@ -52,8 +54,14 @@ done
 
 # Recorded paths collapse $HOME to "~" — committed evidence must not
 # carry host-absolute user paths. The assertions below compare the raw
-# paths, never the displayed ones.
-display_path() { case "$1" in "$HOME"|"$HOME"/*) echo "~${1#"$HOME"}" ;; *) echo "$1" ;; esac; }
+# paths, never the displayed ones. An empty/unset HOME is not a prefix:
+# "${HOME}/" would be "/", collapsing every absolute path to "~/...".
+display_path() {
+    case "${HOME:+x}" in
+        x) case "$1" in "$HOME"|"$HOME"/*) echo "~${1#"$HOME"}"; return ;; esac ;;
+    esac
+    echo "$1"
+}
 
 echo "== run cwd: outside the checkout (issue #7 requirement) =="
 echo "  checkout root: $(display_path "$ROOT")"

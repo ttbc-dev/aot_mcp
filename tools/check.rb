@@ -38,6 +38,20 @@ def check_syntax
   end
 end
 
+# Shell tooling is parsed by the interpreter its shebang declares, so a
+# syntax error is caught here instead of surfacing only under the
+# Spinel-toolchain native CI.
+def check_shell_syntax
+  Dir.chdir(ROOT) do
+    Dir.glob("{tools,experiments}/**/*.sh").sort.each do |path|
+      shebang = File.open(File.join(ROOT, path), &:readline)
+      shell = shebang =~ /bash/ ? "bash" : "sh"
+      out, status = Open3.capture2e(shell, "-n", File.join(ROOT, path))
+      report(status.success?, "shell syntax #{path}", status.success? ? nil : out.lines.first&.strip)
+    end
+  end
+end
+
 def check_smoke
   out, status = Open3.capture2e(RUBY, File.join(ROOT, "test/smoke_test.rb"), chdir: ROOT)
   report(status.success? && out.include?("smoke: PASS"), "smoke_test",
@@ -74,6 +88,21 @@ def check_pins
   commit = pins.dig("spinel", "commit")
   report(commit.is_a?(String) && commit.match?(/\A[0-9a-f]{40}\z/),
          "spinel pin is a full commit SHA", commit.to_s[0, 12])
+  # The pin resolver (tools/spinel_pin.sh) reads the same fields with
+  # scoped text matching instead of a JSON parser — validate it against
+  # the parsed pins so a format drift fails loudly, never silently
+  # resolves the wrong toolchain.
+  {
+    "--ref" => pins.dig("spinel", "ref"),
+    "--commit" => commit
+  }.each do |flag, want|
+    out, status = Open3.capture2e(File.join(ROOT, "tools/spinel_pin.sh"), flag)
+    got = status.success? ? out.strip : nil
+    report(got == want, "spinel_pin.sh #{flag} == pins #{flag[2..]}", got)
+  end
+  out, status = Open3.capture2e(File.join(ROOT, "tools/spinel_pin.sh"), "--bin")
+  want_bin = File.join(Dir.home, ".local", "spinel-#{pins.dig('spinel', 'ref')}", "bin", "spinel")
+  report(status.success? && out.strip == want_bin, "spinel_pin.sh --bin == $HOME/.local/spinel-<ref>/bin/spinel", out.strip)
 rescue JSON::ParserError => e
   report(false, "pins structure", e.message)
 end
@@ -109,6 +138,7 @@ def check_tool_selftests
 end
 
 check_syntax
+check_shell_syntax
 check_smoke
 check_probes
 check_pins

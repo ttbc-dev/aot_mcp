@@ -148,12 +148,17 @@ slice-probes:
 DIST_TARBALL := $(shell ./tools/dist_name.sh)
 DIST_INPUTS := experiments/vertical-slice/mcp_slice_server.rb \
 	experiments/vertical-slice/clean_session.jsonl \
-	tools/package.sh tools/dist_name.sh
-# The compiler as an mtime input: an absolute SPINEL override is
-# wildcarded directly; the default falls back to the pinned install
-# (matching package.sh's SPINEL resolution). A bare command name cannot
-# be wildcarded — package.sh's absence guard covers that case.
-DIST_SPINEL := $(wildcard $(if $(findstring /,$(SPINEL)),$(SPINEL),$(HOME)/.local/spinel-2026.11.29/bin/spinel))
+	tools/package.sh tools/dist_name.sh tools/spinel_pin.sh
+# The compiler as an mtime input. package.sh resolves $SPINEL (an env or
+# command-line override — both reach the recipe environment) or falls
+# back to the pinned install from tools/spinel_pin.sh, so the union of
+# both candidates is tracked: `command -v` resolves an explicit path or
+# a PATH-searchable bare name; the pin covers the default. Over-tracking
+# only causes spurious rebuilds; under-tracking is the stale-artifact
+# bug. A bare name unresolvable at parse time is covered by package.sh's
+# NOT RUN guard.
+PINNED_SPINEL := $(shell ./tools/spinel_pin.sh)
+DIST_SPINEL := $(wildcard $(PINNED_SPINEL) $(shell command -v $(SPINEL) 2>/dev/null))
 
 dist: $(DIST_TARBALL)
 	@if [ -f "$(DIST_TARBALL)" ]; then echo "dist: $(DIST_TARBALL) ready"; \

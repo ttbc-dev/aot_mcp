@@ -102,14 +102,36 @@ def verify(requests, response_lines)
   checks
 end
 
-# Per-method semantic assertions on the response body. Only result
-# responses are inspected — an error frame already satisfies the
-# result-XOR-error shape check and needs no body contract here.
+# Per-method semantic assertions on the response body. Every method the
+# oracle contracts on must produce a result OBJECT — a scalar/absent
+# result or an error frame is a recorded FAIL, never a silent skip. The
+# single sanctioned error shape is tools/call against an unknown tool
+# (the slice answers -32602); there an error frame is accepted and a
+# result frame still requires isError:true.
 def check_body(req, res, pos, check)
   result = res["result"]
-  return unless result.is_a?(Hash)
+  method = req["method"]
 
-  case req["method"]
+  unless result.is_a?(Hash)
+    case method
+    when "tools/call"
+      params = req["params"]
+      name = params.is_a?(Hash) ? params["name"] : nil
+      if name == "echo"
+        check.call("response #{pos} tools/call produced a result object", false)
+      else
+        check.call(
+          "response #{pos} tools/call unknown tool produced an error",
+          res.key?("error") && !res.key?("result")
+        )
+      end
+    when "initialize", "tools/list"
+      check.call("response #{pos} #{method} produced a result object", false)
+    end
+    return
+  end
+
+  case method
   when "initialize"
     check.call(
       "response #{pos} initialize result protocolVersion == \"#{PROTOCOL_VERSION}\"",
@@ -153,7 +175,7 @@ def check_body(req, res, pos, check)
     else
       check.call(
         "response #{pos} tools/call unknown tool produced an error or isError",
-        res.key?("error") || result["isError"] == true
+        result["isError"] == true
       )
     end
   end
@@ -218,7 +240,11 @@ def self_test
      mutate.call { |m| m[2]["result"]["isError"] = true }, false],
     ["negative: tools/call echo text wrong",
      mutate.call { |m| m[2]["result"]["content"][0]["text"] = "echo:nope" }, false],
-    ["negative: scalar frame on stdout", good + ["42"], false]
+    ["negative: scalar frame on stdout", good + ["42"], false],
+    ["negative: initialize result is a scalar (non-object result must not skip body checks)",
+     mutate.call { |m| m[0]["result"] = "not-an-object" }, false],
+    ["negative: initialize answered with an error frame",
+     mutate.call { |m| m[0].delete("result"); m[0]["error"] = { "code" => -32_601, "message" => "x" } }, false]
   ]
 
   failures = 0

@@ -13,7 +13,7 @@
 #                .../modelcontextprotocol/ruby-sdk/lib). Absent -> the
 #                real-client smoke records NOT RUN, never a fake pass.
 #
-# The pinned toolchain lives at $HOME/.local/spinel-2026.11.29 per
+# The pinned toolchain is resolved by tools/spinel_pin.sh per
 # docs/pins/toolchain.json; the ambient ~/.local/bin/spinel is a different
 # commit and is never used implicitly.
 #
@@ -25,7 +25,7 @@ set -u
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 OUT=${1:?"usage: run.sh <outdir> [spinel-binary]"}
-SPINEL=${2:-"$HOME/.local/spinel-2026.11.29/bin/spinel"}
+SPINEL=${2:-$("$ROOT/tools/spinel_pin.sh")}
 RUBY=${RUBY:-ruby}
 MCP_SDK_LIB=${MCP_SDK_LIB:-}
 

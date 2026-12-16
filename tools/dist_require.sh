@@ -14,7 +14,8 @@ label=${2:?usage: dist_require.sh <tarball> <label>}
 
 [ -f "$tarball" ] && exit 0
 
-SPINEL_BIN=${SPINEL:-"$HOME/.local/spinel-2026.11.29/bin/spinel"}
+PIN=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/spinel_pin.sh
+SPINEL_BIN=${SPINEL:-$("$PIN")}
 if [ -x "$SPINEL_BIN" ] || command -v "$SPINEL_BIN" >/dev/null 2>&1; then
     echo "$label: FAIL - $tarball absent though the toolchain is present" >&2
     exit 1

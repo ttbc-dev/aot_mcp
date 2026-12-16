@@ -23,6 +23,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)
+source tools/dist_layout.sh
 
 RUBY=${RUBY:-ruby}
 PYTHON=${PYTHON:-python3}
@@ -33,9 +34,14 @@ sdk_lib=""
 samples=${MEASURE_SAMPLES:-30}
 while [ $# -gt 0 ]; do
     case "$1" in
-        --out) out=$2; shift 2 ;;
-        --sdk-lib) sdk_lib=$2; shift 2 ;;
-        --samples) samples=$2; shift 2 ;;
+        --out|--sdk-lib|--samples)
+            [ -n "${2:-}" ] || { echo "dist-verify: flag $1 requires a value" >&2; exit 2; }
+            case "$1" in
+                --out) out=$2 ;;
+                --sdk-lib) sdk_lib=$2 ;;
+                --samples) samples=$2 ;;
+            esac
+            shift 2 ;;
         -*) echo "dist-verify: unknown flag $1" >&2; exit 2 ;;
         *) tarball=$1; shift ;;
     esac
@@ -61,7 +67,7 @@ extract="$out/extracted"
 rm -rf "$extract"
 mkdir -p "$extract"
 tar -xzf "$tarball" -C "$extract"
-top=$(find "$extract" -mindepth 1 -maxdepth 1 -type d | head -1)
+top=$(dist_resolve_top "$extract" dist-verify) || exit 1
 bin="$top/bin/mcp-slice-server"
 session="$top/examples/session.jsonl"
 [ -x "$bin" ] || { echo "dist-verify: FAIL - $bin missing in tarball" >&2; exit 1; }

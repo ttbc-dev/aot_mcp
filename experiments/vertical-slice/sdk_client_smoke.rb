@@ -130,11 +130,12 @@ def sdk_dir
 end
 
 # sdk_dir with the caller's $HOME collapsed to "~" — committed evidence
-# must not carry host-absolute user paths.
+# must not carry host-absolute user paths. An empty HOME is not a
+# prefix: "#{home}/" would be "/", collapsing every absolute path.
 def sdk_dir_display
   dir = sdk_dir
   home = ENV["HOME"]
-  if dir && home && (dir == home || dir.start_with?("#{home}/"))
+  if dir && home && !home.empty? && (dir == home || dir.start_with?("#{home}/"))
     dir = "~#{dir.delete_prefix(home)}"
   end
   dir

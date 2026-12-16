@@ -5,14 +5,14 @@
 # whitelisted by tools/inspect_package.sh.
 #
 # Ported from devflow-spike tools/package.sh @ 0b14801f — provenance in
-# THIRD_PARTY.md. The default toolchain is the pinned install at
-# $HOME/.local/spinel-2026.11.29 (docs/pins/toolchain.json); the ambient
+# THIRD_PARTY.md. The default toolchain is the pinned install resolved
+# by tools/spinel_pin.sh (docs/pins/toolchain.json); the ambient
 # ~/.local/bin/spinel is a different commit and is never used implicitly.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-SPINEL_BIN=${SPINEL:-"$HOME/.local/spinel-2026.11.29/bin/spinel"}
+SPINEL_BIN=${SPINEL:-$(tools/spinel_pin.sh)}
 if ! [ -x "$SPINEL_BIN" ] && ! command -v "$SPINEL_BIN" >/dev/null 2>&1; then
     # Without the toolchain no fresh artifact can exist; remove stale ones so
     # dist-* targets report NOT RUN instead of passing on old evidence.

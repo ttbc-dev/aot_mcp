@@ -8,21 +8,22 @@
 #
 #   run_repros.sh [--require] [spinel-binary] [outdir]
 #
-# Defaults: the pinned install $HOME/.local/spinel-2026.11.29/bin/spinel;
-# logs under .tmp/toolchain-repros/. --require turns an absent toolchain
-# into exit 1 — CI passes it so a NOT RUN can never masquerade as green —
-# and also fails on verdicts that diverge from the recorded expectations
-# (UNEXPECTED, CONTROL FAIL, COMPILE-FAIL, R01 appearing fixed,
-# unclassified repros). Without --require the run is purely
-# observational: unexpected verdicts are logged and counted in the
-# summary, the script still exits 0.
+# Defaults: the pinned install resolved by tools/spinel_pin.sh
+# (docs/pins/toolchain.json); logs under .tmp/toolchain-repros/.
+# --require turns an absent toolchain into exit 1 — CI passes it so a
+# NOT RUN can never masquerade as green — and also fails on verdicts
+# that diverge from the recorded expectations (UNEXPECTED, CONTROL
+# FAIL, COMPILE-FAIL, R01 appearing fixed, unclassified repros).
+# Without --require the run is purely observational: unexpected
+# verdicts are logged and counted in the summary, the script still
+# exits 0.
 set -u
 
 REQUIRE=0
 [ "${1:-}" = "--require" ] && { REQUIRE=1; shift; }
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
-SPINEL=${1:-"$HOME/.local/spinel-2026.11.29/bin/spinel"}
+SPINEL=${1:-$("$ROOT/tools/spinel_pin.sh")}
 OUT=${2:-"$ROOT/.tmp/toolchain-repros"}
 
 echo "platform: $(uname -sm)"

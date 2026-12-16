@@ -33,22 +33,23 @@ jobs:
         run: ruby -v
       - name: Fetch pinned Spinel toolchain (docs/pins/toolchain.json)
         run: |
+          SRC=$(./tools/spinel_pin.sh --src)
           mkdir -p "$HOME/.local/src"
-          git init "$HOME/.local/src/spinel-2026.11.29"
-          git -C "$HOME/.local/src/spinel-2026.11.29" remote add origin https://github.com/matz/spinel
-          git -C "$HOME/.local/src/spinel-2026.11.29" fetch --depth 1 origin 355f03cb3c2b2fa2ce345dce8986419a0e8b815d
-          git -C "$HOME/.local/src/spinel-2026.11.29" checkout FETCH_HEAD
+          git init "$SRC"
+          git -C "$SRC" remote add origin https://github.com/matz/spinel
+          git -C "$SRC" fetch --depth 1 origin "$(./tools/spinel_pin.sh --commit)"
+          git -C "$SRC" checkout FETCH_HEAD
       - name: Build and install pinned Spinel
         run: |
-          cd "$HOME/.local/src/spinel-2026.11.29"
+          cd "$(./tools/spinel_pin.sh --src)"
           make deps
           # -j1 matches the serialized build in docs/pins/toolchain.json.
           make -j1
-          make install PREFIX="$HOME/.local/spinel-2026.11.29"
-          echo "$HOME/.local/spinel-2026.11.29/bin" >> "$GITHUB_PATH"
+          make install PREFIX="$(./tools/spinel_pin.sh --prefix)"
+          echo "$(./tools/spinel_pin.sh --prefix)/bin" >> "$GITHUB_PATH"
       - name: Record built Spinel version
         run: |
-          "$HOME/.local/spinel-2026.11.29/bin/spinel" --version
+          "$(./tools/spinel_pin.sh --bin)" --version
       - name: Fetch pinned ruby-sdk (interop client, docs/pins/toolchain.json)
         run: |
           mkdir -p "$HOME/.local/src"
