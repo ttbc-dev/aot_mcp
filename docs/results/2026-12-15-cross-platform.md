@@ -2,19 +2,28 @@
 
 Status: **PASS on macOS arm64** (local host, head `1c5cf48`: package,
 dependency gate, clean-env run outside the checkout, protocol battery,
-two real clients);
+two real clients — this revision's harness-only fixes are not tarball
+prerequisites, so that binary evidence stays valid);
 **PASS on Linux x86-64** (CI `blacksmith-2vcpu-ubuntu-2404`, run
-`49473463510` job `152299277471`, head `e938247`: same contract, all
+`49755991618` job `153278821683`, head `8d9dd92`: same contract, all
 green); the `macos-15` CI leg also ran the same steps green (job
-`152299277948`, figures recorded separately as CI-observed).
+`153278821218`, figures recorded separately as CI-observed).
 
 This revision records the **hardened validation harness** per the PR #20
 review: build-once-verify-many with SHA256-bound results, `pipefail`
 failure propagation, a clean-runtime cwd outside the checkout, a
 semantic JSON oracle instead of grep assertions, and a shared-library
-dependency gate. The earlier pre-hardening run (`49459119945`, head
-`f13b897`) remains referenced below as labeled history — its
-observations are not mixed with this revision's.
+dependency gate. A later revision (head `8d9dd92`) closed the next
+review round's harness findings: the smoke watchdog kills the packaged
+binary itself rather than an orphaned wrapper subshell,
+`SMOKE_DEADLINE` is validated as a positive integer before the binary
+launches, pin cross-validation requires the pin probe to succeed (no
+`nil == nil` passes), and the session oracle accepts only the contracted
+error codes (`-32601` uncontracted method, `-32602` unknown tool). The
+earlier pre-hardening run (`49459119945`, head `f13b897`) and the prior
+hardened CI run (`49473463510`, head `e938247`) remain referenced below
+as labeled history — their observations are not mixed with this
+revision's.
 
 Issue: #7 — M0-F cross-platform and real-client validation.
 Hypothesis H6: the vertical-slice binary runs on macOS arm64 **and**
@@ -129,39 +138,43 @@ macOS arm64 (this host, head `1c5cf48`,
 	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
 ```
 
-Linux x86-64 (`blacksmith-2vcpu-ubuntu-2404` CI leg, run `49473463510`
-job `152299277471`, head `e938247`; `rss_unit` is KiB — `ru_maxrss`
+Linux x86-64 (`blacksmith-2vcpu-ubuntu-2404` CI leg, run `49755991618`
+job `153278821683`, head `8d9dd92`; `rss_unit` is KiB — `ru_maxrss`
 base differs by OS, never conflated):
 
 | Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
 | Spinel toolchain build on Linux | pinned `355f03cb` compiles via `make deps && make -j1 && make install` | built, `spinel unreleased (355f03cb) [gcc 13.3.0 (cc)]` — the commit-only fetch (no tag) reports "unreleased"; commit is the pin | PASS | CI job log |
-| Artifact identity | every check bound to one artifact | tarball sha256 `367c8c8c…cb11` (305,358 B); binary sha256 `66f91286…3344` (634,056 B) — distinct from the pre-hardening `dcceba6f…e7bb` and from the prior hardened run's `7e47ee48…2426`: the Spinel link is not bit-reproducible across fresh checkouts (recorded spike finding), sha binding is what makes the checks joinable | PASS | [linux-x86_64/manifest.json](2026-12-15-cross-platform/linux-x86_64/manifest.json) |
+| Artifact identity | every check bound to one artifact | tarball sha256 `7b2af5d3…fb54` (305,088 B); binary sha256 `eaedd006…d4c` (634,056 B) — distinct from the pre-hardening `dcceba6f…e7bb` and from both prior hardened runs (`7e47ee48…2426`, `66f91286…3344`): the Spinel link is not bit-reproducible across fresh checkouts (recorded spike finding), sha binding is what makes the checks joinable | PASS | [linux-x86_64/manifest.json](2026-12-15-cross-platform/linux-x86_64/manifest.json) |
 | Package + contents | same whitelist under `linux-x86_64` name | `mcp-slice-server-0.0.0-linux-x86_64/` same 6 entries; whitelist ok | PASS | [linux-x86_64/inspect.log](2026-12-15-cross-platform/linux-x86_64/inspect.log) |
 | Dependency gate | allowlist sonames only; `not found` fails | `ldd`: linux-vdso, libm.so.6, libc.so.6, ld-linux-x86-64.so.2 — all within policy; gate PASS | PASS | same |
 | Clean runtime smoke | `env -i` contract + cwd outside checkout + semantic oracle | tools absent; rundir `/tmp/tmp.…/run` (outside the `~/_work/…` checkout — recorded paths collapse `$HOME`), `env -i pwd` confirms; 19-check oracle PASS | PASS | [linux-x86_64/clean-smoke.log](2026-12-15-cross-platform/linux-x86_64/clean-smoke.log) |
 | Packaged protocol battery | 24/24 cases PASS | 24/24 PASS | PASS | [linux-x86_64/battery/](2026-12-15-cross-platform/linux-x86_64/battery/) |
 | SDK client (legacy mode) | connect + list + call PASS | PASS (all 8 checks, ruby-sdk @ `87cb94cc` fetched at pin) | PASS | [linux-x86_64/sdk-smoke-packaged.json](2026-12-15-cross-platform/linux-x86_64/sdk-smoke-packaged.json) |
-| Binary / install size | observation recorded | binary 634,056 B; tarball 305,358 B; extracted 635,333 B | PASS | [linux-x86_64/measure.json](2026-12-15-cross-platform/linux-x86_64/measure.json) |
-| Startup (stdin EOF), n=20 | observation recorded | median 0.41 ms; peak RSS 18,948 KiB | PASS | same |
-| MCP session (4 frames), n=20 | observation recorded | median 0.41 ms; peak RSS 18,948 KiB | PASS | same |
-| Echo bulk (200 pipelined calls), n=20 | observation recorded | median 0.98 ms; peak RSS 18,948 KiB | PASS | same (shared-runner noise caveat) |
+| Binary / install size | observation recorded | binary 634,056 B; tarball 305,088 B; extracted 635,333 B | PASS | [linux-x86_64/measure.json](2026-12-15-cross-platform/linux-x86_64/measure.json) |
+| Startup (stdin EOF), n=20 | observation recorded | median 0.345 ms; peak RSS 19,220 KiB | PASS | same |
+| MCP session (4 frames), n=20 | observation recorded | median 0.37 ms; peak RSS 19,220 KiB | PASS | same |
+| Echo bulk (200 pipelined calls), n=20 | observation recorded | median 0.891 ms; peak RSS 19,348 KiB | PASS | same (shared-runner noise caveat) |
 
 `ldd` on the packaged Linux binary (verbatim):
 
 ```text
-linux-vdso.so.1 (0x00007ffe2bb17000)
-libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f6a35b31000)
-libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f6a35400000)
-/lib64/ld-linux-x86-64.so.2 (0x00007f6a35c26000)
+linux-vdso.so.1 (0x00007ffc21bb9000)
+libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007fadc6f7d000)
+libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fadc6800000)
+/lib64/ld-linux-x86-64.so.2 (0x00007fadc7072000)
 ```
 
-The `blacksmith-6vcpu-macos-15` CI leg (job `152299277948`) also ran the
-full verify step green: whitelist ok, dep gate PASS (libSystem only),
-outside-checkout clean smoke PASS, 24/24 battery, SDK smoke PASS —
-binary 535,472 B (sha256 `f5297722…89ac`), startup median 1.50 ms on
-the runner toolchain (distinct from the local 537,280 B / 2.48 ms
-figures; clang 17.0.0 vs local clang 21.0.0 — kept separate).
+The `blacksmith-6vcpu-macos-15` CI leg (run `49755991618`, job
+`153278821218`, head `8d9dd92`) also ran the full verify step green:
+whitelist ok, dep gate PASS (libSystem only), outside-checkout clean
+smoke PASS, 24/24 battery, SDK smoke PASS — binary 535,472 B, sha256
+`f5297722…89ac` (**bit-identical to the prior CI run's** — this
+revision's fixes touch harness tools only, none of which are tarball
+prerequisites); tarball sha256 `a1349eb3…aac` (252,512 B). Startup
+median 1.63 ms, 4-frame session 1.45 ms, 200-call bulk 2.10 ms on the
+runner toolchain (distinct from the local 537,280 B / 2.48 ms figures;
+clang 17.0.0 vs local clang 21.0.0 — kept separate).
 Evidence: [darwin-arm64-ci/](2026-12-15-cross-platform/darwin-arm64-ci/).
 
 ### Harness-hardening negative tests (this revision)
@@ -172,8 +185,9 @@ recorded run in [darwin-arm64/negative-tests.log](2026-12-15-cross-platform/darw
 
 | Negative test | Expected | Actual | Result |
 | --- | --- | --- | --- |
-| `verify_session.rb --self-test` | real transcript accepted; 16 rejections (13 corruptions + scalar result + error-frame initialize + uncontracted method answered with a result); an uncontracted method answered with a `-32601` error frame accepted (closed-world oracle) | 18/18 expectations met | PASS |
+| `verify_session.rb --self-test` | real transcript accepted; 20 rejections (16 corruptions + uncontracted method answered with a result / a non-`-32601` code / `error:null` + unknown tool answered with a non-`-32602` code / `error:null`); contracted error frames accepted (`-32601` uncontracted method, `-32602` unknown tool — closed-world oracle) | 23/23 expectations met | PASS |
 | `inspect_package.sh --self-test` | libSystem-only and vdso+libm+libc+ld-linux accepted; Homebrew dep, libssl, `not found`, bad NEEDED each rejected; whitelist requires the documented members (missing README/session, extra/nested members, symlink entry, bad layout each rejected) | 19/19 expectations met | PASS |
+| `clean_runtime_smoke.sh --self-test` | canned-session package PASS; hung server → FAIL with diagnostics and the packaged pid confirmed dead (pidfile + `kill -0`, no orphan); `SMOKE_DEADLINE=abc` and `=0` rejected before the binary launches (exit 2) | 4/4 expectations met | PASS |
 | `false \| tee log` under `bash -eo pipefail` | nonzero propagates through tee | exit 1 | PASS |
 | `dist_verify.sh` on missing artifact | explicit FAIL | `FAIL - artifact absent`, exit 1 | PASS |
 | `dist_require.sh` 3-state | present→proceed; toolchain+missing→FAIL; toolchain missing→NOT RUN | exit 0 / exit 1 / exit 0 | PASS |
@@ -203,7 +217,11 @@ contract green on both platforms under the phony-`dist` per-check
 rebuild flow; those observations validated the product but not the
 harness. They are superseded by this revision — historical numbers
 (local binary `3df27cba…`, Linux `dcceba6f…`, at `f13b897`) are not
-re-quoted above. The darwin-arm64 inspector
+re-quoted above. Run `49473463510` (head `e938247`, prior hardened
+harness) recorded the same CI contract green (Linux tarball
+`367c8c8c…cb11`, binary `66f91286…3344`); its per-platform evidence
+dirs are replaced by this revision's harvest — the replaced files
+remain reachable in git history at that head. The darwin-arm64 inspector
 transcripts are the exception: they were recorded at `f13b897` against
 a binary bit-identical to this revision's (`3df27cba…`), so they remain
 valid evidence for the unchanged protocol surface.
@@ -255,18 +273,28 @@ valid evidence for the unchanged protocol surface.
   repro all count as faults (recorded R01 PRESENT, control PASS, and
   correct-delivery verdicts stay green; observational local runs still
   exit 0).
-- `tools/check.rb` now runs both tool self-tests plus a Python syntax
-  gate and the sdk-pin cross-validation — the negative suite and pin
-  coherence are exercised on every `make check`.
+- `tools/check.rb` now runs all three tool self-tests
+  (`inspect_package.sh`, `verify_session.rb`, `clean_runtime_smoke.sh`)
+  plus a Python syntax gate and the sdk-pin cross-validation — the
+  negative suite and pin coherence are exercised on every `make check`.
+  The pin cross-validation requires the pin probe to succeed: a failed
+  `sdk_pin.sh`/`spinel_pin.sh` call compared against a missing pins key
+  can no longer pass as `nil == nil`.
 - Every wait is bounded: `run_repros.sh` runs each repro under a 30 s
   watchdog, `clean_runtime_smoke.sh` bounds the packaged run
-  (`SMOKE_DEADLINE`), `measure.py` enforces `SAMPLE_DEADLINE_S` via a
+  (`SMOKE_DEADLINE` — validated as a positive integer before the binary
+  launches; the watchdog kills the packaged binary itself and the
+  script still reports FAIL + diagnostics even when the watcher has
+  already exited), `measure.py` enforces `SAMPLE_DEADLINE_S` via a
   timer thread (blocking `wait4` keeps the measured wall honest — no
   poll-loop inflation), and `native.yml` caps the job at 45 min.
 - The wire oracle is closed-world: `verify_session.rb` only contracts
   the methods the session sends — an uncontracted method answered with
-  a result is FAIL (the oracle must be extended), while the `-32601`
-  error frame the server returns for it is accepted.
+  a result is FAIL (the oracle must be extended), while the contracted
+  `-32601` error frame the server returns for it is accepted. An error
+  frame carrying a different code, `error:null`, or a frame that also
+  carries `result` is FAIL; the same contraction applies to the
+  unknown-tool arm (`-32602`).
 - Measurements carry `rss_unit` (bytes on macOS, KiB on Linux),
   `binary_matches_shipped`, and `session_matches_shipped` (the measured
   session is bound to the packaged `examples/session.jsonl` sha256);
@@ -290,8 +318,8 @@ valid evidence for the unchanged protocol surface.
   clients — the pinned ruby-sdk (legacy mode) and MCP Inspector 2.13.0 —
   drive the lifecycle successfully.
 - **H6 holds on Linux x86-64** (CI `blacksmith-2vcpu-ubuntu-2404`, run
-  `49473463510`, evidence harvested at head `e938247` — the next CI run
-  under this revision refreshes those figures): the same pinned commit
+  `49755991618` job `153278821683`, evidence harvested at head
+  `8d9dd92`): the same pinned commit
   builds under gcc 13.3.0 into a
   634 KB ELF passing the dependency gate (libm/libc/ld-linux/vdso only);
   the same whitelist, outside-checkout clean-env session, 24-case
@@ -304,8 +332,10 @@ valid evidence for the unchanged protocol surface.
   `tee` (pipefail), every required verification fails explicitly rather
   than reporting a fake PASS, all five verifications bind to one
   artifact's SHA256, the wire oracle is semantic (key order/whitespace
-  insensitive, 19 checks), and both gates carry self-test negative
-  suites wired into `make check`.
+  insensitive, 19 checks) and rejects uncontracted error frames, and
+  all three gates carry self-test negative suites wired into
+  `make check` — including the smoke watchdog, which self-tests that a
+  hung packaged binary is killed by pid and leaves no orphan.
 - Second-platform provenance complete: both platforms build
   `355f03cb`, package an identical-content tarball shape, and serve a
   real client. **H6 holds on both platforms — hypothesis confirmed.**
