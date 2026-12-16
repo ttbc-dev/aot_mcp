@@ -41,12 +41,16 @@ jobs:
           git -C "$SRC" checkout FETCH_HEAD
       - name: Build and install pinned Spinel
         run: |
-          cd "$(./tools/spinel_pin.sh --src)"
+          # Resolve pins before cd — ./tools is only reachable from the
+          # repo root, not from inside the Spinel source tree.
+          SRC=$(./tools/spinel_pin.sh --src)
+          PREFIX=$(./tools/spinel_pin.sh --prefix)
+          cd "$SRC"
           make deps
           # -j1 matches the serialized build in docs/pins/toolchain.json.
           make -j1
-          make install PREFIX="$(./tools/spinel_pin.sh --prefix)"
-          echo "$(./tools/spinel_pin.sh --prefix)/bin" >> "$GITHUB_PATH"
+          make install PREFIX="$PREFIX"
+          echo "$PREFIX/bin" >> "$GITHUB_PATH"
       - name: Record built Spinel version
         run: |
           "$(./tools/spinel_pin.sh --bin)" --version
