@@ -1,0 +1,10 @@
+{"event":"case","name":"pipelined","runtime":"native","cmd":".tmp/dist-verify/extracted/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server"}
+{"event":"write","bytes":160}
+{"event":"write","bytes":47}
+{"event":"write","bytes":97}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-m0e-slice\",\"version\":\"0.0.0\"}}}"}
+{"event":"check","label":"reply 1","ok":true}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"tools\":[{\"name\":\"echo\",\"description\":\"Echo the text argument back\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"],\"additionalProperties\":false}}]}}"}
+{"event":"check","label":"reply 2","ok":true}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"echo:x\"}],\"isError\":false}}"}
+{"event":"check","label":"reply 3 in order","ok":true}

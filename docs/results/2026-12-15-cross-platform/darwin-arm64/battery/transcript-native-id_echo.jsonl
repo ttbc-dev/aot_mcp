@@ -1,0 +1,16 @@
+{"event":"case","name":"id_echo","runtime":"native","cmd":".tmp/dist-verify/extracted/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server"}
+{"event":"write","bytes":59}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":\"str-abc-123\",\"result\":{\"tools\":[{\"name\":\"echo\",\"description\":\"Echo the text argument back\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"],\"additionalProperties\":false}}]}}"}
+{"event":"check","label":"string id echoed","ok":true}
+{"event":"write","bytes":62}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":9007199254740993,\"result\":{\"tools\":[{\"name\":\"echo\",\"description\":\"Echo the text argument back\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"],\"additionalProperties\":false}}]}}"}
+{"event":"check","label":"2^53+1 id echoed","ok":true}
+{"event":"write","bytes":47}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":0,\"result\":{\"tools\":[{\"name\":\"echo\",\"description\":\"Echo the text argument back\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"],\"additionalProperties\":false}}]}}"}
+{"event":"check","label":"zero id echoed","ok":true}
+{"event":"write","bytes":49}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":-42,\"result\":{\"tools\":[{\"name\":\"echo\",\"description\":\"Echo the text argument back\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"],\"additionalProperties\":false}}]}}"}
+{"event":"check","label":"negative id echoed","ok":true}
+{"event":"write","bytes":48}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":\"\",\"result\":{\"tools\":[{\"name\":\"echo\",\"description\":\"Echo the text argument back\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"],\"additionalProperties\":false}}]}}"}
+{"event":"check","label":"empty-string id echoed","ok":true}

@@ -1,0 +1,18 @@
+{
+  "recorded_at": "2026-12-16T08:44:16Z",
+  "platform": {"system": "Darwin", "machine": "arm64"},
+  "artifact": {
+    "tarball": "build/dist/mcp-slice-server-0.0.0-darwin-arm64.tar.gz",
+    "tarball_sha256": "a1349eb38eb98aa83dca99aa93a5e8ad67b37210036b94ac6888fcd1d7130aac",
+    "tarball_bytes": 252512,
+    "binary_sha256": "f52977227436b467aafd654fa3c0ba0f2f19219d5bd87c84ec751bdab04b89ac",
+    "binary_bytes": 535472
+  },
+  "checks": [
+    {"name": "inspect", "status": "PASS", "verified_tarball_sha256": "a1349eb38eb98aa83dca99aa93a5e8ad67b37210036b94ac6888fcd1d7130aac", "verified_binary_sha256": "f52977227436b467aafd654fa3c0ba0f2f19219d5bd87c84ec751bdab04b89ac"},
+    {"name": "clean-smoke", "status": "PASS", "verified_tarball_sha256": "a1349eb38eb98aa83dca99aa93a5e8ad67b37210036b94ac6888fcd1d7130aac", "verified_binary_sha256": "f52977227436b467aafd654fa3c0ba0f2f19219d5bd87c84ec751bdab04b89ac"},
+    {"name": "measure", "status": "PASS", "verified_tarball_sha256": "a1349eb38eb98aa83dca99aa93a5e8ad67b37210036b94ac6888fcd1d7130aac", "verified_binary_sha256": "f52977227436b467aafd654fa3c0ba0f2f19219d5bd87c84ec751bdab04b89ac"},
+    {"name": "battery", "status": "PASS", "verified_tarball_sha256": "a1349eb38eb98aa83dca99aa93a5e8ad67b37210036b94ac6888fcd1d7130aac", "verified_binary_sha256": "f52977227436b467aafd654fa3c0ba0f2f19219d5bd87c84ec751bdab04b89ac"},
+    {"name": "sdk", "status": "PASS", "verified_tarball_sha256": "a1349eb38eb98aa83dca99aa93a5e8ad67b37210036b94ac6888fcd1d7130aac", "verified_binary_sha256": "f52977227436b467aafd654fa3c0ba0f2f19219d5bd87c84ec751bdab04b89ac"}
+  ]
+}

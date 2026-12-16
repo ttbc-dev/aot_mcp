@@ -1,0 +1,121 @@
+name: Native (pinned Spinel)
+# Cost gate (issue #21): the heavy legs (~8-10 min toolchain build each,
+# macOS billed at a higher multiplier) run on merge to main and on manual
+# dispatch only — not on every PR push. Dispatch stays available so a PR
+# that needs packaged artifacts for evidence can still harvest them.
+on:
+  push:
+    branches: [main]
+    # Evidence refreshes and other docs-only commits do not change the
+    # toolchain build or packaged binary — skip the legs entirely.
+    paths-ignore: ['docs/**']
+  workflow_dispatch:
+# A push event and its pull_request twin share a head SHA; run once.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+defaults:
+  run:
+    # Pin the documented GitHub default (`bash --noprofile --norc -eo
+    # pipefail` on Linux/macOS) explicitly rather than relying on it
+    # silently — failures inside tee'd pipelines must keep propagating
+    # to the step instead of being masked by tee's exit 0 (PR #20).
+    shell: bash
+jobs:
+  native:
+    # Outer bound for every spawned-binary wait in the harness — a hung
+    # toolchain build or packaged server fails the job, never stalls it.
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # Runner policy: CONTRIBUTING.md — private repo prefers
+        # Blacksmith; ubuntu-2404 gives the Linux x86-64 leg, macos-15
+        # the arm64 leg. Building the pinned toolchain takes ~8–10 min
+        # per leg at -j1 (serialized, matching docs/pins/toolchain.json).
+        os: [blacksmith-2vcpu-ubuntu-2404, blacksmith-6vcpu-macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        # Series pin, not the exact 3.3.6 patch — same recorded
+        # divergence as scaffold.yml (docs/pins/toolchain.json
+        # cruby.ci_divergence).
+        with:
+          ruby-version: '3.3'
+      - name: Record resolved ruby
+        run: ruby -v
+      - name: Fetch pinned Spinel toolchain (docs/pins/toolchain.json)
+        run: |
+          SRC=$(./tools/spinel_pin.sh --src)
+          mkdir -p "$HOME/.local/src"
+          git init "$SRC"
+          # Idempotent: `remote add` fails when origin already exists.
+          git -C "$SRC" remote add origin https://github.com/matz/spinel 2>/dev/null \
+            || git -C "$SRC" remote set-url origin https://github.com/matz/spinel
+          git -C "$SRC" fetch --depth 1 origin "$(./tools/spinel_pin.sh --commit)"
+          git -C "$SRC" checkout FETCH_HEAD
+      - name: Build and install pinned Spinel
+        run: |
+          # Resolve pins before cd — ./tools is only reachable from the
+          # repo root, not from inside the Spinel source tree.
+          SRC=$(./tools/spinel_pin.sh --src)
+          PREFIX=$(./tools/spinel_pin.sh --prefix)
+          cd "$SRC"
+          make deps
+          # -j1 matches the serialized build in docs/pins/toolchain.json.
+          make -j1
+          make install PREFIX="$PREFIX"
+          echo "$PREFIX/bin" >> "$GITHUB_PATH"
+      - name: Record built Spinel version
+        run: |
+          "$(./tools/spinel_pin.sh --bin)" --version
+      - name: Fetch pinned ruby-sdk (interop client, docs/pins/toolchain.json)
+        # Same pins-file contract as the Spinel leg: the commit is
+        # resolved by tools/sdk_pin.sh, never hardcoded — a pins bump
+        # cannot silently diverge from CI.
+        run: |
+          mkdir -p "$HOME/.local/src"
+          git init "$HOME/.local/src/ruby-sdk"
+          git -C "$HOME/.local/src/ruby-sdk" remote add origin https://github.com/modelcontextprotocol/ruby-sdk 2>/dev/null \
+            || git -C "$HOME/.local/src/ruby-sdk" remote set-url origin https://github.com/modelcontextprotocol/ruby-sdk
+          git -C "$HOME/.local/src/ruby-sdk" fetch --depth 1 origin "$(./tools/sdk_pin.sh --commit)"
+          git -C "$HOME/.local/src/ruby-sdk" checkout FETCH_HEAD
+      - name: Install SDK harness dependency
+        # Runtime dep of the SDK's client (>= 2.4 per mcp.gemspec at the
+        # pin); the slice itself has no gem dependencies. Name+version
+        # come from the pins file.
+        run: gem install "$(./tools/sdk_pin.sh --gem-name)" -v "$(./tools/sdk_pin.sh --gem-version)"
+      - name: Build dist once (M0-F)
+        run: |
+          make dist
+          # Gating-hole guard: a NOT RUN exit-0 from `dist` must not
+          # leave this step green with zero evidence — require the
+          # deterministically named tarball to exist before continuing.
+          test -f "$(tools/dist_name.sh)"
+      - name: Verify the one artifact (inspect + clean smoke + measure + battery + SDK client)
+        run: |
+          mkdir -p .tmp/evidence
+          # Build-once-verify-many: every check runs against the SAME
+          # tarball and is bound to its SHA256 in manifest.json.
+          ./tools/dist_verify.sh "$(tools/dist_name.sh)" \
+            --out .tmp/evidence \
+            --sdk-lib "$HOME/.local/src/ruby-sdk/lib" \
+            --samples 20 2>&1 | tee .tmp/evidence/dist-verify.log
+      - name: Toolchain divergence check (R01 / yield-ensure / I02)
+        run: |
+          # --require: a missing toolchain must fail the step, never
+          # report NOT RUN behind a green checkmark. Per-repro compile/run
+          # logs go under .tmp/evidence/ so a COMPILE-FAIL/UNEXPECTED
+          # verdict's cited log is part of the uploaded artifact.
+          experiments/toolchain/run_repros.sh --require \
+            "$(./tools/spinel_pin.sh --bin)" .tmp/evidence/toolchain-repros \
+            2>&1 | tee .tmp/evidence/toolchain-repros.log
+      - name: Upload per-platform evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cross-platform-${{ matrix.os }}
+          path: .tmp/evidence/

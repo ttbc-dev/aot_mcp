@@ -1,0 +1,11 @@
+mcp-slice-server ready
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "echo:inspector-smoke"
+    }
+  ],
+  "isError": false
+}
+eof

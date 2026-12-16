@@ -1,0 +1,8 @@
+{"event":"case","name":"notification_silence","runtime":"native","cmd":".tmp/dist-verify/extracted/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server"}
+{"event":"write","bytes":55}
+{"event":"write","bytes":92}
+{"event":"write","bytes":51}
+{"event":"check","label":"all notifications silent","ok":true}
+{"event":"write","bytes":160}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-m0e-slice\",\"version\":\"0.0.0\"}}}"}
+{"event":"check","label":"server still serves after notifications","ok":true}

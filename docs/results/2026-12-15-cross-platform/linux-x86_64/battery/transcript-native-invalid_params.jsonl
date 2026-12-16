@@ -1,0 +1,16 @@
+{"event":"case","name":"invalid_params","runtime":"native","cmd":".tmp/evidence/extracted/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server"}
+{"event":"write","bytes":160}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-m0e-slice\",\"version\":\"0.0.0\"}}}"}
+{"event":"check","label":"initialize result frame","ok":true}
+{"event":"write","bytes":47}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32602,\"message\":\"Invalid params: tools/call params must be an object\"}}"}
+{"event":"check","label":"missing params -> -32602","ok":true}
+{"event":"write","bytes":73}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32602,\"message\":\"Invalid params: tools/call name must be a string\"}}"}
+{"event":"check","label":"missing name -> -32602","ok":true}
+{"event":"write","bytes":67}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":4,\"error\":{\"code\":-32602,\"message\":\"Invalid params: tools/call name must be a string\"}}"}
+{"event":"check","label":"non-string name -> -32602","ok":true}
+{"event":"write","bytes":63}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":5,\"error\":{\"code\":-32602,\"message\":\"Invalid params: tools/call params must be an object\"}}"}
+{"event":"check","label":"scalar params -> -32602","ok":true}

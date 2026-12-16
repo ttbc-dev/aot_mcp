@@ -1,7 +1,13 @@
-.PHONY: check native-probes native-smoke spinel-compat spinel-compat-cruby stdio-probes slice-probes clean
+.PHONY: check native-probes native-smoke spinel-compat spinel-compat-cruby stdio-probes slice-probes dist dist-inspect dist-smoke dist-measure dist-verify toolchain-repros clean
 
 RUBY ?= ruby
-SPINEL ?= spinel
+# The default compiler is the pin resolved from docs/pins/toolchain.json —
+# the ambient PATH `spinel` is a different commit (b3719ce6) and is never
+# used implicitly. An explicit `SPINEL=` override still wins (absolute
+# path, relative path, or a PATH-searchable bare name — every consumer
+# resolves all three the same way).
+SPINEL ?= $(shell ./tools/spinel_pin.sh)
+PYTHON ?= python3
 
 # CRuby verification: syntax, smoke test, probe goldens, pins, doc links.
 check:
@@ -13,7 +19,7 @@ check:
 # failure is evidence, not a silent pass.
 native-probes:
 	@status=0; \
-	if ! command -v $(SPINEL) >/dev/null 2>&1; then \
+	if ! [ -x "$(SPINEL)" ] && ! command -v "$(SPINEL)" >/dev/null 2>&1; then \
 		echo "native probes: NOT RUN - $(SPINEL) absent"; \
 	else \
 		mkdir -p .tmp/native; \
@@ -41,7 +47,7 @@ native-probes:
 
 # Native smoke: compile and run the smoke test under the pinned Spinel.
 native-smoke:
-	@if ! command -v $(SPINEL) >/dev/null 2>&1; then \
+	@if ! [ -x "$(SPINEL)" ] && ! command -v "$(SPINEL)" >/dev/null 2>&1; then \
 		echo "native smoke: NOT RUN - $(SPINEL) absent"; \
 	else \
 		mkdir -p build/bin .tmp/native; \
@@ -62,7 +68,7 @@ native-smoke:
 # infrastructure fault, distinct from a recorded experiment result.
 spinel-compat:
 	@infra=0; pass=0; fail=0; cfail=0; \
-	if ! command -v $(SPINEL) >/dev/null 2>&1; then \
+	if ! [ -x "$(SPINEL)" ] && ! command -v "$(SPINEL)" >/dev/null 2>&1; then \
 		echo "spinel-compat: NOT RUN - $(SPINEL) absent"; \
 	else \
 		mkdir -p .tmp/spinel-compat; \
@@ -133,6 +139,98 @@ stdio-probes:
 # checkout's lib/) additionally runs the real-client smoke.
 slice-probes:
 	experiments/vertical-slice/run.sh .tmp/slice-probes $(if $(filter file,$(origin SPINEL)),,$(SPINEL))
+
+# M0-F distribution targets (issue #7), build-once-verify-many per the
+# PR #20 review: the tarball is a real FILE target, so it is rebuilt
+# only when a real input drifts (slice source, canned session, packaging
+# machinery, or the pinned compiler binary itself). Repeated
+# inspect/smoke/measure/verify invocations therefore consume the SAME
+# artifact — make's mtime graph replaces the old phony-`dist` rebuilds
+# that could hand each check a different binary. The stale-artifact
+# guard fires when package.sh RUNS: an absent toolchain makes it remove
+# stale artifacts and report NOT RUN (never a fake pass), and
+# tools/dist_require.sh distinguishes that NOT RUN from a real
+# missing-artifact FAIL (toolchain present but no tarball). When inputs
+# are unchanged the recipe never runs — an up-to-date tarball is verified
+# as-is regardless of the current toolchain's presence; that recorded
+# divergence is documented in the results doc.
+DIST_TARBALL := $(shell ./tools/dist_name.sh)
+# The pins file is a real input: a pin `ref` bump must force a rebuild —
+# otherwise the old-pin artifact stays newer than every other input and
+# verify targets would bless a stale binary.
+DIST_INPUTS := docs/pins/toolchain.json \
+	experiments/vertical-slice/mcp_slice_server.rb \
+	experiments/vertical-slice/clean_session.jsonl \
+	tools/package.sh tools/dist_name.sh tools/spinel_pin.sh
+# The compiler as an mtime input. package.sh resolves $SPINEL (an env or
+# command-line override — both reach the recipe environment) or falls
+# back to the pinned install from tools/spinel_pin.sh, so the union of
+# both candidates is tracked: `command -v` resolves an explicit path or
+# a PATH-searchable bare name; the pin covers the default. Over-tracking
+# only causes spurious rebuilds; under-tracking is the stale-artifact
+# bug. A bare name unresolvable at parse time is covered by package.sh's
+# NOT RUN guard.
+PINNED_SPINEL := $(shell ./tools/spinel_pin.sh)
+DIST_SPINEL := $(wildcard $(PINNED_SPINEL) $(shell command -v $(SPINEL) 2>/dev/null))
+
+# Compiler identity as a content prerequisite: mtime tracking alone
+# misses `SPINEL=<other-compiler> make dist` followed by plain `make
+# dist` — the prerequisite set re-resolves to the pin while the
+# foreign-built artifact still looks fresh. This stamp rewrites only
+# when the resolved compiler path changes, so the tarball rebuilds on
+# every identity switch in either direction.
+DIST_COMPILER_STAMP := build/dist/.compiler
+$(DIST_COMPILER_STAMP): FORCE
+	@resolved=$$( \
+		if [ -n "$(SPINEL)" ] && [ -x "$(SPINEL)" ]; then printf '%s' "$(SPINEL)"; \
+		elif [ -n "$(SPINEL)" ] && command -v "$(SPINEL)" >/dev/null 2>&1; then command -v "$(SPINEL)"; \
+		else printf '%s' '$(PINNED_SPINEL)'; fi); \
+	mkdir -p $(@D); \
+	if ! [ -f $@ ] || [ "$$(cat $@)" != "$$resolved" ]; then printf '%s\n' "$$resolved" > $@; fi
+FORCE:
+
+dist: $(DIST_TARBALL)
+	@if [ -z "$(DIST_TARBALL)" ]; then \
+		echo "dist: FAIL - tools/dist_name.sh could not resolve the tarball name" >&2; exit 1; \
+	fi; \
+	if [ -f "$(DIST_TARBALL)" ]; then echo "dist: $(DIST_TARBALL) ready"; \
+	else echo "dist: NOT RUN - $(DIST_TARBALL) absent"; fi
+
+$(DIST_TARBALL): $(DIST_INPUTS) $(DIST_SPINEL) $(DIST_COMPILER_STAMP)
+	./tools/package.sh
+
+dist-inspect: dist
+	@./tools/dist_require.sh "$(DIST_TARBALL)" dist-inspect || exit 1; \
+	[ -f "$(DIST_TARBALL)" ] || exit 0; \
+	./tools/inspect_package.sh "$(DIST_TARBALL)"
+
+dist-smoke: dist
+	@./tools/dist_require.sh "$(DIST_TARBALL)" dist-smoke || exit 1; \
+	[ -f "$(DIST_TARBALL)" ] || exit 0; \
+	RUBY="$(RUBY)" ./tools/clean_runtime_smoke.sh "$(DIST_TARBALL)"
+
+dist-measure: dist
+	@./tools/dist_require.sh "$(DIST_TARBALL)" dist-measure || exit 1; \
+	[ -f "$(DIST_TARBALL)" ] || exit 0; \
+	$(PYTHON) tools/measure.py --binary build/bin/mcp-slice-server \
+		--session experiments/vertical-slice/clean_session.jsonl \
+		--tarball "$(DIST_TARBALL)" \
+		--out .tmp/measure/measure-$$(uname -s | tr '[:upper:]' '[:lower:]')-$$(uname -m).json
+
+# The verify-many entry used by CI and for curated local evidence: all
+# checks against ONE tarball, each bound to its SHA256 in manifest.json.
+# A missing artifact is an explicit FAIL here — NOT RUN semantics live
+# in the per-tool targets above. MCP_SDK_LIB=<ruby-sdk>/lib adds the
+# real-client check; without it the sdk check records SKIPPED.
+dist-verify: dist
+	RUBY="$(RUBY)" ./tools/dist_verify.sh "$(DIST_TARBALL)" \
+		--out .tmp/dist-verify --samples $(or $(MEASURE_SAMPLES),30) \
+		$(if $(MCP_SDK_LIB),--sdk-lib "$(MCP_SDK_LIB)",)
+
+# M0-F divergence check (issue #7): compile+run the toolchain repros
+# under the pinned Spinel, logging observed-vs-expected per repro.
+toolchain-repros:
+	experiments/toolchain/run_repros.sh $(if $(filter file,$(origin SPINEL)),,$(SPINEL))
 
 clean:
 	rm -rf build .tmp

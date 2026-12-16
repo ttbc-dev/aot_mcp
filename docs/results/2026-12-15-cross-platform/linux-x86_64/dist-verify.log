@@ -1,0 +1,503 @@
+dist-verify: artifact
+  tarball: build/dist/mcp-slice-server-0.0.0-linux-x86_64.tar.gz
+  tarball sha256: 7b2af5d3df7bb4e9a7ef12d3f3c6f45eb6494eb87e0b4287cb0d9756d989fb54 (305088 bytes)
+  binary sha256:  eaedd0069c9b06a2ef74811913a95abc93c68c320a65434450787784e2610d4c (634056 bytes)
+== inspect ==
+== contents (tar -tzf) ==
+mcp-slice-server-0.0.0-linux-x86_64/
+mcp-slice-server-0.0.0-linux-x86_64/examples/
+mcp-slice-server-0.0.0-linux-x86_64/examples/session.jsonl
+mcp-slice-server-0.0.0-linux-x86_64/bin/
+mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server
+mcp-slice-server-0.0.0-linux-x86_64/README.txt
+== contents whitelist (anchored at mcp-slice-server-0.0.0-linux-x86_64/) ==
+whitelist: ok
+== sizes ==
+tarball_bytes=305088
+binary_bytes=634056
+extracted_tree_bytes=635333
+== file type ==
+mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=a851df6cacdb8699ed8a3342fd61b066f90d410b, for GNU/Linux 3.2.0, not stripped
+== shared libraries + dependency gate ==
+	linux-vdso.so.1 (0x00007ffc21bb9000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007fadc6f7d000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fadc6800000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007fadc7072000)
+dependency gate (ldd): PASS - all deps within allowlist
+-- inspect: PASS
+== clean-smoke ==
+== env contract: child sees the stripped env only ==
+  env -i vars: PATH=<empty dir> only (no leaked variables)
+== run cwd: outside the checkout (issue #7 requirement) ==
+  checkout root: ~/_work/ruby-mcp/ruby-mcp
+  run cwd:       <tmp>/run
+  env -i pwd:    <tmp>/run
+  binary:        <tmp>/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server (extracted package, outside checkout)
+  session input: <tmp>/mcp-slice-server-0.0.0-linux-x86_64/examples/session.jsonl (bundled, outside checkout)
+== MCP session under env -i, cwd outside checkout (bundled session.jsonl) ==
+  stdout lines: 3
+== semantic wire oracle (tools/verify_session.rb) ==
+  ok   response count 3 == 3 (one reply per id-carrying request; the notification produced none)
+  ok   response 1 id 1 echoes request id 1 (order preserved)
+  ok   response 1 jsonrpc == "2.0"
+  ok   response 1 carries result XOR error
+  ok   response 1 initialize result protocolVersion == "2025-11-25"
+  ok   response 1 serverInfo {name:"ruby-mcp-m0e-slice", version:String}
+  ok   response 1 capabilities advertises tools
+  ok   response 2 id 2 echoes request id 2 (order preserved)
+  ok   response 2 jsonrpc == "2.0"
+  ok   response 2 carries result XOR error
+  ok   response 2 tools/list returns exactly one tool
+  ok   response 2 tools[0].name == "echo"
+  ok   response 2 echo tool has a description
+  ok   response 2 echo inputSchema is object-typed
+  ok   response 3 id 3 echoes request id 3 (order preserved)
+  ok   response 3 jsonrpc == "2.0"
+  ok   response 3 carries result XOR error
+  ok   response 3 tools/call isError == false
+  ok   response 3 tools/call content == [text "echo:clean-smoke"]
+verify_session: PASS
+== stderr diagnostics (stdout stays a pure MCP stream) ==
+  ready + eof: ok
+smoke: PASS (packaged binary served initialize + tools/list + tools/call from cwd outside the checkout, no ruby/python/spinel/gh on PATH)
+-- clean-smoke: PASS
+== measure ==
+{
+  "recorded_at": "2026-12-16T08:49:08Z",
+  "platform": {
+    "system": "Linux",
+    "release": "6.6.141",
+    "machine": "x86_64"
+  },
+  "binary": {
+    "path": ".tmp/evidence/extracted/mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server",
+    "bytes": 634056,
+    "sha256": "sha256:eaedd0069c9b06a2ef74811913a95abc93c68c320a65434450787784e2610d4c"
+  },
+  "package": {
+    "tarball": "build/dist/mcp-slice-server-0.0.0-linux-x86_64.tar.gz",
+    "tarball_bytes": 305088,
+    "extracted_tree_bytes": 635333,
+    "extracted_binary_sha256": "sha256:eaedd0069c9b06a2ef74811913a95abc93c68c320a65434450787784e2610d4c",
+    "packaged_session_sha256": "sha256:c96fd1cbdb42547f753058ea5e7069be1d376b796047163b1d8352d52a4bd58f",
+    "binary_matches_shipped": true,
+    "session_matches_shipped": true
+  },
+  "rss_unit": "kilobytes",
+  "samples_per_workload": 20,
+  "inputs": {
+    "session": {
+      "path": ".tmp/evidence/extracted/mcp-slice-server-0.0.0-linux-x86_64/examples/session.jsonl",
+      "bytes": 370,
+      "sha256": "sha256:c96fd1cbdb42547f753058ea5e7069be1d376b796047163b1d8352d52a4bd58f"
+    },
+    "bulk_session": {
+      "path": ".tmp/evidence/bulk-session.jsonl",
+      "calls": 200,
+      "bytes": 21128,
+      "sha256": "sha256:48fc66e983fc5f1541a335bd91573de3f7b6c9a36ec31f949470e863c3c9c3a2",
+      "generator": "tools/measure.py make_bulk_session (deterministic, seed-free)"
+    }
+  },
+  "workloads": {
+    "startup (stdin EOF)": {
+      "stdin": null,
+      "samples": [
+        {
+          "wall_ms": 0.578,
+          "exit": 0,
+          "max_rss_raw": 19072
+        },
+        {
+          "wall_ms": 0.491,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.425,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.389,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.375,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.367,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.344,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.347,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.338,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.334,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.338,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.331,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.333,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.332,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.35,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.329,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.325,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.329,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.348,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.347,
+          "exit": 0,
+          "max_rss_raw": 19220
+        }
+      ],
+      "summary": {
+        "n": 20,
+        "wall_ms": {
+          "min": 0.325,
+          "median": 0.345,
+          "mean": 0.367,
+          "max": 0.578
+        },
+        "max_rss_raw": {
+          "min": 19072,
+          "median": 19220.0,
+          "max": 19220
+        },
+        "exits": [
+          0
+        ]
+      }
+    },
+    "mcp session (4 frames)": {
+      "stdin": ".tmp/evidence/extracted/mcp-slice-server-0.0.0-linux-x86_64/examples/session.jsonl",
+      "samples": [
+        {
+          "wall_ms": 0.385,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.375,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.371,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.354,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.361,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.377,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.349,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.371,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.611,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.369,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.345,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.356,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.35,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.346,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.351,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.344,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.385,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.423,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.414,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.403,
+          "exit": 0,
+          "max_rss_raw": 19220
+        }
+      ],
+      "summary": {
+        "n": 20,
+        "wall_ms": {
+          "min": 0.344,
+          "median": 0.37,
+          "mean": 0.382,
+          "max": 0.611
+        },
+        "max_rss_raw": {
+          "min": 19220,
+          "median": 19220.0,
+          "max": 19220
+        },
+        "exits": [
+          0
+        ]
+      }
+    },
+    "echo bulk (200 pipelined calls)": {
+      "stdin": ".tmp/evidence/bulk-session.jsonl",
+      "samples": [
+        {
+          "wall_ms": 0.958,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.915,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.882,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.892,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.887,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.883,
+          "exit": 0,
+          "max_rss_raw": 19220
+        },
+        {
+          "wall_ms": 0.877,
+          "exit": 0,
+          "max_rss_raw": 19348
+        },
+        {
+          "wall_ms": 0.881,
+          "exit": 0,
+          "max_rss_raw": 19348
+        },
+        {
+          "wall_ms": 1.02,
+          "exit": 0,
+          "max_rss_raw": 19348
+        },
+        {
+          "wall_ms": 0.884,
+          "exit": 0,
+          "max_rss_raw": 19348
+        },
+        {
+          "wall_ms": 0.884,
+          "exit": 0,
+          "max_rss_raw": 19348
+        },
+        {
+          "wall_ms": 0.881,
+          "exit": 0,
+          "max_rss_raw": 19348
+        },
+        {
+          "wall_ms": 0.893,
+          "exit": 0,
+          "max_rss_raw": 19348
+        },
+        {
+          "wall_ms": 0.891,
+          "exit": 0,
+          "max_rss_raw": 19348
+        },
+        {
+          "wall_ms": 1.05,
+          "exit": 0,
+          "max_rss_raw": 19348
+        },
+        {
+          "wall_ms": 0.968,
+          "exit": 0,
+          "max_rss_raw": 19348
+        },
+        {
+          "wall_ms": 0.94,
+          "exit": 0,
+          "max_rss_raw": 19348
+        },
+        {
+          "wall_ms": 0.926,
+          "exit": 0,
+          "max_rss_raw": 19348
+        },
+        {
+          "wall_ms": 0.905,
+          "exit": 0,
+          "max_rss_raw": 19348
+        },
+        {
+          "wall_ms": 0.889,
+          "exit": 0,
+          "max_rss_raw": 19348
+        }
+      ],
+      "summary": {
+        "n": 20,
+        "wall_ms": {
+          "min": 0.877,
+          "median": 0.891,
+          "mean": 0.915,
+          "max": 1.05
+        },
+        "max_rss_raw": {
+          "min": 19220,
+          "median": 19348.0,
+          "max": 19348
+        },
+        "exits": [
+          0
+        ]
+      }
+    }
+  }
+}
+-- measure: PASS
+== battery ==
+handshake                PASS
+initialize_bad_params    PASS
+initialize_twice         PASS
+version_negotiation      PASS
+tools_list               PASS
+tools_call               PASS
+tools_call_handler_error PASS
+unknown_method           PASS
+unknown_tool             PASS
+invalid_params           PASS
+malformed_json           PASS
+invalid_request          PASS
+notification_silence     PASS
+pre_init_serving         PASS
+client_response_ignored  PASS
+id_echo                  PASS
+pipelined                PASS
+split_frame              PASS
+limit_boundary           PASS
+oversize_frame           PASS
+partial_no_reply         PASS
+unterminated_tail        PASS
+eof_shutdown             PASS
+clean_stdout             PASS
+summary: .tmp/evidence/battery/summary-native.json
+battery: all 24 cases PASS
+-- battery: PASS
+== sdk ==
+{"runtime":"native","sdk_version":"1.13.1","sdk_dir":"~/.local/src/ruby-sdk/lib","sdk_commit":"87cb94cc67996bfe15186984e58a128848b20f11","checks":{"connect":true,"protocol_version":true,"server_info":true,"capabilities_tools_only":true,"tools_list_single_echo":true,"call_echo":true,"call_echo_bad_args_iserror":true,"close":true},"status":"PASS"}
+-- sdk: PASS
+dist-verify: PASS (manifest: .tmp/evidence/manifest.json)

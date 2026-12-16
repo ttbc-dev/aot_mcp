@@ -60,7 +60,7 @@ def main
 
   result = { "runtime" => runtime,
              "sdk_version" => MCP::VERSION,
-             "sdk_dir" => sdk_dir,
+             "sdk_dir" => sdk_dir_display,
              "sdk_commit" => sdk_commit,
              "checks" => {} }
   checks = result["checks"]
@@ -127,6 +127,18 @@ end
 def sdk_dir
   loaded = $LOADED_FEATURES.find { |f| f.end_with?("/lib/mcp.rb") }
   loaded ? File.dirname(loaded) : nil
+end
+
+# sdk_dir with the caller's $HOME collapsed to "~" — committed evidence
+# must not carry host-absolute user paths. An empty HOME is not a
+# prefix: "#{home}/" would be "/", collapsing every absolute path.
+def sdk_dir_display
+  dir = sdk_dir
+  home = ENV["HOME"]
+  if dir && home && !home.empty? && (dir == home || dir.start_with?("#{home}/"))
+    dir = "~#{dir.delete_prefix(home)}"
+  end
+  dir
 end
 
 def sdk_commit

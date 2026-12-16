@@ -1,0 +1,18 @@
+{
+  "recorded_at": "2026-12-16T08:49:12Z",
+  "platform": {"system": "Linux", "machine": "x86_64"},
+  "artifact": {
+    "tarball": "build/dist/mcp-slice-server-0.0.0-linux-x86_64.tar.gz",
+    "tarball_sha256": "7b2af5d3df7bb4e9a7ef12d3f3c6f45eb6494eb87e0b4287cb0d9756d989fb54",
+    "tarball_bytes": 305088,
+    "binary_sha256": "eaedd0069c9b06a2ef74811913a95abc93c68c320a65434450787784e2610d4c",
+    "binary_bytes": 634056
+  },
+  "checks": [
+    {"name": "inspect", "status": "PASS", "verified_tarball_sha256": "7b2af5d3df7bb4e9a7ef12d3f3c6f45eb6494eb87e0b4287cb0d9756d989fb54", "verified_binary_sha256": "eaedd0069c9b06a2ef74811913a95abc93c68c320a65434450787784e2610d4c"},
+    {"name": "clean-smoke", "status": "PASS", "verified_tarball_sha256": "7b2af5d3df7bb4e9a7ef12d3f3c6f45eb6494eb87e0b4287cb0d9756d989fb54", "verified_binary_sha256": "eaedd0069c9b06a2ef74811913a95abc93c68c320a65434450787784e2610d4c"},
+    {"name": "measure", "status": "PASS", "verified_tarball_sha256": "7b2af5d3df7bb4e9a7ef12d3f3c6f45eb6494eb87e0b4287cb0d9756d989fb54", "verified_binary_sha256": "eaedd0069c9b06a2ef74811913a95abc93c68c320a65434450787784e2610d4c"},
+    {"name": "battery", "status": "PASS", "verified_tarball_sha256": "7b2af5d3df7bb4e9a7ef12d3f3c6f45eb6494eb87e0b4287cb0d9756d989fb54", "verified_binary_sha256": "eaedd0069c9b06a2ef74811913a95abc93c68c320a65434450787784e2610d4c"},
+    {"name": "sdk", "status": "PASS", "verified_tarball_sha256": "7b2af5d3df7bb4e9a7ef12d3f3c6f45eb6494eb87e0b4287cb0d9756d989fb54", "verified_binary_sha256": "eaedd0069c9b06a2ef74811913a95abc93c68c320a65434450787784e2610d4c"}
+  ]
+}

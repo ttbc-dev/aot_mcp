@@ -1,0 +1,25 @@
+{"event":"case","name":"invalid_request","runtime":"native","cmd":".tmp/dist-verify/extracted/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server"}
+{"event":"write","bytes":3}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}"}
+{"event":"check","label":"scalar message -> -32600 null id","ok":true}
+{"event":"write","bytes":3}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}"}
+{"event":"check","label":"array frame (batch is not a 2025-11-25 stdio message) -> -32600","ok":true}
+{"event":"write","bytes":22}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}"}
+{"event":"check","label":"missing jsonrpc -> -32600, readable id echoed","ok":true}
+{"event":"write","bytes":38}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}"}
+{"event":"check","label":"wrong jsonrpc -> -32600","ok":true}
+{"event":"write","bytes":40}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}"}
+{"event":"check","label":"float id -> -32600 null id","ok":true}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}"}
+{"event":"check","label":"null id -> -32600 null id","ok":true}
+{"event":"write","bytes":25}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":9,\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}"}
+{"event":"check","label":"no method/result/error keys -> -32600","ok":true}
+{"event":"write","bytes":161}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":10,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-m0e-slice\",\"version\":\"0.0.0\"}}}"}
+{"event":"check","label":"server still serves after invalid requests","ok":true}

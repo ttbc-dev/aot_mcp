@@ -1,0 +1,99 @@
+== negative-test evidence (post-hardening, worktree head) ==
+host: Darwin arm64, 2026-12-16T06:25:49Z
+(self-test sections re-run at 2026-12-16T11:05Z under pinned CRuby 3.3.6 —
+verify_session now 23 cases; clean_runtime_smoke --self-test added)
+
+-- pipefail propagation: 'false | tee log' under bash -eo pipefail --
+exit=1
+
+-- dist_verify.sh on a missing artifact --
+dist-verify: FAIL - artifact build/dist/nonexistent.tar.gz absent
+dist-verify: run 'make dist' first; if the pinned toolchain is
+dist-verify: absent this is a NOT RUN condition, not a pass
+exit=1
+
+-- dist_require.sh three states --
+artifact present: exit=0
+probe: FAIL - build/dist/nonexistent.tar.gz absent though the toolchain is present
+toolchain present, artifact absent: exit=1
+dist: NOT RUN - /nonexistent absent
+toolchain absent, artifact absent: exit=0
+
+-- run_repros.sh --require with an absent toolchain --
+platform: Darwin arm64
+toolchain repros: NOT RUN - /nonexistent/spinel absent
+exit=1
+
+-- run_repros.sh fault aggregation: toolchain that fails every compile --
+require compile-fails: 8
+require exit=1 (all compiles fail => FAIL)
+observational exit=0 (same faults, no --require => still 0)
+toolchain repros: 8 fault/unexpected verdict(s)
+
+-- make dist with an unresolvable tarball name (malformed pins / broken dist_name.sh) --
+$ make dist DIST_TARBALL=
+dist: FAIL - tools/dist_name.sh could not resolve the tarball name
+make: *** [dist] Error 1
+exit=2 (the recipe's exit 1 surfaces as make Error 1; a configuration
+fault is FAIL, never the toolchain-absent NOT RUN that exit 0 reports)
+
+-- verify_session.rb --self-test --
+  ok   positive: real server transcript accepted (verifier: PASS, expected PASS)
+  ok   negative: non-JSON line mixed into stdout (verifier: FAIL, expected FAIL)
+  ok   negative: reply to the notification appended (verifier: FAIL, expected FAIL)
+  ok   negative: tools/call reply dropped (verifier: FAIL, expected FAIL)
+  ok   negative: replies 2 and 3 swapped (verifier: FAIL, expected FAIL)
+  ok   negative: initialize response id corrupted (verifier: FAIL, expected FAIL)
+  ok   negative: wrong jsonrpc version (verifier: FAIL, expected FAIL)
+  ok   negative: result AND error present (verifier: FAIL, expected FAIL)
+  ok   negative: wrong protocolVersion (verifier: FAIL, expected FAIL)
+  ok   negative: wrong serverInfo.name (verifier: FAIL, expected FAIL)
+  ok   negative: echo tool renamed (verifier: FAIL, expected FAIL)
+  ok   negative: tools/call isError true (verifier: FAIL, expected FAIL)
+  ok   negative: tools/call echo text wrong (verifier: FAIL, expected FAIL)
+  ok   negative: scalar frame on stdout (verifier: FAIL, expected FAIL)
+  ok   negative: initialize result is a scalar (non-object result must not skip body checks) (verifier: FAIL, expected FAIL)
+  ok   negative: initialize answered with an error frame (verifier: FAIL, expected FAIL)
+  ok   negative: uncontracted method answered with a result (oracle must be extended) (verifier: FAIL, expected FAIL)
+  ok   positive: uncontracted method answered with an error frame (the -32601 shape) (verifier: PASS, expected PASS)
+  ok   negative: uncontracted method answered with a different error code (verifier: FAIL, expected FAIL)
+  ok   negative: uncontracted method answered with error:null (verifier: FAIL, expected FAIL)
+  ok   positive: tools/call unknown tool answered -32602 (the sanctioned error shape) (verifier: PASS, expected PASS)
+  ok   negative: tools/call unknown tool answered with a different error code (verifier: FAIL, expected FAIL)
+  ok   negative: tools/call unknown tool answered with error:null (verifier: FAIL, expected FAIL)
+verify_session self-test: PASS (23 cases)
+exit=0
+
+-- inspect_package.sh --self-test --
+  ok   darwin: libSystem only
+  ok   darwin: homebrew dep rejected
+  ok   linux: vdso+libm+libc+ld-linux
+  ok   linux: non-system dep rejected
+  ok   linux: unresolved dep rejected
+  ok   linux: objdump NEEDED fallback
+  ok   linux: objdump disallowed NEEDED
+  ok   whitelist: canonical listing
+  ok   whitelist: dir entries optional
+  ok   whitelist: nested binary rejected
+  ok   whitelist: second top component rejected
+  ok   whitelist: extra file rejected
+  ok   whitelist: missing README/session rejected
+  ok   layout: single top dir
+  ok   layout: two top dirs rejected
+  ok   layout: top-level file rejected
+  ok   layout: empty extract rejected
+  ok   entries: plain binary
+  ok   entries: symlink binary rejected
+inspect self-test: 19 ok / 0 bad
+exit=0
+
+-- clean_runtime_smoke.sh --self-test --
+  ok   conformant packaged server -> smoke PASS (exit 0)
+  ok   SMOKE_DEADLINE=abc rejected before launch
+  ok   SMOKE_DEADLINE=0 rejected before launch
+  ok   SMOKE_DEADLINE=3601 rejected before launch
+  ok   SMOKE_DEADLINE=999999999999999999999999999999 rejected before launch
+  ok   SMOKE_DEADLINE=008 normalized to 8s (smoke PASS)
+  ok   hung server -> recorded FAIL and no orphaned binary
+smoke self-test: 7 ok / 0 bad
+exit=0

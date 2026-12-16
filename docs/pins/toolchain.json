@@ -72,7 +72,10 @@
     "ruby_sdk": {
       "repository": "https://github.com/modelcontextprotocol/ruby-sdk",
       "commit": "87cb94cc67996bfe15186984e58a128848b20f11",
-      "latest_release": "v1.13.1 (2026-12-08)"
+      "latest_release": "v1.13.1 (2026-12-08)",
+      "harness_gem_name": "json_schemer",
+      "harness_gem_version": "2.5.0",
+      "harness_gem_note": "Runtime dep of the SDK's client (>= 2.4 per mcp.gemspec at the pin); harness-side only — the slice has no gem dependencies. Resolved by tools/sdk_pin.sh and cross-validated by tools/check.rb."
     },
     "specification": {
       "repository": "https://github.com/modelcontextprotocol/modelcontextprotocol",

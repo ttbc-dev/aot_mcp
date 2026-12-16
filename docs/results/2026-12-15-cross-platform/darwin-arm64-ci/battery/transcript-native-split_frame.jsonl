@@ -1,0 +1,6 @@
+{"event":"case","name":"split_frame","runtime":"native","cmd":".tmp/evidence/extracted/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server"}
+{"event":"write","bytes":98}
+{"event":"write","bytes":12}
+{"event":"write","bytes":1}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"echo:split-日本語\"}],\"isError\":false}}"}
+{"event":"check","label":"frame split mid-UTF-8 reassembled into one reply","ok":true}

@@ -1,0 +1,556 @@
+{
+  "recorded_at": "2026-12-16T06:26:57Z",
+  "platform": {
+    "system": "Darwin",
+    "release": "25.6.0",
+    "machine": "arm64"
+  },
+  "binary": {
+    "path": ".tmp/dist-verify/extracted/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server",
+    "bytes": 537280,
+    "sha256": "sha256:3df27cbad559f27b61f99c69c3b5c293a8e2f9500ef8e690ce55703c1732a1e8"
+  },
+  "package": {
+    "tarball": "build/dist/mcp-slice-server-0.0.0-darwin-arm64.tar.gz",
+    "tarball_bytes": 253019,
+    "extracted_tree_bytes": 538557,
+    "extracted_binary_sha256": "sha256:3df27cbad559f27b61f99c69c3b5c293a8e2f9500ef8e690ce55703c1732a1e8",
+    "packaged_session_sha256": "sha256:c96fd1cbdb42547f753058ea5e7069be1d376b796047163b1d8352d52a4bd58f",
+    "binary_matches_shipped": true,
+    "session_matches_shipped": true
+  },
+  "rss_unit": "bytes",
+  "samples_per_workload": 30,
+  "inputs": {
+    "session": {
+      "path": ".tmp/dist-verify/extracted/mcp-slice-server-0.0.0-darwin-arm64/examples/session.jsonl",
+      "bytes": 370,
+      "sha256": "sha256:c96fd1cbdb42547f753058ea5e7069be1d376b796047163b1d8352d52a4bd58f"
+    },
+    "bulk_session": {
+      "path": ".tmp/dist-verify/bulk-session.jsonl",
+      "calls": 200,
+      "bytes": 21128,
+      "sha256": "sha256:48fc66e983fc5f1541a335bd91573de3f7b6c9a36ec31f949470e863c3c9c3a2",
+      "generator": "tools/measure.py make_bulk_session (deterministic, seed-free)"
+    }
+  },
+  "workloads": {
+    "startup (stdin EOF)": {
+      "stdin": null,
+      "samples": [
+        {
+          "wall_ms": 135.338,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 4.422,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 3.638,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.378,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.344,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.361,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.223,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.183,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.339,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.315,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.337,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.531,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 3.086,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.546,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.482,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.632,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.619,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.571,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.713,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.833,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.878,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.637,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.593,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.466,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.468,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.386,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.402,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.35,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.269,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        },
+        {
+          "wall_ms": 2.293,
+          "exit": 0,
+          "max_rss_raw": 2146304
+        }
+      ],
+      "summary": {
+        "n": 30,
+        "wall_ms": {
+          "min": 2.183,
+          "median": 2.475,
+          "mean": 7.021,
+          "max": 135.338
+        },
+        "max_rss_raw": {
+          "min": 2146304,
+          "median": 2146304.0,
+          "max": 2146304
+        },
+        "exits": [
+          0
+        ]
+      }
+    },
+    "mcp session (4 frames)": {
+      "stdin": ".tmp/dist-verify/extracted/mcp-slice-server-0.0.0-darwin-arm64/examples/session.jsonl",
+      "samples": [
+        {
+          "wall_ms": 2.54,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.343,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.601,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.206,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.127,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.345,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.298,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.147,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.15,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.086,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.272,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.227,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.118,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.061,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.107,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.214,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.187,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.162,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.308,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.075,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.036,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.061,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.059,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.042,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.154,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.136,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.24,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.24,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.255,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.159,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        }
+      ],
+      "summary": {
+        "n": 30,
+        "wall_ms": {
+          "min": 2.036,
+          "median": 2.16,
+          "mean": 2.199,
+          "max": 2.601
+        },
+        "max_rss_raw": {
+          "min": 2244608,
+          "median": 2244608.0,
+          "max": 2244608
+        },
+        "exits": [
+          0
+        ]
+      }
+    },
+    "echo bulk (200 pipelined calls)": {
+      "stdin": ".tmp/dist-verify/bulk-session.jsonl",
+      "samples": [
+        {
+          "wall_ms": 3.145,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 3.102,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.735,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.788,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.78,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 3.053,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 3.125,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 3.171,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 3.219,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 3.12,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 3.358,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 3.244,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 3.036,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.886,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.777,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.874,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.993,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.784,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.899,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 3.086,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.982,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.882,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.823,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.861,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.935,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.864,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.792,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.745,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.775,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 3.081,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        }
+      ],
+      "summary": {
+        "n": 30,
+        "wall_ms": {
+          "min": 2.735,
+          "median": 2.917,
+          "mean": 2.964,
+          "max": 3.358
+        },
+        "max_rss_raw": {
+          "min": 2686976,
+          "median": 2686976.0,
+          "max": 2686976
+        },
+        "exits": [
+          0
+        ]
+      }
+    }
+  }
+}

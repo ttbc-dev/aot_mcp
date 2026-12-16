@@ -38,6 +38,39 @@ def check_syntax
   end
 end
 
+# Shell tooling is parsed by the interpreter its shebang declares, so a
+# syntax error is caught here instead of surfacing only under the
+# Spinel-toolchain native CI.
+def check_shell_syntax
+  Dir.chdir(ROOT) do
+    Dir.glob("{tools,experiments}/**/*.sh").sort.each do |path|
+      shebang = File.open(File.join(ROOT, path), &:readline)
+      shell = shebang =~ /bash/ ? "bash" : "sh"
+      out, status = Open3.capture2e(shell, "-n", File.join(ROOT, path))
+      report(status.success?, "shell syntax #{path}", status.success? ? nil : out.lines.first&.strip)
+    end
+  end
+end
+
+# Same contract for Python tooling: a syntax-broken measure.py must fail
+# here, not only at dist-measure/CI time. An absent interpreter is a
+# recorded SKIP (consistent with the native NOT RUN convention), never a
+# silent miss — the check line still prints.
+def check_python_syntax
+  python = ENV.fetch("PYTHON", "python3")
+  Dir.chdir(ROOT) do
+    Dir.glob("{tools,experiments}/**/*.py").sort.each do |path|
+      out, status = Open3.capture2e(
+        python, "-c",
+        "import sys; compile(open(sys.argv[1], 'rb').read(), sys.argv[1], 'exec')",
+        File.join(ROOT, path))
+      report(status.success?, "python syntax #{path}", status.success? ? nil : out.lines.first&.strip)
+    end
+  end
+rescue Errno::ENOENT
+  puts "SKIP python syntax (#{python} absent)"
+end
+
 def check_smoke
   out, status = Open3.capture2e(RUBY, File.join(ROOT, "test/smoke_test.rb"), chdir: ROOT)
   report(status.success? && out.include?("smoke: PASS"), "smoke_test",
@@ -74,6 +107,37 @@ def check_pins
   commit = pins.dig("spinel", "commit")
   report(commit.is_a?(String) && commit.match?(/\A[0-9a-f]{40}\z/),
          "spinel pin is a full commit SHA", commit.to_s[0, 12])
+  # The pin resolver (tools/spinel_pin.sh) reads the same fields with
+  # scoped text matching instead of a JSON parser — validate it against
+  # the parsed pins so a format drift fails loudly, never silently
+  # resolves the wrong toolchain.
+  {
+    "--ref" => pins.dig("spinel", "ref"),
+    "--commit" => commit
+  }.each do |flag, want|
+    out, status = Open3.capture2e(File.join(ROOT, "tools/spinel_pin.sh"), flag)
+    got = status.success? ? out.strip : nil
+    # A resolver failure must FAIL on its own — without the status check,
+    # a missing pins key makes want nil and nil == nil would report PASS.
+    report(status.success? && got == want, "spinel_pin.sh #{flag} == pins #{flag[2..]}", got)
+  end
+  out, status = Open3.capture2e(File.join(ROOT, "tools/spinel_pin.sh"), "--bin")
+  want_bin = File.join(Dir.home, ".local", "spinel-#{pins.dig('spinel', 'ref')}", "bin", "spinel")
+  report(status.success? && out.strip == want_bin, "spinel_pin.sh --bin == $HOME/.local/spinel-<ref>/bin/spinel", out.strip)
+  # The SDK pin resolver gets the same cross-validation — CI resolves the
+  # ruby-sdk commit and harness gem through it, so a sed-vs-JSON drift
+  # must fail loudly here.
+  {
+    "--commit" => pins.dig("research", "ruby_sdk", "commit"),
+    "--gem-name" => pins.dig("research", "ruby_sdk", "harness_gem_name"),
+    "--gem-version" => pins.dig("research", "ruby_sdk", "harness_gem_version")
+  }.each do |flag, want|
+    out, status = Open3.capture2e(File.join(ROOT, "tools/sdk_pin.sh"), flag)
+    got = status.success? ? out.strip : nil
+    # Same contract as the spinel_pin loop above: resolver failure or a
+    # missing pins key is a FAIL — nil == nil must never report PASS.
+    report(status.success? && got == want, "sdk_pin.sh #{flag} == pins ruby_sdk#{flag == '--commit' ? '.commit' : flag.sub('--gem-', '.harness_gem_')}", got)
+  end
 rescue JSON::ParserError => e
   report(false, "pins structure", e.message)
 end
@@ -93,10 +157,31 @@ def check_doc_links
   report(true, "doc links")
 end
 
+# Negative-test the verification tooling itself (PR #20 hardening): the
+# semantic oracle must reject corrupted wire output and the dependency
+# gate must reject off-policy libraries — each tool's --self-test feeds
+# deliberately broken inputs and demands rejection.
+def check_tool_selftests
+  tools = [
+    [{}, RUBY, "tools/verify_session.rb"],
+    [{}, "bash", "tools/inspect_package.sh"],
+    # The smoke self-test runs the slice and the wire oracle under the
+    # same interpreter this check runs under.
+    [{ "RUBY" => RUBY }, "bash", "tools/clean_runtime_smoke.sh"]
+  ]
+  tools.each do |env, cmd, script|
+    out, status = Open3.capture2e(env, cmd, File.join(ROOT, script), "--self-test", chdir: ROOT)
+    report(status.success?, "self-test #{script}", status.success? ? nil : out.lines.last&.strip)
+  end
+end
+
 check_syntax
+check_shell_syntax
+check_python_syntax
 check_smoke
 check_probes
 check_pins
+check_tool_selftests
 check_doc_links
 
 puts
