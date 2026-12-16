@@ -117,7 +117,9 @@ def check_pins
   }.each do |flag, want|
     out, status = Open3.capture2e(File.join(ROOT, "tools/spinel_pin.sh"), flag)
     got = status.success? ? out.strip : nil
-    report(got == want, "spinel_pin.sh #{flag} == pins #{flag[2..]}", got)
+    # A resolver failure must FAIL on its own — without the status check,
+    # a missing pins key makes want nil and nil == nil would report PASS.
+    report(status.success? && got == want, "spinel_pin.sh #{flag} == pins #{flag[2..]}", got)
   end
   out, status = Open3.capture2e(File.join(ROOT, "tools/spinel_pin.sh"), "--bin")
   want_bin = File.join(Dir.home, ".local", "spinel-#{pins.dig('spinel', 'ref')}", "bin", "spinel")
@@ -132,7 +134,9 @@ def check_pins
   }.each do |flag, want|
     out, status = Open3.capture2e(File.join(ROOT, "tools/sdk_pin.sh"), flag)
     got = status.success? ? out.strip : nil
-    report(got == want, "sdk_pin.sh #{flag} == pins ruby_sdk#{flag == '--commit' ? '.commit' : flag.sub('--gem-', '.harness_gem_')}", got)
+    # Same contract as the spinel_pin loop above: resolver failure or a
+    # missing pins key is a FAIL — nil == nil must never report PASS.
+    report(status.success? && got == want, "sdk_pin.sh #{flag} == pins ruby_sdk#{flag == '--commit' ? '.commit' : flag.sub('--gem-', '.harness_gem_')}", got)
   end
 rescue JSON::ParserError => e
   report(false, "pins structure", e.message)
@@ -159,11 +163,14 @@ end
 # deliberately broken inputs and demands rejection.
 def check_tool_selftests
   tools = [
-    [RUBY, "tools/verify_session.rb"],
-    ["bash", "tools/inspect_package.sh"]
+    [{}, RUBY, "tools/verify_session.rb"],
+    [{}, "bash", "tools/inspect_package.sh"],
+    # The smoke self-test runs the slice and the wire oracle under the
+    # same interpreter this check runs under.
+    [{ "RUBY" => RUBY }, "bash", "tools/clean_runtime_smoke.sh"]
   ]
-  tools.each do |cmd, script|
-    out, status = Open3.capture2e(cmd, File.join(ROOT, script), "--self-test", chdir: ROOT)
+  tools.each do |env, cmd, script|
+    out, status = Open3.capture2e(env, cmd, File.join(ROOT, script), "--self-test", chdir: ROOT)
     report(status.success?, "self-test #{script}", status.success? ? nil : out.lines.last&.strip)
   end
 end

@@ -10,16 +10,138 @@
 # provenance in THIRD_PARTY.md. Protocol assertions are re-derived for
 # the ruby-mcp slice (the spike asserted a CLI fingerprint); the
 # outside-the-checkout cwd contract is the issue's explicit requirement.
+#
+#   clean_runtime_smoke.sh <tarball>      — run the clean-env session check
+#   clean_runtime_smoke.sh --self-test    — exercise watchdog/deadline mechanics
+#   SMOKE_DEADLINE=<seconds>              — bounded-wait deadline (default 30)
 set -euo pipefail
 
 source "$(dirname "$0")/dist_layout.sh"
 
-tarball=${1:?usage: clean_runtime_smoke.sh <tarball>}
+# --self-test: exercise the watchdog/deadline mechanics end-to-end
+# against fabricated packages — no real dist artifact is needed. The
+# fabricated "server" scripts run under env -i + an empty PATH via their
+# #!/bin/sh shebang, so only builtins and absolute-path binaries work
+# inside them.
+self_test() {
+    local st pass=0 fail=0 root ruby sleep_bin cat_bin out rc ok
+    st=$(mktemp -d)
+    trap "rm -rf '$st'" EXIT
+    root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+    ruby=${RUBY:-ruby}
+
+    # Fabricate a canonical-layout package (exactly one top-level dir).
+    # The server script is read from stdin.
+    build_pkg() {
+        local dest=$1
+        rm -rf "$st/pkg"
+        mkdir -p "$st/pkg/bin" "$st/pkg/examples"
+        cp "$root/experiments/vertical-slice/clean_session.jsonl" \
+            "$st/pkg/examples/session.jsonl"
+        cat > "$st/pkg/bin/mcp-slice-server"
+        chmod +x "$st/pkg/bin/mcp-slice-server"
+        (cd "$st" && tar -czf "$dest" pkg)
+    }
+
+    report() { # report <label> <ok:0|1>
+        if [ "$2" -eq 0 ]; then echo "  ok   $1"; pass=$((pass+1));
+        else echo "  FAIL $1"; fail=$((fail+1)); fi
+    }
+
+    # Hung-server package: the binary records its own pid then execs a
+    # long sleep, so the self-test can check that the watchdog killed
+    # the BINARY (dead pid), not just a wrapper (live orphan).
+    sleep_bin=$(command -v sleep || true)
+    [ -n "$sleep_bin" ] || {
+        echo "smoke self-test: FAIL - cannot locate a sleep binary" >&2
+        return 1
+    }
+    printf '#!/bin/sh\necho $$ > "%s"\nexec %s 15\n' "$st/bin.pid" "$sleep_bin" \
+        | build_pkg "$st/hang.tgz"
+
+    # Canned-response package: stdout is the real slice's transcript of
+    # the bundled session (satisfies the semantic oracle); stderr carries
+    # the ready/eof diagnostics. cat must be absolute — the empty PATH
+    # resolves nothing inside the fake server.
+    cat_bin=$(command -v cat || true)
+    [ -n "$cat_bin" ] || {
+        echo "smoke self-test: FAIL - cannot locate a cat binary" >&2
+        return 1
+    }
+    "$ruby" "$root/experiments/vertical-slice/mcp_slice_server.rb" \
+        < "$root/experiments/vertical-slice/clean_session.jsonl" \
+        > "$st/responses.txt" 2>/dev/null
+    if [ ! -s "$st/responses.txt" ]; then
+        report "self-test: could not produce canned responses under $ruby" 1
+        echo "smoke self-test: $pass ok / $fail bad"
+        [ "$fail" -eq 0 ]
+        return
+    fi
+    printf '#!/bin/sh\n%s <<'\''CANNED_RESPONSES'\''\n%s\nCANNED_RESPONSES\necho "mcp-slice-server ready" >&2\necho "eof" >&2\n' \
+        "$cat_bin" "$(cat "$st/responses.txt")" | build_pkg "$st/good.tgz"
+
+    # Normal path: a conformant server passes end-to-end. SMOKE_DEADLINE=
+    # neutralizes any inherited override so the case tests the default.
+    rc=0; out=$(SMOKE_DEADLINE= bash "$0" "$st/good.tgz" 2>&1) || rc=$?
+    ok=1
+    [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -q "smoke: PASS" && ok=0
+    report "conformant packaged server -> smoke PASS (exit 0)" "$ok"
+
+    # Invalid deadlines are rejected before the binary is launched (the
+    # pidfile proves the fake server never ran).
+    for bad in abc 0; do
+        rm -f "$st/bin.pid"
+        rc=0; out=$(SMOKE_DEADLINE="$bad" bash "$0" "$st/hang.tgz" 2>&1) || rc=$?
+        ok=1
+        if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q "SMOKE_DEADLINE" \
+            && [ ! -f "$st/bin.pid" ]; then
+            ok=0
+        fi
+        report "SMOKE_DEADLINE=$bad rejected before launch" "$ok"
+    done
+
+    # Hung server: the watchdog fires, the failure is reported with the
+    # reason (not a silent abort), and the packaged binary itself is
+    # dead — kill -0 must fail on the recorded pid.
+    rm -f "$st/bin.pid"
+    rc=0; out=$(SMOKE_DEADLINE=2 bash "$0" "$st/hang.tgz" 2>&1) || rc=$?
+    ok=1
+    if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q "exited 137" \
+        && [ -f "$st/bin.pid" ]; then
+        kill -0 "$(cat "$st/bin.pid")" 2>/dev/null || ok=0
+    fi
+    report "hung server -> recorded FAIL and no orphaned binary" "$ok"
+
+    echo "smoke self-test: $pass ok / $fail bad"
+    [ "$fail" -eq 0 ]
+}
+
+if [ "${1:-}" = "--self-test" ]; then
+    self_test
+    exit $?
+fi
+
+tarball=${1:?usage: clean_runtime_smoke.sh <tarball> | --self-test}
 [ -f "$tarball" ] || { echo "smoke: no such tarball: $tarball" >&2; exit 1; }
 tarball=$(cd "$(dirname "$tarball")" && pwd -P)/$(basename "$tarball")
 
 RUBY=${RUBY:-ruby}
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+
+# SMOKE_DEADLINE must be a positive integer of seconds — checked before
+# any side effect (extraction, launch). A non-numeric value makes the
+# watcher's `sleep` fail under inherited set -e and silently disarms the
+# kill (the run then stalls unbounded); zero or negative fires it at t=0.
+deadline=${SMOKE_DEADLINE:-30}
+case "$deadline" in
+    *[!0-9]*|"")
+        echo "smoke: FAIL - SMOKE_DEADLINE must be a positive integer of seconds: ${SMOKE_DEADLINE:-<unset>}" >&2
+        exit 2 ;;
+esac
+if [ "$deadline" -eq 0 ]; then
+    echo "smoke: FAIL - SMOKE_DEADLINE must be > 0 seconds: $deadline" >&2
+    exit 2
+fi
 
 tmp=$(mktemp -d)
 # Canonicalize to the physical path: on macOS mktemp returns
@@ -92,9 +214,12 @@ echo "  binary:        $(display_path "$bin") (extracted package, outside checko
 echo "  session input: $(display_path "$session") (bundled, outside checkout)"
 
 # `exec env` keeps the spawned binary at $! — the watchdog below kills
-# the binary itself, not a wrapper that would orphan it. (Plain `exec`
-# is a shell builtin; env cannot look it up on the stripped PATH.)
-run() { (cd "$rundir" && exec env -i PATH="$empty" "$bin" "$@"); }
+# the binary itself, not a wrapper that would orphan it. A backgrounded
+# function call already runs in a subshell, so no inner parens: a second
+# ( ) would put another subshell between $! and the exec'd binary and
+# the kill would only reach the wrapper. (Plain `exec` is a shell
+# builtin; env cannot look it up on the stripped PATH.)
+run() { cd "$rundir" && exec env -i PATH="$empty" "$bin" "$@"; }
 
 echo "== MCP session under env -i, cwd outside checkout (bundled session.jsonl) =="
 out="$tmp/stdout.txt"
@@ -105,9 +230,16 @@ err="$tmp/stderr.txt"
 # open.
 rc=0
 run < "$session" > "$out" 2> "$err" & bin_pid=$!
-( sleep "${SMOKE_DEADLINE:-30}"; kill -KILL "$bin_pid" 2>/dev/null ) >&- 2>&- & watcher=$!
+# If sleep itself ever fails the kill must still fire — a dead timer
+# fails the run, it never disarms the bound (under inherited set -e a
+# failing sleep would otherwise abort this subshell before the kill).
+( sleep "$deadline" || true; kill -KILL "$bin_pid" 2>/dev/null ) >&- 2>&- & watcher=$!
 wait "$bin_pid" || rc=$?
-kill "$watcher" 2>/dev/null; wait "$watcher" 2>/dev/null || true
+# The watcher may legitimately be gone already — the deadline fired, or
+# the binary exited in the same instant — so cleanup must tolerate a
+# failed kill instead of aborting the FAIL reporting below under set -e.
+kill "$watcher" 2>/dev/null || true
+wait "$watcher" 2>/dev/null || true
 if [ "$rc" -ne 0 ]; then
     echo "smoke: FAIL - packaged binary exited $rc under env -i" >&2
     cat "$err" >&2 || true

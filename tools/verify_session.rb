@@ -105,25 +105,29 @@ end
 # Per-method semantic assertions on the response body. Every method the
 # oracle contracts on must produce a result OBJECT — a scalar/absent
 # result or an error frame is a recorded FAIL, never a silent skip. The
-# single sanctioned error shape is tools/call against an unknown tool
-# (the slice answers -32602); there an error frame is accepted and a
-# result frame still requires isError:true.
+# single sanctioned error shape is tools/call against an unknown tool:
+# the error must be an object carrying code == -32602 (the slice's
+# contract for unknown tools); a result frame still requires
+# isError:true.
 #
 # The contract is closed-world: a request method outside
-# CONTRACTED_METHODS cannot be shape-checked. An error-only frame there
-# is accepted (the slice answers -32601 method-not-found), but a
-# result-carrying frame is a recorded FAIL — the oracle must be extended
-# to contract on the method, never a silent pass.
+# CONTRACTED_METHODS cannot be shape-checked. The only accepted frame
+# there is an error object with code == -32601 Method not found (the
+# JSON-RPC code for unknown methods) and no result. Any other error
+# code, an error:null, or a result-carrying frame is a recorded FAIL —
+# the oracle must be extended to contract on the method, never a silent
+# pass.
 CONTRACTED_METHODS = %w[initialize tools/list tools/call].freeze
 
 def check_body(req, res, pos, check)
   result = res["result"]
   method = req["method"]
+  err = res["error"]
 
   unless CONTRACTED_METHODS.include?(method)
     check.call(
-      "response #{pos} uncontracted method #{method.inspect} answered with an error frame",
-      res.key?("error") && !res.key?("result")
+      "response #{pos} uncontracted method #{method.inspect} answered -32601 Method not found",
+      err.is_a?(Hash) && err["code"] == -32_601 && !res.key?("result")
     )
     return
   end
@@ -137,8 +141,8 @@ def check_body(req, res, pos, check)
         check.call("response #{pos} tools/call produced a result object", false)
       else
         check.call(
-          "response #{pos} tools/call unknown tool produced an error",
-          res.key?("error") && !res.key?("result")
+          "response #{pos} tools/call unknown tool produced -32602",
+          err.is_a?(Hash) && err["code"] == -32_602 && !res.key?("result")
         )
       end
     when "initialize", "tools/list"
@@ -267,7 +271,29 @@ def self_test
     ["positive: uncontracted method answered with an error frame (the -32601 shape)",
      good + [JSON.generate({ "jsonrpc" => "2.0", "id" => 4,
                              "error" => { "code" => -32_601, "message" => "Method not found" } })], true,
-     requests + [{ "jsonrpc" => "2.0", "id" => 4, "method" => "resources/list" }]]
+     requests + [{ "jsonrpc" => "2.0", "id" => 4, "method" => "resources/list" }]],
+    ["negative: uncontracted method answered with a different error code",
+     good + [JSON.generate({ "jsonrpc" => "2.0", "id" => 4,
+                             "error" => { "code" => -32_000, "message" => "x" } })], false,
+     requests + [{ "jsonrpc" => "2.0", "id" => 4, "method" => "resources/list" }]],
+    ["negative: uncontracted method answered with error:null",
+     good + [JSON.generate({ "jsonrpc" => "2.0", "id" => 4, "error" => nil })], false,
+     requests + [{ "jsonrpc" => "2.0", "id" => 4, "method" => "resources/list" }]],
+    ["positive: tools/call unknown tool answered -32602 (the sanctioned error shape)",
+     good + [JSON.generate({ "jsonrpc" => "2.0", "id" => 4,
+                             "error" => { "code" => -32_602,
+                                          "message" => "Invalid params: unknown tool: shout" } })], true,
+     requests + [{ "jsonrpc" => "2.0", "id" => 4, "method" => "tools/call",
+                   "params" => { "name" => "shout" } }]],
+    ["negative: tools/call unknown tool answered with a different error code",
+     good + [JSON.generate({ "jsonrpc" => "2.0", "id" => 4,
+                             "error" => { "code" => -32_601, "message" => "x" } })], false,
+     requests + [{ "jsonrpc" => "2.0", "id" => 4, "method" => "tools/call",
+                   "params" => { "name" => "shout" } }]],
+    ["negative: tools/call unknown tool answered with error:null",
+     good + [JSON.generate({ "jsonrpc" => "2.0", "id" => 4, "error" => nil })], false,
+     requests + [{ "jsonrpc" => "2.0", "id" => 4, "method" => "tools/call",
+                   "params" => { "name" => "shout" } }]]
   ]
 
   failures = 0
