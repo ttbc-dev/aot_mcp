@@ -1,16 +1,11 @@
-== env precondition: ruby/python/spinel/gh must NOT resolve ==
-  ruby: absent
-  python3: absent
-  python: absent
-  spinel: absent
-  spin: absent
-  gh: absent
+== env contract: child sees the stripped env only ==
+  env -i vars: PATH=<empty dir> only (no leaked variables)
 == run cwd: outside the checkout (issue #7 requirement) ==
   checkout root: ~/.herdr/worktrees/ruby-mcp/issue-7-agent
-  run cwd:       /private/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/tmp.i7TA4ke75S/run
-  env -i pwd:    /private/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/tmp.i7TA4ke75S/run
-  binary:        /private/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/tmp.i7TA4ke75S/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server (extracted package, outside checkout)
-  session input: /private/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/tmp.i7TA4ke75S/mcp-slice-server-0.0.0-darwin-arm64/examples/session.jsonl (bundled, outside checkout)
+  run cwd:       <tmp>/run
+  env -i pwd:    <tmp>/run
+  binary:        <tmp>/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server (extracted package, outside checkout)
+  session input: <tmp>/mcp-slice-server-0.0.0-darwin-arm64/examples/session.jsonl (bundled, outside checkout)
 == MCP session under env -i, cwd outside checkout (bundled session.jsonl) ==
   stdout lines: 3
 == semantic wire oracle (tools/verify_session.rb) ==

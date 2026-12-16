@@ -1,7 +1,8 @@
 # Experiment result: M0-F — cross-platform and real-client validation
 
-Status: **PASS on macOS arm64** (local host: package, dependency gate,
-clean-env run outside the checkout, protocol battery, two real clients);
+Status: **PASS on macOS arm64** (local host, head `1c5cf48`: package,
+dependency gate, clean-env run outside the checkout, protocol battery,
+two real clients);
 **PASS on Linux x86-64** (CI `blacksmith-2vcpu-ubuntu-2404`, run
 `49473463510` job `152299277471`, head `e938247`: same contract, all
 green); the `macos-15` CI leg also ran the same steps green (job
@@ -102,12 +103,12 @@ npx @modelcontextprotocol/inspector --cli \
 
 ## Observations
 
-macOS arm64 (this host, head `e938247`,
+macOS arm64 (this host, head `1c5cf48`,
 `build/dist/mcp-slice-server-0.0.0-darwin-arm64.tar.gz`):
 
 | Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
-| Artifact identity | every check bound to one artifact | tarball sha256 `7ec43b2f…a980` (253,010 B); binary sha256 `3df27cba…a1e8` (537,280 B) — **bit-identical to the pre-hardening local build** (same toolchain + source → locally reproducible) | PASS | [darwin-arm64/manifest.json](2026-12-15-cross-platform/darwin-arm64/manifest.json) |
+| Artifact identity | every check bound to one artifact | tarball sha256 `c4656f0b…835e` (253,019 B); binary sha256 `3df27cba…a1e8` (537,280 B) — **bit-identical to the pre-hardening local build** (same toolchain + source → locally reproducible) | PASS | [darwin-arm64/manifest.json](2026-12-15-cross-platform/darwin-arm64/manifest.json) |
 | Package | tarball `bin/mcp-slice-server` + `README.txt` + `examples/session.jsonl`, nothing else | whitelist assertion ok; 6 tar entries | PASS | [darwin-arm64/inspect.log](2026-12-15-cross-platform/darwin-arm64/inspect.log) |
 | Dependency gate | libSystem only | `otool -L`: only `/usr/lib/libSystem.B.dylib`; gate PASS | PASS | same `inspect.log` |
 | Clean runtime — env | `env -i`, no ruby/python/spinel/gh | all six tools absent | PASS | [darwin-arm64/clean-smoke.log](2026-12-15-cross-platform/darwin-arm64/clean-smoke.log) |
@@ -116,10 +117,10 @@ macOS arm64 (this host, head `e938247`,
 | Packaged protocol battery | 24/24 cases PASS; summary parsed (driver exit 0 is not trusted alone) | 24/24 PASS | PASS | [darwin-arm64/battery/](2026-12-15-cross-platform/darwin-arm64/battery/) (`summary-native.json`, 24 transcripts) |
 | SDK client (legacy mode) | connect + list + call PASS | PASS (all 8 checks incl. in-band isError) | PASS | [darwin-arm64/sdk-smoke-packaged.json](2026-12-15-cross-platform/darwin-arm64/sdk-smoke-packaged.json) |
 | MCP Inspector (second client) | initialize + tools/list + tools/call | tools/list returns `echo`; tools/call returns `echo:inspector-smoke`, `isError:false`. Recorded at head `f13b897` against a **bit-identical binary** (sha `3df27cba…`); the slice protocol surface is unchanged | PASS | [inspector-tools-list.txt](2026-12-15-cross-platform/darwin-arm64/inspector-tools-list.txt), [inspector-tools-call.txt](2026-12-15-cross-platform/darwin-arm64/inspector-tools-call.txt) |
-| Binary / install size | observation | binary 537,280 B; tarball 253,010 B; extracted 538,557 B | OBSERVED | [darwin-arm64/measure.json](2026-12-15-cross-platform/darwin-arm64/measure.json) |
-| Startup (stdin EOF), n=30 | observation | median 2.23 ms wall; peak RSS median 2.15 MB | OBSERVED | same |
-| MCP session (4 frames), n=30 | observation | median 2.44 ms; peak RSS 2.24 MB | OBSERVED | same |
-| Echo bulk (200 pipelined calls), n=30 | observation | median 2.82 ms; peak RSS 2.69 MB | OBSERVED | same (+ generated [bulk-session.jsonl](2026-12-15-cross-platform/darwin-arm64/bulk-session.jsonl)) |
+| Binary / install size | observation recorded | binary 537,280 B; tarball 253,019 B; extracted 538,557 B | PASS | [darwin-arm64/measure.json](2026-12-15-cross-platform/darwin-arm64/measure.json) |
+| Startup (stdin EOF), n=30 | observation recorded | median 2.48 ms wall; peak RSS median 2.15 MB | PASS | same |
+| MCP session (4 frames), n=30 | observation recorded | median 2.16 ms; peak RSS 2.24 MB | PASS | same |
+| Echo bulk (200 pipelined calls), n=30 | observation recorded | median 2.92 ms; peak RSS 2.69 MB | PASS | same (+ generated [bulk-session.jsonl](2026-12-15-cross-platform/darwin-arm64/bulk-session.jsonl)) |
 
 `otool -L` on the packaged macOS binary (verbatim):
 
@@ -141,10 +142,10 @@ base differs by OS, never conflated):
 | Clean runtime smoke | `env -i` contract + cwd outside checkout + semantic oracle | tools absent; rundir `/tmp/tmp.…/run` (outside the `~/_work/…` checkout — recorded paths collapse `$HOME`), `env -i pwd` confirms; 19-check oracle PASS | PASS | [linux-x86_64/clean-smoke.log](2026-12-15-cross-platform/linux-x86_64/clean-smoke.log) |
 | Packaged protocol battery | 24/24 cases PASS | 24/24 PASS | PASS | [linux-x86_64/battery/](2026-12-15-cross-platform/linux-x86_64/battery/) |
 | SDK client (legacy mode) | connect + list + call PASS | PASS (all 8 checks, ruby-sdk @ `87cb94cc` fetched at pin) | PASS | [linux-x86_64/sdk-smoke-packaged.json](2026-12-15-cross-platform/linux-x86_64/sdk-smoke-packaged.json) |
-| Binary / install size | observation | binary 634,056 B; tarball 305,358 B; extracted 635,333 B | OBSERVED | [linux-x86_64/measure.json](2026-12-15-cross-platform/linux-x86_64/measure.json) |
-| Startup (stdin EOF), n=20 | observation | median 0.41 ms; peak RSS 18,948 KiB | OBSERVED | same |
-| MCP session (4 frames), n=20 | observation | median 0.41 ms; peak RSS 18,948 KiB | OBSERVED | same |
-| Echo bulk (200 pipelined calls), n=20 | observation | median 0.98 ms; peak RSS 18,948 KiB | OBSERVED | same (shared-runner noise caveat) |
+| Binary / install size | observation recorded | binary 634,056 B; tarball 305,358 B; extracted 635,333 B | PASS | [linux-x86_64/measure.json](2026-12-15-cross-platform/linux-x86_64/measure.json) |
+| Startup (stdin EOF), n=20 | observation recorded | median 0.41 ms; peak RSS 18,948 KiB | PASS | same |
+| MCP session (4 frames), n=20 | observation recorded | median 0.41 ms; peak RSS 18,948 KiB | PASS | same |
+| Echo bulk (200 pipelined calls), n=20 | observation recorded | median 0.98 ms; peak RSS 18,948 KiB | PASS | same (shared-runner noise caveat) |
 
 `ldd` on the packaged Linux binary (verbatim):
 
@@ -159,7 +160,7 @@ The `blacksmith-6vcpu-macos-15` CI leg (job `152299277948`) also ran the
 full verify step green: whitelist ok, dep gate PASS (libSystem only),
 outside-checkout clean smoke PASS, 24/24 battery, SDK smoke PASS —
 binary 535,472 B (sha256 `f5297722…89ac`), startup median 1.50 ms on
-the runner toolchain (distinct from the local 537,280 B / 2.23 ms
+the runner toolchain (distinct from the local 537,280 B / 2.48 ms
 figures; clang 17.0.0 vs local clang 21.0.0 — kept separate).
 Evidence: [darwin-arm64-ci/](2026-12-15-cross-platform/darwin-arm64-ci/).
 
@@ -171,11 +172,12 @@ recorded run in [darwin-arm64/negative-tests.log](2026-12-15-cross-platform/darw
 
 | Negative test | Expected | Actual | Result |
 | --- | --- | --- | --- |
-| `verify_session.rb --self-test` | real transcript accepted; 13 corruptions (non-JSON line, notification reply, dropped/swapped replies, wrong id/jsonrpc/protocolVersion/serverInfo/tool name/isError/echo text, result+error, scalar frame) each rejected | 14/14 expectations met | PASS |
-| `inspect_package.sh --self-test` | libSystem-only and vdso+libm+libc+ld-linux accepted; Homebrew dep, libssl, `not found`, bad NEEDED each rejected | 7/7 expectations met | PASS |
+| `verify_session.rb --self-test` | real transcript accepted; 16 rejections (13 corruptions + scalar result + error-frame initialize + uncontracted method answered with a result); an uncontracted method answered with a `-32601` error frame accepted (closed-world oracle) | 18/18 expectations met | PASS |
+| `inspect_package.sh --self-test` | libSystem-only and vdso+libm+libc+ld-linux accepted; Homebrew dep, libssl, `not found`, bad NEEDED each rejected; whitelist requires the documented members (missing README/session, extra/nested members, symlink entry, bad layout each rejected) | 19/19 expectations met | PASS |
 | `false \| tee log` under `bash -eo pipefail` | nonzero propagates through tee | exit 1 | PASS |
 | `dist_verify.sh` on missing artifact | explicit FAIL | `FAIL - artifact absent`, exit 1 | PASS |
 | `dist_require.sh` 3-state | present→proceed; toolchain+missing→FAIL; toolchain missing→NOT RUN | exit 0 / exit 1 / exit 0 | PASS |
+| `make dist` with unresolvable tarball name | configuration fault is FAIL, not the toolchain-absent NOT RUN | `dist_name.sh` empty → FAIL, `make` exit 2 (Error 1) | PASS |
 | `run_repros.sh --require` with absent toolchain | NOT RUN is never green | `NOT RUN`, exit 1 | PASS |
 | `run_repros.sh` fault aggregation | recorded expectations stay green; COMPILE-FAIL / CONTROL FAIL / UNEXPECTED / expectation drift (R01 fixed) / unclassified repros count as faults | fake toolchain (every compile fails): `--require` exit 1; same faults without `--require` exit 0 (observational); real pin run: 0 faults | PASS |
 
@@ -214,11 +216,26 @@ valid evidence for the unchanged protocol surface.
   devflow naming or private references remain (verified by grep).
 - New tooling this revision: `tools/dist_verify.sh` (orchestrator +
   manifest), `tools/dist_require.sh` (NOT RUN/FAIL gate),
-  `tools/verify_session.rb` (semantic oracle + self-test).
+  `tools/verify_session.rb` (semantic oracle + self-test),
+  `tools/sdk_pin.sh` (resolves the ruby-sdk commit and the harness-side
+  gem name/version from `docs/pins/toolchain.json` — CI never hardcodes
+  a second copy).
 - Makefile: the tarball is a **file target** — rebuilt only when
   `mcp_slice_server.rb`, `clean_session.jsonl`, the packaging tools, or
   the pinned compiler binary drift (mtime graph). One `make dist` per
   source state; every verify consumes the same artifact.
+  - `SPINEL` defaults to the pin resolver (`tools/spinel_pin.sh`), not
+    the ambient PATH; a bare `make dist` is always the pinned build.
+  - A compiler-identity stamp (`build/dist/.compiler`) rebuilds the
+    tarball on every resolved-compiler switch in either direction —
+    `SPINEL=<other> make dist` then `make dist` never reuses an
+    artifact built under the other compiler.
+  - `docs/pins/toolchain.json` is a tarball prerequisite: bumping the
+    pin rebuilds the artifact.
+  - `package.sh` removes any prior `build/bin/mcp-slice-server` before
+    compiling (a zero-exit compiler that writes nothing cannot smuggle
+    a stale binary into a fresh tarball) and writes the tarball
+    atomically (`*.part` + rename).
   - Preserved guard: toolchain absent → `package.sh` still removes
     stale artifacts and reports NOT RUN whenever it runs.
   - **Recorded divergence from the old guard:** if the toolchain
@@ -238,12 +255,27 @@ valid evidence for the unchanged protocol surface.
   repro all count as faults (recorded R01 PRESENT, control PASS, and
   correct-delivery verdicts stay green; observational local runs still
   exit 0).
-- `tools/check.rb` now runs both tool self-tests — the negative suite is
-  exercised on every `make check`.
-- Measurements carry `rss_unit` (bytes on macOS, KiB on Linux) and
-  `binary_matches_shipped`; per-runner figures are never mixed with the
-  local host's. `manifest.json` binds every check to
-  `tarball_sha256`/`binary_sha256` of the artifact it ran against.
+- `tools/check.rb` now runs both tool self-tests plus a Python syntax
+  gate and the sdk-pin cross-validation — the negative suite and pin
+  coherence are exercised on every `make check`.
+- Every wait is bounded: `run_repros.sh` runs each repro under a 30 s
+  watchdog, `clean_runtime_smoke.sh` bounds the packaged run
+  (`SMOKE_DEADLINE`), `measure.py` enforces `SAMPLE_DEADLINE_S` via a
+  timer thread (blocking `wait4` keeps the measured wall honest — no
+  poll-loop inflation), and `native.yml` caps the job at 45 min.
+- The wire oracle is closed-world: `verify_session.rb` only contracts
+  the methods the session sends — an uncontracted method answered with
+  a result is FAIL (the oracle must be extended), while the `-32601`
+  error frame the server returns for it is accepted.
+- Measurements carry `rss_unit` (bytes on macOS, KiB on Linux),
+  `binary_matches_shipped`, and `session_matches_shipped` (the measured
+  session is bound to the packaged `examples/session.jsonl` sha256);
+  per-runner figures are never mixed with the local host's.
+  `manifest.json` binds every check to `tarball_sha256`/`binary_sha256`
+  of the artifact it ran against; a SKIPPED check records `null` shas —
+  never a binding it did not run against. `dist_verify.sh` cleans its
+  own outputs under `--out` before each run so stale per-check files
+  cannot masquerade as fresh evidence.
 - Ruby-version display differences (D01 class) are display-layer only;
   all wire assertions go through parsed JSON, per ADR 0004.
 
@@ -258,7 +290,9 @@ valid evidence for the unchanged protocol surface.
   clients — the pinned ruby-sdk (legacy mode) and MCP Inspector 2.13.0 —
   drive the lifecycle successfully.
 - **H6 holds on Linux x86-64** (CI `blacksmith-2vcpu-ubuntu-2404`, run
-  `49473463510`): the same pinned commit builds under gcc 13.3.0 into a
+  `49473463510`, evidence harvested at head `e938247` — the next CI run
+  under this revision refreshes those figures): the same pinned commit
+  builds under gcc 13.3.0 into a
   634 KB ELF passing the dependency gate (libm/libc/ld-linux/vdso only);
   the same whitelist, outside-checkout clean-env session, 24-case
   battery, and SDK-client smoke all pass against the one artifact the

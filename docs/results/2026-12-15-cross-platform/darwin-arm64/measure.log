@@ -1,5 +1,5 @@
 {
-  "recorded_at": "2026-12-15T05:43:42Z",
+  "recorded_at": "2026-12-16T06:26:57Z",
   "platform": {
     "system": "Darwin",
     "release": "25.6.0",
@@ -12,10 +12,12 @@
   },
   "package": {
     "tarball": "build/dist/mcp-slice-server-0.0.0-darwin-arm64.tar.gz",
-    "tarball_bytes": 253010,
+    "tarball_bytes": 253019,
     "extracted_tree_bytes": 538557,
     "extracted_binary_sha256": "sha256:3df27cbad559f27b61f99c69c3b5c293a8e2f9500ef8e690ce55703c1732a1e8",
-    "binary_matches_shipped": true
+    "packaged_session_sha256": "sha256:c96fd1cbdb42547f753058ea5e7069be1d376b796047163b1d8352d52a4bd58f",
+    "binary_matches_shipped": true,
+    "session_matches_shipped": true
   },
   "rss_unit": "bytes",
   "samples_per_workload": 30,
@@ -38,152 +40,152 @@
       "stdin": null,
       "samples": [
         {
-          "wall_ms": 114.213,
+          "wall_ms": 135.338,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 3.043,
+          "wall_ms": 4.422,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.509,
+          "wall_ms": 3.638,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.522,
+          "wall_ms": 2.378,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.319,
+          "wall_ms": 2.344,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.939,
+          "wall_ms": 2.361,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.026,
+          "wall_ms": 2.223,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.363,
+          "wall_ms": 2.183,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.224,
+          "wall_ms": 2.339,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.203,
+          "wall_ms": 2.315,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.109,
+          "wall_ms": 2.337,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.325,
+          "wall_ms": 2.531,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.189,
+          "wall_ms": 3.086,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.302,
+          "wall_ms": 2.546,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.256,
+          "wall_ms": 2.482,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.216,
+          "wall_ms": 2.632,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.13,
+          "wall_ms": 2.619,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.242,
+          "wall_ms": 2.571,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.261,
+          "wall_ms": 2.713,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.357,
+          "wall_ms": 2.833,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.197,
+          "wall_ms": 2.878,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.184,
+          "wall_ms": 2.637,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.161,
+          "wall_ms": 2.593,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.166,
+          "wall_ms": 2.466,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.018,
+          "wall_ms": 2.468,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 1.94,
+          "wall_ms": 2.386,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.109,
+          "wall_ms": 2.402,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.259,
+          "wall_ms": 2.35,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.22,
+          "wall_ms": 2.269,
           "exit": 0,
           "max_rss_raw": 2146304
         },
         {
-          "wall_ms": 2.318,
+          "wall_ms": 2.293,
           "exit": 0,
           "max_rss_raw": 2146304
         }
@@ -191,10 +193,10 @@
       "summary": {
         "n": 30,
         "wall_ms": {
-          "min": 1.94,
-          "median": 2.233,
-          "mean": 6.011,
-          "max": 114.213
+          "min": 2.183,
+          "median": 2.475,
+          "mean": 7.021,
+          "max": 135.338
         },
         "max_rss_raw": {
           "min": 2146304,
@@ -210,152 +212,152 @@
       "stdin": ".tmp/dist-verify/extracted/mcp-slice-server-0.0.0-darwin-arm64/examples/session.jsonl",
       "samples": [
         {
-          "wall_ms": 2.588,
-          "exit": 0,
-          "max_rss_raw": 2244608
-        },
-        {
-          "wall_ms": 2.478,
-          "exit": 0,
-          "max_rss_raw": 2244608
-        },
-        {
-          "wall_ms": 2.486,
-          "exit": 0,
-          "max_rss_raw": 2244608
-        },
-        {
-          "wall_ms": 2.579,
-          "exit": 0,
-          "max_rss_raw": 2244608
-        },
-        {
-          "wall_ms": 2.544,
-          "exit": 0,
-          "max_rss_raw": 2244608
-        },
-        {
-          "wall_ms": 2.486,
-          "exit": 0,
-          "max_rss_raw": 2244608
-        },
-        {
-          "wall_ms": 2.414,
-          "exit": 0,
-          "max_rss_raw": 2244608
-        },
-        {
-          "wall_ms": 2.498,
-          "exit": 0,
-          "max_rss_raw": 2244608
-        },
-        {
-          "wall_ms": 2.46,
-          "exit": 0,
-          "max_rss_raw": 2244608
-        },
-        {
-          "wall_ms": 2.67,
-          "exit": 0,
-          "max_rss_raw": 2244608
-        },
-        {
-          "wall_ms": 2.557,
-          "exit": 0,
-          "max_rss_raw": 2244608
-        },
-        {
-          "wall_ms": 2.467,
-          "exit": 0,
-          "max_rss_raw": 2244608
-        },
-        {
           "wall_ms": 2.54,
           "exit": 0,
           "max_rss_raw": 2244608
         },
         {
-          "wall_ms": 2.409,
+          "wall_ms": 2.343,
           "exit": 0,
           "max_rss_raw": 2244608
         },
         {
-          "wall_ms": 2.427,
+          "wall_ms": 2.601,
           "exit": 0,
           "max_rss_raw": 2244608
         },
         {
-          "wall_ms": 2.4,
+          "wall_ms": 2.206,
           "exit": 0,
           "max_rss_raw": 2244608
         },
         {
-          "wall_ms": 2.48,
+          "wall_ms": 2.127,
           "exit": 0,
           "max_rss_raw": 2244608
         },
         {
-          "wall_ms": 2.364,
+          "wall_ms": 2.345,
           "exit": 0,
           "max_rss_raw": 2244608
         },
         {
-          "wall_ms": 2.394,
+          "wall_ms": 2.298,
           "exit": 0,
           "max_rss_raw": 2244608
         },
         {
-          "wall_ms": 2.08,
+          "wall_ms": 2.147,
           "exit": 0,
           "max_rss_raw": 2244608
         },
         {
-          "wall_ms": 2.093,
+          "wall_ms": 2.15,
           "exit": 0,
           "max_rss_raw": 2244608
         },
         {
-          "wall_ms": 2.312,
+          "wall_ms": 2.086,
           "exit": 0,
           "max_rss_raw": 2244608
         },
         {
-          "wall_ms": 2.57,
+          "wall_ms": 2.272,
           "exit": 0,
           "max_rss_raw": 2244608
         },
         {
-          "wall_ms": 2.795,
+          "wall_ms": 2.227,
           "exit": 0,
           "max_rss_raw": 2244608
         },
         {
-          "wall_ms": 2.101,
+          "wall_ms": 2.118,
           "exit": 0,
           "max_rss_raw": 2244608
         },
         {
-          "wall_ms": 2.029,
+          "wall_ms": 2.061,
           "exit": 0,
           "max_rss_raw": 2244608
         },
         {
-          "wall_ms": 2.05,
+          "wall_ms": 2.107,
           "exit": 0,
           "max_rss_raw": 2244608
         },
         {
-          "wall_ms": 2.054,
+          "wall_ms": 2.214,
           "exit": 0,
           "max_rss_raw": 2244608
         },
         {
-          "wall_ms": 2.013,
+          "wall_ms": 2.187,
           "exit": 0,
           "max_rss_raw": 2244608
         },
         {
-          "wall_ms": 1.949,
+          "wall_ms": 2.162,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.308,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.075,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.036,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.061,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.059,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.042,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.154,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.136,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.24,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.24,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.255,
+          "exit": 0,
+          "max_rss_raw": 2244608
+        },
+        {
+          "wall_ms": 2.159,
           "exit": 0,
           "max_rss_raw": 2244608
         }
@@ -363,10 +365,10 @@
       "summary": {
         "n": 30,
         "wall_ms": {
-          "min": 1.949,
-          "median": 2.444,
-          "mean": 2.376,
-          "max": 2.795
+          "min": 2.036,
+          "median": 2.16,
+          "mean": 2.199,
+          "max": 2.601
         },
         "max_rss_raw": {
           "min": 2244608,
@@ -382,92 +384,72 @@
       "stdin": ".tmp/dist-verify/bulk-session.jsonl",
       "samples": [
         {
-          "wall_ms": 2.866,
+          "wall_ms": 3.145,
           "exit": 0,
           "max_rss_raw": 2686976
         },
         {
-          "wall_ms": 2.827,
+          "wall_ms": 3.102,
           "exit": 0,
           "max_rss_raw": 2686976
         },
         {
-          "wall_ms": 2.879,
+          "wall_ms": 2.735,
           "exit": 0,
           "max_rss_raw": 2686976
         },
         {
-          "wall_ms": 2.958,
+          "wall_ms": 2.788,
           "exit": 0,
           "max_rss_raw": 2686976
         },
         {
-          "wall_ms": 3.039,
+          "wall_ms": 2.78,
           "exit": 0,
           "max_rss_raw": 2686976
         },
         {
-          "wall_ms": 2.75,
+          "wall_ms": 3.053,
           "exit": 0,
           "max_rss_raw": 2686976
         },
         {
-          "wall_ms": 2.625,
+          "wall_ms": 3.125,
           "exit": 0,
           "max_rss_raw": 2686976
         },
         {
-          "wall_ms": 2.798,
+          "wall_ms": 3.171,
           "exit": 0,
           "max_rss_raw": 2686976
         },
         {
-          "wall_ms": 3.224,
+          "wall_ms": 3.219,
           "exit": 0,
           "max_rss_raw": 2686976
         },
         {
-          "wall_ms": 2.955,
+          "wall_ms": 3.12,
           "exit": 0,
           "max_rss_raw": 2686976
         },
         {
-          "wall_ms": 2.892,
+          "wall_ms": 3.358,
           "exit": 0,
           "max_rss_raw": 2686976
         },
         {
-          "wall_ms": 2.601,
+          "wall_ms": 3.244,
           "exit": 0,
           "max_rss_raw": 2686976
         },
         {
-          "wall_ms": 2.752,
+          "wall_ms": 3.036,
           "exit": 0,
           "max_rss_raw": 2686976
         },
         {
-          "wall_ms": 2.738,
-          "exit": 0,
-          "max_rss_raw": 2686976
-        },
-        {
-          "wall_ms": 3.754,
-          "exit": 0,
-          "max_rss_raw": 2686976
-        },
-        {
-          "wall_ms": 2.972,
-          "exit": 0,
-          "max_rss_raw": 2686976
-        },
-        {
-          "wall_ms": 2.715,
-          "exit": 0,
-          "max_rss_raw": 2686976
-        },
-        {
-          "wall_ms": 3.549,
+          "wall_ms": 2.886,
           "exit": 0,
           "max_rss_raw": 2686976
         },
@@ -477,17 +459,67 @@
           "max_rss_raw": 2686976
         },
         {
-          "wall_ms": 2.871,
+          "wall_ms": 2.874,
           "exit": 0,
           "max_rss_raw": 2686976
         },
         {
-          "wall_ms": 2.802,
+          "wall_ms": 2.993,
           "exit": 0,
           "max_rss_raw": 2686976
         },
         {
-          "wall_ms": 2.855,
+          "wall_ms": 2.784,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.899,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 3.086,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.982,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.882,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.823,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.861,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.935,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.864,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.792,
+          "exit": 0,
+          "max_rss_raw": 2686976
+        },
+        {
+          "wall_ms": 2.745,
           "exit": 0,
           "max_rss_raw": 2686976
         },
@@ -497,37 +529,7 @@
           "max_rss_raw": 2686976
         },
         {
-          "wall_ms": 2.726,
-          "exit": 0,
-          "max_rss_raw": 2686976
-        },
-        {
-          "wall_ms": 2.779,
-          "exit": 0,
-          "max_rss_raw": 2686976
-        },
-        {
-          "wall_ms": 2.956,
-          "exit": 0,
-          "max_rss_raw": 2686976
-        },
-        {
-          "wall_ms": 2.746,
-          "exit": 0,
-          "max_rss_raw": 2686976
-        },
-        {
-          "wall_ms": 2.709,
-          "exit": 0,
-          "max_rss_raw": 2686976
-        },
-        {
-          "wall_ms": 3.088,
-          "exit": 0,
-          "max_rss_raw": 2686976
-        },
-        {
-          "wall_ms": 2.816,
+          "wall_ms": 3.081,
           "exit": 0,
           "max_rss_raw": 2686976
         }
@@ -535,10 +537,10 @@
       "summary": {
         "n": 30,
         "wall_ms": {
-          "min": 2.601,
-          "median": 2.821,
-          "mean": 2.893,
-          "max": 3.754
+          "min": 2.735,
+          "median": 2.917,
+          "mean": 2.964,
+          "max": 3.358
         },
         "max_rss_raw": {
           "min": 2686976,
