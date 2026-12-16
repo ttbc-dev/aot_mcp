@@ -13,18 +13,22 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 SPINEL_BIN=${SPINEL:-$(tools/spinel_pin.sh)}
+tarball=$(tools/dist_name.sh)
+name=$(basename "$tarball" .tar.gz)
 if ! [ -x "$SPINEL_BIN" ] && ! command -v "$SPINEL_BIN" >/dev/null 2>&1; then
     # Without the toolchain no fresh artifact can exist; remove stale ones so
-    # dist-* targets report NOT RUN instead of passing on old evidence.
-    rm -f build/bin/mcp-slice-server "$(tools/dist_name.sh)"
+    # dist-* targets report NOT RUN instead of passing on old evidence. The
+    # staging tree is an artifact too — it still holds the last binary.
+    rm -f build/bin/mcp-slice-server "$tarball"
+    rm -rf "build/dist/$name"
     echo "dist: NOT RUN - $SPINEL_BIN absent" >&2
     exit 0
 fi
 
-tarball=$(tools/dist_name.sh)
-name=$(basename "$tarball" .tar.gz)
-
 mkdir -p build/bin
+# Remove any prior binary first: a compiler that exits 0 without writing
+# output must not let a stale artifact be packaged as fresh.
+rm -f build/bin/mcp-slice-server
 "$SPINEL_BIN" experiments/vertical-slice/mcp_slice_server.rb -o "build/bin/mcp-slice-server"
 
 staging="build/dist/${name}"
@@ -56,5 +60,11 @@ Smoke:
   # -> initialize result, tools/list [echo], tools/call "echo:clean-smoke"
 EOF
 
-COPYFILE_DISABLE=1 tar -czf "$tarball" -C build/dist "$name"
+# Atomic write: a failed tar must not leave a fresh-mtime broken artifact
+# that a later `make dist` reports as "ready" (no .DELETE_ON_ERROR cover).
+tmp_tarball="$tarball.part"
+trap 'rm -f "$tmp_tarball"' EXIT
+COPYFILE_DISABLE=1 tar -czf "$tmp_tarball" -C build/dist "$name"
+mv "$tmp_tarball" "$tarball"
+trap - EXIT
 echo "dist: $tarball"

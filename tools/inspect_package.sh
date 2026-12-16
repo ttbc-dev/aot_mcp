@@ -96,15 +96,24 @@ dep_gate() {
 # the top dir itself, its bin/ and examples/ subdirs, the three shipped
 # files, nothing else. A match at any other depth or under any other
 # top component FAILs (the old `*/...` globs let a nested binary slip
-# through while the dep gate inspected a different tree).
+# through while the dep gate inspected a different tree). Membership is
+# also required: the three shipped files must all be present (explicit
+# dir entries stay optional — tarballs may omit them), so an incomplete
+# package cannot pass the gate on a subset.
 whitelist_gate() {
-    local name=$1 entry fail=0
+    local name=$1 entry fail=0 have_bin=0 have_readme=0 have_session=0
     while IFS= read -r entry; do
         case "$entry" in
-            "$name/"|"$name/bin/"|"$name/bin/mcp-slice-server"|"$name/README.txt"|"$name/examples/"|"$name/examples/session.jsonl") ;;
+            "$name/"|"$name/bin/"|"$name/examples/") ;;
+            "$name/bin/mcp-slice-server") have_bin=1 ;;
+            "$name/README.txt") have_readme=1 ;;
+            "$name/examples/session.jsonl") have_session=1 ;;
             *) echo "inspect: UNEXPECTED entry: $entry" >&2; fail=1 ;;
         esac
     done
+    [ "$have_bin" -eq 1 ] || { echo "inspect: FAIL - missing $name/bin/mcp-slice-server" >&2; fail=1; }
+    [ "$have_readme" -eq 1 ] || { echo "inspect: FAIL - missing $name/README.txt" >&2; fail=1; }
+    [ "$have_session" -eq 1 ] || { echo "inspect: FAIL - missing $name/examples/session.jsonl" >&2; fail=1; }
     return "$fail"
 }
 
@@ -237,6 +246,10 @@ pkg/README.txt
 pkg/examples/session.jsonl
 pkg/bin/extra-tool
 EOF
+    expect_wl fail pkg "whitelist: missing README/session rejected" <<'EOF'
+pkg/
+pkg/bin/mcp-slice-server
+EOF
     # Layout resolution — exactly one top-level directory.
     expect_top pass "mkdir pkg" "layout: single top dir"
     expect_top fail "mkdir pkg other" "layout: two top dirs rejected"
@@ -262,6 +275,9 @@ trap 'rm -rf "$tmp"' EXIT
 tar -xzf "$tarball" -C "$tmp"
 top=$(dist_resolve_top "$tmp" inspect) || exit 1
 name=${top##*/}
+# Inspect via the path relative to the extract dir so committed evidence
+# carries no host-absolute mktemp paths.
+rel="$name/bin/mcp-slice-server"
 bin="$top/bin/mcp-slice-server"
 
 echo "== contents (tar -tzf) =="
@@ -278,7 +294,7 @@ wc -c "$bin" | awk '{print "binary_bytes=" $1}'
 echo "extracted_tree_bytes=$(find "$top" -type f -exec wc -c {} + | awk '$2 != "total" {s+=$1} END {print s}')"
 
 echo "== file type =="
-file "$bin" || true
+(cd "$tmp" && file "$rel") || true
 
 echo "== shared libraries + dependency gate =="
 platform=$(uname -s)
@@ -288,16 +304,16 @@ case "$platform" in
         if ! command -v otool >/dev/null 2>&1; then
             echo "inspect: FAIL - otool unavailable; dependency gate cannot run" >&2; exit 1
         fi
-        otool -L "$bin" | tee "$deps"
+        (cd "$tmp" && otool -L "$rel") | tee "$deps"
         dep_gate otool < "$deps" || exit 1
         ;;
     Linux)
         if command -v ldd >/dev/null 2>&1; then
-            ldd "$bin" | tee "$deps"
+            (cd "$tmp" && ldd "$rel") | tee "$deps"
             dep_gate ldd < "$deps" || exit 1
         elif command -v objdump >/dev/null 2>&1; then
             echo "ldd absent; objdump NEEDED (unresolved detection unavailable):"
-            objdump -p "$bin" | grep NEEDED | awk '{print $2}' | tee "$deps"
+            (cd "$tmp" && objdump -p "$rel") | grep NEEDED | awk '{print $2}' | tee "$deps"
             dep_gate objdump < "$deps" || exit 1
         else
             echo "inspect: FAIL - neither ldd nor objdump available; dependency gate cannot run" >&2

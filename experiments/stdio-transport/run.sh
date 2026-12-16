@@ -22,9 +22,13 @@ RUBY=${RUBY:-ruby}
 
 mkdir -p "$OUT" "$ROOT/.tmp/native"
 OUT=$(CDPATH= cd -- "$OUT" && pwd)
+# A bare PATH-searchable name is resolved via `command -v` — the same
+# override contract the dist tools (package.sh, dist_require.sh) accept;
+# a relative path is absolutized against the caller's cwd.
 case $SPINEL in
   /*) ;;
-  *) SPINEL=$(CDPATH= cd -- "$(dirname -- "$SPINEL")" && pwd)/$(basename -- "$SPINEL") ;;
+  */*) SPINEL=$(CDPATH= cd -- "$(dirname -- "$SPINEL")" && pwd)/$(basename -- "$SPINEL") ;;
+  *) resolved=$(command -v "$SPINEL" 2>/dev/null) && SPINEL=$resolved ;;
 esac
 cd "$ROOT"
 

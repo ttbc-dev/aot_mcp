@@ -18,15 +18,18 @@ measured a snapshot-selection CLI).
 from __future__ import annotations
 
 import argparse
+import atexit
 import hashlib
 import json
 import os
 import platform
 import resource
+import shutil
 import statistics
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 
@@ -47,19 +50,45 @@ def sha256_file(path: str) -> str:
     return "sha256:" + h.hexdigest()
 
 
+# Sibling harnesses bound their waits (sdk_client_smoke.rb SMOKE_TIMEOUT)
+# — a hung packaged binary must record a FAIL, never stall the gating
+# step until the CI job timeout.
+SAMPLE_DEADLINE_S = 30
+
+
+def wait4_deadline(pid: int, deadline_s: float) -> tuple[int, resource.struct_rusage]:
+    """os.wait4 with a wall deadline: a timer thread SIGKILLs the child
+    on expiry; the blocking wait4 returns its killed status and rusage.
+    The wait stays blocking (no poll loop) so the deadline mechanism
+    itself adds nothing to the measured wall time."""
+    def reap_kill() -> None:
+        try:
+            os.kill(pid, 9)
+        except OSError:
+            pass
+
+    timer = threading.Timer(deadline_s, reap_kill)
+    timer.start()
+    try:
+        _, status, ru = os.wait4(pid, 0)
+    finally:
+        timer.cancel()
+    return status, ru
+
+
 def run_sample(argv: list[str], stdin_path: str | None) -> dict:
     start = time.perf_counter()
     if stdin_path is None:
         proc = subprocess.Popen(
             argv, stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        _, status, ru = os.wait4(proc.pid, 0)
+        status, ru = wait4_deadline(proc.pid, SAMPLE_DEADLINE_S)
     else:
         with open(stdin_path, "rb") as stdin:
             proc = subprocess.Popen(
                 argv, stdin=stdin,
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            _, status, ru = os.wait4(proc.pid, 0)
+            status, ru = wait4_deadline(proc.pid, SAMPLE_DEADLINE_S)
     wall_ms = (time.perf_counter() - start) * 1000.0
     proc.returncode = os.waitstatus_to_exitcode(status)
     return {
@@ -151,12 +180,16 @@ def main() -> int:
         work = os.path.dirname(os.path.abspath(args.out))
         os.makedirs(work, exist_ok=True)
     else:
+        # No --out: the workload dir is scratch — clean it on exit instead
+        # of leaking one mktemp dir per run.
         work = tempfile.mkdtemp(prefix="measure-")
+        atexit.register(shutil.rmtree, work, True)
     bulk_session = os.path.join(work, "bulk-session.jsonl")
     make_bulk_session(bulk_session, args.bulk_calls)
 
     extracted_bytes = None
     tarball_bin_sha = None
+    tarball_session_sha = None
     if args.tarball:
         with tempfile.TemporaryDirectory(prefix="measure-extract-") as ext:
             try:
@@ -176,12 +209,28 @@ def main() -> int:
                       file=sys.stderr)
                 return 1
             tarball_bin_sha = sha256_file(extracted_bins[0])
+            # Canonical layout: examples/session.jsonl sits next to bin/.
+            shipped_session = os.path.join(
+                os.path.dirname(os.path.dirname(extracted_bins[0])),
+                "examples", "session.jsonl")
+            if not os.path.isfile(shipped_session):
+                print("measure: FAIL - no examples/session.jsonl in tarball "
+                      "alongside the binary", file=sys.stderr)
+                return 1
+            tarball_session_sha = sha256_file(shipped_session)
 
     binary_sha = sha256_file(binary)
     if tarball_bin_sha is not None and tarball_bin_sha != binary_sha:
         print("measure: FAIL - --binary sha256 != tarball binary sha256 "
               f"({binary_sha} != {tarball_bin_sha}); the measured object must be "
               "the shipped artifact", file=sys.stderr)
+        return 1
+    session_sha = sha256_file(session)
+    if tarball_session_sha is not None and tarball_session_sha != session_sha:
+        print("measure: FAIL - --session sha256 != packaged "
+              f"examples/session.jsonl sha256 ({session_sha} != "
+              f"{tarball_session_sha}); the measured input must be the "
+              "shipped session", file=sys.stderr)
         return 1
 
     workloads = {
@@ -207,7 +256,7 @@ def main() -> int:
         "samples_per_workload": n_samples,
         "inputs": {
             "session": {"path": display_path(session), "bytes": os.path.getsize(session),
-                        "sha256": sha256_file(session)},
+                        "sha256": session_sha},
             "bulk_session": {
                 "path": display_path(os.path.abspath(bulk_session)),
                 "calls": args.bulk_calls,
@@ -224,13 +273,17 @@ def main() -> int:
             "tarball_bytes": os.path.getsize(args.tarball),
             "extracted_tree_bytes": extracted_bytes,
             "extracted_binary_sha256": tarball_bin_sha,
+            "packaged_session_sha256": tarball_session_sha,
             "binary_matches_shipped": tarball_bin_sha == binary_sha,
+            "session_matches_shipped": tarball_session_sha == session_sha,
         }
 
     for name, spec in workloads.items():
         samples = [run_sample(spec["argv"], spec["stdin"]) for _ in range(n_samples)]
-        if any(s["exit"] != 0 for s in samples):
-            print(f"measure: FAIL - workload '{name}' had non-zero exit", file=sys.stderr)
+        bad = sorted({s["exit"] for s in samples if s["exit"] != 0})
+        if bad:
+            print(f"measure: FAIL - workload '{name}' had non-zero exit(s): "
+                  f"{bad} (a deadline kill reports -9)", file=sys.stderr)
             return 1
         report["workloads"][name] = {
             "stdin": display_path(spec["stdin"]) if spec["stdin"] else None,

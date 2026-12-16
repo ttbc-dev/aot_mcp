@@ -52,6 +52,25 @@ def check_shell_syntax
   end
 end
 
+# Same contract for Python tooling: a syntax-broken measure.py must fail
+# here, not only at dist-measure/CI time. An absent interpreter is a
+# recorded SKIP (consistent with the native NOT RUN convention), never a
+# silent miss — the check line still prints.
+def check_python_syntax
+  python = ENV.fetch("PYTHON", "python3")
+  Dir.chdir(ROOT) do
+    Dir.glob("{tools,experiments}/**/*.py").sort.each do |path|
+      out, status = Open3.capture2e(
+        python, "-c",
+        "import sys; compile(open(sys.argv[1], 'rb').read(), sys.argv[1], 'exec')",
+        File.join(ROOT, path))
+      report(status.success?, "python syntax #{path}", status.success? ? nil : out.lines.first&.strip)
+    end
+  end
+rescue Errno::ENOENT
+  puts "SKIP python syntax (#{python} absent)"
+end
+
 def check_smoke
   out, status = Open3.capture2e(RUBY, File.join(ROOT, "test/smoke_test.rb"), chdir: ROOT)
   report(status.success? && out.include?("smoke: PASS"), "smoke_test",
@@ -103,6 +122,18 @@ def check_pins
   out, status = Open3.capture2e(File.join(ROOT, "tools/spinel_pin.sh"), "--bin")
   want_bin = File.join(Dir.home, ".local", "spinel-#{pins.dig('spinel', 'ref')}", "bin", "spinel")
   report(status.success? && out.strip == want_bin, "spinel_pin.sh --bin == $HOME/.local/spinel-<ref>/bin/spinel", out.strip)
+  # The SDK pin resolver gets the same cross-validation — CI resolves the
+  # ruby-sdk commit and harness gem through it, so a sed-vs-JSON drift
+  # must fail loudly here.
+  {
+    "--commit" => pins.dig("research", "ruby_sdk", "commit"),
+    "--gem-name" => pins.dig("research", "ruby_sdk", "harness_gem_name"),
+    "--gem-version" => pins.dig("research", "ruby_sdk", "harness_gem_version")
+  }.each do |flag, want|
+    out, status = Open3.capture2e(File.join(ROOT, "tools/sdk_pin.sh"), flag)
+    got = status.success? ? out.strip : nil
+    report(got == want, "sdk_pin.sh #{flag} == pins ruby_sdk#{flag == '--commit' ? '.commit' : flag.sub('--gem-', '.harness_gem_')}", got)
+  end
 rescue JSON::ParserError => e
   report(false, "pins structure", e.message)
 end
@@ -139,6 +170,7 @@ end
 
 check_syntax
 check_shell_syntax
+check_python_syntax
 check_smoke
 check_probes
 check_pins

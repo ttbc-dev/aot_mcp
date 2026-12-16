@@ -43,7 +43,8 @@ while [ $# -gt 0 ]; do
             esac
             shift 2 ;;
         -*) echo "dist-verify: unknown flag $1" >&2; exit 2 ;;
-        *) tarball=$1; shift ;;
+        *) [ -z "$tarball" ] || { echo "dist-verify: unexpected extra argument: $1" >&2; exit 2; }
+           tarball=$1; shift ;;
     esac
 done
 [ -n "$tarball" ] || { echo "usage: dist_verify.sh <tarball> [--out DIR] [--sdk-lib DIR] [--samples N]" >&2; exit 2; }
@@ -54,7 +55,16 @@ done
     exit 1
 }
 tarball=$(cd "$(dirname "$tarball")" && pwd)/$(basename "$tarball")
+
+# --out starts clean: a stale per-check artifact from an earlier run
+# (e.g. an old sdk-smoke-packaged.json surviving a later SKIPPED sdk
+# check) must not be mistakable for fresh evidence. Only this tool's own
+# outputs are removed — foreign files in --out are left alone.
 mkdir -p "$out"
+rm -rf "$out/extracted" "$out/battery"
+rm -f "$out/inspect.log" "$out/clean-smoke.log" "$out/measure.log" "$out/battery.log" \
+      "$out"/*.log.err "$out/manifest.json" "$out/measure.json" \
+      "$out/bulk-session.jsonl" "$out/sdk-smoke-packaged.json" "$out/sdk-smoke-packaged.json.err"
 out=$(cd "$out" && pwd)
 
 sha256() { "$RUBY" -rdigest -e 'puts Digest::SHA256.file(ARGV[0]).hexdigest' "$1"; }
@@ -62,7 +72,10 @@ sha256() { "$RUBY" -rdigest -e 'puts Digest::SHA256.file(ARGV[0]).hexdigest' "$1
 tar_sha=$(sha256 "$tarball")
 tar_bytes=$(wc -c < "$tarball" | tr -d ' ')
 
-# Extract once; every binary-level check below runs against THIS copy.
+# Extract once: the binary-level checks (measure, battery, sdk) run
+# against THIS copy; inspect and clean-smoke re-extract their own copy
+# from the SAME tarball. Either way every check is bound to both
+# tarball_sha256 and binary_sha256 in the manifest below.
 extract="$out/extracted"
 rm -rf "$extract"
 mkdir -p "$extract"
@@ -160,8 +173,15 @@ manifest="$out/manifest.json"
     printf '  "checks": [\n'
     for i in "${!CHECK_NAMES[@]}"; do
         sep=","; [ "$i" -eq $((${#CHECK_NAMES[@]} - 1)) ] && sep=""
-        printf '    {"name": "%s", "status": "%s", "verified_artifact_sha256": "%s"}%s\n' \
-            "${CHECK_NAMES[$i]}" "${CHECK_STATUS[$i]}" "$bin_sha" "$sep"
+        # A SKIPPED check verified nothing — null shas, never a binding it
+        # did not run against.
+        if [ "${CHECK_STATUS[$i]}" = "SKIPPED" ]; then
+            printf '    {"name": "%s", "status": "SKIPPED", "verified_tarball_sha256": null, "verified_binary_sha256": null}%s\n' \
+                "${CHECK_NAMES[$i]}" "$sep"
+        else
+            printf '    {"name": "%s", "status": "%s", "verified_tarball_sha256": "%s", "verified_binary_sha256": "%s"}%s\n' \
+                "${CHECK_NAMES[$i]}" "${CHECK_STATUS[$i]}" "$tar_sha" "$bin_sha" "$sep"
+        fi
     done
     printf '  ]\n'
     printf '}\n'

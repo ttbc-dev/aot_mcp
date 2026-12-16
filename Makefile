@@ -1,7 +1,13 @@
 .PHONY: check native-probes native-smoke spinel-compat spinel-compat-cruby stdio-probes slice-probes dist dist-inspect dist-smoke dist-measure dist-verify toolchain-repros clean
 
 RUBY ?= ruby
-SPINEL ?= spinel
+# The default compiler is the pin resolved from docs/pins/toolchain.json —
+# the ambient PATH `spinel` is a different commit (b3719ce6) and is never
+# used implicitly. An explicit `SPINEL=` override still wins (absolute
+# path, relative path, or a PATH-searchable bare name — every consumer
+# resolves all three the same way).
+SPINEL ?= $(shell ./tools/spinel_pin.sh)
+PYTHON ?= python3
 
 # CRuby verification: syntax, smoke test, probe goldens, pins, doc links.
 check:
@@ -13,7 +19,7 @@ check:
 # failure is evidence, not a silent pass.
 native-probes:
 	@status=0; \
-	if ! command -v $(SPINEL) >/dev/null 2>&1; then \
+	if ! [ -x "$(SPINEL)" ] && ! command -v "$(SPINEL)" >/dev/null 2>&1; then \
 		echo "native probes: NOT RUN - $(SPINEL) absent"; \
 	else \
 		mkdir -p .tmp/native; \
@@ -41,7 +47,7 @@ native-probes:
 
 # Native smoke: compile and run the smoke test under the pinned Spinel.
 native-smoke:
-	@if ! command -v $(SPINEL) >/dev/null 2>&1; then \
+	@if ! [ -x "$(SPINEL)" ] && ! command -v "$(SPINEL)" >/dev/null 2>&1; then \
 		echo "native smoke: NOT RUN - $(SPINEL) absent"; \
 	else \
 		mkdir -p build/bin .tmp/native; \
@@ -62,7 +68,7 @@ native-smoke:
 # infrastructure fault, distinct from a recorded experiment result.
 spinel-compat:
 	@infra=0; pass=0; fail=0; cfail=0; \
-	if ! command -v $(SPINEL) >/dev/null 2>&1; then \
+	if ! [ -x "$(SPINEL)" ] && ! command -v "$(SPINEL)" >/dev/null 2>&1; then \
 		echo "spinel-compat: NOT RUN - $(SPINEL) absent"; \
 	else \
 		mkdir -p .tmp/spinel-compat; \
@@ -141,12 +147,19 @@ slice-probes:
 # inspect/smoke/measure/verify invocations therefore consume the SAME
 # artifact — make's mtime graph replaces the old phony-`dist` rebuilds
 # that could hand each check a different binary. The stale-artifact
-# guard is preserved: when the toolchain is absent, package.sh still
-# removes stale artifacts and reports NOT RUN (never a fake pass), and
+# guard fires when package.sh RUNS: an absent toolchain makes it remove
+# stale artifacts and report NOT RUN (never a fake pass), and
 # tools/dist_require.sh distinguishes that NOT RUN from a real
-# missing-artifact FAIL (toolchain present but no tarball).
+# missing-artifact FAIL (toolchain present but no tarball). When inputs
+# are unchanged the recipe never runs — an up-to-date tarball is verified
+# as-is regardless of the current toolchain's presence; that recorded
+# divergence is documented in the results doc.
 DIST_TARBALL := $(shell ./tools/dist_name.sh)
-DIST_INPUTS := experiments/vertical-slice/mcp_slice_server.rb \
+# The pins file is a real input: a pin `ref` bump must force a rebuild —
+# otherwise the old-pin artifact stays newer than every other input and
+# verify targets would bless a stale binary.
+DIST_INPUTS := docs/pins/toolchain.json \
+	experiments/vertical-slice/mcp_slice_server.rb \
 	experiments/vertical-slice/clean_session.jsonl \
 	tools/package.sh tools/dist_name.sh tools/spinel_pin.sh
 # The compiler as an mtime input. package.sh resolves $SPINEL (an env or
@@ -160,11 +173,30 @@ DIST_INPUTS := experiments/vertical-slice/mcp_slice_server.rb \
 PINNED_SPINEL := $(shell ./tools/spinel_pin.sh)
 DIST_SPINEL := $(wildcard $(PINNED_SPINEL) $(shell command -v $(SPINEL) 2>/dev/null))
 
+# Compiler identity as a content prerequisite: mtime tracking alone
+# misses `SPINEL=<other-compiler> make dist` followed by plain `make
+# dist` — the prerequisite set re-resolves to the pin while the
+# foreign-built artifact still looks fresh. This stamp rewrites only
+# when the resolved compiler path changes, so the tarball rebuilds on
+# every identity switch in either direction.
+DIST_COMPILER_STAMP := build/dist/.compiler
+$(DIST_COMPILER_STAMP): FORCE
+	@resolved=$$( \
+		if [ -n "$(SPINEL)" ] && [ -x "$(SPINEL)" ]; then printf '%s' "$(SPINEL)"; \
+		elif [ -n "$(SPINEL)" ] && command -v "$(SPINEL)" >/dev/null 2>&1; then command -v "$(SPINEL)"; \
+		else printf '%s' '$(PINNED_SPINEL)'; fi); \
+	mkdir -p $(@D); \
+	if ! [ -f $@ ] || [ "$$(cat $@)" != "$$resolved" ]; then printf '%s\n' "$$resolved" > $@; fi
+FORCE:
+
 dist: $(DIST_TARBALL)
-	@if [ -f "$(DIST_TARBALL)" ]; then echo "dist: $(DIST_TARBALL) ready"; \
+	@if [ -z "$(DIST_TARBALL)" ]; then \
+		echo "dist: FAIL - tools/dist_name.sh could not resolve the tarball name" >&2; exit 1; \
+	fi; \
+	if [ -f "$(DIST_TARBALL)" ]; then echo "dist: $(DIST_TARBALL) ready"; \
 	else echo "dist: NOT RUN - $(DIST_TARBALL) absent"; fi
 
-$(DIST_TARBALL): $(DIST_INPUTS) $(DIST_SPINEL)
+$(DIST_TARBALL): $(DIST_INPUTS) $(DIST_SPINEL) $(DIST_COMPILER_STAMP)
 	./tools/package.sh
 
 dist-inspect: dist
@@ -180,7 +212,7 @@ dist-smoke: dist
 dist-measure: dist
 	@./tools/dist_require.sh "$(DIST_TARBALL)" dist-measure || exit 1; \
 	[ -f "$(DIST_TARBALL)" ] || exit 0; \
-	python3 tools/measure.py --binary build/bin/mcp-slice-server \
+	$(PYTHON) tools/measure.py --binary build/bin/mcp-slice-server \
 		--session experiments/vertical-slice/clean_session.jsonl \
 		--tarball "$(DIST_TARBALL)" \
 		--out .tmp/measure/measure-$$(uname -s | tr '[:upper:]' '[:lower:]')-$$(uname -m).json

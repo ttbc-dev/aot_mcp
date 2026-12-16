@@ -26,6 +26,20 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 SPINEL=${1:-$("$ROOT/tools/spinel_pin.sh")}
 OUT=${2:-"$ROOT/.tmp/toolchain-repros"}
 
+# Absolutize against the caller's cwd BEFORE cd "$ROOT" — a relative
+# [outdir] or [spinel-binary] must resolve where the caller wrote it,
+# not under the repo root (same convention as vertical-slice/run.sh).
+# A bare PATH-searchable name stays as-is for command -v resolution —
+# the same override contract the dist tools accept.
+mkdir -p "$OUT"
+OUT=$(CDPATH= cd -- "$OUT" && pwd)
+case $SPINEL in
+  /*) ;;
+  */*) SPINEL=$(CDPATH= cd -- "$(dirname -- "$SPINEL")" && pwd)/$(basename -- "$SPINEL") ;;
+  *) resolved=$(command -v "$SPINEL" 2>/dev/null) && SPINEL=$resolved ;;
+esac
+cd "$ROOT"
+
 echo "platform: $(uname -sm)"
 if ! [ -x "$SPINEL" ] && ! command -v "$SPINEL" >/dev/null 2>&1; then
   echo "toolchain repros: NOT RUN - $SPINEL absent"
@@ -33,9 +47,6 @@ if ! [ -x "$SPINEL" ] && ! command -v "$SPINEL" >/dev/null 2>&1; then
   exit 0
 fi
 "$SPINEL" --version || true
-
-mkdir -p "$OUT"
-cd "$ROOT"
 
 faults=0
 for src in experiments/toolchain/*.rb; do
@@ -48,16 +59,25 @@ for src in experiments/toolchain/*.rb; do
     continue
   fi
   run_log="$OUT/$name.run.log"
-  "$bin" > "$run_log" 2>&1
-  rc=$?
+  # Bounded wait: a hung repro binary is a recorded UNEXPECTED verdict,
+  # never a stall until the CI job timeout. The watcher's fds are closed
+  # so an orphaned sleep (watcher killed, sleep reaped late) cannot hold
+  # this script's stdout pipe open.
+  "$bin" > "$run_log" 2>&1 & bin_pid=$!
+  ( sleep 30; kill -KILL "$bin_pid" 2>/dev/null ) >&- 2>&- & watcher=$!
+  rc=0; wait "$bin_pid" || rc=$?
+  kill "$watcher" 2>/dev/null; wait "$watcher" 2>/dev/null || true
   stdout_head=$(head -1 "$run_log")
   stderr_note=$(grep -m1 "Error\|error" "$run_log" || true)
   case "$name" in
     set_select_dispatch_fail|set_select_dispatch_include_fail|set_select_via_implicit_caller)
-      # R01: defect PRESENT on the pin = NoMethodError, exit nonzero.
+      # R01: defect PRESENT on the pin = the recorded NoMethodError
+      # shape, exit nonzero. A *different* private-method error (another
+      # misdispatched name, a new defect of the same shape) is not the
+      # recorded defect — it lands in UNEXPECTED for classification.
       if [ "$rc" -eq 0 ] && grep -q "\[1, 2, 3\]" "$run_log"; then
         verdict="R01 fixed on this platform"
-      elif [ "$rc" -ne 0 ] && grep -q "private method" "$run_log"; then
+      elif [ "$rc" -ne 0 ] && grep -q "private method 'select' called for an instance of Set" "$run_log"; then
         verdict="R01 PRESENT (recorded defect)"
       else
         verdict="UNEXPECTED (rc=$rc)"

@@ -43,50 +43,71 @@ mkdir "$rundir"
 # Run a shell probe under the stripped env (absolute /bin/sh; nothing else resolves).
 stripped() { env -i PATH="$empty" /bin/sh -c "$1"; }
 
-echo "== env precondition: ruby/python/spinel/gh must NOT resolve =="
-for tool in ruby python3 python spinel spin gh; do
-    if stripped "command -v $tool" >/dev/null 2>&1; then
-        echo "smoke: FAIL - '$tool' resolves under stripped PATH" >&2
-        exit 1
-    fi
-    echo "  $tool: absent"
-done
+# The env contract: `env -i PATH=<empty dir>` is itself the guarantee
+# that no ruby/python/spinel/gh can resolve — a per-tool `command -v`
+# probe under that PATH can never fail and carries no information. The
+# informative assertion is the env CONTENT: the child must see the
+# deliberately-empty PATH and nothing else but the few vars /bin/sh
+# itself may set (PWD/SHLVL/_) — a leaked harness var is a real breach.
+echo "== env contract: child sees the stripped env only =="
+child_env=$(stripped "/usr/bin/env")
+leaked=$(printf '%s\n' "$child_env" | grep -vE "^(PATH|PWD|OLDPWD|SHLVL|_)=" || true)
+[ -z "$leaked" ] || {
+    echo "smoke: FAIL - leaked variables under env -i:" >&2
+    printf '%s\n' "$leaked" | sed 's/^/smoke:   /' >&2
+    exit 1
+}
+printf '%s\n' "$child_env" | grep -qF "PATH=$empty" || {
+    echo "smoke: FAIL - child PATH is not the empty dir" >&2; exit 1; }
+echo "  env -i vars: PATH=<empty dir> only (no leaked variables)"
 
-# Recorded paths collapse $HOME to "~" — committed evidence must not
-# carry host-absolute user paths. The assertions below compare the raw
-# paths, never the displayed ones. An empty/unset HOME is not a prefix:
-# "${HOME}/" would be "/", collapsing every absolute path to "~/...".
+# Recorded paths collapse $HOME to "~" and the mktemp scratch tree to
+# "<tmp>" — committed evidence must not carry host-absolute paths. The
+# assertions below compare the raw paths, never the displayed ones. An
+# empty/unset HOME is not a prefix: "${HOME}/" would be "/", collapsing
+# every absolute path to "~/...".
 display_path() {
     case "${HOME:+x}" in
         x) case "$1" in "$HOME"|"$HOME"/*) echo "~${1#"$HOME"}"; return ;; esac ;;
     esac
+    case "$1" in "$tmp"|"$tmp"/*) echo "<tmp>${1#"$tmp"}"; return ;; esac
     echo "$1"
 }
 
 echo "== run cwd: outside the checkout (issue #7 requirement) =="
 echo "  checkout root: $(display_path "$ROOT")"
-echo "  run cwd:       $rundir"
+echo "  run cwd:       $(display_path "$rundir")"
 case "$rundir" in
     "$ROOT"|"$ROOT"/*) echo "smoke: FAIL - run cwd is inside the checkout" >&2; exit 1 ;;
 esac
 # cwd observed by the stripped-env process itself, not by this shell.
 observed_pwd=$(cd "$rundir" && env -i PATH="$empty" /bin/sh -c 'pwd')
-echo "  env -i pwd:    $observed_pwd"
+echo "  env -i pwd:    $(display_path "$observed_pwd")"
 [ "$observed_pwd" = "$rundir" ] || {
     echo "smoke: FAIL - env -i cwd $observed_pwd != $rundir" >&2; exit 1; }
 # Nothing the child touches may live under the checkout.
 case "$bin" in "$ROOT"|"$ROOT"/*) echo "smoke: FAIL - binary inside checkout" >&2; exit 1 ;; esac
 case "$session" in "$ROOT"|"$ROOT"/*) echo "smoke: FAIL - session input inside checkout" >&2; exit 1 ;; esac
-echo "  binary:        $bin (extracted package, outside checkout)"
-echo "  session input: $session (bundled, outside checkout)"
+echo "  binary:        $(display_path "$bin") (extracted package, outside checkout)"
+echo "  session input: $(display_path "$session") (bundled, outside checkout)"
 
-run() { (cd "$rundir" && env -i PATH="$empty" "$bin" "$@"); }
+# `exec env` keeps the spawned binary at $! — the watchdog below kills
+# the binary itself, not a wrapper that would orphan it. (Plain `exec`
+# is a shell builtin; env cannot look it up on the stripped PATH.)
+run() { (cd "$rundir" && exec env -i PATH="$empty" "$bin" "$@"); }
 
 echo "== MCP session under env -i, cwd outside checkout (bundled session.jsonl) =="
 out="$tmp/stdout.txt"
 err="$tmp/stderr.txt"
+# Bounded wait: a hung packaged server is a recorded FAIL (killed ->
+# nonzero), never a stall until the CI job timeout. The watcher's fds
+# are closed so an orphaned sleep cannot hold this script's stdout pipe
+# open.
 rc=0
-run < "$session" > "$out" 2> "$err" || rc=$?
+run < "$session" > "$out" 2> "$err" & bin_pid=$!
+( sleep "${SMOKE_DEADLINE:-30}"; kill -KILL "$bin_pid" 2>/dev/null ) >&- 2>&- & watcher=$!
+wait "$bin_pid" || rc=$?
+kill "$watcher" 2>/dev/null; wait "$watcher" 2>/dev/null || true
 if [ "$rc" -ne 0 ]; then
     echo "smoke: FAIL - packaged binary exited $rc under env -i" >&2
     cat "$err" >&2 || true

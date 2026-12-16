@@ -108,9 +108,25 @@ end
 # single sanctioned error shape is tools/call against an unknown tool
 # (the slice answers -32602); there an error frame is accepted and a
 # result frame still requires isError:true.
+#
+# The contract is closed-world: a request method outside
+# CONTRACTED_METHODS cannot be shape-checked. An error-only frame there
+# is accepted (the slice answers -32601 method-not-found), but a
+# result-carrying frame is a recorded FAIL — the oracle must be extended
+# to contract on the method, never a silent pass.
+CONTRACTED_METHODS = %w[initialize tools/list tools/call].freeze
+
 def check_body(req, res, pos, check)
   result = res["result"]
   method = req["method"]
+
+  unless CONTRACTED_METHODS.include?(method)
+    check.call(
+      "response #{pos} uncontracted method #{method.inspect} answered with an error frame",
+      res.key?("error") && !res.key?("result")
+    )
+    return
+  end
 
   unless result.is_a?(Hash)
     case method
@@ -244,12 +260,19 @@ def self_test
     ["negative: initialize result is a scalar (non-object result must not skip body checks)",
      mutate.call { |m| m[0]["result"] = "not-an-object" }, false],
     ["negative: initialize answered with an error frame",
-     mutate.call { |m| m[0].delete("result"); m[0]["error"] = { "code" => -32_601, "message" => "x" } }, false]
+     mutate.call { |m| m[0].delete("result"); m[0]["error"] = { "code" => -32_601, "message" => "x" } }, false],
+    ["negative: uncontracted method answered with a result (oracle must be extended)",
+     good + [JSON.generate({ "jsonrpc" => "2.0", "id" => 4, "result" => {} })], false,
+     requests + [{ "jsonrpc" => "2.0", "id" => 4, "method" => "resources/list" }]],
+    ["positive: uncontracted method answered with an error frame (the -32601 shape)",
+     good + [JSON.generate({ "jsonrpc" => "2.0", "id" => 4,
+                             "error" => { "code" => -32_601, "message" => "Method not found" } })], true,
+     requests + [{ "jsonrpc" => "2.0", "id" => 4, "method" => "resources/list" }]]
   ]
 
   failures = 0
-  cases.each do |name, lines, should_pass|
-    got = verify(requests, lines)
+  cases.each do |name, lines, should_pass, reqs|
+    got = verify(reqs || requests, lines)
     passed = got.all? { |_l, ok| ok }
     ok = passed == should_pass
     failures += 1 unless ok
