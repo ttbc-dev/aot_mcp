@@ -198,26 +198,41 @@ def main() -> int:
                 print(f"measure: FAIL - cannot extract tarball {args.tarball}: {e}",
                       file=sys.stderr)
                 return 1
-            extracted_bytes = tree_bytes(ext)
-            extracted_bins = [
-                os.path.join(dirpath, "mcp-slice-server")
-                for dirpath, _d, files in os.walk(ext)
-                if "mcp-slice-server" in files
-            ]
-            if len(extracted_bins) != 1:
-                print(f"measure: FAIL - expected 1 binary in tarball, found {len(extracted_bins)}",
+            # Canonical layout — the same contract dist_resolve_top +
+            # plain_entries_gate enforce for the shell consumers: exactly
+            # one top-level directory (not a symlink — isdir would follow
+            # it), plain files/dirs only, binary at <top>/bin/, session
+            # at <top>/examples/. A name-matched walk would still accept
+            # nested placements the other gates reject. The gates run
+            # before tree_bytes so a broken/absent symlink target fails
+            # as a gate verdict, never as an uncaught getsize error.
+            top_entries = os.listdir(ext)
+            top = os.path.join(ext, top_entries[0]) if len(top_entries) == 1 else None
+            if top is None or os.path.islink(top) or not os.path.isdir(top):
+                print("measure: FAIL - non-canonical package layout: "
+                      "expected exactly one top-level directory",
                       file=sys.stderr)
                 return 1
-            tarball_bin_sha = sha256_file(extracted_bins[0])
-            # Canonical layout: examples/session.jsonl sits next to bin/.
-            shipped_session = os.path.join(
-                os.path.dirname(os.path.dirname(extracted_bins[0])),
-                "examples", "session.jsonl")
+            for dirpath, dirnames, filenames in os.walk(top):
+                for entry in dirnames + filenames:
+                    p = os.path.join(dirpath, entry)
+                    if os.path.islink(p) or not (os.path.isfile(p) or os.path.isdir(p)):
+                        print(f"measure: FAIL - non-plain entry in package: {p}",
+                              file=sys.stderr)
+                        return 1
+            extracted_bin = os.path.join(top, "bin", "mcp-slice-server")
+            if not os.path.isfile(extracted_bin):
+                print("measure: FAIL - no bin/mcp-slice-server under the "
+                      "package's top-level directory", file=sys.stderr)
+                return 1
+            tarball_bin_sha = sha256_file(extracted_bin)
+            shipped_session = os.path.join(top, "examples", "session.jsonl")
             if not os.path.isfile(shipped_session):
                 print("measure: FAIL - no examples/session.jsonl in tarball "
                       "alongside the binary", file=sys.stderr)
                 return 1
             tarball_session_sha = sha256_file(shipped_session)
+            extracted_bytes = tree_bytes(ext)
 
     binary_sha = sha256_file(binary)
     if tarball_bin_sha is not None and tarball_bin_sha != binary_sha:

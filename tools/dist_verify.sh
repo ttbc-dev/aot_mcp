@@ -81,6 +81,10 @@ rm -rf "$extract"
 mkdir -p "$extract"
 tar -xzf "$tarball" -C "$extract"
 top=$(dist_resolve_top "$extract" dist-verify) || exit 1
+# Same plain-entries gate inspect applies: this consumer hashes and
+# later execs the extracted binary, so symlink/fifo/device entries must
+# FAIL here too — resolve_top's [ -d ] follows links.
+plain_entries_gate "$top" dist-verify || exit 1
 bin="$top/bin/mcp-slice-server"
 session="$top/examples/session.jsonl"
 [ -x "$bin" ] || { echo "dist-verify: FAIL - $bin missing in tarball" >&2; exit 1; }

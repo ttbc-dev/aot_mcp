@@ -23,3 +23,18 @@ dist_resolve_top() {
     fi
     printf '%s\n' "$entries"
 }
+
+# plain_entries_gate TOP-DIR [LABEL] — every extracted entry is a
+# regular file or directory. A symlinked bin/mcp-slice-server would make
+# a consumer exec or hash the link's HOST target instead of the shipped
+# artifact, so link/fifo/device entries FAIL. dist_resolve_top's [ -d ]
+# follows symlinks, so this gate must run wherever a consumer execs or
+# hashes the extracted tree — not only under inspect.
+plain_entries_gate() {
+    local top=$1 label=${2:-dist} stray
+    stray=$(find "$top" ! -type d ! -type f -print -quit)
+    if [ -n "$stray" ]; then
+        echo "$label: FAIL - non-plain entry in package: $stray" >&2
+        return 1
+    fi
+}

@@ -117,19 +117,6 @@ whitelist_gate() {
     return "$fail"
 }
 
-# plain_entries_gate TOP-DIR — every extracted entry is a regular file
-# or directory. A symlinked bin/mcp-slice-server would make the
-# dependency gate inspect the link's HOST target instead of the shipped
-# artifact, so link/fifo/device entries FAIL.
-plain_entries_gate() {
-    local top=$1 stray
-    stray=$(find "$top" ! -type d ! -type f -print -quit)
-    if [ -n "$stray" ]; then
-        echo "inspect: FAIL - non-plain entry in package: $stray" >&2
-        return 1
-    fi
-}
-
 self_test() {
     local pass=0 fail=0
     expect() { # expect <want:pass|fail> <mode> <label> <<< lines
@@ -285,7 +272,7 @@ tar -tzf "$tarball"
 
 echo "== contents whitelist (anchored at $name/) =="
 whitelist_gate "$name" < <(tar -tzf "$tarball") || exit 1
-plain_entries_gate "$top" || exit 1
+plain_entries_gate "$top" inspect || exit 1
 echo "whitelist: ok"
 
 echo "== sizes =="

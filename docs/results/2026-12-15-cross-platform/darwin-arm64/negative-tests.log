@@ -1,5 +1,7 @@
 == negative-test evidence (post-hardening, worktree head) ==
 host: Darwin arm64, 2026-12-16T06:25:49Z
+(self-test sections re-run at 2026-12-16T11:05Z under pinned CRuby 3.3.6 —
+verify_session now 23 cases; clean_runtime_smoke --self-test added)
 
 -- pipefail propagation: 'false | tee log' under bash -eo pipefail --
 exit=1
@@ -54,7 +56,12 @@ fault is FAIL, never the toolchain-absent NOT RUN that exit 0 reports)
   ok   negative: initialize answered with an error frame (verifier: FAIL, expected FAIL)
   ok   negative: uncontracted method answered with a result (oracle must be extended) (verifier: FAIL, expected FAIL)
   ok   positive: uncontracted method answered with an error frame (the -32601 shape) (verifier: PASS, expected PASS)
-verify_session self-test: PASS (18 cases)
+  ok   negative: uncontracted method answered with a different error code (verifier: FAIL, expected FAIL)
+  ok   negative: uncontracted method answered with error:null (verifier: FAIL, expected FAIL)
+  ok   positive: tools/call unknown tool answered -32602 (the sanctioned error shape) (verifier: PASS, expected PASS)
+  ok   negative: tools/call unknown tool answered with a different error code (verifier: FAIL, expected FAIL)
+  ok   negative: tools/call unknown tool answered with error:null (verifier: FAIL, expected FAIL)
+verify_session self-test: PASS (23 cases)
 exit=0
 
 -- inspect_package.sh --self-test --
@@ -78,4 +85,15 @@ exit=0
   ok   entries: plain binary
   ok   entries: symlink binary rejected
 inspect self-test: 19 ok / 0 bad
+exit=0
+
+-- clean_runtime_smoke.sh --self-test --
+  ok   conformant packaged server -> smoke PASS (exit 0)
+  ok   SMOKE_DEADLINE=abc rejected before launch
+  ok   SMOKE_DEADLINE=0 rejected before launch
+  ok   SMOKE_DEADLINE=3601 rejected before launch
+  ok   SMOKE_DEADLINE=999999999999999999999999999999 rejected before launch
+  ok   SMOKE_DEADLINE=008 normalized to 8s (smoke PASS)
+  ok   hung server -> recorded FAIL and no orphaned binary
+smoke self-test: 7 ok / 0 bad
 exit=0

@@ -88,8 +88,11 @@ self_test() {
     report "conformant packaged server -> smoke PASS (exit 0)" "$ok"
 
     # Invalid deadlines are rejected before the binary is launched (the
-    # pidfile proves the fake server never ran).
-    for bad in abc 0; do
+    # pidfile proves the fake server never ran): non-numeric, zero,
+    # above the 3600s ceiling, and a digit string that overflows bash's
+    # int64 (the shape filter must not let it through to `[ -eq ]`,
+    # where the error would pass silently inside the `if` condition).
+    for bad in abc 0 3601 999999999999999999999999999999; do
         rm -f "$st/bin.pid"
         rc=0; out=$(SMOKE_DEADLINE="$bad" bash "$0" "$st/hang.tgz" 2>&1) || rc=$?
         ok=1
@@ -99,6 +102,14 @@ self_test() {
         fi
         report "SMOKE_DEADLINE=$bad rejected before launch" "$ok"
     done
+
+    # A leading-zero deadline is normalized to decimal (008 -> 8s), not
+    # rejected and not octal-parsed — the conformant server passes.
+    rm -f "$st/bin.pid"
+    rc=0; out=$(SMOKE_DEADLINE=008 bash "$0" "$st/good.tgz" 2>&1) || rc=$?
+    ok=1
+    [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -q "smoke: PASS" && ok=0
+    report "SMOKE_DEADLINE=008 normalized to 8s (smoke PASS)" "$ok"
 
     # Hung server: the watchdog fires, the failure is reported with the
     # reason (not a silent abort), and the packaged binary itself is
@@ -128,18 +139,30 @@ tarball=$(cd "$(dirname "$tarball")" && pwd -P)/$(basename "$tarball")
 RUBY=${RUBY:-ruby}
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
 
-# SMOKE_DEADLINE must be a positive integer of seconds — checked before
-# any side effect (extraction, launch). A non-numeric value makes the
-# watcher's `sleep` fail under inherited set -e and silently disarms the
-# kill (the run then stalls unbounded); zero or negative fires it at t=0.
+# SMOKE_DEADLINE must be a small positive integer of seconds — checked
+# before any side effect (extraction, launch). A non-numeric value makes
+# the watcher's `sleep` fail under inherited set -e and silently disarms
+# the kill (the run then stalls unbounded); zero or negative fires it at
+# t=0. The digit-shape check alone is not enough: a digit string that
+# overflows bash's int64 makes `[ -eq ]` fail *inside the if condition*
+# — where set -e does not abort — and the run would continue with an
+# effectively-unbounded deadline. The length is therefore capped first,
+# then 10# forces decimal so leading zeros (008, 09) normalize instead
+# of octal-parsing, then the value is range-checked: the deadline bounds
+# a CI wait, so anything past 3600s is a config error, not a watchdog.
 deadline=${SMOKE_DEADLINE:-30}
 case "$deadline" in
     *[!0-9]*|"")
         echo "smoke: FAIL - SMOKE_DEADLINE must be a positive integer of seconds: ${SMOKE_DEADLINE:-<unset>}" >&2
         exit 2 ;;
 esac
-if [ "$deadline" -eq 0 ]; then
-    echo "smoke: FAIL - SMOKE_DEADLINE must be > 0 seconds: $deadline" >&2
+if [ "${#deadline}" -gt 10 ]; then
+    echo "smoke: FAIL - SMOKE_DEADLINE must be within 1..3600 seconds: $deadline" >&2
+    exit 2
+fi
+deadline=$((10#$deadline))
+if [ "$deadline" -lt 1 ] || [ "$deadline" -gt 3600 ]; then
+    echo "smoke: FAIL - SMOKE_DEADLINE must be within 1..3600 seconds: $deadline" >&2
     exit 2
 fi
 
@@ -152,6 +175,10 @@ tmp=$(cd "$tmp" && pwd -P)
 trap 'rm -rf "$tmp"' EXIT
 tar -xzf "$tarball" -C "$tmp"
 top=$(dist_resolve_top "$tmp" smoke) || exit 1
+# Same plain-entries gate inspect applies before hashing: this consumer
+# execs the extracted binary, so a symlinked top dir or binary must FAIL
+# here too — resolve_top's [ -d ] follows links.
+plain_entries_gate "$top" smoke || exit 1
 bin="$top/bin/mcp-slice-server"
 session="$top/examples/session.jsonl"
 empty="$tmp/empty-path"
@@ -233,6 +260,10 @@ run < "$session" > "$out" 2> "$err" & bin_pid=$!
 # If sleep itself ever fails the kill must still fire — a dead timer
 # fails the run, it never disarms the bound (under inherited set -e a
 # failing sleep would otherwise abort this subshell before the kill).
+# Accepted residual: if the binary exits in the same instant the
+# deadline fires, its reaped pid could be reassigned before the
+# watcher's kill -KILL lands — an ms-scale pid-reuse TOCTOU, accepted
+# for this same-user harness rather than adding a second mechanism.
 ( sleep "$deadline" || true; kill -KILL "$bin_pid" 2>/dev/null ) >&- 2>&- & watcher=$!
 wait "$bin_pid" || rc=$?
 # The watcher may legitimately be gone already — the deadline fired, or

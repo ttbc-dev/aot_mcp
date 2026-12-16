@@ -66,7 +66,7 @@ for src in experiments/toolchain/*.rb; do
   "$bin" > "$run_log" 2>&1 & bin_pid=$!
   ( sleep 30; kill -KILL "$bin_pid" 2>/dev/null ) >&- 2>&- & watcher=$!
   rc=0; wait "$bin_pid" || rc=$?
-  kill "$watcher" 2>/dev/null; wait "$watcher" 2>/dev/null || true
+  kill "$watcher" 2>/dev/null || true; wait "$watcher" 2>/dev/null || true
   stdout_head=$(head -1 "$run_log")
   stderr_note=$(grep -m1 "Error\|error" "$run_log" || true)
   case "$name" in
