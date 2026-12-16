@@ -4,6 +4,12 @@ on:
   push:
   pull_request:
 
+# A push event and its pull_request twin share a head SHA; run once
+# (issue #21).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

@@ -40,6 +40,10 @@ native pass; report native results under their own status.
   GitHub-hosted runners (e.g. `ubuntu-24.04`, `macos-15`).
 - **After the repository goes public (M4):** switch all jobs to standard
   GitHub-hosted runners — this switch is an M4 completion condition.
+- **Spend discipline (issue #21):** workflows deduplicate the
+  `push`/`pull_request` run pair via a head-SHA `concurrency` group, and
+  heavyweight legs may be gated to `main` merges plus manual dispatch —
+  see each workflow's header comment.
 
 ## Contribution and review guidelines
 
