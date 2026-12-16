@@ -1,7 +1,19 @@
 name: Native (pinned Spinel)
+# Cost gate (issue #21): the heavy legs (~8-10 min toolchain build each,
+# macOS billed at a higher multiplier) run on merge to main and on manual
+# dispatch only — not on every PR push. Dispatch stays available so a PR
+# that needs packaged artifacts for evidence can still harvest them.
 on:
   push:
-  pull_request:
+    branches: [main]
+    # Evidence refreshes and other docs-only commits do not change the
+    # toolchain build or packaged binary — skip the legs entirely.
+    paths-ignore: ['docs/**']
+  workflow_dispatch:
+# A push event and its pull_request twin share a head SHA; run once.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
 permissions:
   contents: read
 defaults:
