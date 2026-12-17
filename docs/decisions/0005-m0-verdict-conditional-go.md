@@ -90,8 +90,15 @@ precondition for M1:
 | --- | --- | --- |
 | R01 `Set#select` mis-dispatch (PRESENT on pin `355f03cb`) | Avoid the trigger window: keep constants/`Struct.new` lexically before `initialize`, or keep `Set` out of it; regression repros committed in `experiments/toolchain/` | Recorded defect [#12](https://github.com/ttbc-dev/ruby-mcp/issues/12); pin-bump follow-up [#14](https://github.com/ttbc-dev/ruby-mcp/issues/14) (matz/spinel#15024) |
 | D01 `Hash#inspect` `"k" => v` rendering | Display-layer only; wire bytes through `JSON.generate`, never `Hash#inspect` | Resolved as expected Ruby-version behavior by [#15](https://github.com/ttbc-dev/ruby-mcp/issues/15) / [ADR 0004](0004-runtime-compatibility-and-oracles.md) |
-| Literal-class `rescue` operands; no stored-block+`ensure` reliance; no `autoload`, `Proc#/Method#parameters`, `define_singleton_method`, `const_get`-loading, `extend self` externals; no non-literal splats | Source-level discipline in `AGENTS.md`; zero observed workaround code in M0 — natural style compiled clean | `AGENTS.md` Spinel constraints; [reference-implementation.md](../reference-implementation.md) |
+| Literal-class `rescue` operands; no `autoload`, `Proc#/Method#parameters`, `define_singleton_method`, `const_get`-loading, `extend self` externals; no non-literal splats | Source-level discipline in `AGENTS.md`; zero observed workaround code in M0 — natural style compiled clean | `AGENTS.md` Spinel constraints; [reference-implementation.md](../reference-implementation.md) |
 | Runtime-chosen exception messages may differ between runtimes | Wire-visible error text must be program-supplied literals | [results/2026-12-14-static-dispatch.md](../results/2026-12-14-static-dispatch.md) |
+
+The same-frame `begin/rescue` restructure (no stored-block + `ensure`
+reliance) stays a preferred shape in `AGENTS.md` but is **not** a
+required workaround: the I02 stored-block + `ensure` compile defect and
+the yielded-block + `ensure` misdelivery were verified not to reproduce
+on pin `355f03cb`
+([toolchain result](../results/2026-12-13-toolchain-candidate.md)).
 
 ## Implementation strategy and provenance
 

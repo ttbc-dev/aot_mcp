@@ -14,7 +14,8 @@ Verify that a Spinel-compilable Ruby MCP library is achievable. Resolve
 the main technical uncertainties and produce a
 GO / CONDITIONAL GO / NO-GO decision.
 
-Done when: the decision record ([feasibility-plan.md](feasibility-plan.md))
+Done when: the decision record
+([decisions/0005-m0-verdict-conditional-go.md](decisions/0005-m0-verdict-conditional-go.md))
 is written with evidence, including validated assumptions, unverified
 items, required workarounds, maintenance cost, and the recommended
 implementation strategy.
