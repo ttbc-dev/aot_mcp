@@ -4,8 +4,14 @@ Status: **PASS** on CRuby 3.4.13, CRuby 4.0.10, and pinned Spinel (macOS
 arm64) — with one **FAIL** cell on the `compat_hash_inspect` golden
 under the 4.0-series oracle, classified as the recorded D01 display
 difference (not a compiler defect). Linux x86-64 native: **NOT RUN**
-locally — covered by the required CI leg (manual `workflow_dispatch`
-on this branch), run link recorded in the PR.
+locally — covered by the required CI leg via manual `workflow_dispatch`
+(the native workflow runs on merge to main and dispatch only, per the
+#21 cost gate — never per-PR): run
+[50060105444](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50060105444)
+at head a9a87aab passed on both matrix legs, following earlier passing
+run
+[49978639907](https://github.com/ttbc-dev/ruby-mcp/actions/runs/49978639907)
+at head ee1145d5.
 
 Issue: #24 — executable CRuby+Spinel product-contract gate plus the
 #31/#23 runtime migration.
@@ -59,8 +65,8 @@ Issue: #24 — executable CRuby+Spinel product-contract gate plus the
 | `spinel-compat-cruby` @ 4.0.10 `--enable-frozen-string-literal` | oracle reproduces authored goldens | 31 PASS / 1 FAIL | FAIL on `compat_hash_inspect` — classified below | [spinel-compat-cruby-4.0.10-fsl.log](2026-12-17-m1-runtime-migration/spinel-compat-cruby-4.0.10-fsl.log) |
 | `make spinel-compat` (pinned Spinel) | battery outcome recorded | 28 PASS / 4 FAIL / 0 COMPILE-FAIL, infra exit 0 | PASS (results = recorded divergences) | [spinel-compat-darwin-arm64.log](2026-12-17-m1-runtime-migration/spinel-compat-darwin-arm64.log) |
 | `tools/check.rb` under out-of-series runtime (2.6.10) | runtime leg FAILs loudly | `FAIL runtime is a supported CRuby series — 2.6.10` plus `FAIL syntax compat_kwargs_transform.rb` (2.6 grammar); `check: 2 failure(s)`, exit 1 | PASS (gate behaves) | [cruby-2.6.10-outofseries-check.log](2026-12-17-m1-runtime-migration/cruby-2.6.10-outofseries-check.log) |
-| runner `--self-test`s | every fabricated failure mode rejected | `product-test self-test: 10 ok / 0 bad`; `native-test self-test: 13 ok / 0 bad` | PASS | [product-test-selftest.log](2026-12-17-m1-runtime-migration/product-test-selftest.log), [native-test-selftest.log](2026-12-17-m1-runtime-migration/native-test-selftest.log) — `make check` captures `--self-test` output and prints only the PASS leg, so the counts are not inside the check logs |
-| Linux x86-64 native legs | required CI leg on the branch | local run impossible; manual `workflow_dispatch` on `issue-24-agent` | NOT RUN locally / CI run recorded in PR | — |
+| runner `--self-test`s | every fabricated failure mode rejected | `product-test self-test: 11 ok / 0 bad`; `native-test self-test: 15 ok / 0 bad` | PASS | [product-test-selftest.log](2026-12-17-m1-runtime-migration/product-test-selftest.log), [native-test-selftest.log](2026-12-17-m1-runtime-migration/native-test-selftest.log) — `make check` captures `--self-test` output and prints only the PASS leg, so the counts are not inside the check logs |
+| Linux x86-64 native legs | required CI leg covering the branch | local run impossible; `workflow_dispatch` run [50060105444](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50060105444) at head a9a87aab passed on `blacksmith-2vcpu-ubuntu-2404` (earlier run [49978639907](https://github.com/ttbc-dev/ruby-mcp/actions/runs/49978639907) at ee1145d5 also passed) | NOT RUN locally / PASS via dispatch | run links inline |
 
 ## Version-difference classification
 
@@ -97,13 +103,16 @@ Issue: #24 — executable CRuby+Spinel product-contract gate plus the
   under CRuby 3.4.13, CRuby 4.0.10, and the pinned Spinel; broken
   entries return nonzero on both gates; the runner self-tests reject
   every fabricated failure mode (failing assertion, nonzero process,
-  sentinel-without-status, status-without-sentinel, compile failure,
-  compile/run timeout, a descendant outliving a timed-out leader,
-  same-basename entries in different directories, missing compiler,
-  zero entries, stale binary).
+  sentinel-without-status, status-without-sentinel, sentinel appearing
+  only as a substring of another line, compile failure, compile/run
+  timeout, a descendant outliving a timed-out leader, same-basename
+  entries in different directories, missing compiler, zero entries,
+  zero entries with an absent compiler, stale binary).
 - Recorded separately per policy: unflagged series checks (PASS on
   both), flagged-oracle comparison (31/1 with the D01 classification),
   and native execution (PASS under `--require` semantics locally).
-- Remaining unverified: Linux x86-64 legs (CI evidence attached to the
-  PR from an allowed manual dispatch); no M1 protocol behavior is
-  implied beyond the scaffold contract.
+- Linux x86-64 legs: verified via manual `workflow_dispatch` run
+  50060105444 at head a9a87aab — the required product-test step passed
+  on both matrix legs (`blacksmith-2vcpu-ubuntu-2404`,
+  `blacksmith-6vcpu-macos-15`). No M1 protocol behavior is implied
+  beyond the scaffold contract.

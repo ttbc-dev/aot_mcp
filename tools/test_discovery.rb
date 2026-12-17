@@ -36,6 +36,15 @@ module TestDiscovery
     "#{File.basename(entry, ".rb").sub(/_test\z/, "")}: PASS"
   end
 
+  # True when +output+ carries the entry's sentinel as a complete
+  # printed line. A substring hit — "not <name>: PASS", "<name>:
+  # PASSED" — does not satisfy the contract; the gate requires the
+  # contracted line itself so a passing-looking substring can never
+  # stand in for it.
+  def self.sentinel_printed?(entry, output)
+    output.lines.any? { |line| line.chomp == sentinel(entry) }
+  end
+
   # Stable per-entry artifact key: the repo-relative path minus the
   # leading test/ and the .rb suffix, e.g. "protocol/module_contract_test".
   # Entries keep their directory component so two entries with the same

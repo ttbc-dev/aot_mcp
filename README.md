@@ -60,7 +60,7 @@ fork of it, and not endorsed by the MCP project.
 | --- | --- |
 | MCP protocol / transports / tools | Not implemented — M0 issues define the validation work |
 | Scaffold checks (`make check`) | Passing on CRuby 4.0.10 (development pin; supported series 3.4.x/4.0.x, out-of-series runtimes fail) — see [docs/results/2026-12-17-m1-runtime-migration.md](docs/results/2026-12-17-m1-runtime-migration.md) |
-| Native (Spinel) compilation | Verified on macOS arm64 — the pinned toolchain builds and runs the product tests (same results doc); Linux x86-64 covered by the required CI leg |
+| Native (Spinel) compilation | Verified on macOS arm64 — the pinned toolchain builds and runs the product tests (same results doc); Linux x86-64 covered by the required native CI leg, which runs on merge to main and manual `workflow_dispatch` — not per-PR (#21 cost gate) |
 | License | Undecided — proposal and open questions in [docs/licensing.md](docs/licensing.md) |
 
 ## Roadmap

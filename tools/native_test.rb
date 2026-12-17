@@ -61,14 +61,10 @@ module NativeTest
   def self.run(root:, spinel:, outdir:, compile_deadline:, run_deadline:, require:)
     FileUtils.mkdir_p(outdir)
     puts "platform: #{RUBY_PLATFORM} (#{`uname -sm`.strip})"
-    unless available?(spinel)
-      puts "native product tests: NOT RUN - #{spinel || "unresolved pin"} absent"
-      return { verdict: "NOT RUN", exit: require ? 1 : 0, cases: {} }
-    end
-    version_out, _ = Open3.capture2e(spinel, "--version")
-    puts "spinel: #{version_out.strip.empty? ? spinel : version_out.strip}"
-    puts "compiler path: #{spinel}"
 
+    # Discovery runs before the compiler check: zero discovered entries
+    # is a failure in every mode and must never hide behind a NOT RUN
+    # for an absent toolchain (same ordering as tools/product_test.rb).
     entries = TestDiscovery.entries(root)
     excluded = TestDiscovery.excluded(root)
     puts "native product tests: #{entries.size} entr#{entries.size == 1 ? "y" : "ies"} discovered" \
@@ -77,6 +73,14 @@ module NativeTest
       puts "native product tests: FAIL - no product test entries discovered under #{root}/test"
       return { verdict: "FAIL", exit: 1, cases: {} }
     end
+
+    unless available?(spinel)
+      puts "native product tests: NOT RUN - #{spinel || "unresolved pin"} absent"
+      return { verdict: "NOT RUN", exit: require ? 1 : 0, cases: {} }
+    end
+    version_out, _ = Open3.capture2e(spinel, "--version")
+    puts "spinel: #{version_out.strip.empty? ? spinel : version_out.strip}"
+    puts "compiler path: #{spinel}"
 
     cases = {}
     entries.each do |entry|
@@ -128,7 +132,7 @@ module NativeTest
       ["RUN-TIMEOUT", " (deadline #{run_deadline}s exceeded)"]
     elsif !result.status.success?
       ["FAIL", " (ran, exit #{result.status.exitstatus || result.status.termsig})"]
-    elsif !File.read(run_log).include?(TestDiscovery.sentinel(entry))
+    elsif !TestDiscovery.sentinel_printed?(entry, File.read(run_log))
       ["FAIL", " (exit 0 but missing \"#{TestDiscovery.sentinel(entry)}\" sentinel)"]
     else
       ["PASS", nil]
@@ -182,6 +186,7 @@ module NativeTest
           emit)
             case "$run_mode" in
               pass) printf '#!/bin/sh\\necho "%s: PASS"\\n' "$sentinel" > "$out" ;;
+              substring) printf '#!/bin/sh\\necho "note: %s: PASS"\\n' "$sentinel" > "$out" ;;
               fail) printf '#!/bin/sh\\nexit 3\\n' > "$out" ;;
               nosentinel) printf '#!/bin/sh\\nexit 0\\n' > "$out" ;;
               sentinel-nonzero) printf '#!/bin/sh\\necho "%s: PASS"\\nexit 1\\n' "$sentinel" > "$out" ;;
@@ -226,6 +231,12 @@ module NativeTest
       r = run.call
       report.call(r[:verdict] == "FAIL" && r[:cases][entry] == "FAIL",
                   "exit 0 without sentinel -> FAIL")
+
+      clear.call
+      entry = write.call("test/fuzzy_test.rb", "# fake-compile: emit\n# fake-run: substring\n")
+      r = run.call
+      report.call(r[:verdict] == "FAIL" && r[:cases][entry] == "FAIL",
+                  "sentinel inside another line (substring only) -> FAIL")
 
       clear.call
       entry = write.call("test/sentinel_crash_test.rb",
@@ -287,6 +298,13 @@ module NativeTest
       r = run.call
       report.call(r[:verdict] == "FAIL" && r[:exit] == 1,
                   "zero discovered entries -> FAIL, exit nonzero")
+
+      # Discovery precedes the availability check: an absent compiler
+      # can never turn a zero-entry tree into a vacuous NOT RUN.
+      r = self.run(root: root, spinel: File.join(st, "absent-spinel"), outdir: outdir,
+                   compile_deadline: 5, run_deadline: 5, require: false)
+      report.call(r[:verdict] == "FAIL" && r[:exit] == 1,
+                  "zero entries + absent compiler -> FAIL (no vacuous NOT RUN)")
 
       write.call("test/ok_test.rb", "# fake-compile: emit\n# fake-run: pass\n")
       r = self.run(root: root, spinel: File.join(st, "absent-spinel"), outdir: outdir,

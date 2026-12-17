@@ -77,7 +77,7 @@ module ProductTest
   def self.classify(result, log, entry)
     return ["RUN-TIMEOUT", " (deadline exceeded)"] if result.timed_out && result.status.signaled?
     return ["FAIL", " (exit #{result.status.exitstatus || result.status.termsig})"] unless result.status.success?
-    return ["FAIL", " (exit 0 but missing \"#{TestDiscovery.sentinel(entry)}\" sentinel)"] unless File.read(log).include?(TestDiscovery.sentinel(entry))
+    return ["FAIL", " (exit 0 but missing \"#{TestDiscovery.sentinel(entry)}\" sentinel)"] unless TestDiscovery.sentinel_printed?(entry, File.read(log))
 
     ["PASS", nil]
   end
@@ -156,6 +156,12 @@ module ProductTest
       r = run.call
       report.call(r[:verdict] == "FAIL" && r[:cases][entry] == "FAIL",
                   "exit 0 without sentinel -> FAIL")
+
+      FileUtils.rm_f(Dir.glob(File.join(root, "test", "**", "*_test.rb")))
+      entry = write.call("test/fuzzy_test.rb", "puts \"fuzzy: PASSED\"\n")
+      r = run.call
+      report.call(r[:verdict] == "FAIL" && r[:cases][entry] == "FAIL",
+                  "sentinel as substring only (fuzzy: PASSED) -> FAIL")
 
       FileUtils.rm_f(Dir.glob(File.join(root, "test", "**", "*_test.rb")))
       entry = write.call("test/sentinel_crash_test.rb",
