@@ -3,9 +3,11 @@
 An MCP library for Ruby, designed with simplicity, explicit behavior, and
 native compilation compatibility in mind.
 
-**Status: bootstrap.** This repository contains documentation, a
-verification scaffold, and a milestone plan. There is no MCP
-implementation yet — nothing below describes working protocol behavior.
+**Status: M1 protocol core.** M0 feasibility validation completed
+2026-12-16 with verdict CONDITIONAL GO
+([ADR 0005](docs/decisions/0005-m0-verdict-conditional-go.md)). There is
+no released MCP implementation yet — M1 builds the protocol core against
+the frozen contract in [docs/protocol-core.md](docs/protocol-core.md).
 
 ## Motivation
 
@@ -58,9 +60,9 @@ fork of it, and not endorsed by the MCP project.
 
 | Area | State |
 | --- | --- |
-| MCP protocol / transports / tools | Not implemented — M0 issues define the validation work |
+| MCP protocol / transports / tools | Not implemented — M1 issues (#23–#30) define the protocol-core work |
 | Scaffold checks (`make check`) | Passing on CRuby 4.0.10 (development pin; supported series 3.4.x/4.0.x, out-of-series runtimes fail) — see [docs/results/2026-12-17-m1-runtime-migration.md](docs/results/2026-12-17-m1-runtime-migration.md) |
-| Native (Spinel) compilation | Verified on macOS arm64 — the pinned toolchain builds and runs the product tests (same results doc); Linux x86-64 covered by the required native CI leg, which runs on merge to main and manual `workflow_dispatch` — not per-PR (#21 cost gate) |
+| Native (Spinel) compilation | Verified on macOS arm64 — the pinned toolchain builds and runs the product tests (same results doc; see also [docs/results/2026-12-15-cross-platform.md](docs/results/2026-12-15-cross-platform.md)); Linux x86-64 covered by the required native CI leg, which runs on merge to main and manual `workflow_dispatch` — not per-PR (#21 cost gate) |
 | License | Undecided — proposal and open questions in [docs/licensing.md](docs/licensing.md) |
 
 ## Roadmap
@@ -80,9 +82,9 @@ Details in [docs/roadmap.md](docs/roadmap.md); the M0 validation plan is
 
 ```sh
 ruby tools/check.rb      # or: make check — syntax, smoke, probes, product tests, pins, doc links
-make native-probes       # M0 probes under the pinned Spinel
-make native-smoke        # smoke test under the pinned Spinel
-make native-test         # product tests compiled+run under the pinned Spinel
+make native-probes       # M0 probes under the pinned Spinel (tools/spinel_pin.sh); reports NOT RUN when the pinned install is absent
+make native-smoke        # smoke test under the pinned Spinel — same, NOT RUN when the pinned install is absent
+make native-test         # product tests compiled+run under the pinned Spinel — same NOT RUN rule
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and

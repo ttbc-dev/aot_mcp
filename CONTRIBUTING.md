@@ -5,8 +5,10 @@
 - Ruby: the pinned CRuby **4.0.10** (see `.ruby-version`; install via
   `mise install ruby@4.0.10` or any equivalent). The supported series
   for compatibility checks are **3.4.x and 4.0.x** (M1 runtime policy,
-  issues #23/#31); the floor is `ruby ">= 3.4"` in the Gemfile, and
-  `tools/check.rb` fails outside the supported series.
+  issues #23/#31 — see
+  [docs/product-direction.md](docs/product-direction.md#runtime-compatibility));
+  the floor is `ruby ">= 3.4"` in the Gemfile, and `tools/check.rb`
+  fails outside the supported series.
 - No gems are required. `Gemfile` is intentionally empty; the library
   has zero runtime dependencies.
 - Spinel: not required for CRuby development. The pinned candidate and
@@ -72,8 +74,12 @@ single path (e.g. `tools/check.rb`).
 Record exact versions and report each runtime independently; differing
 `inspect` formats across Ruby versions are not automatically compiler
 defects. The flagged oracle never replaces the unflagged series checks,
-and a latest-stable bump does not implicitly change it. See
-[ADR 0004](docs/decisions/0004-runtime-compatibility-and-oracles.md).
+and a latest-stable bump does not implicitly change it. This policy
+does not claim a completed CI matrix or a finalized minimum supported
+version. See
+[ADR 0004](docs/decisions/0004-runtime-compatibility-and-oracles.md)
+and
+[docs/product-direction.md](docs/product-direction.md#runtime-compatibility).
 
 Run `make check` before opening a pull request. A CRuby pass is not a
 native pass; report native results under their own status.
