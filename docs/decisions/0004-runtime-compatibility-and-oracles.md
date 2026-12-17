@@ -1,13 +1,16 @@
 # ADR 0004 — Runtime compatibility and comparison oracles
 
-Status: accepted 2026-12-14. Resolves [D01 / issue #15](https://github.com/ttbc-dev/ruby-mcp/issues/15).
+Status: accepted 2026-12-14; amended 2026-12-17 for the M1 runtime
+policy (issues #23/#31, implemented in #24). Resolves [D01 / issue #15](https://github.com/ttbc-dev/ruby-mcp/issues/15).
 
 ## Context
 
-The development pin is CRuby 3.3.6. Spinel's upstream contribution
-contract compares behavior with CRuby 4.0 using
-`--enable-frozen-string-literal`. A difference between these two Ruby
-versions is not by itself a compiler defect or an MCP incompatibility.
+At acceptance the development pin was CRuby 3.3.6; the M1 runtime
+policy (issues #23/#31) moved it to 4.0.10 with supported series 3.4.x
+and 4.0.x. Spinel's upstream contribution contract compares behavior
+with CRuby 4.0 using `--enable-frozen-string-literal`. A difference
+between two Ruby versions is not by itself a compiler defect or an MCP
+incompatibility.
 
 D01 illustrates the distinction: CRuby 3.3.6 prints `{"k"=>1}`, while
 the pinned Spinel prints `{"k" => 1}`. Ruby **3.4** introduced the spaces
@@ -23,18 +26,19 @@ Treat the following as separate compatibility decisions:
 
 | Area | Policy |
 | --- | --- |
-| CRuby support | Keep Ruby 3.3 as the candidate minimum series and 3.3.6 as the current development/check pin. Confirm the minimum against implementation features, dependencies, and CI evidence before publishing a support guarantee. A local development version alone is not a supported-version matrix. |
+| CRuby support | Supported series are 3.4.x and 4.0.x (M1 policy #23/#31); the development/check pin is the exact 4.0.10 recorded in [toolchain.json](../pins/toolchain.json). Ruby 3.3.6 is superseded — retained as the recorded Spinel build host and M0 evidence runtime, not a support target. Confirm any future minimum/series change against implementation features, dependencies, and CI evidence before publishing a support guarantee; a local development version alone is not a supported-version matrix. |
 | Spinel support | Use the exact compiler revision recorded in [toolchain.json](../pins/toolchain.json). Compiler pin updates require their own validation; D01 does not require one. |
-| Spinel semantic comparisons | Use a separately recorded CRuby 4.0 oracle with `--enable-frozen-string-literal`, matching [Spinel's upstream contract](https://github.com/matz/spinel/blob/master/CONTRIBUTING.md). Record the exact patch version, flags, compiler revision, and platform for each comparison. |
-| Library compatibility | Verify public API behavior and protocol-visible results on the CRuby versions and native builds being evaluated. Passing on the semantic oracle does not establish compatibility with the candidate minimum. |
+| Spinel semantic comparisons | Use the CRuby 4.0.x oracle recorded in [toolchain.json](../pins/toolchain.json) (4.0.10 under the M1 policy) with `--enable-frozen-string-literal`, matching [Spinel's upstream contract](https://github.com/matz/spinel/blob/master/CONTRIBUTING.md). Record the exact patch version, flags, compiler revision, and platform for each comparison. |
+| Library compatibility | Verify public API behavior and protocol-visible results on the CRuby versions and native builds being evaluated. Passing on the semantic oracle does not establish compatibility with the minimum supported series (3.4.x). |
 | MCP compatibility | Judge messages against the pinned MCP specification, JSON schema, and defined wire expectations. Do not use `Hash#inspect` as serialization. |
 | Diagnostic display | Do not require byte-identical `inspect` output across Ruby versions. A known version-dependent display difference is not an upstream compiler defect. |
 
-The CRuby 4.0 comparison oracle does not replace the CRuby 3.3.6
-development pin and does not raise the candidate minimum version.
-Introducing the oracle into automation, expanding CI coverage, and
-finalizing the released support matrix require explicit validation;
-this documentation change does not claim those steps are complete.
+The flagged comparison oracle does not replace the unflagged series
+checks, and a latest-stable bump does not implicitly change it. The M1
+amendment adopts the oracle into documented automation, sets the
+supported series to 3.4.x/4.0.x, and moves the development/check pin to
+4.0.10 — superseding the 3.3 minimum this ADR originally kept
+(evidence: [docs/results/2026-12-17-m1-runtime-migration.md](../results/2026-12-17-m1-runtime-migration.md)).
 Continue to report CRuby and native checks independently.
 
 ## Consequences
