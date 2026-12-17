@@ -93,7 +93,7 @@ module NativeTest
         [spinel, File.join(root, entry), "-I", File.join(root, "lib"), "-o", bin],
         log: compile_log, deadline: compile_deadline, chdir: root)
       status, detail =
-        if compile.timed_out && !compile.status.success?
+        if compile.timed_out && compile.status.signaled?
           ["COMPILE-TIMEOUT", " (deadline #{compile_deadline}s exceeded)"]
         elsif !compile.status.success?
           ["COMPILE-FAIL", nil]
@@ -119,7 +119,7 @@ module NativeTest
   def self.run_one(bin, run_log, run_deadline, entry, root)
     result = BoundedRun.run([bin], log: run_log, deadline: run_deadline,
                                   chdir: root)
-    if result.timed_out && !result.status.success?
+    if result.timed_out && result.status.signaled?
       ["RUN-TIMEOUT", " (deadline #{run_deadline}s exceeded)"]
     elsif !result.status.success?
       ["FAIL", " (ran, exit #{result.status.exitstatus || result.status.termsig})"]

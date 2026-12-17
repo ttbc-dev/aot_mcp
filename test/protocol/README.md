@@ -21,6 +21,11 @@ Product test convention (issue #24):
   belong in [../cruby_only/](../cruby_only/) — they keep an explicit
   excluded status in both runners and are never compiled natively.
 
+Discovery is file-name based: `test/smoke_test.rb` — the M0 harness
+smoke scaffold — also matches the convention and is counted as an
+entry. It verifies the runtime/toolchain, not M1 library code, so read
+the gate's entry count as "entries", not "M1 coverage".
+
 Run them:
 
 ```sh

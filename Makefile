@@ -67,7 +67,7 @@ native-smoke:
 native-test:
 	$(RUBY) tools/native_test.rb \
 		$(if $(filter file,$(origin SPINEL)),,--spinel "$(SPINEL)") \
-		$(if $(REQUIRE),--require)
+		$(if $(filter 1 yes true,$(REQUIRE)),--require)
 
 # Compatibility experiments (M0-A, issue #1 — not product verification):
 # each experiments/spinel-compat/compat_*.rb exercises one recorded

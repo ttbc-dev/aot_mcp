@@ -43,6 +43,11 @@ module ProductTest
       return { verdict: "FAIL", exit: 1, cases: {} }
     end
 
+    unless runnable?(ruby)
+      puts "product tests: FAIL - RUBY does not resolve to an executable: #{ruby}"
+      return { verdict: "FAIL", exit: 1, cases: {} }
+    end
+
     cases = {}
     entries.each do |entry|
       name = File.basename(entry, ".rb")
@@ -62,18 +67,33 @@ module ProductTest
 
   # PASS requires both halves of the contract: exit 0 AND the entry's
   # own sentinel in this run's output. The exit status is evaluated
-  # first — a sentinel printed before a crash is still a FAIL.
+  # first — a sentinel printed before a crash is still a FAIL. A
+  # deadline that fires while the child exits naturally keeps the
+  # child's real verdict; only a signaled wait is a TIMEOUT.
   def self.classify(result, log, entry)
-    return ["RUN-TIMEOUT", " (deadline exceeded)"] if result.timed_out && !result.status.success?
+    return ["RUN-TIMEOUT", " (deadline exceeded)"] if result.timed_out && result.status.signaled?
     return ["FAIL", " (exit #{result.status.exitstatus || result.status.termsig})"] unless result.status.success?
     return ["FAIL", " (exit 0 but missing \"#{TestDiscovery.sentinel(entry)}\" sentinel)"] unless File.read(log).include?(TestDiscovery.sentinel(entry))
 
     ["PASS", nil]
   end
 
+  # An explicit path must exist and be executable; a bare name is
+  # searched on PATH. Anything else fails the gate up front instead of
+  # crashing on Process.spawn's ENOENT mid-suite.
+  def self.runnable?(cmd)
+    return File.executable?(cmd) if cmd.include?(File::SEPARATOR)
+
+    ENV["PATH"].to_s.split(File::PATH_SEPARATOR).any? do |dir|
+      File.executable?(File.join(dir, cmd))
+    end
+  end
+
   def self.ruby_version(ruby)
     out, status = Open3.capture2e(ruby, "-e", "print RUBY_DESCRIPTION")
     status.success? ? out.strip : "unresolved (#{ruby})"
+  rescue SystemCallError
+    "unresolved (#{ruby})"
   end
 
   def self.relative(path, root)
@@ -150,6 +170,13 @@ module ProductTest
       r = run.call
       report.call(r[:verdict] == "FAIL" && r[:exit] == 1,
                   "zero discovered entries -> FAIL, exit nonzero")
+
+      write.call("test/ok_test.rb", "puts \"ok: PASS\"\n")
+      r = run(root: root, ruby: "/nonexistent/ruby-mcp-selftest",
+              deadline: 5, outdir: outdir)
+      report.call(r[:verdict] == "FAIL" && r[:exit] == 1,
+                  "unresolvable RUBY -> FAIL, no crash")
+      FileUtils.rm_f(Dir.glob(File.join(root, "test", "*.rb")))
 
       write.call("test/cruby_only/observer_test.rb", "raise \"must never run\"\n")
       r = run.call

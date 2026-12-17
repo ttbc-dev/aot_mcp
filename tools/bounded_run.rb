@@ -14,11 +14,11 @@ module BoundedRun
   # the child's Process::Status and whether the deadline fired. On
   # timeout the child is SIGKILLed and reaped before returning.
   #
-  # Boundary note: a child that exits successfully in the same instant
-  # the deadline fires reports timed_out=true — the caller treats a
-  # successful natural exit as normal and only classifies a killed or
-  # failed wait as TIMEOUT, so the pid-reuse/deadline-race window only
-  # ever downgrades a real hang.
+  # Boundary note: a child that exits naturally in the same instant the
+  # deadline fires still reports its real exit status — callers should
+  # classify TIMEOUT only when the deadline fired AND the wait ended
+  # signaled, so a genuine failure at the boundary keeps its real label
+  # and the race can only mislabel a child that died by signal anyway.
   def self.run(argv, log:, deadline:, chdir:)
     File.open(log, "w") do |io|
       pid = Process.spawn(*argv, chdir: chdir, out: io, err: io)
