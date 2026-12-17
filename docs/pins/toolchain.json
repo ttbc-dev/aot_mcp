@@ -35,7 +35,7 @@
     },
     "superseded": {
       "version": "3.3.6",
-      "role": "M0 development and check oracle — superseded for M1 work by #31/#23 (3.3 is legacy maintenance upstream). Retained as historical provenance: it is the recorded Spinel build-host Ruby (spinel.build.build_ruby) and M0 evidence runtime; not a product support target.",
+      "role": "M0 development and check oracle — superseded for M1 work by #31/#23 (3.3 is legacy maintenance upstream). Retained as historical provenance: it is the recorded local Spinel build-host Ruby (spinel.build.build_ruby; CI builds under 4.0.10 — see spinel.build.ci_build_ruby) and M0 evidence runtime; not a product support target.",
       "source": "https://cache.ruby-lang.org/pub/ruby/3.3/ruby-3.3.6.tar.gz",
       "source_sha256": "8dc48fffaf270f86f1019053f28e51e4da4cce32a36760a0603a9aee67d7fd8d"
     },
@@ -59,6 +59,7 @@
       "checkout": "$HOME/.local/src/spinel-2026.11.29 via git init + `git fetch --depth 1 origin 355f03cb…` + checkout FETCH_HEAD + `git fetch --depth 1 origin tag 2026.11.29` (equivalent to `git clone --depth 1 --branch 2026.11.29`; HEAD = 355f03cb, `git describe` = 2026.11.29, tree verified identical to the tarball)",
       "commands": ["make deps", "make -j1", "make install PREFIX=$HOME/.local/spinel-2026.11.29"],
       "build_ruby": "ruby 3.3.6 (2024-11-05 revision 75015d4c1f) [arm64-darwin25] via mise, on PATH for the Makefile's ruby shell-outs",
+      "ci_build_ruby": "CRuby 4.0.10 — native.yml's ruby/setup-ruby selection (the M1 development pin) is on PATH for the pinned build's Makefile ruby shell-outs, so CI builds this pin under 4.0.10 rather than the recorded local 3.3.6 host. Verified green on both matrix legs (dispatch run 50060105444 at a9a87aab, PR #33). The 3.3.6 record above is the pinned local toolchain's provenance, not a claim that every build uses it.",
       "jobs": "-j1 (host has 8 GB RAM; serialized deliberately, same as the recorded recipe)",
       "c_compiler": "cc = Apple clang 21.0.0 (clang-2100.1.1.101), Target: arm64-apple-darwin25.6.0",
       "copt": "-O2 (upstream default; no config.mk/local.mk overrides)",

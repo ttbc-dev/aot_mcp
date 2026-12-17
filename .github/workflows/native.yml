@@ -40,10 +40,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
-        # Exact development pin per the M1 runtime policy (#23/#31);
-        # harness-side only — the compiled artifacts under test are
-        # produced by the pinned Spinel below. Same divergence contract
-        # as scaffold.yml (docs/pins/toolchain.json cruby.ci_divergence).
+        # Exact development pin per the M1 runtime policy (#23/#31).
+        # Two roles in this job: the CRuby harness that runs the repo's
+        # shell/ruby tooling, AND the build host for the pinned Spinel
+        # below — the toolchain Makefile's ruby shell-outs resolve this
+        # ruby, so CI builds the pin under 4.0.10 (recorded in
+        # docs/pins/toolchain.json spinel.build.ci_build_ruby). The
+        # compiled artifacts under test are produced by that pinned
+        # Spinel, not by this ruby. Same divergence contract as
+        # scaffold.yml (docs/pins/toolchain.json cruby.ci_divergence).
         with:
           ruby-version: '4.0.10'
       - name: Record resolved ruby
