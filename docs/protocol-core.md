@@ -62,7 +62,7 @@ frames are never answered, well-formed or malformed (§4, §9 D-2).
 | `pc-cls-response` | no `method`; `result` or `error` present → **response-shaped** | NORMATIVE | well-formed (exactly one of `result`/`error`; `id` of string/integer) → consumed by the session layer (M2); malformed response-shaped data → dropped; never itself answered | `JSONRPCResultResponse`/`JSONRPCErrorResponse`; §5 silence; §9 D-2 |
 | `pc-cls-nonobject` | scalar or `null` frame → **invalid** | NORMATIVE | `-32600` | `JSONRPCMessage` is an object union |
 | `pc-cls-array` | JSON array frame → **invalid**; no batching | SUBSET | `-32600`; the array is never entered | spec transports "individual JSON-RPC requests, notifications, or responses"; §9 SDK disagreement (SDK accepts batches) |
-| `pc-cls-version` | `jsonrpc` missing or ≠ `"2.0"` → **invalid** | NORMATIVE | `-32600` | `JSONRPC_VERSION`; SDK parity |
+| `pc-cls-version` | `jsonrpc` missing or ≠ `"2.0"` on a non-response-shaped frame → **invalid** | NORMATIVE | `-32600`; response-shaped frames are never answered regardless (§1 order, D-2) | `JSONRPC_VERSION`; SDK parity |
 | `pc-cls-method-type` | `method` present but not a string, or message has neither `method` nor `result`/`error` → **invalid** | NORMATIVE | `-32600` | `Request.method: string` |
 | `pc-cls-rpc-prefix` | method beginning `rpc.` → **invalid** | NORMATIVE (JSON-RPC reserved prefix) | `-32600` | JSON-RPC 2.0 §4.1; SDK `valid_method_name?` parity |
 | `pc-cls-id-float` | `id` of float/boolean/array/object → **invalid** | NORMATIVE | `-32600` | spec prose "Requests MUST include a string or integer ID" narrows `RequestId = string \| number` to integer; a float id fails validation and is never echoed |

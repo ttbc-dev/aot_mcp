@@ -4,7 +4,7 @@
 {"case":"pc-cls-both","in":{"jsonrpc":"2.0","id":7,"method":"ping","result":{},"error":{"code":-32000,"message":"x"}},"expect":"error:-32600 (id:7)","note":"response members on a method-carrying (call-shaped) frame are invalid — either or both; a no-method frame carrying them is a malformed response → silence (D-2)"}
 {"case":"pc-cls-nonobject","in":"42","expect":"error:-32600 (no id member)","note":"scalar frame is not a message; id unreadable → id member absent (D-1)"}
 {"case":"pc-cls-array","in":[{"jsonrpc":"2.0","id":1,"method":"ping"},{"jsonrpc":"2.0","method":"notifications/initialized"}],"expect":"error:-32600 (no id member)","note":"no batching — stdio carries individual messages; SDK disagreement recorded (D-10)"}
-{"case":"pc-cls-version","in":{"jsonrpc":"1.0","id":1,"method":"ping"},"expect":"error:-32600 (id:1)","note":"jsonrpc must be exactly \"2.0\"; readable id echoed"}
+{"case":"pc-cls-version","in":{"jsonrpc":"1.0","id":1,"method":"ping"},"expect":"error:-32600 (id:1)","note":"jsonrpc must be exactly \"2.0\" on non-response-shaped frames; readable id echoed. Response-shaped frames stay silent whatever jsonrpc carries (D-2)"}
 {"case":"pc-cls-method-type","in":{"jsonrpc":"2.0","id":1,"method":42},"expect":"error:-32600 (id:1)","note":"method must be a string"}
 {"case":"pc-cls-rpc-prefix","in":{"jsonrpc":"2.0","id":1,"method":"rpc.discover"},"expect":"error:-32600 (id:1)","note":"JSON-RPC reserves the rpc. prefix"}
 {"case":"pc-cls-id-float","in":{"jsonrpc":"2.0","id":1.5,"method":"ping"},"expect":"error:-32600 (no id member)","note":"spec requires a string-or-integer id (prose narrows RequestId's number to integer); a float id fails validation and is not echoed"}
