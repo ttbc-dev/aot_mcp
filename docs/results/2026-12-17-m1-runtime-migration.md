@@ -59,7 +59,7 @@ Issue: #24 — executable CRuby+Spinel product-contract gate plus the
 | `spinel-compat-cruby` @ 4.0.10 `--enable-frozen-string-literal` | oracle reproduces authored goldens | 31 PASS / 1 FAIL | FAIL on `compat_hash_inspect` — classified below | [spinel-compat-cruby-4.0.10-fsl.log](2026-12-17-m1-runtime-migration/spinel-compat-cruby-4.0.10-fsl.log) |
 | `make spinel-compat` (pinned Spinel) | battery outcome recorded | 28 PASS / 4 FAIL / 0 COMPILE-FAIL, infra exit 0 | PASS (results = recorded divergences) | [spinel-compat-darwin-arm64.log](2026-12-17-m1-runtime-migration/spinel-compat-darwin-arm64.log) |
 | `tools/check.rb` under out-of-series runtime (2.6.10) | runtime leg FAILs loudly | `FAIL runtime is a supported CRuby series — 2.6.10`, exit 1 | PASS (gate behaves) | [cruby-2.6.10-outofseries-check.log](2026-12-17-m1-runtime-migration/cruby-2.6.10-outofseries-check.log) |
-| runner `--self-test`s (in `make check`) | every fabricated failure mode rejected | `product-test self-test: 8 ok / 0 bad`; `native-test self-test: 11 ok / 0 bad` | PASS | inside both check logs |
+| runner `--self-test`s | every fabricated failure mode rejected | `product-test self-test: 9 ok / 0 bad`; `native-test self-test: 11 ok / 0 bad` | PASS | [product-test-selftest.log](2026-12-17-m1-runtime-migration/product-test-selftest.log), [native-test-selftest.log](2026-12-17-m1-runtime-migration/native-test-selftest.log) — `make check` captures `--self-test` output and prints only the PASS leg, so the counts are not inside the check logs |
 | Linux x86-64 native legs | required CI leg on the branch | local run impossible; manual `workflow_dispatch` on `issue-24-agent` | NOT RUN locally / CI run recorded in PR | — |
 
 ## Version-difference classification

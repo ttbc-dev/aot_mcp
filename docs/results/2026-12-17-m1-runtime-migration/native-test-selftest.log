@@ -1,0 +1,69 @@
+platform: arm64-darwin25 (Darwin arm64)
+spinel: fake-spinel 0.0.0 (self-test)
+compiler path: /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/native-test-selftest20261217-24763-hkzphg/fake-spinel
+native product tests: 1 entry discovered
+ok_test: PASS (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/native-test-selftest20261217-24763-hkzphg/out/ok_test.run.log)
+native product tests: 1 PASS / 0 FAIL
+  ok   compile+run conformant entry -> PASS, exit 0
+platform: arm64-darwin25 (Darwin arm64)
+spinel: fake-spinel 0.0.0 (self-test)
+compiler path: /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/native-test-selftest20261217-24763-hkzphg/fake-spinel
+native product tests: 1 entry discovered
+bad_test: FAIL (ran, exit 3) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/native-test-selftest20261217-24763-hkzphg/out/bad_test.run.log)
+native product tests: 0 PASS / 1 FAIL
+  ok   nonzero binary -> FAIL, exit nonzero
+platform: arm64-darwin25 (Darwin arm64)
+spinel: fake-spinel 0.0.0 (self-test)
+compiler path: /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/native-test-selftest20261217-24763-hkzphg/fake-spinel
+native product tests: 1 entry discovered
+silent_test: FAIL (exit 0 but missing "silent: PASS" sentinel) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/native-test-selftest20261217-24763-hkzphg/out/silent_test.run.log)
+native product tests: 0 PASS / 1 FAIL
+  ok   exit 0 without sentinel -> FAIL
+platform: arm64-darwin25 (Darwin arm64)
+spinel: fake-spinel 0.0.0 (self-test)
+compiler path: /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/native-test-selftest20261217-24763-hkzphg/fake-spinel
+native product tests: 1 entry discovered
+sentinel_crash_test: FAIL (ran, exit 1) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/native-test-selftest20261217-24763-hkzphg/out/sentinel_crash_test.run.log)
+native product tests: 0 PASS / 1 FAIL
+  ok   sentinel + nonzero exit -> FAIL (status checked, not grepped)
+platform: arm64-darwin25 (Darwin arm64)
+spinel: fake-spinel 0.0.0 (self-test)
+compiler path: /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/native-test-selftest20261217-24763-hkzphg/fake-spinel
+native product tests: 1 entry discovered
+hang_test: RUN-TIMEOUT (deadline 1s exceeded) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/native-test-selftest20261217-24763-hkzphg/out/hang_test.run.log)
+native product tests: 0 PASS / 1 FAIL
+  ok   hanging binary -> RUN-TIMEOUT
+platform: arm64-darwin25 (Darwin arm64)
+spinel: fake-spinel 0.0.0 (self-test)
+compiler path: /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/native-test-selftest20261217-24763-hkzphg/fake-spinel
+native product tests: 1 entry discovered
+compile_bad_test: COMPILE-FAIL (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/native-test-selftest20261217-24763-hkzphg/out/compile_bad_test.compile.log)
+native product tests: 0 PASS / 1 FAIL
+  ok   compiler failure -> COMPILE-FAIL
+platform: arm64-darwin25 (Darwin arm64)
+spinel: fake-spinel 0.0.0 (self-test)
+compiler path: /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/native-test-selftest20261217-24763-hkzphg/fake-spinel
+native product tests: 1 entry discovered
+no_binary_test: FAIL (compile reported success but produced no binary) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/native-test-selftest20261217-24763-hkzphg/out/no_binary_test.compile.log)
+native product tests: 0 PASS / 1 FAIL
+  ok   compile success without output + stale binary -> FAIL
+platform: arm64-darwin25 (Darwin arm64)
+spinel: fake-spinel 0.0.0 (self-test)
+compiler path: /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/native-test-selftest20261217-24763-hkzphg/fake-spinel
+native product tests: 1 entry discovered
+compile_hang_test: COMPILE-TIMEOUT (deadline 1s exceeded) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/native-test-selftest20261217-24763-hkzphg/out/compile_hang_test.compile.log)
+native product tests: 0 PASS / 1 FAIL
+  ok   hanging compiler -> COMPILE-TIMEOUT
+platform: arm64-darwin25 (Darwin arm64)
+spinel: fake-spinel 0.0.0 (self-test)
+compiler path: /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/native-test-selftest20261217-24763-hkzphg/fake-spinel
+native product tests: 0 entries discovered
+native product tests: FAIL - no product test entries discovered under /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/native-test-selftest20261217-24763-hkzphg/root/test
+  ok   zero discovered entries -> FAIL, exit nonzero
+platform: arm64-darwin25 (Darwin arm64)
+native product tests: NOT RUN - /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/native-test-selftest20261217-24763-hkzphg/absent-spinel absent
+  ok   missing compiler -> NOT RUN, exit 0 (optional mode)
+platform: arm64-darwin25 (Darwin arm64)
+native product tests: NOT RUN - /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/native-test-selftest20261217-24763-hkzphg/absent-spinel absent
+  ok   missing compiler + --require -> NOT RUN, exit 1
+native-test self-test: 11 ok / 0 bad

@@ -40,7 +40,7 @@
       "source_sha256": "8dc48fffaf270f86f1019053f28e51e4da4cce32a36760a0603a9aee67d7fd8d"
     },
     "series_verification": "Verified against https://www.ruby-lang.org/en/downloads/ on 2026-12-17: latest stable releases are 4.0.10 and 3.4.13 (sha256 values above are the published digests). A later patch/series release is recorded explicitly here and a new series is coordinated with the maintainer — a preview or untested version is never silently claimed as supported.",
-    "ci_divergence": "CI requests the exact patches 3.4.13 / 4.0.10 via ruby/setup-ruby. If a runner cannot resolve an exact patch it falls back to the series; every job prints `ruby -v` so the resolved version is on record — exact equality is never silently claimed."
+    "ci_divergence": "CI requests the exact patches 3.4.13 / 4.0.10 via ruby/setup-ruby, which has no automatic series fallback — an unresolvable exact patch fails the job. The recorded remediation is to switch that scaffold.yml matrix entry to the series (`3.4` / `4.0`); every job prints `ruby -v` so the resolved version is on record — exact equality is never silently claimed."
   },
   "spinel": {
     "status": "VERIFIED build on macOS arm64 (2026-12-13, issue #2) — compiles the scaffold probes; carries the R01 Set#select dispatch defect (present on this tag, workaround recorded). See docs/results/2026-12-13-toolchain-candidate.md.",
