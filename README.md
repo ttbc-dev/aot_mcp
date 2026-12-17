@@ -59,8 +59,8 @@ fork of it, and not endorsed by the MCP project.
 | Area | State |
 | --- | --- |
 | MCP protocol / transports / tools | Not implemented — M0 issues define the validation work |
-| Scaffold checks (`make check`) | Passing on CRuby 3.3.6 — see [docs/results/2026-12-13-bootstrap.md](docs/results/2026-12-13-bootstrap.md) |
-| Native (Spinel) compilation | NOT RUN — the M0 toolchain issue reproduces the pinned build |
+| Scaffold checks (`make check`) | Passing on CRuby 4.0.10 (development pin; supported series 3.4.x/4.0.x, out-of-series runtimes fail) — see [docs/results/2026-12-17-m1-runtime-migration.md](docs/results/2026-12-17-m1-runtime-migration.md) |
+| Native (Spinel) compilation | Verified on macOS arm64 — the pinned toolchain builds and runs the product tests (same results doc); Linux x86-64 covered by the required CI leg |
 | License | Undecided — proposal and open questions in [docs/licensing.md](docs/licensing.md) |
 
 ## Roadmap
@@ -79,9 +79,10 @@ Details in [docs/roadmap.md](docs/roadmap.md); the M0 validation plan is
 ## Development
 
 ```sh
-ruby tools/check.rb      # or: make check — syntax, smoke, probes, pins, doc links
-make native-probes       # NOT RUN until the pinned Spinel toolchain exists
-make native-smoke        # NOT RUN until the pinned Spinel toolchain exists
+ruby tools/check.rb      # or: make check — syntax, smoke, probes, product tests, pins, doc links
+make native-probes       # M0 probes under the pinned Spinel
+make native-smoke        # smoke test under the pinned Spinel
+make native-test         # product tests compiled+run under the pinned Spinel
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and

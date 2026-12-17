@@ -4,36 +4,46 @@
 # (issue #24): spawn a command, capture stdout+stderr to a fresh log
 # file, kill the child when it outlives the deadline, and report whether
 # the deadline fired. A hung child is a recorded status — never an
-# unbounded stall of the gate, and the kill reaches the spawned pid
-# itself rather than a wrapper.
+# unbounded stall of the gate, and the kill reaches the child's whole
+# process group, so spawned descendants cannot outlive the bound.
 module BoundedRun
   Result = Struct.new(:status, :timed_out)
 
   # Spawn +argv+ (Array) with stdout+stderr written to +log+ (truncated
   # first, so a log is always this run's output). Returns a Result with
   # the child's Process::Status and whether the deadline fired. On
-  # timeout the child is SIGKILLed and reaped before returning.
+  # timeout the child's whole process group is SIGKILLed and the child
+  # reaped before returning — the bound applies to the spawned process
+  # tree, not just the leader: the child starts its own group
+  # (pgroup: true), so kill(-pid) reaches every descendant, and a
+  # post-wait sweep kills anything the leader orphaned before exiting.
   #
   # Boundary note: a child that exits naturally in the same instant the
   # deadline fires still reports its real exit status — callers should
   # classify TIMEOUT only when the deadline fired AND the wait ended
   # signaled, so a genuine failure at the boundary keeps its real label
   # and the race can only mislabel a child that died by signal anyway.
+  # A descendant that detaches into its own session/group escapes the
+  # sweep — a documented limit of POSIX process-group cleanup.
   def self.run(argv, log:, deadline:, chdir:)
     File.open(log, "w") do |io|
-      pid = Process.spawn(*argv, chdir: chdir, out: io, err: io)
+      pid = Process.spawn(*argv, chdir: chdir, out: io, err: io, pgroup: true)
       timed_out = false
       watcher = Thread.new do
         sleep deadline
         timed_out = true
         begin
-          Process.kill("KILL", pid)
+          Process.kill("KILL", -pid)
         rescue Errno::ESRCH, Errno::EPERM
         end
       end
       _, status = Process.wait2(pid)
       watcher.kill
       watcher.join
+      begin
+        Process.kill("KILL", -pid)
+      rescue Errno::ESRCH, Errno::EPERM
+      end
       Result.new(status, timed_out)
     end
   end

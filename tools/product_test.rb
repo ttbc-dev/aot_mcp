@@ -50,14 +50,18 @@ module ProductTest
 
     cases = {}
     entries.each do |entry|
-      name = File.basename(entry, ".rb")
-      log = File.join(outdir, "#{name}.cruby.log")
+      # Per-entry log path derives from the repo-relative entry path —
+      # a basename alone collides when two directories carry the same
+      # test name (tools/test_discovery.rb#key).
+      key = TestDiscovery.key(entry)
+      log = File.join(outdir, "#{key}.cruby.log")
+      FileUtils.mkdir_p(File.dirname(log))
       result = BoundedRun.run(
         [ruby, "-I", File.join(root, "lib"), File.join(root, entry)],
         log: log, deadline: deadline, chdir: root)
       status, detail = classify(result, log, entry)
       cases[entry] = status
-      puts "#{name}: #{status}#{detail} (log #{relative(log, root)})"
+      puts "#{entry}: #{status}#{detail} (log #{relative(log, root)})"
     end
 
     fails = cases.count { |_e, s| s != "PASS" }
@@ -140,33 +144,44 @@ module ProductTest
       report.call(r[:verdict] == "FAIL" && r[:cases][entry] == "FAIL" && r[:exit] == 1,
                   "failing assertion -> FAIL, exit nonzero")
 
-      FileUtils.rm_f(Dir.glob(File.join(root, "test", "*.rb")))
+      FileUtils.rm_f(Dir.glob(File.join(root, "test", "**", "*_test.rb")))
 
       entry = write.call("test/hard_exit_test.rb", "exit 3\n")
       r = run.call
       report.call(r[:verdict] == "FAIL" && r[:cases][entry] == "FAIL",
                   "nonzero process -> FAIL")
 
-      FileUtils.rm_f(Dir.glob(File.join(root, "test", "*.rb")))
+      FileUtils.rm_f(Dir.glob(File.join(root, "test", "**", "*_test.rb")))
       entry = write.call("test/silent_test.rb", "# exits 0 with no output\n")
       r = run.call
       report.call(r[:verdict] == "FAIL" && r[:cases][entry] == "FAIL",
                   "exit 0 without sentinel -> FAIL")
 
-      FileUtils.rm_f(Dir.glob(File.join(root, "test", "*.rb")))
+      FileUtils.rm_f(Dir.glob(File.join(root, "test", "**", "*_test.rb")))
       entry = write.call("test/sentinel_crash_test.rb",
                          "puts \"sentinel_crash: PASS\"\nexit 1\n")
       r = run.call
       report.call(r[:verdict] == "FAIL" && r[:cases][entry] == "FAIL",
                   "sentinel + nonzero exit -> FAIL (status checked, not grepped)")
 
-      FileUtils.rm_f(Dir.glob(File.join(root, "test", "*.rb")))
+      FileUtils.rm_f(Dir.glob(File.join(root, "test", "**", "*_test.rb")))
       entry = write.call("test/slow_test.rb", "sleep 30\n")
       r = run.call(deadline: 1)
       report.call(r[:verdict] == "FAIL" && r[:cases][entry] == "RUN-TIMEOUT",
                   "hanging entry -> RUN-TIMEOUT")
 
-      FileUtils.rm_f(Dir.glob(File.join(root, "test", "*.rb")))
+      FileUtils.rm_f(Dir.glob(File.join(root, "test", "**", "*_test.rb")))
+      entry_a = write.call("test/a/dup_test.rb", "puts \"dup-a\"\nputs \"dup: PASS\"\n")
+      entry_b = write.call("test/b/dup_test.rb", "puts \"dup-b\"\nputs \"dup: PASS\"\n")
+      r = run.call
+      log_a = File.join(outdir, "a/dup_test.cruby.log")
+      log_b = File.join(outdir, "b/dup_test.cruby.log")
+      report.call(r[:cases][entry_a] == "PASS" && r[:cases][entry_b] == "PASS" &&
+                  File.exist?(log_a) && File.exist?(log_b) &&
+                  File.read(log_a).include?("dup-a") && File.read(log_b).include?("dup-b"),
+                  "same basename in different dirs -> separate logs")
+
+      FileUtils.rm_f(Dir.glob(File.join(root, "test", "**", "*_test.rb")))
       r = run.call
       report.call(r[:verdict] == "FAIL" && r[:exit] == 1,
                   "zero discovered entries -> FAIL, exit nonzero")
@@ -176,7 +191,7 @@ module ProductTest
               deadline: 5, outdir: outdir)
       report.call(r[:verdict] == "FAIL" && r[:exit] == 1,
                   "unresolvable RUBY -> FAIL, no crash")
-      FileUtils.rm_f(Dir.glob(File.join(root, "test", "*.rb")))
+      FileUtils.rm_f(Dir.glob(File.join(root, "test", "**", "*_test.rb")))
 
       write.call("test/cruby_only/observer_test.rb", "raise \"must never run\"\n")
       r = run.call

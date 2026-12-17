@@ -80,10 +80,15 @@ module NativeTest
 
     cases = {}
     entries.each do |entry|
-      name = File.basename(entry, ".rb")
-      bin = File.join(outdir, name)
-      compile_log = File.join(outdir, "#{name}.compile.log")
-      run_log = File.join(outdir, "#{name}.run.log")
+      # Per-entry artifacts derive from the repo-relative entry path —
+      # a basename alone collides when two directories carry the same
+      # test name and the rm_f below would delete the earlier entry's
+      # evidence (tools/test_discovery.rb#key).
+      key = TestDiscovery.key(entry)
+      bin = File.join(outdir, key)
+      compile_log = "#{bin}.compile.log"
+      run_log = "#{bin}.run.log"
+      FileUtils.mkdir_p(File.dirname(bin))
       # Fresh outputs only: a binary or log left by an earlier run is
       # deleted before compile, so compile success followed by a
       # missing executable can never be satisfied by a stale artifact.
@@ -105,7 +110,7 @@ module NativeTest
       cases[entry] = status
       log = compile_log
       log = run_log if File.exist?(run_log)
-      puts "#{name}: #{status}#{detail} (log #{relative(log, root)})"
+      puts "#{entry}: #{status}#{detail} (log #{relative(log, root)})"
     end
 
     fails = cases.count { |_e, s| s != "PASS" }
@@ -181,6 +186,7 @@ module NativeTest
               nosentinel) printf '#!/bin/sh\\nexit 0\\n' > "$out" ;;
               sentinel-nonzero) printf '#!/bin/sh\\necho "%s: PASS"\\nexit 1\\n' "$sentinel" > "$out" ;;
               hang) printf '#!/bin/sh\\nexec sleep 30\\n' > "$out" ;;
+              hang-spawn) printf '#!/bin/sh\\nsleep 2 && touch "$0.descendant" &\\nexec sleep 30\\n' > "$out" ;;
               *) echo "fake-spinel: unknown run mode" >&2; exit 2 ;;
             esac
             chmod +x "$out" ;;
@@ -195,7 +201,7 @@ module NativeTest
         File.write(path, body)
         rel
       end
-      clear = -> { FileUtils.rm_f(Dir.glob(File.join(root, "test", "*.rb"))) }
+      clear = -> { FileUtils.rm_f(Dir.glob(File.join(root, "test", "**", "*_test.rb"))) }
 
       run = lambda do |**kw|
         run(root: root, spinel: fake, outdir: outdir,
@@ -233,6 +239,26 @@ module NativeTest
       r = run.call(run_deadline: 1)
       report.call(r[:verdict] == "FAIL" && r[:cases][entry] == "RUN-TIMEOUT",
                   "hanging binary -> RUN-TIMEOUT")
+
+      clear.call
+      entry = write.call("test/hang_spawn_test.rb", "# fake-compile: emit\n# fake-run: hang-spawn\n")
+      r = run.call(run_deadline: 1)
+      # The fabricated binary spawns `sleep 2 && touch <bin>.descendant`
+      # in the background before hanging — a direct-child-only kill
+      # would let the descendant write its marker after the deadline.
+      sleep 2.5
+      report.call(r[:cases][entry] == "RUN-TIMEOUT" &&
+                  !File.exist?(File.join(outdir, "hang_spawn_test.descendant")),
+                  "hanging binary's spawned descendant is killed with the process group")
+
+      clear.call
+      entry_a = write.call("test/a/dup_test.rb", "# fake-compile: emit\n# fake-run: pass\n")
+      entry_b = write.call("test/b/dup_test.rb", "# fake-compile: emit\n# fake-run: fail\n")
+      r = run.call
+      report.call(r[:cases][entry_a] == "PASS" && r[:cases][entry_b] == "FAIL" &&
+                  File.exist?(File.join(outdir, "a/dup_test.run.log")) &&
+                  File.exist?(File.join(outdir, "b/dup_test.run.log")),
+                  "same basename in different dirs -> separate artifacts, per-entry status")
 
       clear.call
       entry = write.call("test/compile_bad_test.rb", "# fake-compile: fail\n")

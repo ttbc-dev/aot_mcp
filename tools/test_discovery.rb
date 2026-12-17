@@ -35,4 +35,13 @@ module TestDiscovery
   def self.sentinel(entry)
     "#{File.basename(entry, ".rb").sub(/_test\z/, "")}: PASS"
   end
+
+  # Stable per-entry artifact key: the repo-relative path minus the
+  # leading test/ and the .rb suffix, e.g. "protocol/module_contract_test".
+  # Entries keep their directory component so two entries with the same
+  # basename in different directories can never overwrite or
+  # misattribute each other's artifacts.
+  def self.key(entry)
+    entry.sub(%r{\Atest/}, "").sub(/\.rb\z/, "")
+  end
 end

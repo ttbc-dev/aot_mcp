@@ -1,44 +1,51 @@
 platform: arm64-darwin25
 ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
 product tests (cruby): 1 entry discovered
-ok_test: PASS (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-24660-ihhz5w/out/ok_test.cruby.log)
+test/ok_test.rb: PASS (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-28272-h2bwec/out/ok_test.cruby.log)
 product tests: 1 PASS / 0 FAIL
   ok   passing entry -> PASS, exit 0
 platform: arm64-darwin25
 ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
 product tests (cruby): 2 entries discovered
-bad_assert_test: FAIL (exit 1) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-24660-ihhz5w/out/bad_assert_test.cruby.log)
-ok_test: PASS (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-24660-ihhz5w/out/ok_test.cruby.log)
+test/bad_assert_test.rb: FAIL (exit 1) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-28272-h2bwec/out/bad_assert_test.cruby.log)
+test/ok_test.rb: PASS (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-28272-h2bwec/out/ok_test.cruby.log)
 product tests: 1 PASS / 1 FAIL
   ok   failing assertion -> FAIL, exit nonzero
 platform: arm64-darwin25
 ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
 product tests (cruby): 1 entry discovered
-hard_exit_test: FAIL (exit 3) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-24660-ihhz5w/out/hard_exit_test.cruby.log)
+test/hard_exit_test.rb: FAIL (exit 3) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-28272-h2bwec/out/hard_exit_test.cruby.log)
 product tests: 0 PASS / 1 FAIL
   ok   nonzero process -> FAIL
 platform: arm64-darwin25
 ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
 product tests (cruby): 1 entry discovered
-silent_test: FAIL (exit 0 but missing "silent: PASS" sentinel) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-24660-ihhz5w/out/silent_test.cruby.log)
+test/silent_test.rb: FAIL (exit 0 but missing "silent: PASS" sentinel) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-28272-h2bwec/out/silent_test.cruby.log)
 product tests: 0 PASS / 1 FAIL
   ok   exit 0 without sentinel -> FAIL
 platform: arm64-darwin25
 ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
 product tests (cruby): 1 entry discovered
-sentinel_crash_test: FAIL (exit 1) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-24660-ihhz5w/out/sentinel_crash_test.cruby.log)
+test/sentinel_crash_test.rb: FAIL (exit 1) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-28272-h2bwec/out/sentinel_crash_test.cruby.log)
 product tests: 0 PASS / 1 FAIL
   ok   sentinel + nonzero exit -> FAIL (status checked, not grepped)
 platform: arm64-darwin25
 ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
 product tests (cruby): 1 entry discovered
-slow_test: RUN-TIMEOUT (deadline exceeded) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-24660-ihhz5w/out/slow_test.cruby.log)
+test/slow_test.rb: RUN-TIMEOUT (deadline exceeded) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-28272-h2bwec/out/slow_test.cruby.log)
 product tests: 0 PASS / 1 FAIL
   ok   hanging entry -> RUN-TIMEOUT
 platform: arm64-darwin25
 ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+product tests (cruby): 2 entries discovered
+test/a/dup_test.rb: PASS (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-28272-h2bwec/out/a/dup_test.cruby.log)
+test/b/dup_test.rb: PASS (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-28272-h2bwec/out/b/dup_test.cruby.log)
+product tests: 2 PASS / 0 FAIL
+  ok   same basename in different dirs -> separate logs
+platform: arm64-darwin25
+ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
 product tests (cruby): 0 entries discovered
-product tests: FAIL - no product test entries discovered under /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-24660-ihhz5w/root/test
+product tests: FAIL - no product test entries discovered under /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-28272-h2bwec/root/test
   ok   zero discovered entries -> FAIL, exit nonzero
 platform: arm64-darwin25
 ruby: unresolved (/nonexistent/ruby-mcp-selftest)
@@ -48,6 +55,6 @@ product tests: FAIL - RUBY does not resolve to an executable: /nonexistent/ruby-
 platform: arm64-darwin25
 ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
 product tests (cruby): 0 entries discovered (1 cruby_only excluded)
-product tests: FAIL - no product test entries discovered under /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-24660-ihhz5w/root/test
+product tests: FAIL - no product test entries discovered under /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-28272-h2bwec/root/test
   ok   cruby_only entries are excluded from discovery
-product-test self-test: 9 ok / 0 bad
+product-test self-test: 10 ok / 0 bad
