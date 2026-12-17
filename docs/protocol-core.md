@@ -129,9 +129,9 @@ capabilities advertise only `tools`, so nothing else is expected.
 | `notifications/initialized` | client→server | `params` optional; consumed silently; no state in M1 | NORMATIVE | `InitializedNotification` |
 | `ping` | both | `params` optional; result `{}` | NORMATIVE (M2-required serve) | `PingRequest`, `EmptyResult`, spec ping |
 | `tools/list` | client→server | `params` optional (`cursor` string tolerated, single full page returned in M1 — `nextCursor` omitted; pagination state is M2). Result: `tools: Tool[]`. | NORMATIVE + SUBSET no-pagination | `ListToolsRequest`/`ListToolsResult`; spec pagination |
-| `tools/call` | client→server | `params` object required; `name` string required → else `-32602`. `arguments` optional object (absent → `{}` at the invocation boundary; non-object → `-32602`). Result: `CallToolResult` — `content` array required, `structuredContent` object optional, `isError` boolean optional. | NORMATIVE | `CallToolRequestParams`/`CallToolResult`; §7 boundary |
+| `tools/call` | client→server | `params` object required; `name` string required → else `-32602`. `arguments` optional object (absent → `{}` at the invocation boundary; non-object → `-32602`). Result: `CallToolResult` — `content` array required, `structuredContent` object optional (when the tool declares `outputSchema`, returned `structuredContent` MUST conform to it), `isError` boolean optional. | NORMATIVE | `CallToolRequestParams`/`CallToolResult`; spec tools "Output Schema" (server MUST); §7 boundary |
 | `notifications/cancelled` | client→server | consumed silently (cancel semantics are M2); `requestId`/`reason` shapes per `CancelledNotificationParams` | NORMATIVE silence + SUBSET no cancellation machinery in M1 | `CancelledNotification` |
-| `Tool` metadata | outbound | `name` (SHOULD: 1–128 chars, `[A-Za-z0-9_.-]`, case-sensitive, unique per server — enforced as validation rules), optional `title`/`description`/`annotations`/`icons`/`_meta`/`execution`; `inputSchema` required, valid object-typed JSON Schema, **not null**; `outputSchema` optional — valid object-typed JSON Schema when present (§8) | NORMATIVE | `Tool`, `BaseMetadata`; spec tools "Tool Names", "inputSchema MUST be a valid JSON Schema object (not null)" |
+| `Tool` metadata | outbound | `name` (spec SHOULD: 1–128 chars, `[A-Za-z0-9_.-]`, case-sensitive, unique per server — enforced as validation rules as a pinned choice), optional `title`/`description`/`annotations`/`icons`/`_meta`/`execution`; `inputSchema` required, valid object-typed JSON Schema, **not null**; `outputSchema` optional — valid object-typed JSON Schema when present (§8) | NORMATIVE (member presence/schema types) + POLICY (enforcing SHOULD-level name rules) | `Tool`, `BaseMetadata`; spec tools "Tool Names", "inputSchema MUST be a valid JSON Schema object (not null)" |
 | `CallToolResult.content` blocks | outbound | only `{"type":"text","text":<string>}` supported; image/audio/resource_link/resource blocks are unsupported | SUBSET — non-text blocks rejected explicitly at result validation | `ContentBlock` union |
 
 ## 7. The tools/call error boundary
@@ -145,7 +145,7 @@ Handling" + `CallToolResult.isError`):
 | `pc-call-unknown` | well-formed `tools/call`, unregistered or empty `name` | protocol error | `-32602` ("errors in finding the tool" per `isError` doc), id echoed |
 | `pc-call-schema-invalid` | well-formed `tools/call`, known tool, `arguments` failing the tool's `inputSchema` (missing required, wrong type, extra-and-closed, range/length violation) | **in-band** | `result` with `isError: true` + text `content`; handler never invoked |
 | `pc-call-handler-error` | tool execution failure (handler raise after validation) | in-band | `result` `isError: true` + sanitized text; never `-32603` for handler errors — §9 decision D-7 (SDK disagreement) |
-| `pc-call-bad-result` | handler returns a value that is not a valid `CallToolResult` | protocol error | `-32603`; never serialize an invalid result — §9 decision D-8 |
+| `pc-call-bad-result` | handler returns a value that is not a valid `CallToolResult` — malformed shape or `structuredContent` violating the tool's `outputSchema` | protocol error | `-32603`; never serialize an invalid result — §9 decision D-8 |
 
 ## 8. JSON Schema declaration subset and bounds
 
@@ -261,6 +261,15 @@ above plus this narrative; fixtures in `protocol-core/cases.jsonl`.
   server responds with a version it supports; the client disconnects if
   it cannot use it). A request for a modern-generation version still
   gets `2025-11-25` — never an echo of the request. Same as M0 slice.
+- **D-13 — Envelope-member checks the slice never ran → `-32600`.**
+  The M0 slice dispatched every method-carrying frame straight to
+  method lookup, so a call-shaped frame also carrying `result`/`error`,
+  an `rpc.*` method name, or a non-string `method` all fell through to
+  `-32601` Method not found. The contract classifies all three as
+  invalid envelopes (`JSONRPCRequest`/`JSONRPCResponse` disjointness,
+  the JSON-RPC reserved `rpc.` prefix, `method: string`) → `-32600`.
+  *Slice difference.* Fixtures: `pc-cls-both`, `pc-cls-rpc-prefix`,
+  `pc-cls-method-type`.
 
 ## 10. Hand-off to M2
 
