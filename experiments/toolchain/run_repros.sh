@@ -13,7 +13,7 @@
 # --require turns an absent toolchain into exit 1 — CI passes it so a
 # NOT RUN can never masquerade as green — and also fails on verdicts
 # that diverge from the recorded expectations (UNEXPECTED, CONTROL
-# FAIL, COMPILE-FAIL, R01 appearing fixed, unclassified repros).
+# FAIL, COMPILE-FAIL, R01 reappearing, unclassified repros).
 # Without --require the run is purely observational: unexpected
 # verdicts are logged and counted in the summary, the script still
 # exits 0.
@@ -71,14 +71,17 @@ for src in experiments/toolchain/*.rb; do
   stderr_note=$(grep -m1 "Error\|error" "$run_log" || true)
   case "$name" in
     set_select_dispatch_fail|set_select_dispatch_include_fail|set_select_via_implicit_caller)
-      # R01: defect PRESENT on the pin = the recorded NoMethodError
-      # shape, exit nonzero. A *different* private-method error (another
-      # misdispatched name, a new defect of the same shape) is not the
-      # recorded defect — it lands in UNEXPECTED for classification.
+      # R01 is FIXED on the pin (matz/spinel#15024, verified by issue
+      # #14): correct dispatch = [1, 2, 3], exit 0. The recorded
+      # defect's NoMethodError signature returning is a regression —
+      # R01 PRESENT — and lands in faults. A *different* private-method
+      # error (another misdispatched name, a new defect of the same
+      # shape) is not the recorded defect — it lands in UNEXPECTED for
+      # classification.
       if [ "$rc" -eq 0 ] && grep -q "\[1, 2, 3\]" "$run_log"; then
-        verdict="R01 fixed on this platform"
+        verdict="R01 fixed (expected on this pin)"
       elif [ "$rc" -ne 0 ] && grep -q "private method 'select' called for an instance of Set" "$run_log"; then
-        verdict="R01 PRESENT (recorded defect)"
+        verdict="R01 PRESENT (regression — upstream fix lost?)"
       else
         verdict="UNEXPECTED (rc=$rc)"
       fi ;;
@@ -113,9 +116,9 @@ for src in experiments/toolchain/*.rb; do
   esac
   # Recorded expectations stay green; everything else is a fault —
   # an unexpected platform outcome, a broken control, expectation drift
-  # (R01 fixed), or a repro nobody classified.
+  # (R01 reappearing), or a repro nobody classified.
   case "$verdict" in
-    "R01 PRESENT"*|control\ PASS|correct\ delivery|PASS) ;;
+    "R01 fixed"*|control\ PASS|correct\ delivery|PASS) ;;
     *) faults=$((faults + 1)) ;;
   esac
   echo "$name: $verdict (rc=$rc; ${stderr_note:-stdout: $stdout_head})"

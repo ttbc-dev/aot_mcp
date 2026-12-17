@@ -60,20 +60,15 @@ mind. All code, documentation, issues, and pull requests are in English.
 
 Known upstream behaviors from the devflow-spike evidence (summarized in
 [docs/reference-implementation.md](docs/reference-implementation.md)).
-Items verified against the pinned toolchain (`355f03cb`, tag 2026.11.29)
-by [docs/results/2026-12-13-toolchain-candidate.md](docs/results/2026-12-13-toolchain-candidate.md)
+Items verified against the pinned toolchain (`22e95820`, post-2026.11.29
+master snapshot carrying the R01 fix — see
+[docs/results/2026-12-18-toolchain-bump.md](docs/results/2026-12-18-toolchain-bump.md);
+earlier verification ran against tag 2026.11.29 per
+[docs/results/2026-12-13-toolchain-candidate.md](docs/results/2026-12-13-toolchain-candidate.md))
 are marked accordingly.
 
 - Prefer literal-class `rescue` operands; `rescue <variable>` and
   `is_a?`/`===` on variable class operands are unreliable.
-- **R01 (verified PRESENT on the pin):** a `Set`-package-produced
-  receiver (`to_set`, `Set[]`, `-`/`+`/`merge`) whose Enumerable call
-  (`select`, `include?`-adjacent names) sits in a method defined *after*
-  a class-body `Struct.new` and reached only through an implicit caller
-  (`initialize`, `inherited`, `method_missing`) mis-dispatches to a
-  private method at runtime. Keep constants/`Struct.new` lexically
-  before `initialize`, or keep `Set` out of that window; repros in
-  `experiments/toolchain/set_select_*.rb`.
 - **D01 (recorded by M0-B, issue #3):** `Hash#inspect` renders hash
   rockets as `"k" => v` under the pin where CRuby renders `"k"=>v`.
   Display-layer only — `JSON.generate` wire output is identical. Never

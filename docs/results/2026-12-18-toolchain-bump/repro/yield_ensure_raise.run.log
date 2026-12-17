@@ -1,0 +1,2 @@
+experiments/toolchain/yield_ensure_raise.rb:18:in 'block in <main>': boom (RuntimeError)
+ensure ran

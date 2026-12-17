@@ -1,25 +1,33 @@
-# Toolchain candidate repros (issue #2)
+# Toolchain repros (issue #2; R01 verdicts updated by issue #14)
 
 Minimal, single-file reproducers used by the M0 toolchain issue to
 re-check two recorded upstream findings against the pinned Spinel
-candidate (`matz/spinel` tag 2026.11.29, commit `355f03cb`). Every file
-is self-contained and deterministic; results live in
-[docs/results/2026-12-13-toolchain-candidate.md](../../docs/results/2026-12-13-toolchain-candidate.md).
+(currently `matz/spinel` commit `22e95820`, `ref: master-22e95820` in
+docs/pins/toolchain.json — an untagged master snapshot carrying the
+R01 fix). Every file is self-contained and deterministic; results live
+in
+[docs/results/2026-12-13-toolchain-candidate.md](../../docs/results/2026-12-13-toolchain-candidate.md)
+(pin 2026.11.29) and
+[docs/results/2026-12-18-toolchain-bump.md](../../docs/results/2026-12-18-toolchain-bump.md)
+(current pin).
 
-## `set_select_*.rb` — R01 dispatch regression (recorded on `b3719ce6`)
+## `set_select_*.rb` — R01 dispatch regression (FIXED on the pin)
 
 Ported verbatim (header comment added) from the devflow spike's R01
 investigation; provenance recorded in [THIRD_PARTY.md](../../THIRD_PARTY.md).
 The recorded defect: an `Enumerable` method on a `Set` receiver
 mis-resolves to a private method (`private method 'select' called for an
 instance of Set`) when the calling method is defined after a class-body
-`Struct.new` and reached only from an implicit caller.
+`Struct.new` and reached only from an implicit caller. Fixed upstream by
+[matz/spinel#15024](https://github.com/matz/spinel/pull/15024) (merged
+2026-12-13); verified FIXED on the current pin — these files now serve
+as regression repros that must keep passing.
 
-| File | Expected (CRuby / old pin `112bae85`) |
+| File | Expected |
 | --- | --- |
-| `set_select_dispatch_fail.rb` | `[1, 2, 3]`, exit 0 — fails on `b3719ce6` |
-| `set_select_dispatch_include_fail.rb` | `[1, 2, 3]`, exit 0 — fails on `b3719ce6` |
-| `set_select_via_implicit_caller.rb` | `[1, 2, 3]`, exit 0 — fails on `b3719ce6` |
+| `set_select_dispatch_fail.rb` | `[1, 2, 3]`, exit 0 — fails on `b3719ce6` and tag `2026.11.29` |
+| `set_select_dispatch_include_fail.rb` | `[1, 2, 3]`, exit 0 — fails on `b3719ce6` and tag `2026.11.29` |
+| `set_select_via_implicit_caller.rb` | `[1, 2, 3]`, exit 0 — fails on `b3719ce6` and tag `2026.11.29` |
 | `set_select_dispatch_ordered_pass.rb` | `[1, 2, 3]`, exit 0 — control: passes everywhere (constant moved lexically before `initialize`) |
 
 ## `yield_ensure_*.rb` — yielded-block unwind + `ensure` misdelivery

@@ -1,0 +1,8 @@
+Tarball: https://github.com/matz/spinel/archive/22e9582018369e9156ac36a2ccf599dede7916c3.tar.gz
+Fetched 2026-12-18, sha256:
+8150ecd7d9e28447f4d56869d8f1ff16b25ea84f2c08b4217699434d5a493372
+
+Tree equality: extracted tarball vs git fetch --depth 1 checkout of 22e95820
+diff -r --exclude=.git --exclude=fluxpinel -> no differences (TREE IDENTICAL)
+Note: upstream .gitattributes marks 'fluxpinel export-ignore' — the directory is
+tracked in git but deliberately absent from generated source archives.
