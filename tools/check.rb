@@ -71,10 +71,37 @@ rescue Errno::ENOENT
   puts "SKIP python syntax (#{python} absent)"
 end
 
+# The M1 runtime policy (#23/#31): supported series are CRuby 3.4.x and
+# 4.0.x, with the exact development pin recorded in
+# docs/pins/toolchain.json. Every other leg exercises the runtime under
+# test (RUBY env, defaulting to the interpreter running this file), so
+# an out-of-series interpreter means the whole run verified nothing
+# about the support claim — FAIL loudly instead of reporting a
+# meaningless green.
+def check_runtime
+  out, status = Open3.capture2e(RUBY, "-e", "print RUBY_VERSION")
+  version = status.success? ? out.strip : nil
+  supported = version.is_a?(String) && (version.start_with?("3.4.") || version.start_with?("4.0."))
+  report(supported, "runtime is a supported CRuby series (3.4.x / 4.0.x)",
+         version || "could not resolve RUBY version")
+end
+
 def check_smoke
   out, status = Open3.capture2e(RUBY, File.join(ROOT, "test/smoke_test.rb"), chdir: ROOT)
   report(status.success? && out.include?("smoke: PASS"), "smoke_test",
          status.success? ? nil : out.lines.first&.strip)
+end
+
+# Product contract tests (issue #24): every test/**/*_test.rb outside
+# test/cruby_only/ runs under the same RUBY as the other legs. The
+# runner reports per-entry status and exits nonzero on any failure —
+# and on zero discovered entries, so a silently skipped suite is
+# impossible by construction.
+def check_product_tests
+  out, status = Open3.capture2e({ "RUBY" => RUBY }, RUBY,
+                                File.join(ROOT, "tools/product_test.rb"), chdir: ROOT)
+  out.each_line { |line| puts "    #{line}" }
+  report(status.success?, "product tests (cruby)")
 end
 
 def check_probes
@@ -167,7 +194,11 @@ def check_tool_selftests
     [{}, "bash", "tools/inspect_package.sh"],
     # The smoke self-test runs the slice and the wire oracle under the
     # same interpreter this check runs under.
-    [{ "RUBY" => RUBY }, "bash", "tools/clean_runtime_smoke.sh"]
+    [{ "RUBY" => RUBY }, "bash", "tools/clean_runtime_smoke.sh"],
+    # The product-test runners' self-tests fabricate their own entries
+    # and compiler — they need no real toolchain (issue #24).
+    [{}, RUBY, "tools/product_test.rb"],
+    [{}, RUBY, "tools/native_test.rb"]
   ]
   tools.each do |env, cmd, script|
     out, status = Open3.capture2e(env, cmd, File.join(ROOT, script), "--self-test", chdir: ROOT)
@@ -178,8 +209,10 @@ end
 check_syntax
 check_shell_syntax
 check_python_syntax
+check_runtime
 check_smoke
 check_probes
+check_product_tests
 check_pins
 check_tool_selftests
 check_doc_links

@@ -2,13 +2,13 @@
 
 ## Development setup
 
-- Ruby: the exact CRuby pin in `.ruby-version` (install via
-  `mise install` or any equivalent). The M1 development runtime
-  migrates to CRuby 4.0.10 under the shared TTBC runtime policy
-  ([docs/product-direction.md](docs/product-direction.md#runtime-compatibility));
-  issue #24 owns the `.ruby-version`/`toolchain.json`/CI migration —
-  until it lands, the pin still reads 3.3.6. `tools/check.rb` needs
-  Ruby >= 3.0.
+- Ruby: the pinned CRuby **4.0.10** (see `.ruby-version`; install via
+  `mise install ruby@4.0.10` or any equivalent). The supported series
+  for compatibility checks are **3.4.x and 4.0.x** (M1 runtime policy,
+  issues #23/#31 — see
+  [docs/product-direction.md](docs/product-direction.md#runtime-compatibility));
+  the floor is `ruby ">= 3.4"` in the Gemfile, and `tools/check.rb`
+  fails outside the supported series.
 - No gems are required. `Gemfile` is intentionally empty; the library
   has zero runtime dependencies.
 - Spinel: not required for CRuby development. The pinned candidate and
@@ -19,10 +19,19 @@
 ## Test execution
 
 ```sh
-make check           # = ruby tools/check.rb — syntax, smoke, probes, pins, links
+make check           # = ruby tools/check.rb — syntax, smoke, probes, product tests, pins, links
+ruby tools/product_test.rb   # CRuby product-test runner on its own
 make native-probes   # compile+run probes under Spinel (NOT RUN if absent)
 make native-smoke    # compile+run the smoke test under Spinel (NOT RUN if absent)
+make native-test     # compile+run every test/**/*_test.rb under Spinel (NOT RUN if absent)
+make native-test REQUIRE=1   # required mode: absent toolchain exits nonzero (CI/manual)
 ```
+
+Product tests live in `test/` as standalone `*_test.rb` entry points —
+see [test/protocol/README.md](test/protocol/README.md) for the contract.
+Both runners share one discovery rule, bound compile/run waits, and
+require each entry's `"<name>: PASS"` sentinel **and** a zero exit
+status; `--self-test` on each runner exercises its own failure modes.
 
 Distribution checks (M0-F; report NOT RUN when the pinned Spinel is
 absent — the install resolved by `tools/spinel_pin.sh` from
@@ -37,15 +46,38 @@ make dist-verify     # all of the above + battery + SDK client against ONE tarba
 make toolchain-repros # per-platform divergence repros (R01, yield-ensure, I02)
 ```
 
-CRuby compatibility targets for M1 are the 3.4.x and 4.0.x series
-(targets, not guarantees — a series is claimed only after its checks
-pass). Differential checks of Spinel language behavior use the
-separately recorded semantic oracle: CRuby 4.0.10 with
-`--enable-frozen-string-literal`. Record exact versions and report
-each runtime independently; differing `inspect` formats across Ruby
-versions are not automatically compiler defects. This policy does not
-claim a completed CI matrix or a finalized minimum supported version.
-See [ADR 0004](docs/decisions/0004-runtime-compatibility-and-oracles.md)
+CRuby compatibility checks run on **both** supported series (exact
+patches recorded in [docs/pins/toolchain.json](docs/pins/toolchain.json)):
+
+```sh
+mise exec ruby@3.4.13 -- make check   # 3.4.x series
+mise exec ruby@4.0.10 -- make check   # 4.0.x series, primary development pin
+# or, without mise: RUBY=/path/to/ruby make check
+```
+
+Semantic comparisons of Spinel language behavior use a **separately
+recorded oracle**: CRuby 4.0.10 *invoked with* `--enable-frozen-string-literal`
+(ADR 0004 — a runtime feature flag on the standard runtime, matching
+the upstream Spinel contribution contract; no separate build is needed):
+
+```sh
+RUBY="$(mise exec ruby@4.0.10 -- which ruby)" \
+  RUBYOPT="--enable-frozen-string-literal" \
+  make spinel-compat-cruby
+```
+
+`RUBYOPT` reaches every spawned probe; passing the flag inside `RUBY`
+(i.e. `RUBY="ruby --enable-frozen-string-literal"`) also works for the
+Makefile targets but is not accepted by tools that exec `RUBY` as a
+single path (e.g. `tools/check.rb`).
+
+Record exact versions and report each runtime independently; differing
+`inspect` formats across Ruby versions are not automatically compiler
+defects. The flagged oracle never replaces the unflagged series checks,
+and a latest-stable bump does not implicitly change it. This policy
+does not claim a completed CI matrix or a finalized minimum supported
+version. See
+[ADR 0004](docs/decisions/0004-runtime-compatibility-and-oracles.md)
 and
 [docs/product-direction.md](docs/product-direction.md#runtime-compatibility).
 

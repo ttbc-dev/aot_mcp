@@ -40,11 +40,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
-        # Series pin, not the exact 3.3.6 patch — same recorded
-        # divergence as scaffold.yml (docs/pins/toolchain.json
-        # cruby.ci_divergence).
+        # Exact development pin per the M1 runtime policy (#23/#31).
+        # Two roles in this job: the CRuby harness that runs the repo's
+        # shell/ruby tooling, AND the build host for the pinned Spinel
+        # below — the toolchain Makefile's ruby shell-outs resolve this
+        # ruby, so CI builds the pin under 4.0.10 (recorded in
+        # docs/pins/toolchain.json spinel.build.ci_build_ruby). The
+        # compiled artifacts under test are produced by that pinned
+        # Spinel, not by this ruby. Same divergence contract as
+        # scaffold.yml (docs/pins/toolchain.json cruby.ci_divergence).
         with:
-          ruby-version: '3.3'
+          ruby-version: '4.0.10'
       - name: Record resolved ruby
         run: ruby -v
       - name: Fetch pinned Spinel toolchain (docs/pins/toolchain.json)
@@ -113,6 +119,14 @@ jobs:
           experiments/toolchain/run_repros.sh --require \
             "$(./tools/spinel_pin.sh --bin)" .tmp/evidence/toolchain-repros \
             2>&1 | tee .tmp/evidence/toolchain-repros.log
+      - name: Product contract tests under pinned Spinel (required)
+        # M1-B gate (issue #24): compile+run every test/**/*_test.rb
+        # alongside — not instead of — the M0 dist/repro legs, at this
+        # workflow's existing main-push/manual triggers only. --require
+        # makes an absent toolchain or a zero-entry discovery nonzero.
+        run: |
+          ruby tools/native_test.rb --require --out .tmp/evidence/native-test \
+            2>&1 | tee .tmp/evidence/native-test.log
       - name: Upload per-platform evidence
         uses: actions/upload-artifact@v4
         if: always()

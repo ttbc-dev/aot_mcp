@@ -61,8 +61,8 @@ fork of it, and not endorsed by the MCP project.
 | Area | State |
 | --- | --- |
 | MCP protocol / transports / tools | Not implemented — M1 issues (#23–#30) define the protocol-core work |
-| Scaffold checks (`make check`) | Passing — M0 evidence recorded under CRuby 3.3.6; see [docs/results/](docs/results/). The M1 development pin migrates to CRuby 4.0.10 (issue #24) |
-| Native (Spinel) compilation | Verified on the pinned toolchain (R01 PRESENT) — see [docs/results/2026-12-13-toolchain-candidate.md](docs/results/2026-12-13-toolchain-candidate.md) and [2026-12-15-cross-platform.md](docs/results/2026-12-15-cross-platform.md) |
+| Scaffold checks (`make check`) | Passing on CRuby 4.0.10 (development pin; supported series 3.4.x/4.0.x, out-of-series runtimes fail) — see [docs/results/2026-12-17-m1-runtime-migration.md](docs/results/2026-12-17-m1-runtime-migration.md) |
+| Native (Spinel) compilation | Verified on macOS arm64 — the pinned toolchain builds and runs the product tests (same results doc; see also [docs/results/2026-12-15-cross-platform.md](docs/results/2026-12-15-cross-platform.md)); Linux x86-64 covered by the required native CI leg, which runs on merge to main and manual `workflow_dispatch` — not per-PR (#21 cost gate) |
 | License | Undecided — proposal and open questions in [docs/licensing.md](docs/licensing.md) |
 
 ## Roadmap
@@ -81,9 +81,10 @@ Details in [docs/roadmap.md](docs/roadmap.md); the M0 validation plan is
 ## Development
 
 ```sh
-ruby tools/check.rb      # or: make check — syntax, smoke, probes, pins, doc links
-make native-probes       # runs under the pinned Spinel (tools/spinel_pin.sh); reports NOT RUN when the pinned install is absent
-make native-smoke        # same — NOT RUN when the pinned install is absent
+ruby tools/check.rb      # or: make check — syntax, smoke, probes, product tests, pins, doc links
+make native-probes       # M0 probes under the pinned Spinel (tools/spinel_pin.sh); reports NOT RUN when the pinned install is absent
+make native-smoke        # smoke test under the pinned Spinel — same, NOT RUN when the pinned install is absent
+make native-test         # product tests compiled+run under the pinned Spinel — same NOT RUN rule
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and

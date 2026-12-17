@@ -1,7 +1,9 @@
 # test/cruby_only
 
 Tests that legitimately need CRuby-only facilities (Open3, tmpdir, native
-gems, reflection) live here. They run under `ruby tools/check.rb`-style
-CRuby verification but must never be compiled natively — `make
-native-probes`/`native-smoke` and any future `spin test` cover only the
-parent `test/` directory.
+gems, reflection) live here. They are syntax-checked like every `.rb`
+under `ruby tools/check.rb`, but no runner executes them — the product
+test gate (issue #24) discovers `test/**/*_test.rb` outside this
+directory only, so `tools/product_test.rb` and `make native-test` both
+report entries here as explicitly excluded, never silently skipped, and
+they are never compiled natively.

@@ -1,0 +1,66 @@
+platform: arm64-darwin25
+ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+product tests (cruby): 1 entry discovered
+test/ok_test.rb: PASS (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-3926-tndgm4/out/ok_test.cruby.log)
+product tests: 1 PASS / 0 FAIL
+  ok   passing entry -> PASS, exit 0
+platform: arm64-darwin25
+ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+product tests (cruby): 2 entries discovered
+test/bad_assert_test.rb: FAIL (exit 1) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-3926-tndgm4/out/bad_assert_test.cruby.log)
+test/ok_test.rb: PASS (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-3926-tndgm4/out/ok_test.cruby.log)
+product tests: 1 PASS / 1 FAIL
+  ok   failing assertion -> FAIL, exit nonzero
+platform: arm64-darwin25
+ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+product tests (cruby): 1 entry discovered
+test/hard_exit_test.rb: FAIL (exit 3) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-3926-tndgm4/out/hard_exit_test.cruby.log)
+product tests: 0 PASS / 1 FAIL
+  ok   nonzero process -> FAIL
+platform: arm64-darwin25
+ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+product tests (cruby): 1 entry discovered
+test/silent_test.rb: FAIL (exit 0 but missing "silent: PASS" sentinel) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-3926-tndgm4/out/silent_test.cruby.log)
+product tests: 0 PASS / 1 FAIL
+  ok   exit 0 without sentinel -> FAIL
+platform: arm64-darwin25
+ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+product tests (cruby): 1 entry discovered
+test/fuzzy_test.rb: FAIL (exit 0 but missing "fuzzy: PASS" sentinel) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-3926-tndgm4/out/fuzzy_test.cruby.log)
+product tests: 0 PASS / 1 FAIL
+  ok   sentinel as substring only (fuzzy: PASSED) -> FAIL
+platform: arm64-darwin25
+ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+product tests (cruby): 1 entry discovered
+test/sentinel_crash_test.rb: FAIL (exit 1) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-3926-tndgm4/out/sentinel_crash_test.cruby.log)
+product tests: 0 PASS / 1 FAIL
+  ok   sentinel + nonzero exit -> FAIL (status checked, not grepped)
+platform: arm64-darwin25
+ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+product tests (cruby): 1 entry discovered
+test/slow_test.rb: RUN-TIMEOUT (deadline exceeded) (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-3926-tndgm4/out/slow_test.cruby.log)
+product tests: 0 PASS / 1 FAIL
+  ok   hanging entry -> RUN-TIMEOUT
+platform: arm64-darwin25
+ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+product tests (cruby): 2 entries discovered
+test/a/dup_test.rb: PASS (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-3926-tndgm4/out/a/dup_test.cruby.log)
+test/b/dup_test.rb: PASS (log /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-3926-tndgm4/out/b/dup_test.cruby.log)
+product tests: 2 PASS / 0 FAIL
+  ok   same basename in different dirs -> separate logs
+platform: arm64-darwin25
+ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+product tests (cruby): 0 entries discovered
+product tests: FAIL - no product test entries discovered under /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-3926-tndgm4/root/test
+  ok   zero discovered entries -> FAIL, exit nonzero
+platform: arm64-darwin25
+ruby: unresolved (/nonexistent/ruby-mcp-selftest)
+product tests (cruby): 1 entry discovered
+product tests: FAIL - RUBY does not resolve to an executable: /nonexistent/ruby-mcp-selftest
+  ok   unresolvable RUBY -> FAIL, no crash
+platform: arm64-darwin25
+ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+product tests (cruby): 0 entries discovered (1 cruby_only excluded)
+product tests: FAIL - no product test entries discovered under /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/product-test-selftest20261217-3926-tndgm4/root/test
+  ok   cruby_only entries are excluded from discovery
+product-test self-test: 11 ok / 0 bad

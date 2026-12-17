@@ -1,11 +1,17 @@
 name: Scaffold
 
 on:
+  # PR-branch pushes are covered by the pull_request trigger; limiting
+  # the push trigger to main keeps the two events from sharing a head
+  # SHA, which left the cancelled twin run reporting as failing checks
+  # (issue #21 spend policy, same shape as native.yml).
   push:
+    branches: [main]
   pull_request:
 
 # A push event and its pull_request twin share a head SHA; run once
-# (issue #21).
+# (issue #21). The branches filter above keeps such twins from firing
+# on PR heads; this group still dedups same-SHA re-runs on main.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: true
@@ -24,19 +30,22 @@ jobs:
         # GitHub-hosted runners. On publication (M4) the workflow moves
         # back to standard GitHub-hosted runners.
         os: [blacksmith-2vcpu-ubuntu-2404, blacksmith-6vcpu-macos-15]
+        # Both M1 supported series (#23/#31), exact patches as of
+        # 2026-12-17 (docs/pins/toolchain.json). If a runner cannot
+        # resolve an exact patch, select the series instead and let the
+        # `ruby -v` step record what actually ran — exact equality is
+        # never silently claimed (cruby.ci_divergence in the pins file).
+        ruby: ["3.4.13", "4.0.10"]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
         with:
-          # The '3.3' series, not the exact 3.3.6 patch: ruby/setup-ruby
-          # cannot resolve the exact patch on current runner images.
-          # `ruby -v` below records the resolved version with each run;
-          # the pinned local toolchain stays at 3.3.6 (docs/pins/).
-          ruby-version: "3.3"
+          ruby-version: ${{ matrix.ruby }}
       - run: ruby -v
       - run: ruby tools/check.rb
 
-# No Spinel/native gate exists in CI yet: the M0 toolchain issue
-# (milestone M0) first reproduces a pinned compiler build. This workflow
-# makes no native or MCP-protocol claim.
+# This workflow stays a cheap CRuby scaffold gate: the pinned-Spinel
+# native legs (dist, toolchain repros, product tests) live in
+# native.yml at main-push/manual triggers per the #21 spend policy.
+# This workflow makes no native or MCP-protocol claim.
