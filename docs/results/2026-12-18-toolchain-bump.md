@@ -67,8 +67,8 @@ deliberately absent from the archive. Full record:
 | Check | Expected | Actual | Result | Evidence |
 | --- | --- | --- | --- | --- |
 | Tarball fetch + verify | tree matches commit | sha256 `8150ecd7…9372`; tree identical to commit `22e95820` (fluxpinel/ export-ignored) | PASS | [tarball-verification.txt](2026-12-18-toolchain-bump/tarball-verification.txt) |
-| `make deps` | vendored parsers fetched | prism 1.9.0 + rbs 4.0.1 (same recorded checksums), 22.1 s | PASS | [build.log](2026-12-18-toolchain-bump/build.log) |
-| `make -j1` | completes | Apple clang 21.0.0, `-O2` defaults; 371.2 s | PASS | same |
+| `make deps` | vendored parsers fetched | prism 1.9.0 + rbs 4.0.1 (recorded checksums re-verified); 22.1 s recorded at build time — deps output was not captured into build.log, fetch re-verified post-build | PASS | [deps.log](2026-12-18-toolchain-bump/deps.log), [gem-checksums.txt](2026-12-18-toolchain-bump/gem-checksums.txt) |
+| `make -j1` | completes | Apple clang 21.0.0, `-O2` defaults; 371.2 s | PASS | [build.log](2026-12-18-toolchain-bump/build.log) |
 | `make install` | isolated prefix | `$HOME/.local/spinel-master-22e95820` (ambient `~/.local/bin/spinel` untouched), 24.6 s | PASS | [install.log](2026-12-18-toolchain-bump/install.log) |
 | `spinel --version` | stamps revision | `spinel unreleased (22e95820) [apple clang 21.0.0 (cc)]` | PASS | [spinel-version.txt](2026-12-18-toolchain-bump/spinel-version.txt) |
 | native probes (json_parity_probe, messages_probe, json, registration, exceptions, streams) | golden output | all PASS | PASS | [native-probes.log](2026-12-18-toolchain-bump/native-probes.log) |
@@ -80,6 +80,16 @@ deliberately absent from the archive. Full record:
 | R01 `set_select_dispatch_ordered_pass` (control) | `[1, 2, 3]` | `[1, 2, 3]`, exit 0 | PASS | same |
 | yield+ensure repros (3) + I02 `stored_block_ensure` | correct delivery / `clean` | all correct | PASS | same |
 | Linux x86-64 | out of scope | — | NOT RUN | native.yml on merge to main |
+
+Note on `build.log`: the captured log covers `make -j1` only — it begins
+mid-compile (the `make deps` section and the first compile lines were
+not captured at build time) and ends with `real 6m11.166s`, the
+recorded 371.2 s `make -j1` timing. The deps fetch was re-verified
+post-build by re-running `make deps` in the build checkout: the
+re-fetched vendored trees are byte-identical (`diff -r`) to the
+build-time trees — see
+[deps.log](2026-12-18-toolchain-bump/deps.log) and
+[gem-checksums.txt](2026-12-18-toolchain-bump/gem-checksums.txt).
 
 ## Compatibility and maintenance cost
 

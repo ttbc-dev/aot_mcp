@@ -35,7 +35,7 @@
     },
     "superseded": {
       "version": "3.3.6",
-      "role": "M0 development and check oracle — superseded for M1 work by #31/#23 (3.3 is legacy maintenance upstream). Retained as historical provenance: it is the recorded local Spinel build-host Ruby (spinel.build.build_ruby; CI builds under 4.0.10 — see spinel.build.ci_build_ruby) and M0 evidence runtime; not a product support target.",
+      "role": "M0 development and check oracle — superseded for M1 work by #31/#23 (3.3 is legacy maintenance upstream). Retained as historical provenance: the previous pin's (2026.11.29 / 355f03cb) local Spinel build ran under it — the current pin builds under 4.0.10 (spinel.build.build_ruby and ci_build_ruby) — and it is the M0 evidence runtime; not a product support target.",
       "source": "https://cache.ruby-lang.org/pub/ruby/3.3/ruby-3.3.6.tar.gz",
       "source_sha256": "8dc48fffaf270f86f1019053f28e51e4da4cce32a36760a0603a9aee67d7fd8d"
     },
@@ -72,7 +72,7 @@
         "rbs": {"version": "4.0.1", "source": "https://rubygems.org/gems/rbs-4.0.1.gem", "gem_sha256": "e237fd49787fb265bf0f389f2f0f5788fdcdf1f49bb54b4f7952cea904162a07"}
       },
       "timings_seconds": {"make_deps": 22.1, "make_j1": 371.2, "make_install": 24.6},
-      "log": "docs/results/2026-12-18-toolchain-bump/build.log + install.log"
+      "log": "docs/results/2026-12-18-toolchain-bump/build.log (covers make -j1; the make deps section was not captured — fetch re-verified post-build in deps.log + gem-checksums.txt) + install.log"
     },
     "installed": {
       "prefix": "$HOME/.local/spinel-master-22e95820 (isolated — the ambient $HOME/.local/bin/spinel remains b3719ce6)",
