@@ -1,11 +1,17 @@
 name: Scaffold
 
 on:
+  # PR-branch pushes are covered by the pull_request trigger; limiting
+  # the push trigger to main keeps the two events from sharing a head
+  # SHA, which left the cancelled twin run reporting as failing checks
+  # (issue #21 spend policy, same shape as native.yml).
   push:
+    branches: [main]
   pull_request:
 
 # A push event and its pull_request twin share a head SHA; run once
-# (issue #21).
+# (issue #21). The branches filter above keeps such twins from firing
+# on PR heads; this group still dedups same-SHA re-runs on main.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: true
