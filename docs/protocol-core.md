@@ -13,7 +13,7 @@ pinned SDK disagrees — each with rationale and a fixture case.
 | MCP specification + `schema/2025-11-25/schema.ts` | `modelcontextprotocol/modelcontextprotocol` @ `f440e1ea` ([pins/toolchain.json](pins/toolchain.json)) | **Normative authority.** `schema.ts` is the source of truth; `schema.json` is generated from it. Prose citations below are `docs/specification/2025-11-25/**` at the pin. |
 | JSON-RPC 2.0 | <https://www.jsonrpc.org/specification> | Incorporated by the spec ("All messages MUST follow JSON-RPC 2.0") except where the MCP spec/schema narrows it — noted per rule. |
 | Official Ruby SDK | `modelcontextprotocol/ruby-sdk` @ `87cb94cc` (v1.13.1, legacy mode) | **Secondary interop reference.** Verified behavior is cited per rule; disagreements are recorded in §9, never silently adopted. |
-| M0 slice | `experiments/vertical-slice/` + [results/2026-12-15-vertical-slice.md](results/2026-12-15-vertical-slice.md) | Experiments evidence. Differences from this contract are recorded in §8 — they are decisions revisited against the pin, not automatic regressions. |
+| M0 slice | `experiments/vertical-slice/` + [results/2026-12-15-vertical-slice.md](results/2026-12-15-vertical-slice.md) | Experiments evidence. Differences from this contract are recorded in §9 — they are decisions revisited against the pin, not automatic regressions. |
 
 Requirement classes used in the tables:
 
@@ -48,14 +48,18 @@ generation, batching.
 ## 1. Message classification and discriminants
 
 A frame carries one JSON value. Only a JSON object can be a message;
-classification is by member shape, evaluated in this order.
+classification is by member shape, evaluated in this order: response
+members on a call-shaped frame invalidate it first (`pc-cls-both`),
+and a frame carrying no `method` but `result` or `error` is
+response-shaped **before** its validity is judged — response-shaped
+frames are never answered, well-formed or malformed (§4, §9 D-2).
 
 | Case | Rule | Class | Expected outcome | Reference |
 | --- | --- | --- | --- | --- |
+| `pc-cls-both` | a `method`-carrying frame that also carries `result` or `error` (either or both) → **invalid** | NORMATIVE | `-32600`, `id` echoed iff readable and valid (D-1); a no-`method` frame carrying them is a malformed response → silence (D-2) | `JSONRPCRequest` and `JSONRPCResponse` are disjoint — a call cannot carry response members |
 | `pc-cls-request` | `jsonrpc:"2.0"` + string `method` + `id` of string/integer → **request** | NORMATIVE | classified request; dispatched by method | spec basic/index "Requests"; `JSONRPCRequest` |
 | `pc-cls-notification` | `jsonrpc:"2.0"` + string `method` + **no** `id` member → **notification** | NORMATIVE | classified notification; never answered | spec "Notifications"; `JSONRPCNotification` |
-| `pc-cls-response` | no `method`; `result` or `error` + `id` of string/integer → **response** | NORMATIVE | classified response; consumed by the session layer (M2); never itself answered | `JSONRPCResultResponse`/`JSONRPCErrorResponse`; §5 silence |
-| `pc-cls-both` | `result` and `error` both present → **invalid** | NORMATIVE | `-32600` | `JSONRPCResponse` is a disjoint union |
+| `pc-cls-response` | no `method`; `result` or `error` present → **response-shaped** | NORMATIVE | well-formed (exactly one of `result`/`error`; `id` of string/integer) → consumed by the session layer (M2); malformed response-shaped data → dropped; never itself answered | `JSONRPCResultResponse`/`JSONRPCErrorResponse`; §5 silence; §9 D-2 |
 | `pc-cls-nonobject` | scalar or `null` frame → **invalid** | NORMATIVE | `-32600` | `JSONRPCMessage` is an object union |
 | `pc-cls-array` | JSON array frame → **invalid**; no batching | SUBSET | `-32600`; the array is never entered | spec transports "individual JSON-RPC requests, notifications, or responses"; §9 SDK disagreement (SDK accepts batches) |
 | `pc-cls-version` | `jsonrpc` missing or ≠ `"2.0"` → **invalid** | NORMATIVE | `-32600` | `JSONRPC_VERSION`; SDK parity |
@@ -81,7 +85,7 @@ classification is by member shape, evaluated in this order.
 | `pc-params-object` | `params`, when present, must be a JSON object | NORMATIVE | non-object `params` (array/scalar) → `-32602`; `params: null` treated as absent | `Request.params?: {[key:string]: any}`; SDK `validate_object_params!` parity (-32602) |
 | `pc-params-meta` | `params._meta` is reserved; reserved key names MUST NOT be assumed | NORMATIVE | `_meta` tolerated and passed through uninterpreted; `progressToken` correlation is M2 | spec "General fields: _meta" |
 | `pc-req-known` | request for a method the server does not implement → `-32601` | NORMATIVE | `-32601`, id echoed | JSON-RPC; spec error example; SDK parity |
-| `pc-req-ping` | `ping` → `result: {}` (EmptyResult); the receiver MUST respond promptly | NORMATIVE (payload M1-G, serving M2 — required in M2) | `{"jsonrpc":"2.0","id":<id>,"result":{}}` | spec ping "MUST respond promptly with an empty response"; §8 slice difference |
+| `pc-req-ping` | `ping` → `result: {}` (EmptyResult); the receiver MUST respond promptly | NORMATIVE (payload M1-G, serving M2 — required in M2) | `{"jsonrpc":"2.0","id":<id>,"result":{}}` | spec ping "MUST respond promptly with an empty response"; §9 slice difference |
 | `pc-req-preinit` | requests other than `ping` before `initialize`: client-side SHOULD NOT, no defined server error | POLICY | served without gating (stateless M1); M2 may revisit per-session policy | spec lifecycle "client SHOULD NOT send requests other than pings before initialize"; SDK + slice parity |
 | `pc-req-dup-init` | second `initialize` on an initialized session → `-32600` | POLICY (owner: M2 session state) | `-32600` "Server already initialized" | SDK `init` parity; M0-E `initialize_twice` |
 
@@ -184,7 +188,11 @@ above plus this narrative; fixtures in `protocol-core/cases.jsonl`.
 - **D-2 — Inbound responses never answered.** Response-shaped frames
   (well-formed or malformed) produce no reply — JSON-RPC's
   response-to-a-response prohibition, kept loop-proof by never
-  error-answering a response shape. Correlation to outbound server
+  error-answering a response shape. Response shape is a
+  member-presence judgment (no `method`; `result`/`error` present)
+  made before validity, so a `result`+`error` frame without `method`
+  is a malformed response and is dropped, not `-32600`-answered.
+  Correlation to outbound server
   requests is M2 session machinery (ruby-mcp's server sends no
   requests in M1–M2 scope). *Slice: same (silence).* Fixture:
   `pc-rsp-inbound`.

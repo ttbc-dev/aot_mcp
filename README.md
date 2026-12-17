@@ -82,8 +82,8 @@ Details in [docs/roadmap.md](docs/roadmap.md); the M0 validation plan is
 
 ```sh
 ruby tools/check.rb      # or: make check — syntax, smoke, probes, pins, doc links
-make native-probes       # NOT RUN until the pinned Spinel toolchain exists
-make native-smoke        # NOT RUN until the pinned Spinel toolchain exists
+make native-probes       # runs under the pinned Spinel (tools/spinel_pin.sh); reports NOT RUN when the pinned install is absent
+make native-smoke        # same — NOT RUN when the pinned install is absent
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and

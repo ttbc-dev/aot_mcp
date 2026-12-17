@@ -1,7 +1,7 @@
 {"case":"pc-cls-request","in":{"jsonrpc":"2.0","id":1,"method":"tools/list"},"expect":"classify:request","note":"string method + integer id → request (spec basic/index)"}
 {"case":"pc-cls-notification","in":{"jsonrpc":"2.0","method":"notifications/initialized"},"expect":"classify:notification → silence","note":"no id member → notification; receiver MUST NOT respond"}
 {"case":"pc-cls-response","in":{"jsonrpc":"2.0","id":7,"result":{"tools":[]}},"expect":"classify:response → silence (session consumption is M2)","note":"inbound responses are never answered"}
-{"case":"pc-cls-both","in":{"jsonrpc":"2.0","id":7,"result":{},"error":{"code":-32000,"message":"x"}},"expect":"error:-32600 (id:7)","note":"result+error is not a valid response union member"}
+{"case":"pc-cls-both","in":{"jsonrpc":"2.0","id":7,"method":"ping","result":{},"error":{"code":-32000,"message":"x"}},"expect":"error:-32600 (id:7)","note":"response members on a method-carrying (call-shaped) frame are invalid — either or both; a no-method frame carrying them is a malformed response → silence (D-2)"}
 {"case":"pc-cls-nonobject","in":"42","expect":"error:-32600 (no id member)","note":"scalar frame is not a message; id unreadable → id member absent (D-1)"}
 {"case":"pc-cls-array","in":[{"jsonrpc":"2.0","id":1,"method":"ping"},{"jsonrpc":"2.0","method":"notifications/initialized"}],"expect":"error:-32600 (no id member)","note":"no batching — stdio carries individual messages; SDK disagreement recorded (D-10)"}
 {"case":"pc-cls-version","in":{"jsonrpc":"1.0","id":1,"method":"ping"},"expect":"error:-32600 (id:1)","note":"jsonrpc must be exactly \"2.0\"; readable id echoed"}
@@ -24,7 +24,7 @@
 {"case":"pc-rsp-unreadable-id","in":{"jsonrpc":"2.0","id":{"bad":"id"},"method":"ping"},"expect":"error:-32600 with NO id member","note":"pinned schema: error-response id is optional RequestId; null is invalid — omit (D-1). Slice difference: M0 emitted \"id\":null"}
 {"case":"pc-rsp-inbound","in":{"jsonrpc":"2.0","id":9,"error":{"code":-32601,"message":"Method not found"}},"expect":"silence","note":"responses are never answered — no reply loops (D-2); malformed response shapes drop identically"}
 {"case":"pc-err-parse","in":"{not json","expect":"error:-32700 (no id member); service continues","note":"parse error; id unreadable → absent (D-1). Slice emitted \"id\":null"}
-{"case":"pc-err-invalid","in":{"jsonrpc":"2.0","method":"tools/list","params":{}},"expect":"classify:notification → silence (well-formed)","note":"vs malformed no-id message → -32600 below"}
+{"case":"pc-err-invalid","in":{},"expect":"error:-32600 (no id member)","note":"parseable but fails §1/§2 envelope rules → -32600; no readable+valid id → member absent (D-1). Well-formed notifications → silence (pc-sil-notify)"}
 {"case":"pc-err-method","in":{"jsonrpc":"2.0","id":6,"method":"nonexistent/method"},"expect":"error:-32601 (id:6)","note":"unknown method"}
 {"case":"pc-err-params","in":{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"arguments":{}}},"expect":"error:-32602 (id:8)","note":"params object but required member name missing → invalid params"}
 {"case":"pc-err-internal","in":"unexpected internal failure during handling","expect":"error:-32603, id echoed, sanitized message","note":"internals never reach the wire (CWE-209)"}
