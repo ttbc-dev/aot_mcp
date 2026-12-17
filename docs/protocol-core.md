@@ -65,7 +65,7 @@ frames are never answered, well-formed or malformed (§4, §9 D-2).
 | `pc-cls-version` | `jsonrpc` missing or ≠ `"2.0"` → **invalid** | NORMATIVE | `-32600` | `JSONRPC_VERSION`; SDK parity |
 | `pc-cls-method-type` | `method` present but not a string, or message has neither `method` nor `result`/`error` → **invalid** | NORMATIVE | `-32600` | `Request.method: string` |
 | `pc-cls-rpc-prefix` | method beginning `rpc.` → **invalid** | NORMATIVE (JSON-RPC reserved prefix) | `-32600` | JSON-RPC 2.0 §4.1; SDK `valid_method_name?` parity |
-| `pc-cls-id-float` | `id` of float/boolean/array/object → **invalid** | NORMATIVE | `-32600` | `RequestId = string \| number` + prose "string or integer"; float ids are not echoable as the same JSON value |
+| `pc-cls-id-float` | `id` of float/boolean/array/object → **invalid** | NORMATIVE | `-32600` | spec prose "Requests MUST include a string or integer ID" narrows `RequestId = string \| number` to integer; a float id fails validation and is never echoed |
 | `pc-cls-id-null` | `id` member present with `null` + `method` → **invalid** | NORMATIVE | `-32600`; not run as a notification | spec prose "the ID MUST NOT be null"; SDK parity |
 | `pc-cls-extension` | unknown members alongside a valid envelope → tolerated | POLICY | classified normally; unknown members ignored (not rejected, not interpreted) | JSON-RPC extensibility; SDK permissive parsing parity |
 
@@ -93,7 +93,7 @@ frames are never answered, well-formed or malformed (§4, §9 D-2).
 
 | Case | Rule | Class | Expected outcome | Reference |
 | --- | --- | --- | --- | --- |
-| `pc-rsp-shape` | outbound response is `JSONRPCResultResponse` (`result` object) or `JSONRPCErrorResponse` (`error` object) — never both, `id` always the request's | NORMATIVE | exactly one of `result`/`error`; `jsonrpc:"2.0"`; string/integer `id` | `JSONRPCResultResponse`/`JSONRPCErrorResponse` |
+| `pc-rsp-shape` | outbound response is `JSONRPCResultResponse` (`result` object) or `JSONRPCErrorResponse` (`error` object) — never both, `id` always the request's | NORMATIVE | exactly one of `result`/`error`; `jsonrpc:"2.0"`; `id` = the request's string/integer id — required on `result` responses; on `error` responses absent iff no readable+valid id exists (D-1; schema `id?`), never `null` | `JSONRPCResultResponse`/`JSONRPCErrorResponse` |
 | `pc-rsp-unreadable-id` | error response whose request id could not be read carries **no `id` member** — never `"id": null` | POLICY | `{jsonrpc, error}` with `id` absent | §9 decision D-1 |
 | `pc-rsp-inbound` | inbound response-shaped frames are never answered (no reply loops), whether well-formed or malformed | POLICY | silence; malformed response-shaped data dropped the same way | §9 decision D-2 |
 
@@ -131,7 +131,7 @@ capabilities advertise only `tools`, so nothing else is expected.
 | `tools/list` | client→server | `params` optional (`cursor` string tolerated, single full page returned in M1 — `nextCursor` omitted; pagination state is M2). Result: `tools: Tool[]`. | NORMATIVE + SUBSET no-pagination | `ListToolsRequest`/`ListToolsResult`; spec pagination |
 | `tools/call` | client→server | `params` object required; `name` string required → else `-32602`. `arguments` optional object (absent → `{}` at the invocation boundary; non-object → `-32602`). Result: `CallToolResult` — `content` array required, `structuredContent` object optional, `isError` boolean optional. | NORMATIVE | `CallToolRequestParams`/`CallToolResult`; §7 boundary |
 | `notifications/cancelled` | client→server | consumed silently (cancel semantics are M2); `requestId`/`reason` shapes per `CancelledNotificationParams` | NORMATIVE silence + SUBSET no cancellation machinery in M1 | `CancelledNotification` |
-| `Tool` metadata | outbound | `name` (SHOULD: 1–128 chars, `[A-Za-z0-9_.-]`, case-sensitive, unique per server — enforced as validation rules), optional `title`/`description`/`annotations`/`icons`/`_meta`/`execution`; `inputSchema` required, valid object-typed JSON Schema, **not null** | NORMATIVE | `Tool`, `BaseMetadata`; spec tools "Tool Names", "inputSchema MUST be a valid JSON Schema object (not null)" |
+| `Tool` metadata | outbound | `name` (SHOULD: 1–128 chars, `[A-Za-z0-9_.-]`, case-sensitive, unique per server — enforced as validation rules), optional `title`/`description`/`annotations`/`icons`/`_meta`/`execution`; `inputSchema` required, valid object-typed JSON Schema, **not null**; `outputSchema` optional — valid object-typed JSON Schema when present (§8) | NORMATIVE | `Tool`, `BaseMetadata`; spec tools "Tool Names", "inputSchema MUST be a valid JSON Schema object (not null)" |
 | `CallToolResult.content` blocks | outbound | only `{"type":"text","text":<string>}` supported; image/audio/resource_link/resource blocks are unsupported | SUBSET — non-text blocks rejected explicitly at result validation | `ContentBlock` union |
 
 ## 7. The tools/call error boundary
@@ -160,14 +160,14 @@ evaluates; exact constants may be tightened there with evidence).
 | `pc-sch-other-dialect` | any other `$schema` → rejected | SUBSET | explicit "unsupported dialect" failure at declaration time — never silently accepted | spec "MUST handle unsupported dialects gracefully" |
 | `pc-sch-root` | tool `inputSchema`/`outputSchema` root must be a schema object with `type:"object"` | NORMATIVE | non-object/`type` mismatch → declaration rejected | `Tool.inputSchema`/`outputSchema` (`type:"object"` fixed at pin) |
 | `pc-sch-keywords` | supported assertions: `type` (incl. union arrays), `properties`, `required`, `additionalProperties` (boolean or supported schema), `items` (single supported schema), `enum`, `const`, `minimum`/`maximum`, `minLength`/`maxLength`, `minItems`/`maxItems`; annotations `title`/`description`/`default`/`$schema` tolerated | SUBSET | listed keywords evaluated; every keyword's value shape validated | M1-E (#27) scope |
-| `pc-sch-unsupported` | any other assertion keyword — `$ref`/`$dynamicRef`, `pattern`, `format` (assertion), `allOf`/`oneOf`/`anyOf`/`not`, `dependentRequired`, `patternProperties`, `items` array form, `prefixItems`, `contains`, `propertyNames`, `minProperties`/`maxProperties`, `multipleOf`, `uniqueItems`, conditional `if`/`then`/`else`, remote anchors — and any annotation keyword outside the tolerated set `title`/`description`/`default`/`$schema` (`readOnly`/`writeOnly`, `examples`, `deprecated`, `content*`) → **unsupported**, rejected explicitly | SUBSET | valid-but-unsupported → explicit rejection; never silently ignored | spec "unsupported assertion/dialect rejected explicitly rather than silently accepted" (issue); M1-E |
+| `pc-sch-unsupported` | any other assertion keyword — `$ref`/`$dynamicRef`, `pattern`, `format` (assertion), `allOf`/`oneOf`/`anyOf`/`not`, `dependentRequired`, `patternProperties`, `items` array form, `prefixItems`, `contains`, `propertyNames`, `minProperties`/`maxProperties`, `multipleOf`, `uniqueItems`, conditional `if`/`then`/`else`, remote anchors — any identifier/meta keyword (`$id`, `$anchor`, `$dynamicAnchor`, `$defs`, `$vocabulary`), and any annotation keyword outside the tolerated set `title`/`description`/`default`/`$schema` (`$comment`, `readOnly`/`writeOnly`, `examples`, `deprecated`, `content*`) → **unsupported**, rejected explicitly | SUBSET | valid-but-unsupported → explicit rejection; never silently ignored | spec "unsupported assertion/dialect rejected explicitly rather than silently accepted" (issue); M1-E |
 | `pc-sch-boolean` | boolean schemas | SUBSET | supported where a subschema position allows them (at minimum `additionalProperties: true`/`false`); documented | M1-E |
 | `pc-sch-malformed` | malformed schema (bad keyword value shapes, non-JSON members, cyclic/non-JSON data) → invalid | NORMATIVE | deterministic path + reason; distinct from valid-but-unsupported | M1-E outcome: accepted/invalid/unsupported |
 | `pc-sch-bounds` | bounded declaration: max nesting depth 64, max subschema count 10,000, no network/file resolution, no regex translation, no `eval`, no external gems | SUBSET | over-bound schema → explicit failure | SDK `MAX_SCHEMA_DEPTH`/`MAX_SUBSCHEMA_COUNT` (SEP-2106 bounds); M1-E |
 | `pc-inst-types` | instance types follow JSON Schema semantics: `integer` = integral finite number (`1.0` counts), booleans not numeric, `null` distinct | NORMATIVE | evaluated per JSON Schema, not Ruby class identity | M1-F (#28) scope |
 | `pc-inst-bounds` | bounded evaluation: recursion bounded by schema depth, deterministic first-error or bounded error list (≤100 entries), work bound — fail closed on exhaustion, input never mutated | SUBSET | over-budget → explicit bounded failure, never unbounded accumulation | M1-F |
 | `pc-inst-values` | instances are supported JSON values only; string length counted in Unicode code points; `enum`/`const` compare by JSON-semantic equality | NORMATIVE | no coercion, no default application, no `inspect` | M1-F |
-| `pc-json-depth` | JSON value nesting bound 100 (the M0-probed `JSON.parse`/`generate` default boundary) | SUBSET | deeper input → codec failure | M0-B `parse_nesting_100/101`; M1-C (#25) |
+| `pc-json-depth` | JSON value nesting bound 100 (the M0-probed `JSON.parse` default boundary — generate-side nesting was not probed) | SUBSET | deeper input → codec failure | M0-B `parse_nesting_100/101`; M1-C (#25) |
 
 ## 9. Resolved policy decisions and recorded disagreements
 
@@ -194,7 +194,11 @@ above plus this narrative; fixtures in `protocol-core/cases.jsonl`.
   is a malformed response and is dropped, not `-32600`-answered.
   Correlation to outbound server
   requests is M2 session machinery (ruby-mcp's server sends no
-  requests in M1–M2 scope). *Slice: same (silence).* Fixture:
+  requests in M1–M2 scope). *Slice difference:* the M0 slice
+  validated `jsonrpc` before the response-shape check, so a
+  response-shaped frame with a missing/invalid `jsonrpc` drew
+  `-32600` there; silence here covers every response-shaped
+  frame, `jsonrpc` valid or not. Fixture:
   `pc-rsp-inbound`.
 - **D-3 — Id-less message naming a request method → silence, no
   dispatch.** It is classified a notification; the reply channel the
