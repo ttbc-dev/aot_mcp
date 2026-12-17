@@ -69,7 +69,7 @@ three runtimes by the gates above):
 | Case group | Covered | Result |
 | --- | --- | --- |
 | Round-trip semantics | nested object/array, all scalar types, Unicode escapes + surrogate pair + control escapes, integer 2^53+1/2^64/30-digit bignum, float precision/subnormal/underflow, −0.0 sign, null-vs-absent, duplicate keys last-wins | PASS |
-| Decode rejections → `CodecError` | malformed/truncated/trailing-garbage/trailing-comma/leading-zero/`+1`/`.5`/missing-colon/unterminated-string/bare `NaN`/`Infinity`/`-Infinity`/empty/whitespace/BOM input, invalid UTF-8 bytes (bare 0xFF, inside a JSON string, truncated multibyte), non-String input, depth 101/120, non-finite parsed values `1e309`/`-1e309`/`[1e999]`/`{"x":1e999}` | PASS |
+| Decode rejections → `CodecError` | malformed/truncated/trailing-garbage/trailing-comma/leading-zero/`+1`/`.5`/missing-colon/unterminated-string/bare `NaN`/`Infinity`/`-Infinity`/empty/whitespace/BOM input, invalid UTF-8 bytes (bare 0xFF, inside a JSON string, truncated multibyte), non-String input, depth 101/120, non-finite parsed values `1e309`/`-1e309`/`[1e999]`/`{"x":1e999}`, traversal bound (MAX_VALUE_COUNT+1 values) | PASS |
 | Depth boundary | depth 99/100 decode, depth 100 encode accepted; 101 rejected both directions | PASS |
 | Encode rejections → `CodecError` | Symbol/Integer/nil/Array keys, Symbol/Rational/Object values, NaN/±Infinity, binary-tagged and invalid-UTF-8 strings (values and keys), cyclic Array/Hash, depth 101, traversal bound (MAX_VALUE_COUNT+1 values) | PASS |
 | Boundary hygiene | shared (non-cyclic) subtree encodes as repeated content; `JSON::ParserError` never leaks — wrapped as `CodecError` | PASS |

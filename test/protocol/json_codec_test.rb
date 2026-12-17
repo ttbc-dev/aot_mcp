@@ -124,6 +124,17 @@ end
 leak = assert_raises(CodecError, "failure class is the codec's own") { Codec.decode("{") }
 refute(leak.class == JSON::ParserError, "ParserError is wrapped, not leaked")
 
+# --- Decode: traversal bound (same per-value counting as encode) ------
+
+# The root container counts as one value: MAX_VALUE_COUNT - 1 elements
+# sit at the bound, MAX_VALUE_COUNT elements exceed it.
+at_bound_dec = Codec.decode("[" + "null," * (Codec::MAX_VALUE_COUNT - 2) + "null]")
+assert_equal(Codec::MAX_VALUE_COUNT - 1, at_bound_dec.length,
+             "value count at bound decodes")
+assert_raises(CodecError, "decode value count over bound rejected") do
+  Codec.decode("[" + "null," * (Codec::MAX_VALUE_COUNT - 1) + "null]")
+end
+
 # --- Encode: generation --------------------------------------------------
 
 assert_equal("42", Codec.encode(42), "encode integer")
@@ -205,5 +216,14 @@ rt_out = Codec.decode(Codec.encode(rt_in))
 assert_equal(rt_in, rt_out, "round-trip preserves value semantics")
 assert_equal(Codec.encode(rt_in), Codec.encode(rt_out), "round-trip wire stable")
 assert(rt_in["params"].key?("x"), "null member survives round-trip")
+
+# --- Contract surface --------------------------------------------------
+
+# The documented contract is decode/encode and the two bound constants;
+# traversal helpers take mutable internal state and are not public API.
+assert_raises(NoMethodError, "check_parsed is internal") { Codec.check_parsed(nil, [0]) }
+assert_raises(NoMethodError, "check_encodable is internal") { Codec.check_encodable(nil, [], [0]) }
+assert_raises(NoMethodError, "enter_container is internal") { Codec.enter_container([], []) }
+assert_raises(NoMethodError, "encodable_string? is internal") { Codec.encodable_string?("x") }
 
 puts "json_codec: PASS"

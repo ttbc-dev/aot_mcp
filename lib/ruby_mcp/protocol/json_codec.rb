@@ -191,6 +191,13 @@ module RubyMCP
         (tag == Encoding::UTF_8 || tag == Encoding::US_ASCII) &&
           string.valid_encoding?
       end
+
+      # Traversal helpers are implementation detail — the documented
+      # contract surface is decode/encode and the two bound constants.
+      # They take mutable traversal state (budget, ancestors) that a
+      # public caller could never use correctly.
+      private_class_method :check_parsed, :check_encodable,
+                           :enter_container, :encodable_string?
     end
   end
 end
