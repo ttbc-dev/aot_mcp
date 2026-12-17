@@ -20,11 +20,34 @@ a CRuby program or an ahead-of-time-compiled native binary.
 
 ## Runtime compatibility
 
-Ruby 3.3 remains the candidate minimum series, with CRuby 3.3.6 as the
-current development/check pin. The released support matrix is not yet
-final. Spinel semantic comparisons use a separately recorded CRuby 4.0
-oracle with `--enable-frozen-string-literal`; this does not raise the
-candidate minimum or replace CRuby compatibility checks.
+ruby-mcp adopts the shared TTBC runtime policy with dan (M1; supersedes
+the M0-era 3.3 candidate policy for new work — historical M0 evidence
+recorded under CRuby 3.3.6 is preserved, never rewritten):
+
+- **Supported series**: target Ruby series under *normal upstream
+  maintenance* per
+  [Ruby maintenance status](https://www.ruby-lang.org/en/downloads/branches/).
+  Initial compatibility targets are CRuby **3.4.x and 4.0.x** (current
+  stable releases as of 2026-12-17: 3.4.13, 4.0.10 — see
+  [stable releases](https://www.ruby-lang.org/en/downloads/)). These are
+  targets, not a guarantee: support for a series is claimed only after
+  the compatibility checks pass on it. 3.3 is legacy maintenance and is
+  no longer a product support target. No blanket guarantee is made for
+  future series (e.g. 4.1); each is evaluated after stable release and
+  validation.
+- **Development runtime**: the latest stable CRuby, pinned exactly —
+  4.0.10 as of this writing. The executable pin (`.ruby-version`,
+  `docs/pins/toolchain.json`, CI) is the M1-B migration's deliverable;
+  until it lands, run what is installed and report actual versions.
+- **Oracles stay distinct** ([ADR 0004](decisions/0004-runtime-compatibility-and-oracles.md)):
+  CRuby compatibility checks (3.4.x + 4.0.x), Spinel native
+  verification against the exact pinned compiler, and the upstream
+  semantic oracle — CRuby 4.0.10 with `--enable-frozen-string-literal`
+  — are three separate roles with separately recorded results. Spinel's
+  build-host Ruby is recorded separately and is not the product
+  development runtime.
+- **Review**: the matrix is reviewed when upstream maintenance status
+  or stable releases change, and validated before support is claimed.
 
 Compatibility covers library behavior and MCP messages. Version-dependent
 diagnostic output such as `Hash#inspect` need not be byte-identical.

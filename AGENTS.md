@@ -20,9 +20,12 @@ mind. All code, documentation, issues, and pull requests are in English.
 
 ## Agent responsibilities
 
-- Work through GitHub issues assigned to the active milestone; the M0
-  issue graph is the unit of execution. Do not implement MCP behavior
-  outside an issue's scope.
+- Work through GitHub issues assigned to the active milestone; the M1
+  issue graph (issues #23–#30) is the unit of execution. Do not implement
+  MCP behavior outside an issue's scope.
+- The frozen M1 contract is [docs/protocol-core.md](docs/protocol-core.md);
+  behavior it fixes is not open for re-decision inside implementation
+  issues. Changes to the contract go through its own issue.
 - Read the issue's Dependencies section before starting; a prerequisite
   may hand off a documented blocker — carry the condition forward, never
   silently downgrade it.
@@ -89,8 +92,11 @@ are marked accordingly.
 
 ## Scope management
 
-- M0 proves feasibility — it does not deliver the library. No public API
-  is frozen before the M0 decision.
+- M0 proved feasibility (CONDITIONAL GO — see
+  [docs/decisions/0005-m0-verdict-conditional-go.md](docs/decisions/0005-m0-verdict-conditional-go.md)).
+  M1 delivers the protocol core against
+  [docs/protocol-core.md](docs/protocol-core.md); the public API is
+  still not frozen (M4 owns the v0.x API freeze).
 - Do not expand scope: no HTTP transports, OAuth, MCP client,
   Resources/Prompts/sampling support, or multi-protocol-generation
   support unless an issue explicitly says so.

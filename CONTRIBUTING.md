@@ -2,8 +2,12 @@
 
 ## Development setup
 
-- Ruby: the pinned CRuby **3.3.6** (see `.ruby-version`; install via
-  `mise install ruby@3.3.6` or any equivalent). `tools/check.rb` needs
+- Ruby: the exact CRuby pin in `.ruby-version` (install via
+  `mise install` or any equivalent). The M1 development runtime
+  migrates to CRuby 4.0.10 under the shared TTBC runtime policy
+  ([docs/product-direction.md](docs/product-direction.md#runtime-compatibility));
+  issue #24 owns the `.ruby-version`/`toolchain.json`/CI migration —
+  until it lands, the pin still reads 3.3.6. `tools/check.rb` needs
   Ruby >= 3.0.
 - No gems are required. `Gemfile` is intentionally empty; the library
   has zero runtime dependencies.
@@ -33,13 +37,17 @@ make dist-verify     # all of the above + battery + SDK client against ONE tarba
 make toolchain-repros # per-platform divergence repros (R01, yield-ensure, I02)
 ```
 
-CRuby support checks retain the development pin above. Differential
-checks of Spinel language behavior use a separately recorded CRuby 4.0
-with `--enable-frozen-string-literal`. Record exact versions and report
+CRuby compatibility targets for M1 are the 3.4.x and 4.0.x series
+(targets, not guarantees — a series is claimed only after its checks
+pass). Differential checks of Spinel language behavior use the
+separately recorded semantic oracle: CRuby 4.0.10 with
+`--enable-frozen-string-literal`. Record exact versions and report
 each runtime independently; differing `inspect` formats across Ruby
 versions are not automatically compiler defects. This policy does not
 claim a completed CI matrix or a finalized minimum supported version.
-See [ADR 0004](docs/decisions/0004-runtime-compatibility-and-oracles.md).
+See [ADR 0004](docs/decisions/0004-runtime-compatibility-and-oracles.md)
+and
+[docs/product-direction.md](docs/product-direction.md#runtime-compatibility).
 
 Run `make check` before opening a pull request. A CRuby pass is not a
 native pass; report native results under their own status.

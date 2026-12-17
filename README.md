@@ -3,9 +3,11 @@
 An MCP library for Ruby, designed with simplicity, explicit behavior, and
 native compilation compatibility in mind.
 
-**Status: bootstrap.** This repository contains documentation, a
-verification scaffold, and a milestone plan. There is no MCP
-implementation yet — nothing below describes working protocol behavior.
+**Status: M1 protocol core.** M0 feasibility validation completed
+2026-12-16 with verdict CONDITIONAL GO
+([ADR 0005](docs/decisions/0005-m0-verdict-conditional-go.md)). There is
+no released MCP implementation yet — M1 builds the protocol core against
+the frozen contract in [docs/protocol-core.md](docs/protocol-core.md).
 
 ## Motivation
 
@@ -58,9 +60,9 @@ fork of it, and not endorsed by the MCP project.
 
 | Area | State |
 | --- | --- |
-| MCP protocol / transports / tools | Not implemented — M0 issues define the validation work |
-| Scaffold checks (`make check`) | Passing on CRuby 3.3.6 — see [docs/results/2026-12-13-bootstrap.md](docs/results/2026-12-13-bootstrap.md) |
-| Native (Spinel) compilation | NOT RUN — the M0 toolchain issue reproduces the pinned build |
+| MCP protocol / transports / tools | Not implemented — M1 issues (#23–#30) define the protocol-core work |
+| Scaffold checks (`make check`) | Passing — M0 evidence recorded under CRuby 3.3.6; see [docs/results/](docs/results/). The M1 development pin migrates to CRuby 4.0.10 (issue #24) |
+| Native (Spinel) compilation | Verified on the pinned toolchain (R01 PRESENT) — see [docs/results/2026-12-13-toolchain-candidate.md](docs/results/2026-12-13-toolchain-candidate.md) and [2026-12-15-cross-platform.md](docs/results/2026-12-15-cross-platform.md) |
 | License | Undecided — proposal and open questions in [docs/licensing.md](docs/licensing.md) |
 
 ## Roadmap
@@ -80,8 +82,8 @@ Details in [docs/roadmap.md](docs/roadmap.md); the M0 validation plan is
 
 ```sh
 ruby tools/check.rb      # or: make check — syntax, smoke, probes, pins, doc links
-make native-probes       # NOT RUN until the pinned Spinel toolchain exists
-make native-smoke        # NOT RUN until the pinned Spinel toolchain exists
+make native-probes       # runs under the pinned Spinel (tools/spinel_pin.sh); reports NOT RUN when the pinned install is absent
+make native-smoke        # same — NOT RUN when the pinned install is absent
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and
