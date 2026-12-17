@@ -1,0 +1,33 @@
+compat_append_integer: PASS
+compat_autoload_namespaced: PASS
+compat_autoload: PASS
+compat_block_capture: PASS
+compat_case_end_new: PASS
+compat_class_new: PASS
+compat_const_get: PASS
+compat_const_missing: FAIL (ran, exit 1; log .tmp/spinel-compat/compat_const_missing.run.log)
+compat_define_singleton: PASS
+compat_dir_glob: PASS
+compat_dynamic_require: PASS
+compat_extend_self: PASS
+compat_frozen_dispatch: PASS
+compat_gem_version: PASS
+compat_hash_inspect: FAIL (output differs; .tmp/spinel-compat/compat_hash_inspect.run.log)
+compat_kwargs_transform: PASS
+compat_masgn_waitpid: PASS
+compat_method_missing: PASS
+compat_nil_receiver_gsub: PASS
+compat_proc_arity: PASS
+compat_proc_parameters: PASS
+compat_ractor_noenc: FAIL (output differs; .tmp/spinel-compat/compat_ractor_noenc.run.log)
+compat_requires: FAIL (output differs; .tmp/spinel-compat/compat_requires.run.log)
+compat_rescue_union: PASS
+compat_rescue_var: PASS
+compat_set_encoding: PASS
+compat_set_select: PASS
+compat_stored_block_ensure: PASS
+compat_struct_members: PASS
+compat_unicode_normalize: PASS
+compat_when_splat: PASS
+compat_yield_ensure: PASS
+spinel-compat: 28 PASS / 4 FAIL / 0 COMPILE-FAIL

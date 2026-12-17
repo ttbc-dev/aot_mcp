@@ -1,15 +1,46 @@
 {
   "schema": "ruby-mcp-pins/1",
   "recorded_at": "2026-12-13",
-  "recorded_by": "bootstrap agent",
+  "recorded_by": "bootstrap agent; cruby block migrated to the M1 policy 2026-12-17 (issue #24)",
   "protocol_revision": "2025-11-25",
   "cruby": {
-    "version": "3.3.6",
-    "role": "development and check oracle; never implied by native results",
-    "source": "https://cache.ruby-lang.org/pub/ruby/3.3/ruby-3.3.6.tar.gz",
-    "source_sha256": "8dc48fffaf270f86f1019053f28e51e4da4cce32a36760a0603a9aee67d7fd8d",
-    "install": "mise install ruby@3.3.6",
-    "ci_divergence": "GitHub CI uses the '3.3' series (ruby/setup-ruby cannot resolve the exact patch on current runners); each job prints `ruby -v`."
+    "development": {
+      "version": "4.0.10",
+      "role": "primary development and check runtime (M1 policy #23/#31: latest stable CRuby, pinned exactly for reproducibility); never implied by native results",
+      "source": "https://cache.ruby-lang.org/pub/ruby/4.0/ruby-4.0.10.tar.gz",
+      "source_sha256": "b53eef3371fa5d3e3b74340edcd015f06d5d8853968d4e539a5264fce41ed9f1",
+      "install": "mise install ruby@4.0.10"
+    },
+    "supported_series": [
+      {
+        "series": "3.4",
+        "latest_patch": "3.4.13",
+        "source": "https://cache.ruby-lang.org/pub/ruby/3.4/ruby-3.4.13.tar.gz",
+        "source_sha256": "d0d3bf3dd8c224a3c3b7ecd816a0f1b2cbcf4f87b5afcbdbe91d3fef177f351a",
+        "role": "required compatibility-check series (minimum supported)"
+      },
+      {
+        "series": "4.0",
+        "latest_patch": "4.0.10",
+        "source": "https://cache.ruby-lang.org/pub/ruby/4.0/ruby-4.0.10.tar.gz",
+        "source_sha256": "b53eef3371fa5d3e3b74340edcd015f06d5d8853968d4e539a5264fce41ed9f1",
+        "role": "required compatibility-check series; also the primary development pin"
+      }
+    ],
+    "semantic_oracle": {
+      "version": "4.0.10",
+      "invocation": "ruby --enable-frozen-string-literal (a runtime feature flag on the standard 4.0.10 runtime — Spinel's upstream contract compares against CRuby run with it because Spinel string literals are always frozen; RUBYOPT=--enable-frozen-string-literal reaches every spawned probe)",
+      "role": "Spinel language-differential oracle per ADR 0004 and the upstream Spinel contribution contract — a separate recorded status from unflagged CRuby compatibility checks; a latest-stable bump does not implicitly change it",
+      "install": "no separate build — the same ruby-4.0.10 tarball above, invoked with the flag (exact commands in CONTRIBUTING.md)"
+    },
+    "superseded": {
+      "version": "3.3.6",
+      "role": "M0 development and check oracle — superseded for M1 work by #31/#23 (3.3 is legacy maintenance upstream). Retained as historical provenance: it is the recorded Spinel build-host Ruby (spinel.build.build_ruby) and M0 evidence runtime; not a product support target.",
+      "source": "https://cache.ruby-lang.org/pub/ruby/3.3/ruby-3.3.6.tar.gz",
+      "source_sha256": "8dc48fffaf270f86f1019053f28e51e4da4cce32a36760a0603a9aee67d7fd8d"
+    },
+    "series_verification": "Verified against https://www.ruby-lang.org/en/downloads/ on 2026-12-17: latest stable releases are 4.0.10 and 3.4.13 (sha256 values above are the published digests). A later patch/series release is recorded explicitly here and a new series is coordinated with the maintainer — a preview or untested version is never silently claimed as supported.",
+    "ci_divergence": "CI requests the exact patches 3.4.13 / 4.0.10 via ruby/setup-ruby. If a runner cannot resolve an exact patch it falls back to the series; every job prints `ruby -v` so the resolved version is on record — exact equality is never silently claimed."
   },
   "spinel": {
     "status": "VERIFIED build on macOS arm64 (2026-12-13, issue #2) — compiles the scaffold probes; carries the R01 Set#select dispatch defect (present on this tag, workaround recorded). See docs/results/2026-12-13-toolchain-candidate.md.",
