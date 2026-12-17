@@ -1,4 +1,4 @@
-.PHONY: check native-probes native-smoke spinel-compat spinel-compat-cruby stdio-probes slice-probes dist dist-inspect dist-smoke dist-measure dist-verify toolchain-repros clean
+.PHONY: check native-probes native-smoke native-test spinel-compat spinel-compat-cruby stdio-probes slice-probes dist dist-inspect dist-smoke dist-measure dist-verify toolchain-repros clean
 
 RUBY ?= ruby
 # The default compiler is the pin resolved from docs/pins/toolchain.json —
@@ -56,6 +56,18 @@ native-smoke:
 		build/bin/smoke_test | grep -q "smoke: PASS" && \
 		echo "native smoke: PASS"; \
 	fi
+
+# Native product tests (issue #24): tools/native_test.rb compiles and
+# runs every test/**/*_test.rb entry point — the same set the CRuby
+# runner executes — under the resolved pinned Spinel, with per-entry
+# status, bounded compile/run waits, and fresh outputs. Absent
+# toolchain reports NOT RUN locally; REQUIRE=1 (CI/manual required
+# mode) makes absence exit nonzero. An explicit SPINEL= override is
+# forwarded; the default resolves through tools/spinel_pin.sh.
+native-test:
+	$(RUBY) tools/native_test.rb \
+		$(if $(filter file,$(origin SPINEL)),,--spinel "$(SPINEL)") \
+		$(if $(REQUIRE),--require)
 
 # Compatibility experiments (M0-A, issue #1 — not product verification):
 # each experiments/spinel-compat/compat_*.rb exercises one recorded

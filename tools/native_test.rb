@@ -1,0 +1,329 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Native product-test gate (issue #24): compile and run every product
+# test entry point (the same test/**/*_test.rb set the CRuby runner
+# executes, per tools/test_discovery.rb) under the resolved pinned
+# Spinel. Per-entry status, bounded compile and run waits, fresh
+# outputs, honest NOT RUN.
+#
+#   ruby tools/native_test.rb [--require] [--spinel PATH] [--root DIR]
+#                             [--out DIR] [--self-test]
+#
+#   SPINEL                        compiler override — an explicit path,
+#                                 a relative path, or a PATH-searchable
+#                                 bare name (same contract as the
+#                                 Makefile's SPINEL=). Default: the pin
+#                                 resolved by tools/spinel_pin.sh --bin.
+#   NATIVE_TEST_COMPILE_DEADLINE  per-entry compile seconds (def: 300)
+#   NATIVE_TEST_RUN_DEADLINE      per-entry run seconds (default: 30)
+#
+# Local/optional mode: an absent compiler prints NOT RUN and exits 0 —
+# absence is recorded, never faked. --require (CI/manual required mode)
+# turns absence into exit 1 so a green checkmark can never hide a leg
+# that did not run. Zero discovered entries is a failure in every mode.
+#
+# An entry PASSes only when the fresh binary exits 0 AND prints its
+# "<name>: PASS" sentinel — the process status is checked, never the
+# sentinel alone.
+
+require "fileutils"
+require "open3"
+require "rbconfig"
+require_relative "test_discovery"
+require_relative "bounded_run"
+
+module NativeTest
+  ROOT = File.expand_path("..", __dir__)
+
+  # Resolve the compiler: --spinel flag > $SPINEL > the pinned install
+  # from tools/spinel_pin.sh (docs/pins/toolchain.json is the source of
+  # truth — the ambient PATH spinel is never used implicitly).
+  def self.resolve_spinel(explicit, root)
+    choice = explicit && !explicit.empty? ? explicit : ENV["SPINEL"]
+    return choice if choice && !choice.empty?
+
+    out, status = Open3.capture2e(File.join(root, "tools/spinel_pin.sh"), "--bin")
+    status.success? ? out.strip : nil
+  end
+
+  # The Makefile's availability contract: executable path, or a bare
+  # name resolvable on PATH.
+  def self.available?(spinel)
+    return false if spinel.nil? || spinel.empty?
+    return File.executable?(spinel) if spinel.include?("/")
+
+    ENV.fetch("PATH", "").split(File::PATH_SEPARATOR)
+      .any? { |dir| File.executable?(File.join(dir, spinel)) }
+  end
+
+  # Returns { verdict: "PASS"|"FAIL"|"NOT RUN", exit:, cases: }.
+  def self.run(root:, spinel:, outdir:, compile_deadline:, run_deadline:, require:)
+    FileUtils.mkdir_p(outdir)
+    puts "platform: #{RUBY_PLATFORM} (#{`uname -sm`.strip})"
+    unless available?(spinel)
+      puts "native product tests: NOT RUN - #{spinel || "unresolved pin"} absent"
+      return { verdict: "NOT RUN", exit: require ? 1 : 0, cases: {} }
+    end
+    version_out, _ = Open3.capture2e(spinel, "--version")
+    puts "spinel: #{version_out.strip.empty? ? spinel : version_out.strip}"
+    puts "compiler path: #{spinel}"
+
+    entries = TestDiscovery.entries(root)
+    excluded = TestDiscovery.excluded(root)
+    puts "native product tests: #{entries.size} entr#{entries.size == 1 ? "y" : "ies"} discovered" \
+         "#{excluded.empty? ? "" : " (#{excluded.size} cruby_only excluded)"}"
+    if entries.empty?
+      puts "native product tests: FAIL - no product test entries discovered under #{root}/test"
+      return { verdict: "FAIL", exit: 1, cases: {} }
+    end
+
+    cases = {}
+    entries.each do |entry|
+      name = File.basename(entry, ".rb")
+      bin = File.join(outdir, name)
+      compile_log = File.join(outdir, "#{name}.compile.log")
+      run_log = File.join(outdir, "#{name}.run.log")
+      # Fresh outputs only: a binary or log left by an earlier run is
+      # deleted before compile, so compile success followed by a
+      # missing executable can never be satisfied by a stale artifact.
+      FileUtils.rm_f([bin, compile_log, run_log])
+
+      compile = BoundedRun.run(
+        [spinel, File.join(root, entry), "-I", File.join(root, "lib"), "-o", bin],
+        log: compile_log, deadline: compile_deadline, chdir: root)
+      status, detail =
+        if compile.timed_out && !compile.status.success?
+          ["COMPILE-TIMEOUT", " (deadline #{compile_deadline}s exceeded)"]
+        elsif !compile.status.success?
+          ["COMPILE-FAIL", nil]
+        elsif !File.executable?(bin)
+          ["FAIL", " (compile reported success but produced no binary)"]
+        else
+          run_one(bin, run_log, run_deadline, entry, root)
+        end
+      cases[entry] = status
+      log = compile_log
+      log = run_log if File.exist?(run_log)
+      puts "#{name}: #{status}#{detail} (log #{relative(log, root)})"
+    end
+
+    fails = cases.count { |_e, s| s != "PASS" }
+    puts "native product tests: #{cases.size - fails} PASS / #{fails} FAIL"
+    { verdict: fails.zero? ? "PASS" : "FAIL", exit: fails.zero? ? 0 : 1, cases: cases }
+  end
+
+  # Run the fresh binary from the repo root — the same cwd convention
+  # `make native-probes` uses — so a test's relative paths resolve the
+  # same way under both runtimes.
+  def self.run_one(bin, run_log, run_deadline, entry, root)
+    result = BoundedRun.run([bin], log: run_log, deadline: run_deadline,
+                                  chdir: root)
+    if result.timed_out && !result.status.success?
+      ["RUN-TIMEOUT", " (deadline #{run_deadline}s exceeded)"]
+    elsif !result.status.success?
+      ["FAIL", " (ran, exit #{result.status.exitstatus || result.status.termsig})"]
+    elsif !File.read(run_log).include?(TestDiscovery.sentinel(entry))
+      ["FAIL", " (exit 0 but missing \"#{TestDiscovery.sentinel(entry)}\" sentinel)"]
+    else
+      ["PASS", nil]
+    end
+  end
+
+  def self.relative(path, root)
+    path.start_with?("#{root}/") ? path[root.size + 1..] : path
+  end
+
+  # Harness self-test: a fabricated compiler honours the same argv
+  # shape (src -I lib -o out) and emits fake "binaries" keyed by marker
+  # comments in the fixture source. Exercises every failure mode of the
+  # gate — including the ones a green run can hide — without needing
+  # the real toolchain.
+  def self.self_test
+    require "tmpdir"
+
+    pass = 0
+    fail_count = 0
+    report = lambda do |ok, label|
+      puts "  #{ok ? "ok  " : "FAIL"} #{label}"
+      ok ? pass += 1 : fail_count += 1
+    end
+
+    Dir.mktmpdir("native-test-selftest") do |st|
+      root = File.join(st, "root")
+      outdir = File.join(st, "out")
+      fake = File.join(st, "fake-spinel")
+      FileUtils.mkdir_p(File.join(root, "test"))
+
+      File.write(fake, <<~SH)
+        #!/bin/sh
+        [ "${1:-}" = "--version" ] && { echo "fake-spinel 0.0.0 (self-test)"; exit 0; }
+        src=""; out=""
+        while [ $# -gt 0 ]; do
+          case "$1" in
+            -o) out=$2; shift 2 ;;
+            -I) shift 2 ;;
+            *) [ -z "$src" ] && src=$1; shift ;;
+          esac
+        done
+        mode=$(sed -n 's/^# fake-compile: //p' "$src" | head -n 1)
+        run_mode=$(sed -n 's/^# fake-run: //p' "$src" | head -n 1)
+        name=$(basename "$src" .rb)
+        sentinel=$(printf '%s' "$name" | sed 's/_test$//')
+        case "$mode" in
+          fail) echo "fake-spinel: forced compile failure" >&2; exit 1 ;;
+          no-output) exit 0 ;;
+          hang) exec sleep 30 ;;
+          emit)
+            case "$run_mode" in
+              pass) printf '#!/bin/sh\\necho "%s: PASS"\\n' "$sentinel" > "$out" ;;
+              fail) printf '#!/bin/sh\\nexit 3\\n' > "$out" ;;
+              nosentinel) printf '#!/bin/sh\\nexit 0\\n' > "$out" ;;
+              sentinel-nonzero) printf '#!/bin/sh\\necho "%s: PASS"\\nexit 1\\n' "$sentinel" > "$out" ;;
+              hang) printf '#!/bin/sh\\nexec sleep 30\\n' > "$out" ;;
+              *) echo "fake-spinel: unknown run mode" >&2; exit 2 ;;
+            esac
+            chmod +x "$out" ;;
+          *) echo "fake-spinel: unknown compile mode '$mode'" >&2; exit 2 ;;
+        esac
+      SH
+      File.chmod(0o755, fake)
+
+      write = lambda do |rel, body|
+        path = File.join(root, rel)
+        FileUtils.mkdir_p(File.dirname(path))
+        File.write(path, body)
+        rel
+      end
+      clear = -> { FileUtils.rm_f(Dir.glob(File.join(root, "test", "*.rb"))) }
+
+      run = lambda do |**kw|
+        run(root: root, spinel: fake, outdir: outdir,
+            compile_deadline: kw.fetch(:compile_deadline, 5),
+            run_deadline: kw.fetch(:run_deadline, 5),
+            require: kw.fetch(:require, false))
+      end
+
+      entry = write.call("test/ok_test.rb", "# fake-compile: emit\n# fake-run: pass\n")
+      r = run.call
+      report.call(r[:verdict] == "PASS" && r[:cases][entry] == "PASS" && r[:exit].zero?,
+                  "compile+run conformant entry -> PASS, exit 0")
+
+      clear.call
+      entry = write.call("test/bad_test.rb", "# fake-compile: emit\n# fake-run: fail\n")
+      r = run.call
+      report.call(r[:verdict] == "FAIL" && r[:cases][entry] == "FAIL" && r[:exit] == 1,
+                  "nonzero binary -> FAIL, exit nonzero")
+
+      clear.call
+      entry = write.call("test/silent_test.rb", "# fake-compile: emit\n# fake-run: nosentinel\n")
+      r = run.call
+      report.call(r[:verdict] == "FAIL" && r[:cases][entry] == "FAIL",
+                  "exit 0 without sentinel -> FAIL")
+
+      clear.call
+      entry = write.call("test/sentinel_crash_test.rb",
+                         "# fake-compile: emit\n# fake-run: sentinel-nonzero\n")
+      r = run.call
+      report.call(r[:verdict] == "FAIL" && r[:cases][entry] == "FAIL",
+                  "sentinel + nonzero exit -> FAIL (status checked, not grepped)")
+
+      clear.call
+      entry = write.call("test/hang_test.rb", "# fake-compile: emit\n# fake-run: hang\n")
+      r = run.call(run_deadline: 1)
+      report.call(r[:verdict] == "FAIL" && r[:cases][entry] == "RUN-TIMEOUT",
+                  "hanging binary -> RUN-TIMEOUT")
+
+      clear.call
+      entry = write.call("test/compile_bad_test.rb", "# fake-compile: fail\n")
+      r = run.call
+      report.call(r[:verdict] == "FAIL" && r[:cases][entry] == "COMPILE-FAIL",
+                  "compiler failure -> COMPILE-FAIL")
+
+      clear.call
+      entry = write.call("test/no_binary_test.rb", "# fake-compile: no-output\n")
+      # A stale binary from a hypothetical earlier run must never
+      # satisfy the fresh-output contract.
+      stale = File.join(outdir, "no_binary_test")
+      File.write(stale, "#!/bin/sh\necho 'no_binary: PASS'\n")
+      File.chmod(0o755, stale)
+      r = run.call
+      report.call(r[:verdict] == "FAIL" && r[:cases][entry] == "FAIL",
+                  "compile success without output + stale binary -> FAIL")
+
+      clear.call
+      entry = write.call("test/compile_hang_test.rb", "# fake-compile: hang\n")
+      r = run.call(compile_deadline: 1)
+      report.call(r[:verdict] == "FAIL" && r[:cases][entry] == "COMPILE-TIMEOUT",
+                  "hanging compiler -> COMPILE-TIMEOUT")
+
+      clear.call
+      r = run.call
+      report.call(r[:verdict] == "FAIL" && r[:exit] == 1,
+                  "zero discovered entries -> FAIL, exit nonzero")
+
+      write.call("test/ok_test.rb", "# fake-compile: emit\n# fake-run: pass\n")
+      r = self.run(root: root, spinel: File.join(st, "absent-spinel"), outdir: outdir,
+                   compile_deadline: 5, run_deadline: 5, require: false)
+      report.call(r[:verdict] == "NOT RUN" && r[:exit].zero?,
+                  "missing compiler -> NOT RUN, exit 0 (optional mode)")
+
+      r = self.run(root: root, spinel: File.join(st, "absent-spinel"), outdir: outdir,
+                   compile_deadline: 5, run_deadline: 5, require: true)
+      report.call(r[:verdict] == "NOT RUN" && r[:exit] == 1,
+                  "missing compiler + --require -> NOT RUN, exit 1")
+    end
+
+    puts "native-test self-test: #{pass} ok / #{fail_count} bad"
+    fail_count.zero?
+  end
+
+  def self.main(argv)
+    return self_test ? 0 : 1 if argv.delete("--self-test")
+
+    require_mode = argv.delete("--require") ? true : false
+
+    take = ->(flag) do
+      value = argv[1]
+      unless value && !value.empty?
+        warn "native product tests: FAIL - flag #{flag} requires a value"
+        exit 2
+      end
+      argv.shift(2)
+      value
+    end
+
+    spinel = nil
+    root = ROOT
+    outdir = nil
+    until argv.empty?
+      case argv.first
+      when "--spinel" then spinel = take.call("--spinel")
+      when "--root" then root = File.expand_path(take.call("--root"))
+      when "--out" then outdir = take.call("--out")
+      else
+        warn "usage: native_test.rb [--require] [--spinel PATH] [--root DIR] [--out DIR] [--self-test]"
+        return 2
+      end
+    end
+    outdir ||= File.join(root, ".tmp", "native-test")
+
+    begin
+      compile_deadline = BoundedRun.parse_deadline(
+        ENV["NATIVE_TEST_COMPILE_DEADLINE"], "NATIVE_TEST_COMPILE_DEADLINE", default: 300)
+      run_deadline = BoundedRun.parse_deadline(
+        ENV["NATIVE_TEST_RUN_DEADLINE"], "NATIVE_TEST_RUN_DEADLINE", default: 30)
+    rescue ArgumentError => e
+      warn "native product tests: FAIL - #{e.message}"
+      return 2
+    end
+
+    spinel = resolve_spinel(spinel, root)
+    result = run(root: root, spinel: spinel, outdir: outdir,
+                 compile_deadline: compile_deadline, run_deadline: run_deadline,
+                 require: require_mode)
+    result[:exit]
+  end
+end
+
+exit NativeTest.main(ARGV) if __FILE__ == $PROGRAM_NAME
