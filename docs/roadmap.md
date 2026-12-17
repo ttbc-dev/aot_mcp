@@ -1,9 +1,14 @@
 # Roadmap
 
-M1 onward is provisional and will be revised based on the M0 verdict.
-Only M0 has executable issues today.
+M0 completed 2026-12-16 with verdict **CONDITIONAL GO** — recorded in
+[issue #8](https://github.com/ttbc-dev/ruby-mcp/issues/8) and decided in
+[decisions/0005-m0-verdict-conditional-go.md](decisions/0005-m0-verdict-conditional-go.md).
+M1 is now the active milestone: its issues are executable and unblocked
+as of 2026-12-17, against the frozen contract in
+[protocol-core.md](protocol-core.md). M2 onward is provisional and will
+be revised based on the M1 outcome.
 
-## M0 — Feasibility Validation
+## M0 — Feasibility Validation (complete)
 
 Verify that a Spinel-compilable Ruby MCP library is achievable. Resolve
 the main technical uncertainties and produce a
@@ -14,7 +19,7 @@ is written with evidence, including validated assumptions, unverified
 items, required workarounds, maintenance cost, and the recommended
 implementation strategy.
 
-## M1 — Protocol Core
+## M1 — Protocol Core (active)
 
 The foundation: JSON-RPC and the target MCP revision's message model —
 representation, serialization, validation, error handling.
