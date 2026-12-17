@@ -46,6 +46,13 @@ Issue: #24 — executable CRuby+Spinel product-contract gate plus the
   RUBY=/usr/bin/ruby ruby tools/check.rb                 # out-of-series negative case
   ```
 
+- Evidence provenance: the check logs, native-test logs, per-entry
+  compile/run logs, and native-probes/smoke logs below were re-captured
+  at head `298567a` — the product-test runners now print repo-relative
+  entry names and key-derived artifact paths (e.g.
+  `test/protocol/module_contract_test.rb`,
+  `.tmp/native-test/protocol/module_contract_test.run.log`); earlier
+  basename-only captures were superseded.
 - Input provenance: probe goldens in `probes/*.out` and compat goldens
   in `experiments/spinel-compat/*.out` are authored expectations
   (CRuby 3.3.6 for the compat battery); the scaffold contract test
@@ -57,8 +64,8 @@ Issue: #24 — executable CRuby+Spinel product-contract gate plus the
 | --- | --- | --- | --- | --- |
 | `make check` @ CRuby 4.0.10 | all legs green | `check: all green`, exit 0 | PASS | [cruby-4.0.10-check.log](2026-12-17-m1-runtime-migration/cruby-4.0.10-check.log) |
 | `make check` @ CRuby 3.4.13 | all legs green | all green, exit 0 | PASS | [cruby-3.4.13-check.log](2026-12-17-m1-runtime-migration/cruby-3.4.13-check.log) |
-| product tests @ 4.0.10 (check leg) | 2 entries PASS | `module_contract_test`, `smoke_test` PASS | PASS | inside check log above |
-| product tests @ 3.4.13 (check leg) | 2 entries PASS | same | PASS | inside check log above |
+| product tests @ 4.0.10 (check leg) | 2 entries PASS | `test/protocol/module_contract_test.rb`, `test/smoke_test.rb` PASS | PASS | inside check log above |
+| product tests @ 3.4.13 (check leg) | 2 entries PASS | `test/protocol/module_contract_test.rb`, `test/smoke_test.rb` PASS | PASS | inside check log above |
 | `make native-test REQUIRE=1` | every entry PASS under pinned Spinel | 2 entries compiled+ran, PASS | PASS | [native-test-darwin-arm64.log](2026-12-17-m1-runtime-migration/native-test-darwin-arm64.log), per-entry [compile](2026-12-17-m1-runtime-migration/module_contract_test.compile.log)/[run](2026-12-17-m1-runtime-migration/module_contract_test.run.log) logs |
 | `make native-probes` | 6 M0 probes match goldens | 6 PASS, exit 0 | PASS | [native-probes-darwin-arm64.log](2026-12-17-m1-runtime-migration/native-probes-darwin-arm64.log) |
 | `make native-smoke` | smoke PASS under Spinel | PASS, exit 0 | PASS | [native-smoke-darwin-arm64.log](2026-12-17-m1-runtime-migration/native-smoke-darwin-arm64.log) |

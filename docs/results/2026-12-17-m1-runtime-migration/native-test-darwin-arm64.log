@@ -2,9 +2,9 @@ ruby tools/native_test.rb \
 		 \
 		--require
 platform: arm64-darwin25 (Darwin arm64)
+native product tests: 2 entries discovered
 spinel: spinel 2026.11.29 (355f03cb) [apple clang 21.0.0 (cc)]
 compiler path: /Users/shin/.local/spinel-2026.11.29/bin/spinel
-native product tests: 2 entries discovered
-module_contract_test: PASS (log .tmp/native-test/module_contract_test.run.log)
-smoke_test: PASS (log .tmp/native-test/smoke_test.run.log)
+test/protocol/module_contract_test.rb: PASS (log .tmp/native-test/protocol/module_contract_test.run.log)
+test/smoke_test.rb: PASS (log .tmp/native-test/smoke_test.run.log)
 native product tests: 2 PASS / 0 FAIL

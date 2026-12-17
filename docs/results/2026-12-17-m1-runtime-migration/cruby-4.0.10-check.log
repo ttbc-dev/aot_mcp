@@ -88,8 +88,8 @@ PASS probe streams
     platform: arm64-darwin25
     ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
     product tests (cruby): 2 entries discovered
-    module_contract_test: PASS (log .tmp/product-test/module_contract_test.cruby.log)
-    smoke_test: PASS (log .tmp/product-test/smoke_test.cruby.log)
+    test/protocol/module_contract_test.rb: PASS (log .tmp/product-test/protocol/module_contract_test.cruby.log)
+    test/smoke_test.rb: PASS (log .tmp/product-test/smoke_test.cruby.log)
     product tests: 2 PASS / 0 FAIL
 PASS product tests (cruby)
 PASS pins structure
