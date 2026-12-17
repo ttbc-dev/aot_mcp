@@ -1,9 +1,12 @@
 # Experiment result: M1-C — bounded JSON value codec in the library
 
 Status: **PASS** on CRuby 4.0.10, CRuby 3.4.13, and pinned Spinel
-`355f03cb` (tag 2026.11.29) — macOS arm64. Linux x86-64: **NOT RUN**
-(the required native CI leg is main-push/manual-dispatch only per the
-#21 cost gate; scaffold.yml's CRuby legs cover the PR).
+`355f03cb` (tag 2026.11.29) — macOS arm64 locally; Linux x86-64
+**NOT RUN** locally, **PASS via manual dispatch**: `workflow_dispatch`
+run
+[50159431481](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50159431481)
+on branch `issue-25-agent` passed the required product-test step on
+both legs (`blacksmith-2vcpu-ubuntu-2404`, `blacksmith-6vcpu-macos-15`).
 
 Issue: #25 — M1-C: Implement bounded JSON value codec in the library.
 Promotes the M0-B-verified JSON semantics
@@ -58,7 +61,7 @@ mise exec ruby@4.0.10 -- make native-probes
 | `make native-test REQUIRE=1` (pinned Spinel) | every entry compiled+ran | 3/3 PASS — `test/protocol/json_codec_test.rb` exercised the codec natively | PASS | [native-test-darwin-arm64.log](2026-12-18-m1-json-codec/native-test-darwin-arm64.log), [json_codec compile](2026-12-18-m1-json-codec/json_codec_test.compile.log)/[run](2026-12-18-m1-json-codec/json_codec_test.run.log) logs |
 | `make native-smoke` | `smoke: PASS` | PASS | PASS | [native-smoke-darwin-arm64.log](2026-12-18-m1-json-codec/native-smoke-darwin-arm64.log) |
 | `make native-probes` | 6 M0 probes match goldens | 6 PASS — M0-B probe goldens unchanged and still byte-identical | PASS | [native-probes-darwin-arm64.log](2026-12-18-m1-json-codec/native-probes-darwin-arm64.log) |
-| Linux x86-64 native legs | required CI leg | native.yml is main-push/manual-dispatch only (#21 cost gate) | NOT RUN locally | scaffold.yml CRuby legs (2 OS × 2 series) run on the PR |
+| Linux x86-64 native legs | required CI leg | `workflow_dispatch` run [50159431481](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50159431481) at head `f2c2dff` — required product-test step PASS on both legs | NOT RUN locally / PASS via dispatch | run link inline |
 
 Codec case coverage (all inside `json_codec_test.rb`, executed on all
 three runtimes by the gates above):
@@ -96,7 +99,7 @@ three runtimes by the gates above):
   with the stable `CodecError` type, enforces the 100-depth and
   1,000,000-value bounds in both directions, and the identical test
   source passes on CRuby 4.0.10, CRuby 3.4.13, and the pinned Spinel
-  native compiler — on macOS arm64.
-- Not verified here: Linux x86-64 native legs (manual native CI
-  dispatch covers them per policy), frame-byte limits (M2), envelope
-  classification (M1-D), performance tuning.
+  native compiler — on macOS arm64 locally, plus Linux x86-64 via the
+  dispatched native workflow.
+- Not verified here: frame-byte limits (M2), envelope classification
+  (M1-D), performance tuning.
