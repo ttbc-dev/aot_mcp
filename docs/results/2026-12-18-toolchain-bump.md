@@ -105,9 +105,12 @@ build-time trees — see
 - The R01 lexical-ordering workaround is removed from AGENTS.md's
   Spinel compatibility constraints — the defect no longer exists on
   the pin. The repros stay as regression coverage.
-- Installed layout drift vs the previous pin: runtime archives moved
-  to `lib/spinel/lib/` and two `*_nogc.a` archives were added —
-  recorded in pins.
+- Installed layout vs the previous pin is unchanged — archives under
+  `lib/spinel/lib/` including both `*_nogc.a` were already installed on
+  2026.11.29. The new pin additionally installs `sp_bigint_none.o`,
+  `sp_dsend.h`, `sp_errno_names.h`, and the `newlib/` header tree under
+  `lib/spinel/lib/` (the two `install.log`s diff cleanly to those
+  additions).
 
 ## Bounded conclusion
 

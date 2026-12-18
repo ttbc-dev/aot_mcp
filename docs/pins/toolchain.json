@@ -78,10 +78,10 @@
       "prefix": "$HOME/.local/spinel-master-22e95820 (isolated — the ambient $HOME/.local/bin/spinel remains b3719ce6)",
       "spinel_sha256": "0be86c3ac1f719f941fcbafe3465c2a911301c72084d62d2755140d13c9490fa (lib/spinel/spinel; bin/spinel is a symlink to it)",
       "spin_sha256": "6beed582802274263be5e8cbd2296298c8deab05d438ae8b6adc88cb22218e41",
-      "libspinel_rt_a_sha256": "bbe49f16a53ff29b53b194af00980856e43ae94b2a5eeac5e02a35aede956ef8 (lib/spinel/lib/libspinel_rt.a — runtime archives moved under lib/spinel/lib/ upstream)",
+      "libspinel_rt_a_sha256": "bbe49f16a53ff29b53b194af00980856e43ae94b2a5eeac5e02a35aede956ef8 (lib/spinel/lib/libspinel_rt.a)",
       "libspinel_rt_mt_a_sha256": "3bf8214f3a09a9f9548a9e9302e846a00e76376551584052d834d7faf73832e0",
-      "libspinel_rt_nogc_a_sha256": "c7740c940215d9c4c2979ac3d426c63c132089337abc262cf22628bd519629f8 (new runtime archive added upstream since the previous pin)",
-      "libspinel_rt_mt_nogc_a_sha256": "66f1b1f020f3300df5964bcbea156f14cd47361104ba1a0a707bb6d9fd69ce34"
+      "libspinel_rt_nogc_a_sha256": "c7740c940215d9c4c2979ac3d426c63c132089337abc262cf22628bd519629f8 (lib/spinel/lib/libspinel_rt_nogc.a)",
+      "libspinel_rt_mt_nogc_a_sha256": "66f1b1f020f3300df5964bcbea156f14cd47361104ba1a0a707bb6d9fd69ce34 (lib/spinel/lib/libspinel_rt_mt_nogc.a)"
     },
     "known_defects": {
       "R01_set_select_dispatch": "FIXED on this revision (verified 2026-12-18, issue #14): all four experiments/toolchain/set_select_*.rb repros print [1, 2, 3]. Upstream fix matz/spinel#15024. Previously PRESENT on tag 2026.11.29 — history in docs/results/2026-12-13-toolchain-candidate.md and docs/decisions/0005-m0-verdict-conditional-go.md."
