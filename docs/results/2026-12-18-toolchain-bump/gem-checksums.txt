@@ -1,0 +1,23 @@
+gem checksum re-verification — make deps vendored parsers (master-22e95820 pin)
+Date: 2026-12-18, host: macOS arm64 (Darwin 25.6.0)
+Purpose: the build-time `make deps` output was not captured into
+build.log for this pin; the .gem digests recorded in
+docs/pins/toolchain.json (spinel.build.make_deps_fetch) are
+re-downloaded and re-hashed here — same convention as the previous
+pin's 2026-12-13-toolchain-candidate/gem-checksums.txt.
+
+Commands (run from a scratch dir):
+
+  curl -fsSL -o prism-1.9.0.gem https://rubygems.org/gems/prism-1.9.0.gem
+  curl -fsSL -o rbs-4.0.1.gem   https://rubygems.org/gems/rbs-4.0.1.gem
+  shasum -a 256 prism-1.9.0.gem rbs-4.0.1.gem
+
+Output:
+
+  7b530c6a9f92c24300014919c9dcbc055bf4cdf51ec30aed099b06cd6674ef85  prism-1.9.0.gem
+  e237fd49787fb265bf0f389f2f0f5788fdcdf1f49bb54b4f7952cea904162a07  rbs-4.0.1.gem
+
+Comparison with docs/pins/toolchain.json (spinel.build.make_deps_fetch):
+
+  prism 1.9.0  expected 7b530c6a9f92c24300014919c9dcbc055bf4cdf51ec30aed099b06cd6674ef85  MATCH
+  rbs   4.0.1  expected e237fd49787fb265bf0f389f2f0f5788fdcdf1f49bb54b4f7952cea904162a07  MATCH

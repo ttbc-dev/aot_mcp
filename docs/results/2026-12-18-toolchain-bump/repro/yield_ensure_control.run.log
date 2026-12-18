@@ -1,0 +1,2 @@
+experiments/toolchain/yield_ensure_control.rb:10:in 'Object#same_frame': boom (RuntimeError)
+ensure ran

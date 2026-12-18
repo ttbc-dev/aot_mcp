@@ -53,17 +53,20 @@ Per-probe statuses follow `docs/results/TEMPLATE.md`:
 
 ## Revisions and results
 
-- Pinned Spinel: `355f03cb3c2b2fa2ce345dce8986419a0e8b815d`
-  (tag 2026.11.29, `docs/pins/toolchain.json`) — **verified built** by
-  toolchain issue #2; installed at `~/.local/spinel-2026.11.29` (the
+- Pinned Spinel: `22e9582018369e9156ac36a2ccf599dede7916c3`
+  (untagged master commit `master-22e95820`,
+  `docs/pins/toolchain.json`) — **verified built** under toolchain
+  issue #14; installed at `~/.local/spinel-master-22e95820` (the
   ambient `~/.local/bin/spinel` remains `b3719ce6` — pass `SPINEL=`
-  explicitly).
+  explicitly). Previous pin: tag 2026.11.29 (`355f03cb`, installed at
+  `~/.local/spinel-2026.11.29`).
 - Recorded run: ambient `spinel unreleased (b3719ce6)`, informational
   only — 28 PASS / 3 FAIL (`compat_const_missing`,
   `compat_ractor_noenc`, `compat_requires`), each FAIL the recorded
   divergence.
 - `compat_hash_inspect` was added by M0-B (issue #3): it records a newly
-  observed divergence on the pinned `355f03cb` — `Hash#inspect` renders
+  observed divergence first seen on the previous pin `355f03cb` and
+  re-verified on the current pin `22e95820` — `Hash#inspect` renders
   `{"k" => 1}` under Spinel where CRuby renders `{"k"=>1}`. Expected
   status on the pin: FAIL (the recorded divergence itself); details and
   workaround classification in

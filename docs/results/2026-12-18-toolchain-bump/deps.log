@@ -1,0 +1,16 @@
+=== make deps re-verification 2026-12-17T22:26:57Z ===
+(post-build re-run in $HOME/.local/src/spinel-master-22e95820 — the
+build-time `make deps` output was not captured into build.log; the
+vendored trees were moved aside and `make deps` re-run to reproduce
+the fetch step for the record)
+Fetching rbs v4.0.1 from rubygems.org...
+Fetching prism v1.9.0 from rubygems.org...
+prism v1.9.0 ready at vendor/prism
+rbs v4.0.1 ready at vendor/rbs
+real 16.58
+user 3.31
+sys 7.08
+
+=== vendor tree check ===
+diff -r vendor/prism <pre-run backup>: no differences
+diff -r vendor/rbs <pre-run backup>: no differences

@@ -8,7 +8,7 @@
 #   tools/spinel_pin.sh --bin      -> same as above
 #   tools/spinel_pin.sh --prefix   -> $HOME/.local/spinel-<ref>
 #   tools/spinel_pin.sh --src      -> $HOME/.local/src/spinel-<ref> (build checkout)
-#   tools/spinel_pin.sh --ref      -> <ref>     (e.g. 2026.11.29)
+#   tools/spinel_pin.sh --ref      -> <ref>     (e.g. master-22e95820)
 #   tools/spinel_pin.sh --commit   -> <full commit SHA>
 set -eu
 
