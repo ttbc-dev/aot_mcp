@@ -1,0 +1,8 @@
+platform: arm64-darwin24 (Darwin arm64)
+native product tests: 3 entries discovered
+spinel: spinel unreleased (355f03cb) [apple clang 17.0.0 (cc)]
+compiler path: /Users/runner/.local/spinel-2026.11.29/bin/spinel
+test/protocol/json_codec_test.rb: PASS (log .tmp/evidence/native-test/protocol/json_codec_test.run.log)
+test/protocol/module_contract_test.rb: PASS (log .tmp/evidence/native-test/protocol/module_contract_test.run.log)
+test/smoke_test.rb: PASS (log .tmp/evidence/native-test/smoke_test.run.log)
+native product tests: 3 PASS / 0 FAIL
