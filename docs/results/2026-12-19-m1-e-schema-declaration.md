@@ -70,9 +70,9 @@ on all three runtimes):
 | Acceptance | `{}`, `{"type":"object"}`, union types, items, required, nested properties, enum/const, minimum/maximum (int + float), min/maxLength, min/maxItems, additionalProperties true/false/subschema, boolean subschemas in properties/items, tolerated annotations title/description/default, realistic multi-field tool schema through both `declare` and `declare_tool_root` | PASS |
 | Dialect | `pc-sch-default` (absent → 2020-12), `pc-sch-canonical` (canonical URI ± `#`), `pc-sch-other-dialect` (draft-07 → `Unsupported` at `$.$schema`), nested `$schema` → `Unsupported`, non-string `$schema` → `Invalid` | PASS |
 | Root rules | `pc-sch-root` — `declare_tool_root` rejects `type:"array"`, union type, absent type; scalar/null/array roots → `Invalid`; boolean root → `Unsupported` (valid-but-outside-subset, `pc-sch-boolean`) | PASS |
-| Malformed (pc-sch-malformed) | bad-shape cases covering every supported keyword in a bad shape with deterministic `$.member` paths (type names/unions, properties, required, additionalProperties, items, enum, minimum/maximum, min*/max* counts — incl. negative and non-integral values —, title/description), deep malformed-subschema path, cyclic input, Symbol keys, non-JSON members, non-finite numbers | PASS |
+| Malformed (pc-sch-malformed) | bad-shape cases covering every supported keyword in a bad shape with deterministic `$.member` paths (type names/unions — incl. the empty `type` union, which the meta-schema's `minItems:1` makes malformed rather than vacuous —, properties, required, additionalProperties, items, enum, minimum/maximum, min*/max* counts — incl. negative and non-integral values —, title/description), deep malformed-subschema path, cyclic input, Symbol keys, non-JSON members (incl. subclass instances and `is_a?`-spoofing objects — domain admission is exact-class/identity only), non-finite numbers | PASS |
 | Integer semantics | count keywords accept integral JSON numbers — `minLength: 1.0` (decoded as Float) accepted per JSON Schema integer semantics, alongside Ruby `Integer` | PASS |
-| Unsupported (pc-sch-unsupported) | all 33 listed keywords (`$ref`/`$dynamicRef`, `pattern`, `format`, `allOf`/`oneOf`/`anyOf`/`not`, `dependentRequired`, `patternProperties`, `prefixItems`, `contains`, `propertyNames`, `minProperties`/`maxProperties`, `multipleOf`, `uniqueItems`, `if`/`then`/`else`, `$id`/`$anchor`/`$dynamicAnchor`/`$defs`/`$vocabulary`, `$comment`, `readOnly`/`writeOnly`, `examples`, `deprecated`, `content*`) at root and nested; `items` tuple form; spec-valid vacuous values `required:[]`/`enum:[]`/`type:[]` (2020-12 permits all three — the subset declines them) | PASS |
+| Unsupported (pc-sch-unsupported) | all 33 listed keywords (`$ref`/`$dynamicRef`, `pattern`, `format`, `allOf`/`oneOf`/`anyOf`/`not`, `dependentRequired`, `patternProperties`, `prefixItems`, `contains`, `propertyNames`, `minProperties`/`maxProperties`, `multipleOf`, `uniqueItems`, `if`/`then`/`else`, `$id`/`$anchor`/`$dynamicAnchor`/`$defs`/`$vocabulary`, `$comment`, `readOnly`/`writeOnly`, `examples`, `deprecated`, `content*`) at root and nested; `items` tuple form; spec-valid vacuous values `required:[]`/`enum:[]` (2020-12 permits both — no `minItems` in `stringArray`/`enum`; the subset declines them) | PASS |
 | Bounds (pc-sch-bounds) | depth 64 accepted / 65 rejected; subschema count at bound accepted / over bound rejected | PASS |
 | Ownership | accepted schema is deep-frozen module-owned copy; caller input unfrozen and unmutated; post-hoc caller mutation cannot reach the copy; `FrozenError` on copy mutation | PASS |
 
@@ -85,9 +85,24 @@ on all three runtimes):
   regex translation, no external resolution.
 - Distinct `Invalid` vs `Unsupported` failure classes are a load-bearing
   contract (`pc-sch-malformed` vs `pc-sch-unsupported`) — spec-valid
-  values the subset declines (e.g. `required:[]`, `enum:[]`, `type:[]`)
-  land as `Unsupported`, never `Invalid`; keyword shape is checked
+  values the subset declines (e.g. `required:[]`, `enum:[]`) land as
+  `Unsupported`, never `Invalid`; malformed keyword shapes stay
+  `Invalid` (`type:[]` violates the meta-schema's `minItems:1` on the
+  array form — it is not vacuous like `required:[]`/`enum:[]`);
+  keyword shape is checked
   before position (a non-string `$schema` is `Invalid` even nested).
+- The canonical copy admits exact-class JSON values only, and every
+  probe on raw input goes through bound base-class implementations
+  (`Kernel#class`, `BasicObject#equal?`, `Hash#each`, `Array#each`,
+  `String#encoding`/`valid_encoding?`) — no user-overridable method
+  runs on an unverified value, so subclass instances, `is_a?`/
+  `instance_of?`/`equal?`-spoofing objects, singleton-overridden plain
+  instances, and `BasicObject` descendants are all `Invalid`. The
+  accepted copy can only carry plain
+  `String`/`Hash`/`Array`/`Integer`/`Float`/`true`/`false`/`nil`.
+  The member-copy hash is built with `Hash.new` because under Spinel a
+  literal-`{}` hash narrows to String-keyed and rejects Hash/Array
+  member values at runtime (semantically identical — nil default).
   Future keyword support must land as
   implemented+verified evaluation in M1-F before a keyword may move
   from Unsupported to accepted.

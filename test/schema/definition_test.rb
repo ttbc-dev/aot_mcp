@@ -209,7 +209,9 @@ assert_equal("$.items", o.path, "items tuple path")
 
 # Spec-valid but vacuous keyword values are Unsupported, not malformed:
 # 2020-12 allows required:[] ("elements, if any") and words enum
-# non-emptiness as SHOULD — the subset declines both.
+# non-emptiness as SHOULD — the subset declines both. type:[] differs:
+# the meta-schema pins minItems:1 on type's array form, so an empty
+# type union is a malformed keyword shape (Invalid), never vacuous.
 o = declare({ "type" => "object", "required" => [] })
 assert_equal(Unsupported, o.class, "empty required is valid-but-vacuous → unsupported")
 assert_equal("$.required", o.path, "empty required path")
@@ -217,7 +219,7 @@ o = declare({ "type" => "string", "enum" => [] })
 assert_equal(Unsupported, o.class, "empty enum is valid-but-vacuous → unsupported")
 assert_equal("$.enum", o.path, "empty enum path")
 o = declare({ "type" => [] })
-assert_equal(Unsupported, o.class, "empty type union is valid-but-vacuous → unsupported")
+assert_equal(Invalid, o.class, "empty type union is a malformed keyword shape")
 assert_equal("$.type", o.path, "empty type union path")
 
 # Unsupported nests too — not just at the root.
@@ -267,9 +269,11 @@ o = declare({ "type" => "object", "properties" =>
               { "k" => { "title" => "\xFF".dup.force_encoding(Encoding::UTF_8) } } })
 assert_equal(Invalid, o.class, "invalid-UTF-8 member string rejected")
 
-# Boolean detection is identity (equal?), not ==: a non-JSON object
-# overloading == must not be classified as a boolean schema — malformed
-# at the root, malformed in a subschema position.
+# The JSON domain is the six EXACT classes: subclass instances are
+# rejected before any of their own methods (each/map/valid_encoding?/==)
+# can run, so domain validation and the defensive copy cannot be
+# bypassed; identity (equal?) and instance_of? are the only checks run
+# on the raw input.
 class EqualitySpoof
   def ==(other)
     true
@@ -283,20 +287,86 @@ class BoolSpoofString < String
   def ==(other)
     true
   end
+  def valid_encoding?
+    true
+  end
 end
 o = declare({ "properties" => { "x" => BoolSpoofString.new("yes") } })
-assert_equal(Invalid, o.class, "String subclass with overloaded == is not a boolean subschema")
-assert_equal("$.properties.x", o.path, "spoofed subschema reports its position")
+assert_equal(Invalid, o.class, "String subclass rejected in the domain pass")
+assert_equal("$", o.path, "subclass member rejected at the domain boundary")
 
-# The canonical copy normalizes String subclasses — member values AND
-# hash keys — to plain String so overridden methods never ride the
-# accepted frozen outcome into M1-F/M1-G.
-class SubbedString < String
+# A Hash subclass overriding each can hide members behind an empty
+# iteration — it must not be accepted as an empty schema.
+class EachHider < Hash
+  def each
+  end
 end
-out = declare({ SubbedString.new("title") => SubbedString.new("T") })
-assert_equal(Accepted, out.class, "String subclass members accepted as strings")
-assert_equal(String, out.schema.keys.first.class, "subclass key normalized to plain String")
-assert_equal(String, out.schema["title"].class, "subclass value normalized to plain String")
+hidden = EachHider.new
+hidden["$ref"] = "https://example.invalid/evil"
+o = declare(hidden)
+assert_equal(Invalid, o.class, "Hash subclass cannot hide members behind each")
+
+class MapHider < Array
+end
+o = declare({ "enum" => MapHider.new([1]) })
+assert_equal(Invalid, o.class, "Array subclass is outside the JSON domain")
+
+class SubbedKey < String
+end
+o = declare({ SubbedKey.new("title") => "T" })
+assert_equal(Invalid, o.class, "String subclass key is outside the JSON domain")
+
+# A spoofed is_a? cannot route a non-JSON object into a copy branch —
+# every admission is gated on equal?/instance_of? (Invalid, not a
+# NoMethodError crash).
+class IsASpoof
+  def is_a?(klass)
+    true
+  end
+end
+o = declare(IsASpoof.new)
+assert_equal(Invalid, o.class, "is_a? spoof cannot smuggle a non-JSON object")
+assert_equal("$", o.path, "is_a? spoof reports the malformed root")
+
+# Singleton defs on a plain instance spoof the same way: the gate and
+# the copy bind base-class implementations, so an overridden each can
+# neither hide members nor fabricate the canonical copy.
+hiding = {}
+def hiding.each
+end
+hiding["$ref"] = "https://example.invalid/evil"
+o = declare(hiding)
+assert_equal(Unsupported, o.class, "singleton each cannot hide members")
+assert_equal("$.$ref", o.path, "singleton-hidden member still reports its keyword")
+
+class InstanceOfSpoof < String
+  def instance_of?(_klass)
+    true
+  end
+end
+o = declare({ "properties" => { "x" => InstanceOfSpoof.new("yes") } })
+assert_equal(Invalid, o.class, "instance_of? spoof cannot smuggle a subclass")
+
+class EqualSpoof
+  def equal?(_other)
+    true
+  end
+end
+o = declare(EqualSpoof.new)
+assert_equal(Invalid, o.class, "equal? spoof is not a boolean root schema")
+
+spoofed_tag = +"title"
+def spoofed_tag.encoding
+  Encoding::BINARY
+end
+o = declare({ spoofed_tag => "T" })
+assert_equal(Accepted, o.class, "singleton encoding override cannot forge a rejection")
+
+class Bare < BasicObject
+end
+o = declare(Bare.new)
+assert_equal(Invalid, o.class, "BasicObject descendant is not a JSON value")
+assert_equal("$", o.path, "BasicObject descendant reports the malformed root")
 
 # --- Ownership: accepted copy is frozen, caller input untouched ----------
 

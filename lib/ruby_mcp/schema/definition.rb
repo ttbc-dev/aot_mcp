@@ -72,6 +72,20 @@ module RubyMCP
 
       TYPES = %w[object array string integer number boolean null].freeze
 
+      # Bound base-class implementations for the raw-input pass. Every
+      # probe the domain gate and the defensive copy make goes through
+      # these, so an overridden method — a subclass override, or a
+      # singleton def on a plain Hash/Array/String instance — cannot
+      # spoof a domain class or fabricate the canonical copy.
+      DOMAIN_CLASS = ::Kernel.instance_method(:class)
+      IDENTITY = ::BasicObject.instance_method(:equal?)
+      ARRAY_EACH = ::Array.instance_method(:each)
+      HASH_EACH = ::Hash.instance_method(:each)
+      STRING_ENCODING = ::String.instance_method(:encoding)
+      STRING_VALID_ENCODING = ::String.instance_method(:valid_encoding?)
+      private_constant :DOMAIN_CLASS, :IDENTITY, :ARRAY_EACH, :HASH_EACH,
+                       :STRING_ENCODING, :STRING_VALID_ENCODING
+
       ASSERTION_KEYWORDS = %w[
         type properties required additionalProperties items
         enum const minimum maximum minLength maxLength minItems maxItems
@@ -118,7 +132,7 @@ module RubyMCP
       # deep-frozen module-owned copy, or Invalid / Unsupported with a
       # deterministic path and reason. The input is read only.
       def self.declare(value)
-        unless value.is_a?(Hash)
+        unless ::Hash.equal?(domain_class(value))
           # A boolean root is valid JSON Schema but outside the
           # documented subset boundary — boolean schemas are supported
           # in subschema positions only. Anything else (scalar, null,
@@ -282,11 +296,11 @@ module RubyMCP
           if value.is_a?(String)
             [value]
           elsif value.is_a?(Array) && value.empty?
-            # 2020-12 permits an empty type array (spec-valid but
-            # vacuous — no instance can validate); the subset declines
-            # it, consistent with required:[]/enum:[].
-            return Unsupported.new(path: path,
-                                   reason: "type must be a non-empty array of type names")
+            # Unlike required:[]/enum:[], an empty type array is NOT a
+            # spec-valid vacuous value: the 2020-12 meta-schema pins
+            # minItems:1 on type's array form, so this is a malformed
+            # keyword shape (pc-sch-malformed).
+            return invalid(path, "type must be a type name or non-empty array of type names")
           elsif value.is_a?(Array) && value.all? { |t| t.is_a?(String) }
             value
           else
@@ -338,8 +352,17 @@ module RubyMCP
       # true => true) to spoof a boolean; identity cannot be spoofed
       # that way — the same convention enter_container's cycle check
       # already uses.
+      # The receiver's real class — nil for BasicObject-descended input
+      # (Kernel#class cannot bind to it), which fails every domain
+      # check downstream without dispatching anything on the input.
+      def self.domain_class(value)
+        DOMAIN_CLASS.bind_call(value)
+      rescue TypeError
+        nil
+      end
+
       def self.json_boolean?(value)
-        value.equal?(true) || value.equal?(false)
+        IDENTITY.bind_call(value, true) || IDENTITY.bind_call(value, false)
       end
 
       # Subschema positions outside properties/items/
@@ -362,37 +385,44 @@ module RubyMCP
         if budget[0] < 0
           raise Protocol::CodecError, "declaration value count exceeds #{MAX_JSON_VALUES}"
         end
-        case value
-        when nil, true, false, Integer
+        # Exact-class domain admission: the JSON domain is the six
+        # plain classes. A subclass instance — or an object spoofing
+        # is_a?/instance_of?/equal?, or a plain Hash/Array/String
+        # carrying a singleton override — is rejected as non-JSON-domain
+        # before any of its own methods (each/map/encoding/
+        # valid_encoding?) can run, so neither domain validation nor the
+        # defensive copy can be bypassed or misrouted.
+        klass = domain_class(value)
+        if json_boolean?(value) ||
+           ::NilClass.equal?(klass) || ::Integer.equal?(klass)
           value
-        when Float
+        elsif ::Float.equal?(klass)
           unless value.finite?
             raise Protocol::CodecError, "non-finite number is not a supported JSON value"
           end
           value
-        when String
+        elsif ::String.equal?(klass)
           unless encodable_string?(value)
             raise Protocol::CodecError, "string is not valid UTF-8 JSON content"
           end
-          # Plain String, not dup: a String subclass must not survive
-          # into the canonical copy — the accepted schema carries JSON
-          # domain values, and a subclass's overridden methods (e.g.
-          # ==) would reach M1-F/M1-G inside a frozen object.
           String.new(value)
-        when Array
+        elsif ::Array.equal?(klass)
           enter_container(value, ancestors)
-          out = value.map { |e| copy_json_value(e, ancestors, budget) }
+          out = []
+          ARRAY_EACH.bind_call(value) do |element|
+            out << copy_json_value(element, ancestors, budget)
+          end
           ancestors.pop
           out
-        when Hash
+        elsif ::Hash.equal?(klass)
           enter_container(value, ancestors)
           # Hash.new, not {}: under Spinel a plain-String literal key in
           # the store below narrows the inferred hash to String-keyed
           # and rejects Hash/Array member values; a constructed Hash
           # stays generic. Semantically identical (nil default).
           out = Hash.new
-          value.each do |key, element|
-            unless key.is_a?(String) && encodable_string?(key)
+          HASH_EACH.bind_call(value) do |key, element|
+            unless ::String.equal?(domain_class(key)) && encodable_string?(key)
               raise Protocol::CodecError, "object key must be a valid UTF-8 String"
             end
             out[String.new(key)] = copy_json_value(element, ancestors, budget)
@@ -400,12 +430,12 @@ module RubyMCP
           ancestors.pop
           out
         else
-          raise Protocol::CodecError, "#{value.class} is not a supported JSON value"
+          raise Protocol::CodecError, "#{klass} is not a supported JSON value"
         end
       end
 
       def self.enter_container(container, ancestors)
-        if ancestors.any? { |open| open.equal?(container) }
+        if ancestors.any? { |open| IDENTITY.bind_call(open, container) }
           raise Protocol::CodecError, "cyclic declaration cannot be accepted"
         end
         if ancestors.length >= MAX_JSON_DEPTH
@@ -422,9 +452,9 @@ module RubyMCP
       # behaviorally identical (test/schema/definition_test.rb's
       # binary/invalid-encoding cases cover both sides).
       def self.encodable_string?(string)
-        tag = string.encoding
-        (tag == Encoding::UTF_8 || tag == Encoding::US_ASCII) &&
-          string.valid_encoding?
+        tag = STRING_ENCODING.bind_call(string)
+        (::Encoding::UTF_8.equal?(tag) || ::Encoding::US_ASCII.equal?(tag)) &&
+          STRING_VALID_ENCODING.bind_call(string)
       end
 
       def self.deep_freeze(value)
@@ -443,7 +473,7 @@ module RubyMCP
 
       private_class_method :walk_schema, :check_assertion, :check_type,
                            :check_annotation, :json_schema_node?,
-                           :json_boolean?, :walk_subschema,
+                           :json_boolean?, :domain_class, :walk_subschema,
                            :copy_json_value, :enter_container,
                            :encodable_string?, :deep_freeze, :invalid
     end
