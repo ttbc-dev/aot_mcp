@@ -4,8 +4,8 @@ Status: **PASS** on CRuby 4.0.10, CRuby 3.4.13, and pinned Spinel
 `22e95820` (`master-22e95820`) — macOS arm64 locally; Linux x86-64
 **NOT RUN** locally, **PASS via manual dispatch**: `workflow_dispatch`
 run
-[50505506258](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50505506258)
-on branch `issue-27-agent` at head `8f55c28` passed the required
+[50509177565](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50509177565)
+on branch `issue-27-agent` at head `9f55f13` passed the required
 product-test step on both native legs (4/4 PASS each).
 
 Issue: #27 — M1-E: Define and validate the supported JSON Schema
@@ -59,8 +59,8 @@ mise exec ruby@4.0.10 -- make native-probes
 | `make native-test REQUIRE=1` (pinned Spinel) | every entry compiled+ran | 4/4 PASS — `definition_test.rb` compiled and ran natively | PASS | [native-test-darwin-arm64.log](2026-12-19-m1-e-schema-declaration/native-test-darwin-arm64.log), [definition compile](2026-12-19-m1-e-schema-declaration/definition_test.compile.log)/[run](2026-12-19-m1-e-schema-declaration/definition_test.run.log) logs |
 | `make native-smoke` | `smoke: PASS` | PASS | PASS | [native-smoke-darwin-arm64.log](2026-12-19-m1-e-schema-declaration/native-smoke-darwin-arm64.log) |
 | `make native-probes` | 6 M0 probes match goldens | 6 PASS | PASS | [native-probes-darwin-arm64.log](2026-12-19-m1-e-schema-declaration/native-probes-darwin-arm64.log) |
-| `make native-test` @ Linux x86-64 (dispatched run) | required product-test step at the dispatched head `8f55c28` | `workflow_dispatch` run [50505506258](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50505506258) at head `8f55c28` — 4/4 PASS | PASS @ `8f55c28` | [native-test.log](2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/native-test.log), [definition compile](2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/native-test/schema/definition_test.compile.log)/[run](2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/native-test/schema/definition_test.run.log) logs, [provenance](2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/README.md) |
-| `make native-test` @ darwin-arm64 (dispatched run) | required product-test step at the dispatched head `8f55c28` | same run `50505506258`, `blacksmith-6vcpu-macos-15` leg — 4/4 PASS | PASS @ `8f55c28` | [native-test.log](2026-12-19-m1-e-schema-declaration/darwin-arm64-ci/native-test.log), [definition compile](2026-12-19-m1-e-schema-declaration/darwin-arm64-ci/native-test/schema/definition_test.compile.log)/[run](2026-12-19-m1-e-schema-declaration/darwin-arm64-ci/native-test/schema/definition_test.run.log) logs, [provenance](2026-12-19-m1-e-schema-declaration/darwin-arm64-ci/README.md) |
+| `make native-test` @ Linux x86-64 (dispatched run) | required product-test step at the dispatched head `9f55f13` | `workflow_dispatch` run [50509177565](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50509177565) at head `9f55f13` — 4/4 PASS | PASS @ `9f55f13` | [native-test.log](2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/native-test.log), [definition compile](2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/native-test/schema/definition_test.compile.log)/[run](2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/native-test/schema/definition_test.run.log) logs, [provenance](2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/README.md) |
+| `make native-test` @ darwin-arm64 (dispatched run) | required product-test step at the dispatched head `9f55f13` | same run `50509177565`, `blacksmith-6vcpu-macos-15` leg — 4/4 PASS | PASS @ `9f55f13` | [native-test.log](2026-12-19-m1-e-schema-declaration/darwin-arm64-ci/native-test.log), [definition compile](2026-12-19-m1-e-schema-declaration/darwin-arm64-ci/native-test/schema/definition_test.compile.log)/[run](2026-12-19-m1-e-schema-declaration/darwin-arm64-ci/native-test/schema/definition_test.run.log) logs, [provenance](2026-12-19-m1-e-schema-declaration/darwin-arm64-ci/README.md) |
 
 Declaration case coverage (all inside `definition_test.rb`, executed
 on all three runtimes):
@@ -107,7 +107,7 @@ bounds, ownership, and deterministic path+reason failures.
 Not proven here: instance evaluation (M1-F, #28), Tool metadata
 payload wiring (M1-G, #29), registration/advertisement (M2). Linux
 x86-64 and darwin-arm64 native legs run via the dispatched native
-workflow (run `50505506258` at head `8f55c28` — the last commit
+workflow (run `50509177565` at head `9f55f13` — the last commit
 touching product code or tests; the trailing evidence commit only
 adds these logs), evidence under
 [linux-x86_64-ci](2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/)
