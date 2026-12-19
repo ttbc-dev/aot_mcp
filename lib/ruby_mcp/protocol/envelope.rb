@@ -202,11 +202,15 @@ module RubyMCP
         unless result.is_a?(Hash)
           raise ArgumentError, "result must be a JSON object"
         end
+
+        envelope = { "jsonrpc" => JSONRPC_VERSION, "id" => id, "result" => result }
         # Same eager encodability rule as error data (D-8): a result
         # that cannot become JSON fails at build, not mid-serialization.
-        JSONCodec.encode(result)
-
-        { "jsonrpc" => JSONRPC_VERSION, "id" => id, "result" => result }
+        # The check encodes the built envelope, not the standalone
+        # value — a result near the wire bounds can fit alone yet
+        # overflow under the envelope's extra levels.
+        JSONCodec.encode(envelope)
+        envelope
       end
 
       # JSONRPCErrorResponse: jsonrpc + optional id + error object —
@@ -228,15 +232,16 @@ module RubyMCP
         end
 
         error = { "code" => code, "message" => text }
-        unless data.nil?
-          # Eager encodability check: data that cannot become JSON must
-          # fail here, not mid-serialization at the transport edge.
-          JSONCodec.encode(data)
-          error["data"] = data
-        end
+        error["data"] = data unless data.nil?
         envelope = { "jsonrpc" => JSONRPC_VERSION }
         envelope["id"] = id unless id.nil?
         envelope["error"] = error
+        # Eager encodability check: data that cannot become JSON must
+        # fail here, not mid-serialization at the transport edge. The
+        # built envelope is encoded, not standalone data — the added
+        # envelope/error levels can push a boundary value over the
+        # wire bounds.
+        JSONCodec.encode(envelope)
         envelope
       end
 
