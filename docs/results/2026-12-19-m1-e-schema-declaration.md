@@ -70,8 +70,9 @@ on all three runtimes):
 | Acceptance | `{}`, `{"type":"object"}`, union types, items, required, nested properties, enum/const, minimum/maximum (int + float), min/maxLength, min/maxItems, additionalProperties true/false/subschema, boolean subschemas in properties/items, tolerated annotations title/description/default, realistic multi-field tool schema through both `declare` and `declare_tool_root` | PASS |
 | Dialect | `pc-sch-default` (absent → 2020-12), `pc-sch-canonical` (canonical URI ± `#`), `pc-sch-other-dialect` (draft-07 → `Unsupported` at `$.$schema`), nested `$schema` → `Unsupported`, non-string `$schema` → `Invalid` | PASS |
 | Root rules | `pc-sch-root` — `declare_tool_root` rejects `type:"array"`, union type, absent type; scalar/null/array roots → `Invalid`; boolean root → `Unsupported` (valid-but-outside-subset, `pc-sch-boolean`) | PASS |
-| Malformed (pc-sch-malformed) | 25 bad-shape cases covering every supported keyword in a bad shape with deterministic `$.member` paths (type names/unions, properties, required, additionalProperties, items, enum, minimum/maximum, min*/max* counts, title/description), deep malformed-subschema path, cyclic input, Symbol keys, non-JSON members, non-finite numbers | PASS |
-| Unsupported (pc-sch-unsupported) | all 32 listed keywords (`$ref`, `pattern`, `format`, `allOf`/`oneOf`/`anyOf`/`not`, `dependentRequired`, `patternProperties`, `prefixItems`, `contains`, `propertyNames`, `minProperties`/`maxProperties`, `multipleOf`, `uniqueItems`, `if`/`then`/`else`, `$id`/`$anchor`/`$dynamicAnchor`/`$defs`/`$vocabulary`, `$comment`, `readOnly`/`writeOnly`, `examples`, `deprecated`, `content*`) at root and nested; `items` tuple form | PASS |
+| Malformed (pc-sch-malformed) | bad-shape cases covering every supported keyword in a bad shape with deterministic `$.member` paths (type names/unions, properties, required, additionalProperties, items, enum, minimum/maximum, min*/max* counts — incl. negative and non-integral values —, title/description), deep malformed-subschema path, cyclic input, Symbol keys, non-JSON members, non-finite numbers | PASS |
+| Integer semantics | count keywords accept integral JSON numbers — `minLength: 1.0` (decoded as Float) accepted per JSON Schema integer semantics, alongside Ruby `Integer` | PASS |
+| Unsupported (pc-sch-unsupported) | all 33 listed keywords (`$ref`/`$dynamicRef`, `pattern`, `format`, `allOf`/`oneOf`/`anyOf`/`not`, `dependentRequired`, `patternProperties`, `prefixItems`, `contains`, `propertyNames`, `minProperties`/`maxProperties`, `multipleOf`, `uniqueItems`, `if`/`then`/`else`, `$id`/`$anchor`/`$dynamicAnchor`/`$defs`/`$vocabulary`, `$comment`, `readOnly`/`writeOnly`, `examples`, `deprecated`, `content*`) at root and nested; `items` tuple form; spec-valid vacuous values `required:[]`/`enum:[]` (2020-12 permits both — the subset declines them) | PASS |
 | Bounds (pc-sch-bounds) | depth 64 accepted / 65 rejected; subschema count at bound accepted / over bound rejected | PASS |
 | Ownership | accepted schema is deep-frozen module-owned copy; caller input unfrozen and unmutated; post-hoc caller mutation cannot reach the copy; `FrozenError` on copy mutation | PASS |
 
@@ -83,9 +84,17 @@ on all three runtimes):
 - Plain frozen outcome classes; no metaprogramming, no eval, no
   regex translation, no external resolution.
 - Distinct `Invalid` vs `Unsupported` failure classes are a load-bearing
-  contract (`pc-sch-malformed` vs `pc-sch-unsupported`) — future
-  keyword support must land as implemented+verified evaluation in M1-F
-  before a keyword may move from Unsupported to accepted.
+  contract (`pc-sch-malformed` vs `pc-sch-unsupported`) — spec-valid
+  values the subset declines (e.g. `required:[]`, `enum:[]`) land as
+  `Unsupported`, never `Invalid`; future keyword support must land as
+  implemented+verified evaluation in M1-F before a keyword may move
+  from Unsupported to accepted.
+- A schema at the declaration bound (64 subschema levels ≈ 129 JSON
+  containers) can exceed the codec's wire bound (`MAX_DEPTH` 100) —
+  declaration acceptance does not imply wire-encodability; encoding
+  for advertisement fails explicitly at the M1-C boundary, never
+  silently. This is a documented interaction, not a defect: the bounds
+  are pinned by different contracts (`pc-sch-bounds` vs `pc-json-depth`).
 
 ## Bounded conclusion
 

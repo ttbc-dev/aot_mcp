@@ -45,6 +45,10 @@ assert_equal(Accepted, declare({ "type" => "number", "minimum" => 1.5, "maximum"
              "float bounds accepted")
 assert_equal(Accepted, declare({ "type" => "string", "minLength" => 1, "maxLength" => 64 }).class,
              "minLength/maxLength accepted")
+assert_equal(Accepted, declare({ "type" => "string", "minLength" => 1.0, "maxLength" => 64.0 }).class,
+             "integral-float counts accepted (JSON Schema integer semantics)")
+assert_equal(Accepted, declare({ "type" => "array", "minItems" => 0.0, "maxItems" => 2.0 }).class,
+             "integral-float minItems/maxItems accepted")
 assert_equal(Accepted, declare({ "type" => "array", "minItems" => 0, "maxItems" => 3 }).class,
              "minItems/maxItems accepted")
 assert_equal(Accepted, declare({ "type" => "object", "additionalProperties" => false }).class,
@@ -146,17 +150,18 @@ bad_shapes = [
   [{ "properties" => [] }, "$.properties", "non-object properties"],
   [{ "properties" => { "x" => 5 } }, "$.properties.x", "non-schema subschema"],
   [{ "required" => "a" }, "$.required", "non-array required"],
-  [{ "required" => [] }, "$.required", "empty required"],
   [{ "required" => ["a", "a"] }, "$.required", "duplicate required entries"],
   [{ "required" => [1] }, "$.required", "non-string required entry"],
   [{ "additionalProperties" => "yes" }, "$.additionalProperties", "bad additionalProperties"],
   [{ "items" => 5 }, "$.items", "non-schema items"],
   [{ "enum" => "x" }, "$.enum", "non-array enum"],
-  [{ "enum" => [] }, "$.enum", "empty enum"],
   [{ "minimum" => "0" }, "$.minimum", "non-numeric minimum"],
   [{ "maximum" => [1] }, "$.maximum", "non-numeric maximum"],
   [{ "minLength" => -1 }, "$.minLength", "negative minLength"],
+  [{ "minLength" => -1.0 }, "$.minLength", "negative integral-float minLength"],
   [{ "minLength" => 1.5 }, "$.minLength", "non-integer minLength"],
+  [{ "minLength" => Float::INFINITY }, "$", "infinite minLength (domain)"],
+  [{ "minLength" => Float::NAN }, "$", "NaN minLength (domain)"],
   [{ "maxLength" => "x" }, "$.maxLength", "non-integer maxLength"],
   [{ "minItems" => -2 }, "$.minItems", "negative minItems"],
   [{ "maxItems" => true }, "$.maxItems", "non-integer maxItems"],
@@ -193,6 +198,16 @@ end
 o = declare({ "type" => "array", "items" => [{ "type" => "string" }] })
 assert_equal(Unsupported, o.class, "items tuple form unsupported")
 assert_equal("$.items", o.path, "items tuple path")
+
+# Spec-valid but vacuous keyword values are Unsupported, not malformed:
+# 2020-12 allows required:[] ("elements, if any") and words enum
+# non-emptiness as SHOULD — the subset declines both.
+o = declare({ "type" => "object", "required" => [] })
+assert_equal(Unsupported, o.class, "empty required is valid-but-vacuous → unsupported")
+assert_equal("$.required", o.path, "empty required path")
+o = declare({ "type" => "string", "enum" => [] })
+assert_equal(Unsupported, o.class, "empty enum is valid-but-vacuous → unsupported")
+assert_equal("$.enum", o.path, "empty enum path")
 
 # Unsupported nests too — not just at the root.
 o = declare({ "properties" => { "x" => { "type" => "string", "pattern" => "^a" } } })

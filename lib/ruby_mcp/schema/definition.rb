@@ -138,7 +138,10 @@ module RubyMCP
             # — the accepted outcome never aliases the caller's
             # structure. The codec's own wire-oriented bounds are not
             # reused: a legitimately 64-level schema nests JSON
-            # containers ~129 deep, over the codec's 100.
+            # containers ~129 deep, over the codec's 100. A schema at
+            # the declaration bound can therefore exceed the wire
+            # bound — encoding for advertisement fails explicitly at
+            # that boundary (M1-C), never silently.
             copy_json_value(value, [], [MAX_JSON_VALUES])
           rescue Protocol::CodecError
             return invalid("$", "declaration is not a supported JSON value")
@@ -214,9 +217,13 @@ module RubyMCP
           end
           nil
         when "required"
-          unless value.is_a?(Array) && !value.empty?
-            return invalid(path, "required must be a non-empty array")
-          end
+          return invalid(path, "required must be an array") unless value.is_a?(Array)
+          # 2020-12 permits an empty required ("elements in the array,
+          # if any, MUST be unique strings"), so `[]` is spec-valid —
+          # the subset declines it as vacuous, which lands as
+          # Unsupported rather than malformed.
+          return Unsupported.new(path: path, reason: "required must be a non-empty array") if value.empty?
+
           value.each do |entry|
             return invalid(path, "required entries must be strings") unless entry.is_a?(String)
           end
@@ -236,11 +243,12 @@ module RubyMCP
 
           walk_subschema(value, path, depth, budget)
         when "enum"
-          # Pinned choice: an empty enum is rejected as malformed even
-          # though 2020-12 words non-emptiness as SHOULD — a vacuous
-          # enum carries no expressible values and accepting it would
-          # silently weaken the declaration a tool advertises.
-          return invalid(path, "enum must be a non-empty array") unless value.is_a?(Array) && !value.empty?
+          return invalid(path, "enum must be an array") unless value.is_a?(Array)
+          # 2020-12 words non-emptiness as SHOULD, so `[]` is
+          # spec-valid — the subset declines a vacuous enum (it would
+          # silently weaken the declaration a tool advertises), which
+          # lands as Unsupported rather than malformed.
+          return Unsupported.new(path: path, reason: "enum must be a non-empty array") if value.empty?
 
           nil
         when "const"
@@ -250,11 +258,22 @@ module RubyMCP
 
           nil
         when "minLength", "maxLength", "minItems", "maxItems"
-          unless value.is_a?(Integer) && value >= 0
-            return invalid(path, "#{keyword} must be a non-negative integer")
-          end
+          # JSON Schema integer semantics: a number with zero
+          # fractional part counts, so an integral Float like 1.0 is a
+          # valid count (decoded JSON `1.0` arrives as Float). The
+          # accepted copy carries the value verbatim — downstream
+          # comparison is unaffected by Float vs Integer.
+          return invalid(path, "#{keyword} must be a non-negative integer") unless non_negative_integer?(value)
 
           nil
+        end
+      end
+
+      def self.non_negative_integer?(value)
+        case value
+        when Integer then value >= 0
+        when Float then value.finite? && value >= 0 && value == value.truncate
+        else false
         end
       end
 
