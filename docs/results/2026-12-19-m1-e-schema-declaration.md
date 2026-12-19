@@ -96,9 +96,21 @@ on all three runtimes):
   (`Kernel#class`, `Object#equal?`, `Hash#each`, `Array#each`,
   `String#encoding`/`valid_encoding?`) — no user-overridable method
   runs on an unverified value, so subclass instances, `is_a?`/
-  `instance_of?`/`equal?`-spoofing objects, singleton-overridden plain
-  instances, and `BasicObject` descendants are all `Invalid`. The
-  accepted copy can only carry plain
+  `instance_of?`/`equal?`-spoofing objects, and `BasicObject`
+  descendants are all `Invalid`. A singleton override on a plain
+  Hash/Array/String instance is instead inert — the bound
+  implementations read the object's real contents, so an overridden
+  `each` can neither hide members nor fabricate the copy and the
+  instance is processed by its real class (a singleton-hidden `$ref`
+  still reports `Unsupported` at `$.` + its key, an overridden
+  `encoding` cannot forge a rejection — CRuby-only behavior, since
+  Spinel rejects per-object method tables at compile time); a
+  `compare_by_identity` hash whose string-equal-but-distinct keys would
+  collapse in the copy is rejected the same way (untestable under
+  Spinel — such a hash cannot be passed as a value there — but the
+  check is live under CRuby). The non-JSON refusal never interpolates
+  the rejected value's class, so a class with a raising `to_s` still
+  surfaces as `Invalid`. The accepted copy can only carry plain
   `String`/`Hash`/`Array`/`Integer`/`Float`/`true`/`false`/`nil`.
   The member-copy hash is built with `Hash.new` because under Spinel a
   literal-`{}` hash narrows to String-keyed and rejects Hash/Array

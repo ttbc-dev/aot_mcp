@@ -354,6 +354,26 @@ o = declare(Bare.new)
 assert_equal(Invalid, o.class, "BasicObject descendant is not a JSON value")
 assert_equal("$", o.path, "BasicObject descendant reports the malformed root")
 
+# (A compare_by_identity hash carrying string-equal-but-distinct keys
+# would collapse in the copy — the product check rejects the shrink as
+# malformed. Under Spinel an identity-keyed hash may not be used as
+# anything but a receiver, so the attack object cannot be passed to
+# declare and no test can build one there.)
+
+# The non-JSON refusal never calls the rejected value's class methods —
+# a class whose to_s/inspect raise must still surface as Invalid.
+class Screaming
+  def self.to_s
+    raise "do not call me"
+  end
+  def self.inspect
+    raise "do not call me"
+  end
+end
+o = declare({ "x" => Screaming.new })
+assert_equal(Invalid, o.class, "class with raising to_s is still a clean refusal")
+assert_equal("$", o.path, "raising-class member reports the root")
+
 # --- Ownership: accepted copy is frozen, caller input untouched ----------
 
 src = { "type" => "object", "properties" => { "x" => { "type" => "string" } } }

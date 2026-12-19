@@ -421,16 +421,27 @@ module RubyMCP
           # and rejects Hash/Array member values; a constructed Hash
           # stays generic. Semantically identical (nil default).
           out = Hash.new
+          pairs = 0
           ::Hash.instance_method(:each).bind(value).call do |key, element|
+            pairs += 1
             unless ::String.equal?(domain_class(key)) && encodable_string?(key)
               raise Protocol::CodecError, "object key must be a valid UTF-8 String"
             end
             out[String.new(key)] = copy_json_value(element, ancestors, budget)
           end
+          # A compare_by_identity input can carry string-equal-but-
+          # distinct keys that collapse in an ordinary hash — a decoded
+          # JSON object never contains them, so a shrinking copy means
+          # the input was outside the JSON domain.
+          if out.size != pairs
+            raise Protocol::CodecError, "object keys must be distinct strings"
+          end
           ancestors.pop
           out
         else
-          raise Protocol::CodecError, "#{klass} is not a supported JSON value"
+          # No interpolation: klass's own to_s/inspect is user-defined
+          # code and may raise — the refusal must be a plain CodecError.
+          raise Protocol::CodecError, "declaration contains a non-JSON value"
         end
       end
 
@@ -473,9 +484,11 @@ module RubyMCP
 
       private_class_method :walk_schema, :check_assertion, :check_type,
                            :check_annotation, :json_schema_node?,
-                           :json_boolean?, :domain_class, :walk_subschema,
-                           :copy_json_value, :enter_container,
-                           :encodable_string?, :deep_freeze, :invalid
+                           :json_boolean?, :domain_class,
+                           :non_negative_integer?, :walk_subschema,
+                           :copy_json_value,
+                           :enter_container, :encodable_string?,
+                           :deep_freeze, :invalid
     end
   end
 end
