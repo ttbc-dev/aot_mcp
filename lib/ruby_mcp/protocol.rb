@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "protocol/json_codec"
+require_relative "protocol/envelope"
 
 module RubyMCP
   # Protocol core layer (M1): pure functions over parsed JSON values —
