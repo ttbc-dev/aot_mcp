@@ -123,7 +123,7 @@ module RubyMCP
           # documented subset boundary — boolean schemas are supported
           # in subschema positions only. Anything else (scalar, null,
           # array, non-JSON input) is not a schema at all.
-          if value == true || value == false
+          if json_boolean?(value)
             return Unsupported.new(path: "$",
                                    reason: "boolean root schemas are not supported; the root must be a schema object")
           end
@@ -182,7 +182,7 @@ module RubyMCP
         if depth > MAX_DEPTH
           return invalid(path, "schema nesting exceeds #{MAX_DEPTH}")
         end
-        return nil if schema == true || schema == false
+        return nil if json_boolean?(schema)
 
         schema.each_key do |keyword|
           member_path = "#{path}.#{keyword}"
@@ -330,7 +330,16 @@ module RubyMCP
 
       # A subschema position accepts a schema object or a boolean.
       def self.json_schema_node?(value)
-        value.is_a?(Hash) || value == true || value == false
+        value.is_a?(Hash) || json_boolean?(value)
+      end
+
+      # Identity, not ==: only the literal true/false singletons are
+      # boolean schemas. A non-JSON object may overload == (value ==
+      # true => true) to spoof a boolean; identity cannot be spoofed
+      # that way — the same convention enter_container's cycle check
+      # already uses.
+      def self.json_boolean?(value)
+        value.equal?(true) || value.equal?(false)
       end
 
       # Subschema positions outside properties/items/
@@ -365,7 +374,11 @@ module RubyMCP
           unless encodable_string?(value)
             raise Protocol::CodecError, "string is not valid UTF-8 JSON content"
           end
-          value.dup
+          # Plain String, not dup: a String subclass must not survive
+          # into the canonical copy — the accepted schema carries JSON
+          # domain values, and a subclass's overridden methods (e.g.
+          # ==) would reach M1-F/M1-G inside a frozen object.
+          String.new(value)
         when Array
           enter_container(value, ancestors)
           out = value.map { |e| copy_json_value(e, ancestors, budget) }
@@ -373,12 +386,16 @@ module RubyMCP
           out
         when Hash
           enter_container(value, ancestors)
-          out = {}
+          # Hash.new, not {}: under Spinel a plain-String literal key in
+          # the store below narrows the inferred hash to String-keyed
+          # and rejects Hash/Array member values; a constructed Hash
+          # stays generic. Semantically identical (nil default).
+          out = Hash.new
           value.each do |key, element|
             unless key.is_a?(String) && encodable_string?(key)
               raise Protocol::CodecError, "object key must be a valid UTF-8 String"
             end
-            out[key.dup] = copy_json_value(element, ancestors, budget)
+            out[String.new(key)] = copy_json_value(element, ancestors, budget)
           end
           ancestors.pop
           out
@@ -426,9 +443,9 @@ module RubyMCP
 
       private_class_method :walk_schema, :check_assertion, :check_type,
                            :check_annotation, :json_schema_node?,
-                           :walk_subschema, :copy_json_value,
-                           :enter_container, :encodable_string?,
-                           :deep_freeze, :invalid
+                           :json_boolean?, :walk_subschema,
+                           :copy_json_value, :enter_container,
+                           :encodable_string?, :deep_freeze, :invalid
     end
   end
 end

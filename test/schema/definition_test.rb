@@ -267,6 +267,37 @@ o = declare({ "type" => "object", "properties" =>
               { "k" => { "title" => "\xFF".dup.force_encoding(Encoding::UTF_8) } } })
 assert_equal(Invalid, o.class, "invalid-UTF-8 member string rejected")
 
+# Boolean detection is identity (equal?), not ==: a non-JSON object
+# overloading == must not be classified as a boolean schema — malformed
+# at the root, malformed in a subschema position.
+class EqualitySpoof
+  def ==(other)
+    true
+  end
+end
+o = declare(EqualitySpoof.new)
+assert_equal(Invalid, o.class, "== spoof is not a boolean root schema")
+assert_equal("$", o.path, "== spoof reports the malformed root")
+
+class BoolSpoofString < String
+  def ==(other)
+    true
+  end
+end
+o = declare({ "properties" => { "x" => BoolSpoofString.new("yes") } })
+assert_equal(Invalid, o.class, "String subclass with overloaded == is not a boolean subschema")
+assert_equal("$.properties.x", o.path, "spoofed subschema reports its position")
+
+# The canonical copy normalizes String subclasses — member values AND
+# hash keys — to plain String so overridden methods never ride the
+# accepted frozen outcome into M1-F/M1-G.
+class SubbedString < String
+end
+out = declare({ SubbedString.new("title") => SubbedString.new("T") })
+assert_equal(Accepted, out.class, "String subclass members accepted as strings")
+assert_equal(String, out.schema.keys.first.class, "subclass key normalized to plain String")
+assert_equal(String, out.schema["title"].class, "subclass value normalized to plain String")
+
 # --- Ownership: accepted copy is frozen, caller input untouched ----------
 
 src = { "type" => "object", "properties" => { "x" => { "type" => "string" } } }
