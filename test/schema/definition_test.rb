@@ -88,7 +88,7 @@ tool_schema = {
 }
 out = declare(tool_schema)
 assert_equal(Accepted, out.class, "realistic multi-field tool schema accepted")
-assert_equal(Def.declare_tool_root(tool_schema).class, Accepted,
+assert_equal(Accepted, Def.declare_tool_root(tool_schema).class,
              "realistic tool schema passes the tool root gate")
 
 # --- Dialect (pc-sch-default / pc-sch-canonical / pc-sch-other-dialect) -
@@ -192,6 +192,10 @@ unsupported_keywords.each do |kw|
   assert_equal(Unsupported, o.class, "keyword #{kw} is rejected as unsupported")
   assert_equal("$.#{kw}", o.path, "keyword #{kw} path")
   assert(o.reason.include?(kw), "keyword #{kw} named in reason")
+
+  nested = declare({ "properties" => { "x" => { kw => nil } } })
+  assert_equal(Unsupported, nested.class, "nested keyword #{kw} is rejected as unsupported")
+  assert_equal("$.properties.x.#{kw}", nested.path, "nested keyword #{kw} path")
 end
 
 # items array (tuple) form is explicitly unsupported, not malformed.

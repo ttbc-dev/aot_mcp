@@ -59,8 +59,8 @@ mise exec ruby@4.0.10 -- make native-probes
 | `make native-test REQUIRE=1` (pinned Spinel) | every entry compiled+ran | 4/4 PASS — `definition_test.rb` compiled and ran natively | PASS | [native-test-darwin-arm64.log](2026-12-19-m1-e-schema-declaration/native-test-darwin-arm64.log), [definition compile](2026-12-19-m1-e-schema-declaration/definition_test.compile.log)/[run](2026-12-19-m1-e-schema-declaration/definition_test.run.log) logs |
 | `make native-smoke` | `smoke: PASS` | PASS | PASS | [native-smoke-darwin-arm64.log](2026-12-19-m1-e-schema-declaration/native-smoke-darwin-arm64.log) |
 | `make native-probes` | 6 M0 probes match goldens | 6 PASS | PASS | [native-probes-darwin-arm64.log](2026-12-19-m1-e-schema-declaration/native-probes-darwin-arm64.log) |
-| `make native-test` @ Linux x86-64 (dispatched run) | required product-test step at this head | `workflow_dispatch` run [50497961564](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50497961564) at head `859dd7e` — 4/4 PASS | PASS | [native-test.log](2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/native-test.log), [definition compile](2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/native-test/schema/definition_test.compile.log)/[run](2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/native-test/schema/definition_test.run.log) logs, [provenance](2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/README.md) |
-| `make native-test` @ darwin-arm64 (dispatched run) | required product-test step at this head | same run `50497961564`, `blacksmith-6vcpu-macos-15` leg — 4/4 PASS | PASS | [native-test.log](2026-12-19-m1-e-schema-declaration/darwin-arm64-ci/native-test.log), [definition compile](2026-12-19-m1-e-schema-declaration/darwin-arm64-ci/native-test/schema/definition_test.compile.log)/[run](2026-12-19-m1-e-schema-declaration/darwin-arm64-ci/native-test/schema/definition_test.run.log) logs, [provenance](2026-12-19-m1-e-schema-declaration/darwin-arm64-ci/README.md) |
+| `make native-test` @ Linux x86-64 (dispatched run) | required product-test step at the dispatched head `859dd7e` | `workflow_dispatch` run [50497961564](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50497961564) at head `859dd7e` — 4/4 PASS | PASS @ `859dd7e` | [native-test.log](2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/native-test.log), [definition compile](2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/native-test/schema/definition_test.compile.log)/[run](2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/native-test/schema/definition_test.run.log) logs, [provenance](2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/README.md) |
+| `make native-test` @ darwin-arm64 (dispatched run) | required product-test step at the dispatched head `859dd7e` | same run `50497961564`, `blacksmith-6vcpu-macos-15` leg — 4/4 PASS | PASS @ `859dd7e` | [native-test.log](2026-12-19-m1-e-schema-declaration/darwin-arm64-ci/native-test.log), [definition compile](2026-12-19-m1-e-schema-declaration/darwin-arm64-ci/native-test/schema/definition_test.compile.log)/[run](2026-12-19-m1-e-schema-declaration/darwin-arm64-ci/native-test/schema/definition_test.run.log) logs, [provenance](2026-12-19-m1-e-schema-declaration/darwin-arm64-ci/README.md) |
 
 Declaration case coverage (all inside `definition_test.rb`, executed
 on all three runtimes):
@@ -109,3 +109,8 @@ workflow (run `50497961564` at head `859dd7e`), evidence under
 [linux-x86_64-ci](2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/)
 and
 [darwin-arm64-ci](2026-12-19-m1-e-schema-declaration/darwin-arm64-ci/).
+Run `50497961564` predates the review-fix commits after `859dd7e`
+(declaration reclassification, coverage/test and doc updates); those
+heads are re-verified locally by the `make check`/`native-test` rows
+above, and the merge head's native legs run via the standard
+dispatch/PR-CI loop.
