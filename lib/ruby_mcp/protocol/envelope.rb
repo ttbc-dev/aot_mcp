@@ -57,18 +57,19 @@ module RubyMCP
       RPC_PREFIX = "rpc."
       JSONRPC_VERSION = "2.0"
 
-      # Valid call-shaped frame carrying a request id. params is the
-      # decoded JSON object as passed to classify, or nil when the
-      # member was absent or explicit null (pc-params-object: null is
-      # treated as absent). The Hash is shared with the decoded frame —
-      # protocol code treats it as read-only.
+      # Valid call-shaped frame carrying a request id. params is a
+      # frozen top-level copy of the decoded frame's params Hash — a
+      # consumer cannot mutate the caller's decoded members through it
+      # (nested structure stays shared and is treated as read-only);
+      # nil when the member was absent or explicit null
+      # (pc-params-object: null is treated as absent).
       class Request
         attr_reader :id, :method_name, :params
 
         def initialize(id:, method_name:, params:)
           @id = id
           @method_name = method_name
-          @params = params
+          @params = params && params.dup.freeze
           freeze
         end
       end
@@ -76,13 +77,14 @@ module RubyMCP
       # Valid call-shaped frame without an id member. The contract
       # never allows a reply to a notification (pc-sil-notify);
       # whether a notification naming a request method is dispatched is
-      # M1-H's decision, not this layer's (D-3).
+      # M1-H's decision, not this layer's (D-3). params is a frozen
+      # top-level copy, same convention as Request.
       class Notification
         attr_reader :method_name, :params
 
         def initialize(method_name:, params:)
           @method_name = method_name
-          @params = params
+          @params = params && params.dup.freeze
           freeze
         end
       end
@@ -200,6 +202,9 @@ module RubyMCP
         unless result.is_a?(Hash)
           raise ArgumentError, "result must be a JSON object"
         end
+        # Same eager encodability rule as error data (D-8): a result
+        # that cannot become JSON fails at build, not mid-serialization.
+        JSONCodec.encode(result)
 
         { "jsonrpc" => JSONRPC_VERSION, "id" => id, "result" => result }
       end
@@ -211,8 +216,11 @@ module RubyMCP
         unless code.is_a?(Integer)
           raise ArgumentError, "error code must be an Integer"
         end
+        if !message.nil? && !message.is_a?(String)
+          raise ArgumentError, "error message must be a String"
+        end
         text = message.nil? ? MESSAGES[code] : message
-        unless text.is_a?(String)
+        if text.nil?
           raise ArgumentError, "error code has no pinned message; pass an explicit String"
         end
         unless id.nil? || id.is_a?(String) || id.is_a?(Integer)

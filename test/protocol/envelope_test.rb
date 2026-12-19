@@ -318,6 +318,22 @@ assert_equal("custom", Env.error_envelope(-32_099, "custom")["error"]["message"]
 assert_raises(RubyMCP::Protocol::CodecError, "unencodable data rejected") do
   Env.invalid_params(1, data: { "k" => Object.new })
 end
+# ...and so does an unencodable result value (same early-fail rule).
+assert_raises(RubyMCP::Protocol::CodecError, "unencodable result rejected") do
+  Env.result_envelope(1, { "k" => Float::NAN })
+end
+
+# params is a frozen top-level copy — a consumer cannot mutate the
+# decoded frame's members through the outcome.
+src_params = { "_meta" => { "t" => 1 } }
+r = Env.classify({ "jsonrpc" => "2.0", "id" => 1, "method" => "m",
+                   "params" => src_params })
+assert(r.params.frozen?, "request params copy is frozen")
+assert_raises(FrozenError, "mutating request params fails") { r.params["x"] = 1 }
+refute(src_params.frozen?, "caller frame params untouched")
+n = Env.classify({ "jsonrpc" => "2.0", "method" => "m",
+                   "params" => src_params })
+assert(n.params.frozen?, "notification params copy is frozen")
 
 # --- Invalid outcome carries its reply; silence is a class -------------
 
