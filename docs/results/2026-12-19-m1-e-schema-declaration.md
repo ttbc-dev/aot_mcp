@@ -93,7 +93,7 @@ on all three runtimes):
   before position (a non-string `$schema` is `Invalid` even nested).
 - The canonical copy admits exact-class JSON values only, and every
   probe on raw input goes through bound base-class implementations
-  (`Kernel#class`, `BasicObject#equal?`, `Hash#each`, `Array#each`,
+  (`Kernel#class`, `Object#equal?`, `Hash#each`, `Array#each`,
   `String#encoding`/`valid_encoding?`) — no user-overridable method
   runs on an unverified value, so subclass instances, `is_a?`/
   `instance_of?`/`equal?`-spoofing objects, singleton-overridden plain

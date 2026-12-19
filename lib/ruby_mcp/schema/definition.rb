@@ -72,19 +72,15 @@ module RubyMCP
 
       TYPES = %w[object array string integer number boolean null].freeze
 
-      # Bound base-class implementations for the raw-input pass. Every
-      # probe the domain gate and the defensive copy make goes through
-      # these, so an overridden method — a subclass override, or a
-      # singleton def on a plain Hash/Array/String instance — cannot
-      # spoof a domain class or fabricate the canonical copy.
-      DOMAIN_CLASS = ::Kernel.instance_method(:class)
-      IDENTITY = ::BasicObject.instance_method(:equal?)
-      ARRAY_EACH = ::Array.instance_method(:each)
-      HASH_EACH = ::Hash.instance_method(:each)
-      STRING_ENCODING = ::String.instance_method(:encoding)
-      STRING_VALID_ENCODING = ::String.instance_method(:valid_encoding?)
-      private_constant :DOMAIN_CLASS, :IDENTITY, :ARRAY_EACH, :HASH_EACH,
-                       :STRING_ENCODING, :STRING_VALID_ENCODING
+      # (Bound base-class methods — `X.instance_method(:m).bind(v).call`
+      # — drive every probe on raw input, so an overridden method — a
+      # subclass override, or under CRuby a singleton def on a plain
+      # Hash/Array/String instance — cannot spoof a domain class or
+      # fabricate the canonical copy. Under Spinel, `bind` compiles only
+      # on a call-result receiver: the UnboundMethod is fetched inline
+      # or into a method-local, never held in a constant, and
+      # `Object#equal?` — not `BasicObject#equal?` — is the identity
+      # probe because Spinel's method table does not expose BasicObject.)
 
       ASSERTION_KEYWORDS = %w[
         type properties required additionalProperties items
@@ -356,13 +352,17 @@ module RubyMCP
       # (Kernel#class cannot bind to it), which fails every domain
       # check downstream without dispatching anything on the input.
       def self.domain_class(value)
-        DOMAIN_CLASS.bind_call(value)
+        ::Kernel.instance_method(:class).bind(value).call
       rescue TypeError
         nil
       end
 
+      # true/false cannot be subclassed or carry singleton methods, so
+      # a real-class check is the only probe needed — no method on the
+      # input is consulted.
       def self.json_boolean?(value)
-        IDENTITY.bind_call(value, true) || IDENTITY.bind_call(value, false)
+        klass = domain_class(value)
+        ::TrueClass.equal?(klass) || ::FalseClass.equal?(klass)
       end
 
       # Subschema positions outside properties/items/
@@ -393,8 +393,8 @@ module RubyMCP
         # valid_encoding?) can run, so neither domain validation nor the
         # defensive copy can be bypassed or misrouted.
         klass = domain_class(value)
-        if json_boolean?(value) ||
-           ::NilClass.equal?(klass) || ::Integer.equal?(klass)
+        if ::NilClass.equal?(klass) || ::TrueClass.equal?(klass) ||
+           ::FalseClass.equal?(klass) || ::Integer.equal?(klass)
           value
         elsif ::Float.equal?(klass)
           unless value.finite?
@@ -409,7 +409,7 @@ module RubyMCP
         elsif ::Array.equal?(klass)
           enter_container(value, ancestors)
           out = []
-          ARRAY_EACH.bind_call(value) do |element|
+          ::Array.instance_method(:each).bind(value).call do |element|
             out << copy_json_value(element, ancestors, budget)
           end
           ancestors.pop
@@ -421,7 +421,7 @@ module RubyMCP
           # and rejects Hash/Array member values; a constructed Hash
           # stays generic. Semantically identical (nil default).
           out = Hash.new
-          HASH_EACH.bind_call(value) do |key, element|
+          ::Hash.instance_method(:each).bind(value).call do |key, element|
             unless ::String.equal?(domain_class(key)) && encodable_string?(key)
               raise Protocol::CodecError, "object key must be a valid UTF-8 String"
             end
@@ -435,7 +435,7 @@ module RubyMCP
       end
 
       def self.enter_container(container, ancestors)
-        if ancestors.any? { |open| IDENTITY.bind_call(open, container) }
+        if ancestors.any? { |open| ::Object.instance_method(:equal?).bind(open).call(container) }
           raise Protocol::CodecError, "cyclic declaration cannot be accepted"
         end
         if ancestors.length >= MAX_JSON_DEPTH
@@ -452,9 +452,9 @@ module RubyMCP
       # behaviorally identical (test/schema/definition_test.rb's
       # binary/invalid-encoding cases cover both sides).
       def self.encodable_string?(string)
-        tag = STRING_ENCODING.bind_call(string)
+        tag = ::String.instance_method(:encoding).bind(string).call
         (::Encoding::UTF_8.equal?(tag) || ::Encoding::US_ASCII.equal?(tag)) &&
-          STRING_VALID_ENCODING.bind_call(string)
+          ::String.instance_method(:valid_encoding?).bind(string).call
       end
 
       def self.deep_freeze(value)
