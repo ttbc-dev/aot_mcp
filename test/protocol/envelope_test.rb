@@ -340,17 +340,18 @@ assert_raises(RubyMCP::Protocol::CodecError, "unencodable result rejected") do
   Env.result_envelope(1, { "k" => Float::NAN })
 end
 
-# Boundary: the guarantee is about the BUILT envelope — a result that
-# passes the standalone check but overflows once wrapped (the envelope
-# adds one container level, the error object adds another) fails at
-# build, never inside reply_json.
-deep = nil
-100.times { deep = { "k" => deep } }
+# Boundary: the guarantee is about the BUILT envelope — a result/data
+# that passes the standalone check but overflows once wrapped (the
+# envelope adds one container level, the error object adds another)
+# fails at build, never inside reply_json.
+deep = 0
+100.times { deep = { "x" => deep } }         # standalone depth 100 — at the bound
+Codec.encode(deep)                          # standalone is within bounds
 assert_raises(RubyMCP::Protocol::CodecError, "boundary-depth result fails at build") do
-  Env.result_envelope(1, deep)
+  Env.result_envelope(1, deep)              # envelope adds a level → over bound
 end
 assert_raises(RubyMCP::Protocol::CodecError, "boundary-depth data fails at build") do
-  Env.invalid_params(1, data: deep)
+  Env.invalid_params(1, data: deep)         # envelope+error add levels → over bound
 end
 deep_ok = nil
 99.times { deep_ok = { "k" => deep_ok } }
@@ -361,19 +362,6 @@ Env.reply_json(Env.result_envelope(1, deep_ok)) # envelope depth 100: encodable
 wide = { "k" => Array.new(999_997) }
 assert_raises(RubyMCP::Protocol::CodecError, "boundary-count result fails at build") do
   Env.result_envelope(1, wide)
-end
-
-# The eager check covers the built envelope, not the standalone value:
-# a result/data at the wire depth bound fits alone but overflows under
-# the envelope's extra levels, and must fail at build.
-deep = 0
-100.times { deep = { "x" => deep } }         # standalone depth 100 — at the bound
-Codec.encode(deep)                          # standalone is within bounds
-assert_raises(RubyMCP::Protocol::CodecError, "boundary-depth result rejected") do
-  Env.result_envelope(1, deep)              # envelope adds levels → over bound
-end
-assert_raises(RubyMCP::Protocol::CodecError, "boundary-depth data rejected") do
-  Env.invalid_params(1, data: deep)         # envelope+error add levels → over bound
 end
 
 # params is a frozen top-level copy — a consumer cannot mutate the
