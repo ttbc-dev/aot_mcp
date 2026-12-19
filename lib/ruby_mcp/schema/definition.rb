@@ -46,7 +46,11 @@ module RubyMCP
   #                        shape, a subschema that is not an object or
   #                        boolean, or a declaration over the declared
   #                        bounds. path is a deterministic dotted
-  #                        member path from "$".
+  #                        member path from "$" — deterministic, not
+  #                        unambiguous: member names containing "."
+  #                        are joined verbatim, so paths are
+  #                        diagnostics for humans and tests, never an
+  #                        equality key across different schemas.
   #   Unsupported#path/#reason — valid JSON Schema outside the subset:
   #                        unsupported dialect, unknown member keyword,
   #                        boolean root, or items in array form.
@@ -232,6 +236,10 @@ module RubyMCP
 
           walk_subschema(value, path, depth, budget)
         when "enum"
+          # Pinned choice: an empty enum is rejected as malformed even
+          # though 2020-12 words non-emptiness as SHOULD — a vacuous
+          # enum carries no expressible values and accepting it would
+          # silently weaken the declaration a tool advertises.
           return invalid(path, "enum must be a non-empty array") unless value.is_a?(Array) && !value.empty?
 
           nil
@@ -363,7 +371,12 @@ module RubyMCP
       end
 
       # Wire strings are UTF-8 text: UTF-8 or US-ASCII tag and bytes
-      # valid for it (mirrors the codec's encodable_string? rule).
+      # valid for it. Deliberately duplicated from
+      # protocol/json_codec.rb#encodable_string? — the two modules'
+      # bound constants intentionally diverge, so the helpers cannot
+      # share the codec's private implementation; keep the rules
+      # behaviorally identical (test/schema/definition_test.rb's
+      # binary/invalid-encoding cases cover both sides).
       def self.encodable_string?(string)
         tag = string.encoding
         (tag == Encoding::UTF_8 || tag == Encoding::US_ASCII) &&

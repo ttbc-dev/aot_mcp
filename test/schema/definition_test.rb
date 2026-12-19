@@ -58,6 +58,8 @@ assert_equal(Accepted, declare({ "properties" => { "x" => true, "y" => false } }
              "boolean schemas in properties positions accepted")
 assert_equal(Accepted, declare({ "items" => false }).class,
              "boolean schema in items position accepted")
+assert_equal(Accepted, declare({ "items" => true }).class,
+             "unrestricted items:true accepted")
 assert_equal(Accepted, declare({ "title" => "T", "description" => "D", "default" => 3 }).class,
              "tolerated annotations accepted")
 
@@ -232,6 +234,12 @@ o = declare({ "type" => "object", "properties" => { "x" => Object.new } })
 assert_equal(Invalid, o.class, "non-JSON member rejected")
 o = declare({ "type" => "object", "enum" => [Float::NAN] })
 assert_equal(Invalid, o.class, "non-finite enum member rejected")
+o = declare({ "type" => "object", "properties" =>
+              { "k" => { "type" => "\xFF".dup.force_encoding(Encoding::BINARY) } } })
+assert_equal(Invalid, o.class, "binary-tagged member string rejected")
+o = declare({ "type" => "object", "properties" =>
+              { "k" => { "title" => "\xFF".dup.force_encoding(Encoding::UTF_8) } } })
+assert_equal(Invalid, o.class, "invalid-UTF-8 member string rejected")
 
 # --- Ownership: accepted copy is frozen, caller input untouched ----------
 
