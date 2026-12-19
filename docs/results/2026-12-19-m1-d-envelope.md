@@ -4,8 +4,8 @@ Status: **PASS** on CRuby 4.0.10, CRuby 3.4.13, and pinned Spinel
 `22e95820` (`master-22e95820`) — macOS arm64 locally; Linux x86-64
 **NOT RUN** locally, **PASS via manual dispatch**: `workflow_dispatch`
 run
-[50497821584](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50497821584)
-on branch `issue-26-agent` at head `afde994` passed the required
+[50503791433](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50503791433)
+on branch `issue-26-agent` at head `5780b3c` passed the required
 product-test step on both native legs (4/4 PASS each).
 
 Issue: #26 — M1-D: Implement JSON-RPC message classification, envelope
@@ -60,13 +60,13 @@ mise exec ruby@4.0.10 -- make native-probes
 | `make native-test REQUIRE=1` (pinned Spinel) | every entry compiled+ran | 4/4 PASS — `envelope_test.rb` exercised the classifier natively | PASS | [native-test-darwin-arm64.log](2026-12-19-m1-d-envelope/native-test-darwin-arm64.log), [envelope compile](2026-12-19-m1-d-envelope/envelope_test.compile.log)/[run](2026-12-19-m1-d-envelope/envelope_test.run.log) logs |
 | `make native-smoke` | `smoke: PASS` | PASS | PASS | [native-smoke-darwin-arm64.log](2026-12-19-m1-d-envelope/native-smoke-darwin-arm64.log) |
 | `make native-probes` | 6 M0 probes match goldens | 6 PASS | PASS | [native-probes-darwin-arm64.log](2026-12-19-m1-d-envelope/native-probes-darwin-arm64.log) |
-| `make native-test` @ Linux x86-64 (dispatched run) | required product-test step passes on the leg | `workflow_dispatch` run [50497821584](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50497821584) at head `afde994` — 4/4 PASS | PASS | [native-test.log](2026-12-19-m1-d-envelope/linux-x86_64-ci/native-test.log), [envelope compile](2026-12-19-m1-d-envelope/linux-x86_64-ci/native-test/protocol/envelope_test.compile.log)/[run](2026-12-19-m1-d-envelope/linux-x86_64-ci/native-test/protocol/envelope_test.run.log) logs, [provenance](2026-12-19-m1-d-envelope/linux-x86_64-ci/README.md) |
-| `make native-test` @ darwin-arm64 (dispatched run) | required product-test step passes on the leg | same run `50497821584`, `blacksmith-6vcpu-macos-15` leg — 4/4 PASS | PASS | [native-test.log](2026-12-19-m1-d-envelope/darwin-arm64-ci/native-test.log), [envelope compile](2026-12-19-m1-d-envelope/darwin-arm64-ci/native-test/protocol/envelope_test.compile.log)/[run](2026-12-19-m1-d-envelope/darwin-arm64-ci/native-test/protocol/envelope_test.run.log) logs, [provenance](2026-12-19-m1-d-envelope/darwin-arm64-ci/README.md) |
+| `make native-test` @ Linux x86-64 (dispatched run) | required product-test step at the dispatched head `5780b3c` | `workflow_dispatch` run [50503791433](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50503791433) at head `5780b3c` — 4/4 PASS | PASS @ `5780b3c` | [native-test.log](2026-12-19-m1-d-envelope/linux-x86_64-ci/native-test.log), [envelope compile](2026-12-19-m1-d-envelope/linux-x86_64-ci/native-test/protocol/envelope_test.compile.log)/[run](2026-12-19-m1-d-envelope/linux-x86_64-ci/native-test/protocol/envelope_test.run.log) logs, [provenance](2026-12-19-m1-d-envelope/linux-x86_64-ci/README.md) |
+| `make native-test` @ darwin-arm64 (dispatched run) | required product-test step at the dispatched head `5780b3c` | same run `50503791433`, `blacksmith-6vcpu-macos-15` leg — 4/4 PASS | PASS @ `5780b3c` | [native-test.log](2026-12-19-m1-d-envelope/darwin-arm64-ci/native-test.log), [envelope compile](2026-12-19-m1-d-envelope/darwin-arm64-ci/native-test/protocol/envelope_test.compile.log)/[run](2026-12-19-m1-d-envelope/darwin-arm64-ci/native-test/protocol/envelope_test.run.log) logs, [provenance](2026-12-19-m1-d-envelope/darwin-arm64-ci/README.md) |
 
 Envelope case coverage (all inside `envelope_test.rb`, executed on all
-three runtimes by the gates above; the dispatched native legs ran the
-file at `afde994` — cases added after that head are covered by the
-CRuby gates pending a native re-dispatch):
+three runtimes by the gates above — the dispatched native legs ran the
+file at `5780b3c`, which includes the `pc-sil-*` assertions and the
+builder boundary eager-check added during review):
 
 | Case group | Covered | Result |
 | --- | --- | --- |
@@ -104,10 +104,8 @@ Not proven here: method dispatch and `-32601` selection (M1-G/H,
 deliberately not blanket-rejected by the decoder), in-flight id
 uniqueness and notification/cancelled routing (M2, D-5), `ping`
 serving and lifecycle gating (M2). Linux x86-64 and darwin-arm64
-native legs run via the dispatched native workflow (run `50497821584`
-at head `afde994`), evidence under
+native legs run via the dispatched native workflow (run `50503791433`
+at head `5780b3c` — the last commit touching product code or tests;
+the trailing evidence commit only adds these logs), evidence under
 [linux-x86_64-ci](2026-12-19-m1-d-envelope/linux-x86_64-ci/) and
-[darwin-arm64-ci](2026-12-19-m1-d-envelope/darwin-arm64-ci/). Commits
-after `afde994` (the `pc-sil-*` assertions and the builder boundary
-eager-check) are covered by the CRuby gates only; a native re-dispatch
-at the merge head is pending.
+[darwin-arm64-ci](2026-12-19-m1-d-envelope/darwin-arm64-ci/).
