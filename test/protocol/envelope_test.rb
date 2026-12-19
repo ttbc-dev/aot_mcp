@@ -44,6 +44,23 @@ assert_equal(Notification, n.class, "pc-cls-notification: id-less call is a noti
 assert_equal("notifications/initialized", n.method_name, "notification method name")
 assert_equal(nil, n.params, "notification params absent")
 
+# --- pc-sil-notify / pc-sil-notify-request-method ----------------------
+# Silence is a class: id-less frames are Notifications and carry no
+# reply, whatever the method names (D-3 — whether the handler runs is
+# M1-H's decision, not this layer's).
+
+n = cls({ "jsonrpc" => "2.0", "method" => "notifications/cancelled",
+          "params" => { "requestId" => 9 } })
+assert_equal(Notification, n.class, "pc-sil-notify: known notification is silent")
+refute(n.respond_to?(:reply), "pc-sil-notify: notifications carry no reply")
+assert_equal({ "requestId" => 9 }, n.params, "pc-sil-notify: params carried")
+
+n = cls({ "jsonrpc" => "2.0", "method" => "tools/call",
+          "params" => { "name" => "echo", "arguments" => {} } })
+assert_equal(Notification, n.class,
+             "pc-sil-notify-request-method: id-less request method is a notification")
+refute(n.respond_to?(:reply), "pc-sil-notify-request-method: no reply")
+
 # --- pc-cls-response / pc-rsp-inbound ---------------------------------
 # Inbound responses are never answered (D-2); classification is the
 # silence mechanism.

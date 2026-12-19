@@ -92,11 +92,11 @@ three runtimes by the gates above):
 
 ## Bounded conclusion
 
-M1-D's envelope layer is proven at the pinned toolchains: all five
-classifications, version/method/id/params validation, response-shape
-silence (D-2), absent-not-null error ids (D-1), array rejection
-(D-10), and the `-32600..-32700/-32601/-32602/-32603` + success
-envelope builders with byte-exact id echo.
+M1-D's envelope layer is proven at the pinned toolchains: all four
+tagged-outcome classifications, version/method/id/params validation,
+response-shape silence (D-2), absent-not-null error ids (D-1), array
+rejection (D-10), and the `-32600..-32700/-32601/-32602/-32603` +
+success envelope builders with byte-exact id echo.
 
 Not proven here: method dispatch and `-32601` selection (M1-G/H,
 deliberately not blanket-rejected by the decoder), in-flight id
