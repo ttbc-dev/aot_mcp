@@ -104,13 +104,16 @@ on all three runtimes):
   instance is processed by its real class (a singleton-hidden `$ref`
   still reports `Unsupported` at `$.` + its key, an overridden
   `encoding` cannot forge a rejection — CRuby-only behavior, since
-  Spinel rejects per-object method tables at compile time); a
+  Spinel rejects per-object method tables at compile time; covered by
+  `test/cruby_only/declaration_domain_spoofing_test.rb`); a
   `compare_by_identity` hash whose string-equal-but-distinct keys would
-  collapse in the copy is rejected the same way (untestable under
+  collapse in the copy is rejected the same way (unrunnable under
   Spinel — such a hash cannot be passed as a value there — but the
-  check is live under CRuby). The non-JSON refusal never interpolates
-  the rejected value's class, so a class with a raising `to_s` still
-  surfaces as `Invalid`. The accepted copy can only carry plain
+  check is live under CRuby, covered by the same
+  `test/cruby_only/declaration_domain_spoofing_test.rb`). The non-JSON
+  refusal never interpolates the rejected value's class, so a class
+  with a raising `to_s` still surfaces as `Invalid`. The accepted copy
+  can only carry plain
   `String`/`Hash`/`Array`/`Integer`/`Float`/`true`/`false`/`nil`.
   The member-copy hash is built with `Hash.new` because under Spinel a
   literal-`{}` hash narrows to String-keyed and rejects Hash/Array

@@ -59,6 +59,7 @@ PASS syntax probes/messages_probe.rb
 PASS syntax probes/registration.rb
 PASS syntax probes/streams.rb
 PASS syntax probes/support/shout_tool.rb
+PASS syntax test/cruby_only/declaration_domain_spoofing_test.rb
 PASS syntax test/protocol/json_codec_test.rb
 PASS syntax test/protocol/module_contract_test.rb
 PASS syntax test/schema/definition_test.rb
@@ -93,7 +94,7 @@ PASS probe registration
 PASS probe streams
     platform: arm64-darwin25
     ruby: ruby 3.4.13 (2026-11-19 revision 48857d6f2e) +PRISM [arm64-darwin25]
-    product tests (cruby): 4 entries discovered
+    product tests (cruby): 4 entries discovered (1 cruby_only excluded)
     test/protocol/json_codec_test.rb: PASS (log .tmp/product-test/protocol/json_codec_test.cruby.log)
     test/protocol/module_contract_test.rb: PASS (log .tmp/product-test/protocol/module_contract_test.cruby.log)
     test/schema/definition_test.rb: PASS (log .tmp/product-test/schema/definition_test.cruby.log)

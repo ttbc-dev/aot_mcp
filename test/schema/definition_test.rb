@@ -330,8 +330,8 @@ assert_equal("$", o.path, "is_a? spoof reports the malformed root")
 
 # (Singleton defs on plain instances would spoof the same way under
 # CRuby — bound base-class methods cover them too; Spinel rejects
-# per-object method tables at compile time, so no test can build one
-# there.)
+# per-object method tables at compile time, so the coverage lives in
+# test/cruby_only/declaration_domain_spoofing_test.rb.)
 class InstanceOfSpoof < String
   def instance_of?(_klass)
     true
@@ -358,7 +358,8 @@ assert_equal("$", o.path, "BasicObject descendant reports the malformed root")
 # would collapse in the copy — the product check rejects the shrink as
 # malformed. Under Spinel an identity-keyed hash may not be used as
 # anything but a receiver, so the attack object cannot be passed to
-# declare and no test can build one there.)
+# declare; the live check is covered under CRuby in
+# test/cruby_only/declaration_domain_spoofing_test.rb.)
 
 # The non-JSON refusal never calls the rejected value's class methods —
 # a class whose to_s/inspect raise must still surface as Invalid.
