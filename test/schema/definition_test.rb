@@ -110,6 +110,11 @@ assert_equal('unsupported JSON Schema dialect "http://json-schema.org/draft-07/s
 o = declare({ "properties" => { "x" => { "$schema" => "http://json-schema.org/draft-07/schema#" } } })
 assert_equal(Unsupported, o.class, "nested $schema is unsupported")
 assert_equal("$.properties.x.$schema", o.path, "nested $schema path")
+# Shape is checked before position: a non-string nested $schema is
+# malformed, not valid-but-unsupported.
+o = declare({ "properties" => { "x" => { "$schema" => 7 } } })
+assert_equal(Invalid, o.class, "non-string nested $schema is malformed")
+assert_equal("$.properties.x.$schema", o.path, "nested non-string $schema path")
 
 o = declare({ "$schema" => 7 })
 assert_equal(Invalid, o.class, "non-string $schema is malformed")
@@ -144,7 +149,6 @@ assert_equal("$", o.path, "boolean root path")
 bad_shapes = [
   [{ "type" => "date" }, "$.type", "unknown type name"],
   [{ "type" => 5 }, "$.type", "non-string type"],
-  [{ "type" => [] }, "$.type", "empty type union"],
   [{ "type" => ["string", "string"] }, "$.type", "duplicate union entries"],
   [{ "type" => ["string", 5] }, "$.type", "non-string union entry"],
   [{ "properties" => [] }, "$.properties", "non-object properties"],
@@ -212,6 +216,9 @@ assert_equal("$.required", o.path, "empty required path")
 o = declare({ "type" => "string", "enum" => [] })
 assert_equal(Unsupported, o.class, "empty enum is valid-but-vacuous → unsupported")
 assert_equal("$.enum", o.path, "empty enum path")
+o = declare({ "type" => [] })
+assert_equal(Unsupported, o.class, "empty type union is valid-but-vacuous → unsupported")
+assert_equal("$.type", o.path, "empty type union path")
 
 # Unsupported nests too — not just at the root.
 o = declare({ "properties" => { "x" => { "type" => "string", "pattern" => "^a" } } })

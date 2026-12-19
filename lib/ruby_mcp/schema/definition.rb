@@ -281,7 +281,13 @@ module RubyMCP
         names =
           if value.is_a?(String)
             [value]
-          elsif value.is_a?(Array) && !value.empty? && value.all? { |t| t.is_a?(String) }
+          elsif value.is_a?(Array) && value.empty?
+            # 2020-12 permits an empty type array (spec-valid but
+            # vacuous — no instance can validate); the subset declines
+            # it, consistent with required:[]/enum:[].
+            return Unsupported.new(path: path,
+                                   reason: "type must be a non-empty array of type names")
+          elsif value.is_a?(Array) && value.all? { |t| t.is_a?(String) }
             value
           else
             return invalid(path, "type must be a type name or non-empty array of type names")
@@ -303,11 +309,13 @@ module RubyMCP
         when "title", "description"
           return invalid(path, "#{keyword} must be a string") unless value.is_a?(String)
         when "$schema"
+          # Shape before position: a non-string $schema is malformed in
+          # any position (Invalid), never valid-but-unsupported.
+          return invalid(path, "$schema must be a string") unless value.is_a?(String)
           unless root
             return Unsupported.new(path: path,
                                    reason: "$schema is only tolerated at the schema root")
           end
-          return invalid(path, "$schema must be a string") unless value.is_a?(String)
           unless value == DIALECT || value == "#{DIALECT}#"
             return Unsupported.new(path: path,
                                    reason: "unsupported JSON Schema dialect \"#{value}\"")
