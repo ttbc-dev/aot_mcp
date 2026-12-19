@@ -2,6 +2,7 @@
 
 require_relative "ruby_mcp/version"
 require_relative "ruby_mcp/protocol"
+require_relative "ruby_mcp/schema"
 
 # ruby-mcp: an MCP library for Ruby, designed with simplicity, explicit
 # behavior, and native compilation compatibility in mind.

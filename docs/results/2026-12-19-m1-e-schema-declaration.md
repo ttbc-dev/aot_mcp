@@ -1,0 +1,95 @@
+# Experiment result: M1-E — JSON Schema declaration subset validation
+
+Status: **PASS** on CRuby 4.0.10, CRuby 3.4.13, and pinned Spinel
+`22e95820` (`master-22e95820`) — macOS arm64 locally; Linux x86-64
+**NOT RUN** locally (PR CI / manual dispatch evidence is recorded
+against the PR head).
+
+Issue: #27 — M1-E: Define and validate the supported JSON Schema
+declaration subset. Delivers `lib/ruby_mcp/schema/definition.rb`
+(`RubyMCP::Schema::Definition`) — the fail-closed declaration boundary
+that validates a JSON Schema declaration against the bounded 2020-12
+subset in docs/protocol-core.md §8 before registration or
+advertisement.
+
+## Reproduction
+
+- Date, host: 2026-12-19, macOS arm64 (Darwin 25.6.0), 8 GB RAM.
+- Source: branch `issue-27-agent` (base `origin/main` `5fd4150`; head
+  SHA recorded in the PR).
+- Toolchain pins: [docs/pins/toolchain.json](../pins/toolchain.json) —
+  CRuby development pin 4.0.10, supported series 3.4.x/4.0.x, Spinel
+  `22e9582018369e9156ac36a2ccf599dede7916c3` at
+  `~/.local/spinel-master-22e95820/bin/spinel`.
+- Runtimes: [cruby-4.0.10-version.txt](2026-12-19-m1-e-schema-declaration/cruby-4.0.10-version.txt),
+  [cruby-3.4.13-version.txt](2026-12-19-m1-e-schema-declaration/cruby-3.4.13-version.txt),
+  [spinel-version.txt](2026-12-19-m1-e-schema-declaration/spinel-version.txt).
+- Contract surface (authored before implementation, per
+  docs/protocol-core.md §8 pc-sch-*): `Definition.declare(value)` and
+  `Definition.declare_tool_root(value)` return
+  `Accepted` / `Invalid` / `Unsupported` — accepted carries a
+  deep-frozen, module-owned copy; failures carry a deterministic
+  dotted path and a reason. Bounds: `MAX_DEPTH` 64 subschema levels,
+  `MAX_SUBSCHEMAS` 10,000 schema nodes, `MAX_JSON_DEPTH` 256 /
+  `MAX_JSON_VALUES` 100,000 on the JSON-domain copy pass.
+- Test provenance:
+  [test/schema/definition_test.rb](../../test/schema/definition_test.rb)
+  is a new product-contract entry re-deriving the authored
+  `docs/protocol-core/cases.jsonl` pc-sch-* cases as executable
+  assertions with literal expectations.
+- Exact commands:
+
+```sh
+mise exec ruby@4.0.10 -- make check
+mise exec ruby@3.4.13 -- make check
+mise exec ruby@4.0.10 -- make native-test REQUIRE=1
+mise exec ruby@4.0.10 -- make native-smoke
+mise exec ruby@4.0.10 -- make native-probes
+```
+
+## Observations
+
+| Check | Expected | Actual | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| `make check` @ CRuby 4.0.10 | all legs green | all green incl. 4 product entries, exit 0 | PASS | [cruby-4.0.10-check.log](2026-12-19-m1-e-schema-declaration/cruby-4.0.10-check.log) |
+| `make check` @ CRuby 3.4.13 | all legs green | all green, exit 0 | PASS | [cruby-3.4.13-check.log](2026-12-19-m1-e-schema-declaration/cruby-3.4.13-check.log) |
+| `make native-test REQUIRE=1` (pinned Spinel) | every entry compiled+ran | 4/4 PASS — `definition_test.rb` compiled and ran natively | PASS | [native-test-darwin-arm64.log](2026-12-19-m1-e-schema-declaration/native-test-darwin-arm64.log), [definition compile](2026-12-19-m1-e-schema-declaration/definition_test.compile.log)/[run](2026-12-19-m1-e-schema-declaration/definition_test.run.log) logs |
+| `make native-smoke` | `smoke: PASS` | PASS | PASS | [native-smoke-darwin-arm64.log](2026-12-19-m1-e-schema-declaration/native-smoke-darwin-arm64.log) |
+| `make native-probes` | 6 M0 probes match goldens | 6 PASS | PASS | [native-probes-darwin-arm64.log](2026-12-19-m1-e-schema-declaration/native-probes-darwin-arm64.log) |
+| `make native-test` @ Linux x86-64 | required product-test step | — | NOT RUN | recorded via PR CI / manual dispatch evidence in the PR |
+
+Declaration case coverage (all inside `definition_test.rb`, executed
+on all three runtimes):
+
+| Case group | Covered | Result |
+| --- | --- | --- |
+| Acceptance | `{}`, `{"type":"object"}`, union types, items, required, nested properties, enum/const, minimum/maximum (int + float), min/maxLength, min/maxItems, additionalProperties true/false/subschema, boolean subschemas in properties/items, tolerated annotations title/description/default, realistic multi-field tool schema through both `declare` and `declare_tool_root` | PASS |
+| Dialect | `pc-sch-default` (absent → 2020-12), `pc-sch-canonical` (canonical URI ± `#`), `pc-sch-other-dialect` (draft-07 → `Unsupported` at `$.$schema`), nested `$schema` → `Unsupported`, non-string `$schema` → `Invalid` | PASS |
+| Root rules | `pc-sch-root` — `declare_tool_root` rejects `type:"array"`, union type, absent type; scalar/null/array roots → `Invalid`; boolean root → `Unsupported` (valid-but-outside-subset, `pc-sch-boolean`) | PASS |
+| Malformed (pc-sch-malformed) | 25 bad-shape cases covering every supported keyword in a bad shape with deterministic `$.member` paths (type names/unions, properties, required, additionalProperties, items, enum, minimum/maximum, min*/max* counts, title/description), deep malformed-subschema path, cyclic input, Symbol keys, non-JSON members, non-finite numbers | PASS |
+| Unsupported (pc-sch-unsupported) | all 32 listed keywords (`$ref`, `pattern`, `format`, `allOf`/`oneOf`/`anyOf`/`not`, `dependentRequired`, `patternProperties`, `prefixItems`, `contains`, `propertyNames`, `minProperties`/`maxProperties`, `multipleOf`, `uniqueItems`, `if`/`then`/`else`, `$id`/`$anchor`/`$dynamicAnchor`/`$defs`/`$vocabulary`, `$comment`, `readOnly`/`writeOnly`, `examples`, `deprecated`, `content*`) at root and nested; `items` tuple form | PASS |
+| Bounds (pc-sch-bounds) | depth 64 accepted / 65 rejected; subschema count at bound accepted / over bound rejected | PASS |
+| Ownership | accepted schema is deep-frozen module-owned copy; caller input unfrozen and unmutated; post-hoc caller mutation cannot reach the copy; `FrozenError` on copy mutation | PASS |
+
+## Compatibility and maintenance cost
+
+- No new runtime dependencies; the JSON-domain copy pass mirrors the
+  codec's domain rules locally (schema bounds differ from the codec's
+  wire bounds — a documented decision, see the implementation comment).
+- Plain frozen outcome classes; no metaprogramming, no eval, no
+  regex translation, no external resolution.
+- Distinct `Invalid` vs `Unsupported` failure classes are a load-bearing
+  contract (`pc-sch-malformed` vs `pc-sch-unsupported`) — future
+  keyword support must land as implemented+verified evaluation in M1-F
+  before a keyword may move from Unsupported to accepted.
+
+## Bounded conclusion
+
+M1-E's declaration boundary is proven at the pinned toolchains: the
+full supported/unsupported keyword matrix, dialect gating, root rules,
+bounds, ownership, and deterministic path+reason failures.
+
+Not proven here: instance evaluation (M1-F, #28), Tool metadata
+payload wiring (M1-G, #29), registration/advertisement (M2). Linux
+x86-64 native legs are NOT RUN locally — PR evidence carries the
+dispatched runs.
