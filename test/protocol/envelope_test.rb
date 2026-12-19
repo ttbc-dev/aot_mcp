@@ -79,7 +79,7 @@ assert(err_rsp.well_formed?, "well-formed error response")
 [
   { "jsonrpc" => "2.0", "id" => 9, "result" => {}, "error" => { "code" => 1, "message" => "x" } },
   { "jsonrpc" => "9.9", "id" => 9, "result" => {} },
-  { "id" => 9, "result" => 42 },
+  { "jsonrpc" => "2.0", "id" => 9, "result" => 42 },
   { "jsonrpc" => "2.0", "result" => {} },
   { "jsonrpc" => "2.0", "id" => 9, "error" => "nope" },
   { "jsonrpc" => "2.0", "id" => 9, "error" => { "code" => "x", "message" => "y" } },
