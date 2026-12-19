@@ -1,9 +1,9 @@
 # linux-x86_64-ci evidence
 
 Linux x86-64 leg of the M1-E schema-declaration validation, harvested
-from `workflow_dispatch` run `50509177565` (job `155849423897`,
+from `workflow_dispatch` run `50516905061` (job `155873345657`,
 `blacksmith-2vcpu-ubuntu-2404`) of `.github/workflows/native.yml` —
-artifact `cross-platform-blacksmith-2vcpu-ubuntu-2404`, head `9f55f13`.
+artifact `cross-platform-blacksmith-2vcpu-ubuntu-2404`, head `e1ae21f`.
 Only the required product-test leg (`native-test.log` + per-entry
 compile/run logs under `native-test/`) is carried here; compiled
 binaries and the unrelated dist/toolchain-repro legs are not part of
