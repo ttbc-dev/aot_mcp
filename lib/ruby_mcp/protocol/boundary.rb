@@ -233,16 +233,23 @@ module RubyMCP
       # their params validated (shape only, no state) but a failure has
       # no reply channel and is dropped; a notification naming a request
       # method is not dispatched (D-3); unknown methods are ignored.
+      # Fail closed: an unexpected StandardError in the validation path
+      # must still yield Silence, never escape to the transport as an
+      # answered notification.
       def self.handle_notification(notification)
-        contract = Payload.contract_for(notification.method_name)
-        if Payload::MethodContract.equal?(exact_class(contract)) &&
-           !contract.request?
-          name = contract.method_name
-          if name == "notifications/initialized"
-            Payload.validate_initialized_params(notification.params)
-          elsif name == "notifications/cancelled"
-            Payload.validate_cancelled_params(notification.params)
+        begin
+          contract = Payload.contract_for(notification.method_name)
+          if Payload::MethodContract.equal?(exact_class(contract)) &&
+             !contract.request?
+            name = contract.method_name
+            if name == "notifications/initialized"
+              Payload.validate_initialized_params(notification.params)
+            elsif name == "notifications/cancelled"
+              Payload.validate_cancelled_params(notification.params)
+            end
           end
+        rescue StandardError
+          nil
         end
         Silence.new(reason: SILENCE_NOTIFICATION)
       end

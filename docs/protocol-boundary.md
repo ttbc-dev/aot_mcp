@@ -76,7 +76,7 @@ with rationale; each has an authored fixture case in
 
 | ID | Decision | Rationale |
 | --- | --- | --- |
-| P-1 | A notification whose payload fails shape validation is dropped silently. | A notification has no reply channel (`pc-sil-notify`); answering it would violate the spec's "receiver MUST NOT send a response". Envelope-level failures on id-less frames still answer `-32600` because they were never well-formed notifications (`pc-sil-notify-invalid`). |
+| P-1 | A notification whose payload fails shape validation is dropped silently; the notification validation path is fail-closed (`rescue StandardError` → `Silence`), so no exception can turn a notification into a reply or escape to the transport. | A notification has no reply channel (`pc-sil-notify`); answering it would violate the spec's "receiver MUST NOT send a response". Envelope-level failures on id-less frames still answer `-32600` because they were never well-formed notifications (`pc-sil-notify-invalid`). |
 | P-2 | `BudgetExceeded` or `InvalidDefinition` during argument evaluation → `-32603` sanitized; the handler is never invoked. | The tool's schema was validated at `Surface` construction, so a definition failure is an internal invariant break; an over-bound argument tree is a resource limit, not a params shape (which would be `-32602`) nor a tool-origin error (which would be in-band). Fail closed with the sanitized internal channel. |
 | P-3 | An `Unsupported` handler result (e.g. a non-text content block) → `-32603` sanitized. | Valid JSON outside the supported subset returned by the server itself is a handler-result contract failure (D-8): never serialized, never silently downgraded. |
 | P-4 | When a tool declares `outputSchema`, a non-error result MUST carry `structuredContent` conforming to it; an `isError: true` result is exempt. | Spec tools "Output Schema": "Servers **MUST** provide structured results that conform to this schema". An error result carries no structured payload; requiring one would break the in-band error channel (D-7). |
@@ -204,4 +204,7 @@ exercised by `test/protocol/boundary_test.rb`:
   text on the wire);
 - invalid/unsupported/over-bound handler results are never serialized;
 - the boundary is stateless across frames, never mutates caller input,
-  and its outcomes are frozen.
+  and its outcomes are frozen: provided `arguments` are the module-owned
+  frozen copy (a handler mutating them in place raises `FrozenError`
+  and leaves the caller's frame untouched), and absent `arguments`
+  normalize to a fresh `{}` only at the invocation boundary.

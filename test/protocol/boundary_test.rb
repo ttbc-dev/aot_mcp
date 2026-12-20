@@ -393,6 +393,12 @@ assert_silence(B.handle_value(notification("notifications/cancelled", { "request
 # Invalid notification payload has no reply channel: dropped silently.
 assert_silence(B.handle_value(notification("notifications/cancelled", { "requestId" => 1.5 }), surface),
                B::SILENCE_NOTIFICATION, "cancelled invalid requestId is silent")
+# Nested/wrong-typed payload members also stay silent (FIND-003 regression:
+# notification validation is fail-closed and never escapes as a reply).
+assert_silence(B.handle_value(notification("notifications/cancelled", { "requestId" => { "nested" => [1] }, "_meta" => 5 }), surface),
+               B::SILENCE_NOTIFICATION, "cancelled nested requestId and non-object _meta is silent")
+assert_silence(B.handle_value(notification("notifications/initialized", { "_meta" => { "progressToken" => [] } }), surface),
+               B::SILENCE_NOTIFICATION, "initialized array progressToken is silent")
 # A non-object params on an id-less frame fails envelope validation
 # before it is a notification (pc-sil-notify-invalid) -> -32600, no id.
 assert_silence(B.handle_value(notification("notifications/progress", { "progressToken" => "t" }), surface),
@@ -741,6 +747,51 @@ B.handle_value(request(41, "tools/call", { "name" => "status" }), mutating_surfa
 B.handle_value(request(42, "tools/call", { "name" => "status" }), mutating_surface)
 assert_equal([[], []], mutating.seen, "absent arguments: fresh {} per call")
 assert_equal(true, mutating_surface.frozen?, "surface stays frozen after calls")
+
+# FIND-002 regression: provided arguments are the module-owned frozen
+# copy, so a handler mutating them in place cannot touch the caller's
+# frame; the attempt raises FrozenError inside the handler (mapped
+# in-band if the handler lets it propagate).
+class ProvidedArgsMutationHandler < B::Handler
+  attr_reader :error_class
+
+  def invoke(_name, arguments)
+    begin
+      arguments["injected"] = true
+    rescue StandardError => e
+      @error_class = e.class
+      return { "content" => [{ "type" => "text", "text" => "mutated" }] }
+    end
+    { "content" => [{ "type" => "text", "text" => "not frozen" }] }
+  end
+end
+provided = ProvidedArgsMutationHandler.new
+provided_surface = surface_with(provided)
+provided_frame = request(43, "tools/call", { "name" => "echo", "arguments" => { "text" => "keep" } })
+provided_before = frame_text(provided_frame)
+out = B.handle_value(provided_frame, provided_surface)
+result = assert_result(out, 43, "provided arguments are frozen")
+assert_equal("mutated", result["content"][0]["text"], "provided arguments: handler saw the frozen copy")
+assert_equal(FrozenError, provided.error_class, "provided arguments: in-place mutation raises FrozenError")
+assert_equal(provided_before, frame_text(provided_frame), "provided arguments: caller frame unchanged")
+assert_equal({ "text" => "keep" }, provided_frame["params"]["arguments"],
+             "provided arguments: caller arguments unchanged after handler attempt")
+
+# When the handler does not rescue the FrozenError it propagates as a
+# handler failure and becomes the sanitized in-band isError result.
+class PropagatingMutationHandler < B::Handler
+  def invoke(_name, arguments)
+    arguments["injected"] = true
+    { "content" => [{ "type" => "text", "text" => "unreachable" }] }
+  end
+end
+propagating_surface = surface_with(PropagatingMutationHandler.new)
+out = B.handle_value(request(44, "tools/call", { "name" => "echo", "arguments" => { "text" => "keep" } }),
+                     propagating_surface)
+result = assert_result(out, 44, "propagated FrozenError becomes in-band isError")
+assert_equal(true, result["isError"], "propagated FrozenError: in-band isError")
+assert_equal([{ "type" => "text", "text" => B::HANDLER_ERROR_TEXT }], result["content"],
+             "propagated FrozenError: sanitized text")
 
 # --- payload outcomes and reply invariants -----------------------------
 
