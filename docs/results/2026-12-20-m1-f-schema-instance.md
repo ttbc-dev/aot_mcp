@@ -1,11 +1,13 @@
 # Experiment result: M1-F — bounded JSON Schema instance validation
 
 Status: **PASS** on CRuby 4.0.10, CRuby 3.4.13, and pinned Spinel
-`22e95820` (`master-22e95820`) — macOS arm64 locally; Linux x86-64
-**NOT RUN** locally (manual CI dispatch recorded after PR). External
-`json_schemer` oracle **NOT RUN** — the gem is not installed in the
-pinned runtimes; it is not a product dependency and no authored
-expectation was derived from it.
+`22e95820` (`master-22e95820`) — macOS arm64 locally, plus Linux
+x86-64 and darwin-arm64 via manual dispatch (`workflow_dispatch` run
+[50619090362](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50619090362)
+on branch `issue-28-agent` at head `132a65d`; 6/6 PASS on both
+native legs). External `json_schemer` oracle **NOT RUN** — the gem is
+not installed in the pinned runtimes; it is not a product dependency
+and no authored expectation was derived from it.
 
 Issue: #28 — M1-F: Implement bounded JSON Schema instance validation
 for tool arguments and outputs. Delivers
@@ -58,7 +60,8 @@ mise exec ruby@4.0.10 -- make native-probes
 | `make native-smoke` | `smoke: PASS` | PASS | PASS | [native-smoke-darwin-arm64.log](2026-12-20-m1-f-schema-instance/native-smoke-darwin-arm64.log) |
 | `make native-probes` | 6 M0 probes match goldens | 6 PASS | PASS | [native-probes-darwin-arm64.log](2026-12-20-m1-f-schema-instance/native-probes-darwin-arm64.log) |
 | External `json_schemer` oracle | optional CRuby-only cross-check | gem absent in pinned 3.4.13/4.0.10; not a dependency; authored expectations used | NOT RUN | (no oracle artifact; recorded here) |
-| Linux x86-64 native product gate | optional until manual dispatch | workflow_dispatch evidence recorded after PR | NOT RUN | |
+| `make native-test` @ Linux x86-64 (dispatched run) | every entry compiled+ran at the dispatched head `132a65d` | `workflow_dispatch` run [50619090362](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50619090362), `blacksmith-2vcpu-ubuntu-2404` leg — 6/6 PASS | PASS @ `132a65d` | [native-test.log](2026-12-20-m1-f-schema-instance/linux-x86_64-ci/native-test.log), [validator compile](2026-12-20-m1-f-schema-instance/linux-x86_64-ci/native-test/schema/validator_test.compile.log)/[run](2026-12-20-m1-f-schema-instance/linux-x86_64-ci/native-test/schema/validator_test.run.log) logs, [provenance](2026-12-20-m1-f-schema-instance/linux-x86_64-ci/README.md) |
+| `make native-test` @ darwin-arm64 (dispatched run) | every entry compiled+ran at the dispatched head `132a65d` | same run `50619090362`, `blacksmith-6vcpu-macos-15` leg — 6/6 PASS | PASS @ `132a65d` | [native-test.log](2026-12-20-m1-f-schema-instance/darwin-arm64-ci/native-test.log), [validator compile](2026-12-20-m1-f-schema-instance/darwin-arm64-ci/native-test/schema/validator_test.compile.log)/[run](2026-12-20-m1-f-schema-instance/darwin-arm64-ci/native-test/schema/validator_test.run.log) logs, [provenance](2026-12-20-m1-f-schema-instance/darwin-arm64-ci/README.md) |
 
 Case coverage (all inside `validator_test.rb`, executed on all three
 runtimes):
@@ -109,7 +112,6 @@ registry/handler/RPC mapping lives in the validator.
 
 Not proven here: M1-G payload/tool metadata contracts (#29), M1-H
 integration gate across all M1 components (#30), registration/M2
-lifecycle, Linux x86-64 native execution (pending manual CI dispatch),
-and external oracle cross-check (gem not installed; not a product
-dependency). No oracle disagreement exists to classify because no
-oracle run was available.
+lifecycle, and external oracle cross-check (gem not installed; not a
+product dependency). No oracle disagreement exists to classify because
+no oracle run was available.
