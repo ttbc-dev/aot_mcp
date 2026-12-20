@@ -77,7 +77,7 @@ Case coverage (`boundary_test.rb`, executed on all runtimes):
 
 | Case group | Contract coverage | Result |
 | --- | --- | --- |
-| Valid method matrix | `initialize` (`pc-init-valid`, `pc-init-version-negotiate`, `pc-init-missing-fields`, params null), `ping` (`pc-req-ping`, params null, bad `progressToken`), `tools/list` (full page, no `nextCursor`, cursor tolerated/shape-checked), `tools/call` (`echo` with arguments, `status` with absent arguments normalized to `{}` at the invocation boundary, `arguments: null` → `-32602`, `lookup` with conforming `structuredContent`, task-augmented `params.task` → `-32602` explicit rejection per P-9, handler never invoked) | PASS |
+| Valid method matrix | `initialize` (`pc-init-valid`, `pc-init-version-negotiate`, `pc-init-missing-fields`, params null), `ping` (`pc-req-ping`, params null, bad `progressToken`), `tools/list` (full page, no `nextCursor`, cursor tolerated/shape-checked), `tools/call` (`echo` with arguments, `status` with absent arguments normalized to `{}` at the invocation boundary, `arguments: null` → `-32602`, `lookup` with conforming `structuredContent`, task-augmented `params.task` (object, empty object, non-object, `null`) → `-32602` explicit rejection per P-9, handler never invoked) | PASS |
 | Ids | `pc-id-echo`/`pc-id-format`/`pc-id-magnitude`: string/integer ids (`"req-0"`, `0`, `-3`, `""`, `"日本語-ok"`, `9007199254740993`) echoed byte-exact; invalid id → `-32600` without `id` member (never `null`) | PASS |
 | Error classes | invalid JSON / invalid UTF-8 → `-32700`; `{}`/non-object/array/`jsonrpc:1.0`/float id/null id/both response+method members/`rpc.` prefix/non-string method → `-32600`; unknown method and notification-only method with id → `-32601` (D-4); params non-object, missing `name`, non-string `name`, unregistered/empty tool name → `-32602`; tool-result channels → `-32603` | PASS |
 | Silence | notifications (`initialized`, `cancelled`, unknown method, id-less request method not dispatched per D-3) and inbound responses (well-formed and malformed, D-2) always yield `Silence`; notification-shaped envelope failure → `-32600` without id (`pc-sil-notify-invalid`); notification payload failures (float/nested `requestId`, non-object `_meta`, array `progressToken`) dropped silently and fail-closed (P-1) | PASS |
@@ -90,9 +90,10 @@ Case coverage (`boundary_test.rb`, executed on all runtimes):
 
 ## Review findings closed
 
-The independent manifest review (pi, packet-only) returned three
-findings; all are closed with a recorded scenario and a regression
-case (the findings ledger is agent-side, not tracked):
+The independent manifest review (pi, packet-only) ran three rounds and
+returned five findings (three in round 1, one each in rounds 2 and 3);
+all are closed with a recorded scenario and a regression case (the
+findings ledger is agent-side, not tracked):
 
 | Finding | Severity | Resolution |
 | --- | --- | --- |
@@ -100,6 +101,7 @@ case (the findings ledger is agent-side, not tracked):
 | FIND-002 INV-010 coverage gap: handler mutation of provided arguments | low | Added regression cases: provided arguments are the frozen module copy (`FrozenError` on in-place mutation, caller frame unchanged) and a propagated `FrozenError` becomes the sanitized in-band `isError` result. |
 | FIND-003 fail-closed asymmetry in `handle_notification` | low | `handle_notification` now wraps notification validation in `rescue StandardError` → `Silence`; P-1 updated. Injection of a raising validator is not testable without stubbing, so the guard is covered by code review plus the silent invalid-payload cases. |
 | FIND-004 (round 2) `outputSchema` gate not covered at `Surface` | low | Added `Surface` rejection cases for unsupported-keyword, malformed, non-object-root and `null` `outputSchema` (the M1-E gate already covered it; now regression-covered at the boundary). Round 2 also prompted pinning P-9 (task-augmented `tools/call` rejected explicitly). |
+| FIND-005 (round 3) manifest/docs drift: P-9 and finding count stale | low | Manifest and this document updated to P-1..P-9 and five findings; added the `task: null` params-shape case and the P-8 guard location (`result_reply` rescuing `result_envelope`'s eager encodability check) to `docs/protocol-boundary.md`. |
 
 ## Compatibility and maintenance cost
 
@@ -110,7 +112,7 @@ case (the findings ledger is agent-side, not tracked):
 - The boundary owns composition and channel mapping only; every shape,
   schema and envelope decision stays in its M1 module (composition map
   in [docs/protocol-boundary.md](../../docs/protocol-boundary.md)).
-- M1-H pins eight open channel choices (P-1..P-8) with rationale and a
+- M1-H pins nine open channel choices (P-1..P-9) with rationale and a
   fixture case each; they are the only new policy surface and are
   recorded in protocol-core.md and protocol-boundary.md.
 - The `Surface` tool lookup is a linear name scan with eager

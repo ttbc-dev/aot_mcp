@@ -481,6 +481,15 @@ out = B.handle_value(request(20, "tools/call", {
   "task" => 5
 }), surface)
 assert_error(out, -32_602, 20, "P-9: non-object task rejected")
+# Explicit task: null is a params shape failure in M1-G (never treated as
+# absent), so it cannot slip past P-9 into a normal call.
+out = B.handle_value(request(20, "tools/call", {
+  "name" => "echo",
+  "arguments" => { "text" => "task" },
+  "task" => nil
+}), surface)
+assert_error(out, -32_602, 20, "P-9: task null rejected as params shape failure")
+assert_equal(calls_before, handler.calls.length, "P-9: handler not invoked for task null")
 
 # Valid structured call against a declared outputSchema.
 out = B.handle_value(request(17, "tools/call", {
