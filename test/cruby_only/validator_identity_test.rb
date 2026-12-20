@@ -48,4 +48,33 @@ assert_equal(RubyMCP::Schema::Validator::Valid,
              Validator.validate({ "type" => "object" }, { "a" => 1 }).class,
              "regular Hash still accepted")
 
+# A plain String key carrying singleton hash/eql? overrides must not be
+# able to hide a present key from properties/required lookup or make a
+# wrong key match: admission canonicalizes keys with String.new before
+# evaluation performs any Hash lookup.
+crafted_key = "a".dup
+plain_hash = "a".hash
+crafted_key.define_singleton_method(:hash) { plain_hash ^ 1 }
+crafted_key.define_singleton_method(:eql?) { |_other| false }
+crafted_instance = { crafted_key => "not-an-integer" }
+crafted_schema = {
+  "type" => "object",
+  "properties" => { "a" => { "type" => "integer" } },
+  "additionalProperties" => false
+}
+outcome = Validator.validate(crafted_schema, crafted_instance)
+assert_equal(Invalid, outcome.class, "crafted key cannot skip property validation")
+assert_equal(1, outcome.errors.length, "crafted key one error")
+assert_equal("$.a", outcome.errors[0].instance_path, "crafted key error instance_path")
+assert_equal("$.properties.a.type", outcome.errors[0].schema_path, "crafted key error schema_path")
+assert_equal("type", outcome.errors[0].keyword, "crafted key error keyword")
+assert_equal("expected type integer, got string",
+             outcome.errors[0].reason, "crafted key error reason")
+
+# Required lookup still sees the crafted key as present.
+required_schema = { "type" => "object", "required" => ["a"] }
+assert_equal(RubyMCP::Schema::Validator::Valid,
+             Validator.validate(required_schema, crafted_instance).class,
+             "crafted key still satisfies required")
+
 puts "validator_identity: PASS"

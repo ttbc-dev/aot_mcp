@@ -48,7 +48,7 @@ module RubyMCP
     #
     # Limits and units (documented constants, fail closed):
     #   MAX_WORK = 5,000
-    #       One unit per instance value admitted, per schema-node
+    #       One unit per instance value admitted/canonicalized, per schema-node
     #       evaluation, per required/property/items/additionalProperties
     #       loop step, and per JSON-equality step (enum/const/nested
     #       comparison). Exhaustion -> BudgetExceeded(unit: "work").
@@ -80,9 +80,12 @@ module RubyMCP
     # The validator is pure: it never mutates the instance or schema,
     # never coerces types, never applies defaults, and never resolves
     # external references. Accepted schemas are read from M1-E's
-    # deep-frozen module-owned copy; raw input values are only read via
-    # exact-class checks and bound base-class methods so singleton or
-    # subclass overrides cannot spoof the JSON domain.
+    # deep-frozen module-owned copy. Raw input values are only read via
+    # exact-class checks and bound base-class methods, and admitted
+    # instances are canonicalized into a module-owned plain copy (with
+    # String.new keys/values) before evaluation, so singleton overrides
+    # on containers, keys, or values cannot spoof the JSON domain or
+    # its object lookups.
     module Validator
       MAX_EVALUATION_DEPTH = 64
       MAX_INSTANCE_DEPTH = 100
@@ -180,12 +183,12 @@ module RubyMCP
         return resolved if InvalidDefinition.equal?(exact_class(resolved))
 
         run = Run.new
-        admitted = admit_instance(instance, [], "$", run)
-        return admitted if admitted
+        canonical = admit_instance(instance, [], "$", run)
+        return run.halt unless run.halt.nil?
 
-        evaluated = evaluate_node(resolved, instance, "$", "$", 0, run)
+        evaluated = evaluate_node(resolved, canonical, "$", "$", 0, run)
         return evaluated if evaluated
-        return run.halt if run.halt
+        return run.halt unless run.halt.nil?
 
         if run.errors.empty?
           Valid.new
@@ -221,73 +224,93 @@ module RubyMCP
 
       # One bounded pre-order pass: exact JSON classes only, valid UTF-8
       # strings, no non-finite numbers, no cycles, no identity-keyed
-      # hashes, bounded container depth and work. Does not copy or
-      # mutate the instance.
+      # hashes, bounded container depth and work. Returns a module-owned
+      # canonical copy (plain Strings/Arrays/Hashes with object keys
+      # copied via String.new), so singleton overrides on the caller's
+      # containers, values, or keys can never reach evaluation; the
+      # caller's instance is never mutated or retained. Admission
+      # failures are recorded on run.halt and yield nil.
       def self.admit_instance(value, ancestors, ipath, run)
-        return run.halt if spend(run, ipath)
+        return nil unless run.halt.nil?
+        return nil if spend(run, ipath)
 
         klass = exact_class(value)
         if ::NilClass.equal?(klass) || ::TrueClass.equal?(klass) ||
            ::FalseClass.equal?(klass) || ::Integer.equal?(klass)
-          return nil
+          return value
         elsif ::Float.equal?(klass)
           unless value.finite?
-            return instance_rejection(ipath, "instance contains a non-finite number")
+            return reject_instance(run, ipath, "instance contains a non-finite number")
           end
-          return nil
+          return value
         elsif ::String.equal?(klass)
           unless encodable_string?(value)
-            return instance_rejection(
+            return reject_instance(
+              run,
               ipath,
               "instance contains a string that is not valid UTF-8 JSON content"
             )
           end
-          return nil
+          return String.new(value)
         elsif ::Array.equal?(klass)
           halt = enter_container(value, ancestors, ipath)
-          return halt if halt
+          unless halt.nil?
+            run.halt = halt
+            return nil
+          end
 
           length = ::Array.instance_method(:length).bind(value).call
-          outcome = nil
+          out = []
           index = 0
-          while index < length && outcome.nil?
+          while index < length && run.halt.nil?
             element = ::Array.instance_method(:[]).bind(value).call(index)
-            outcome = admit_instance(element, ancestors,
-                                     "#{ipath}[#{index}]", run)
+            copy = admit_instance(element, ancestors, "#{ipath}[#{index}]", run)
+            out << copy if run.halt.nil?
             index += 1
           end
           ancestors.pop
-          return outcome
+          return nil unless run.halt.nil?
+          return out
         elsif ::Hash.equal?(klass)
           if identity_hash?(value)
-            return instance_rejection(
+            return reject_instance(
+              run,
               ipath,
               "instance object must be a regular String-keyed Hash"
             )
           end
 
           halt = enter_container(value, ancestors, ipath)
-          return halt if halt
+          unless halt.nil?
+            run.halt = halt
+            return nil
+          end
 
-          outcome = nil
+          out = Hash.new
           ::Hash.instance_method(:each).bind(value).call do |key, element|
+            break unless run.halt.nil?
+
             key_klass = exact_class(key)
             unless ::String.equal?(key_klass) && encodable_string?(key)
-              outcome = instance_rejection(
+              reject_instance(
+                run,
                 ipath,
                 "instance object keys must be valid UTF-8 Strings"
               )
               break
             end
             key_copy = String.new(key)
-            outcome = admit_instance(element, ancestors,
-                                     "#{ipath}.#{key_copy}", run)
-            break if outcome
+            child = admit_instance(element, ancestors, "#{ipath}.#{key_copy}", run)
+            break unless run.halt.nil?
+
+            out[key_copy] = child
           end
           ancestors.pop
-          return outcome
+          return nil unless run.halt.nil?
+          return out
         else
-          return instance_rejection(
+          return reject_instance(
+            run,
             ipath,
             "instance contains a value outside the supported JSON domain"
           )
@@ -314,6 +337,11 @@ module RubyMCP
         Invalid.new([Error.new(instance_path: ipath, schema_path: "$",
                                keyword: nil, reason: reason)])
       end
+      def self.reject_instance(run, ipath, reason)
+        run.halt = instance_rejection(ipath, reason)
+        nil
+      end
+
 
       # --- Bounds helpers ---------------------------------------------
 
@@ -754,7 +782,8 @@ module RubyMCP
 
       private_class_method :validate_with, :resolve_declaration,
                            :admit_instance,
-                           :enter_container, :instance_rejection, :spend,
+                           :enter_container, :instance_rejection,
+                           :reject_instance, :spend,
                            :record_error, :evaluate_node, :check_keyword,
                            :check_type, :type_matches?, :integer_value?,
                            :instance_type_name, :check_enum, :check_const,
