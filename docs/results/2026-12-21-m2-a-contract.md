@@ -9,7 +9,8 @@ Issue: #40 — define the contract and execution graph for M2.
 
 - Date and host: 2026-12-21, macOS arm64.
 - Source: M1-H candidate `373bdcd0c7dcb6c514d98d5b9d7a2cb03b263bbc`
-  plus the documentation changes for #40. No product code or tests changed.
+  plus evidence-only M1 commit `7c4678923b4b7bc173d86e1d54e0bb79aaf0b0c8`
+  and the documentation changes for #40. No product code or tests changed.
 - Pins: [toolchain.json](../pins/toolchain.json). CRuby
   [4.0.10](2026-12-21-m2-a-contract/cruby-4.0.10-version.txt) and
   [3.4.13](2026-12-21-m2-a-contract/cruby-3.4.13-version.txt), native

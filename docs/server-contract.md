@@ -11,6 +11,8 @@ until M4.
 The reviewed source is M1-H candidate
 `373bdcd0c7dcb6c514d98d5b9d7a2cb03b263bbc` (PR [#48](https://github.com/ttbc-dev/ruby-mcp/pull/48),
 base `665d7d4e034e5f76d6215abdcb97c1377723e505`).
+Evidence was refreshed at `7c4678923b4b7bc173d86e1d54e0bb79aaf0b0c8`;
+`lib/` and `test/` are identical between the two revisions.
 Issues #23–#29 and #31 are closed. #30 remains open at this snapshot.
 The final acceptance record must cite the merged source and the evidence
 for that source, or an explicit maintainer-approved scoped condition.
@@ -19,8 +21,8 @@ Draft verification is recorded in [M2-A results](results/2026-12-21-m2-a-contrac
 | Evidence | Status at the reviewed revision | Consequence |
 | --- | --- | --- |
 | [M1-H integration report](results/2026-12-21-m1-h-integration.md) | CRuby 3.4.13 and 4.0.10 PASS in the report. Final-head scaffold CI passes on both series and both platforms. | Carry the actual core interfaces and wire policies forward. |
-| M1 native product tests | Both platforms PASS at `0ce24e4b72a85b6b1793917f7d8ed76cf6534c94` ([run 50693253088](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50693253088)). `lib/` and `test/` changed at `373bdcd`; final-head [run 50695495196](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50695495196) reports SUCCESS on both native jobs. | #30 must harvest the final-head product test logs and reconcile their provenance before gate approval. |
-| CRuby frozen-string-literal oracle | PASS in the M1-H report; final-head evidence must be reconciled by #30. | Separate from the two compatibility checks. |
+| M1 native product tests | Both platforms PASS at `0ce24e4b72a85b6b1793917f7d8ed76cf6534c94` ([run 50693253088](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50693253088)). `lib/` and `test/` changed at `373bdcd`; final-source [run 50695495196](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50695495196) records 10/10 native product tests PASS on both platforms, harvested at `7c46789` with per-platform provenance in the M1-H report. | M1 gate still awaits #30 closure or explicit hand-off. No native M2 results inferred. |
+| CRuby frozen-string-literal oracle | PASS in the M1-H report. #30 must confirm the local oracle provenance at final approval. | Separate from the two compatibility checks. |
 | External schema oracle | NOT RUN (optional harness dependency absent). | Authored M1 cases govern; no external-oracle claim. |
 | [M0-C framing](results/2026-12-14-stdio-transport.md) (#4) | 16/16 on CRuby and historical native pin. | Case seeds for #45. |
 | [M0-D registration](results/2026-12-14-static-dispatch.md) (#5) | 28/28 on both runtimes. | Case seeds for #43/#44. |
