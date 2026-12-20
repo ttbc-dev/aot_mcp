@@ -3,12 +3,13 @@
 Status: **PASS** on CRuby 4.0.10, CRuby 3.4.13, and pinned Spinel
 `22e95820` (`master-22e95820`) — macOS arm64 locally, plus Linux
 x86-64 and darwin-arm64 via manual dispatch (`workflow_dispatch` run
-[50693253088](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50693253088)
-on branch `issue-30-agent` at head `0ce24e4`; 10/10 PASS on both native
+[50695495196](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50695495196)
+on branch `issue-30-agent` at head `373bdcd`; 10/10 PASS on both native
 legs, 1 CRuby-only entry excluded). Earlier dispatches (`50687563568`
 at head `fec79c9`, `50689394752` at head `abfd567`, `50691374650` at
-head `de5404b`) passed identically; each was superseded by a
-post-review dispatch because review findings changed `lib/` and `test/`.
+head `de5404b`, `50693253088` at head `0ce24e4`) passed identically;
+each was superseded by a post-review dispatch because review findings
+changed `lib/` and `test/`.
 
 Issue: #30 — M1-H: Integrate protocol-core contracts and gate the M2
 hand-off. Delivers
@@ -67,8 +68,8 @@ mise exec ruby@4.0.10 -- ruby --enable-frozen-string-literal -Ilib test/protocol
 | `make native-smoke` | `smoke: PASS` | PASS | PASS | [native-smoke-darwin-arm64.log](2026-12-21-m1-h-integration/native-smoke-darwin-arm64.log) |
 | `make native-probes` | 6 M0 probes match goldens | 6 PASS | PASS | [native-probes-darwin-arm64.log](2026-12-21-m1-h-integration/native-probes-darwin-arm64.log) |
 | CRuby 4.0.10 `--enable-frozen-string-literal` (Spinel semantic oracle) | `boundary: PASS` | PASS | PASS | [cruby-4.0.10-fsl-boundary.log](2026-12-21-m1-h-integration/cruby-4.0.10-fsl-boundary.log) |
-| `make native-test` @ Linux x86-64 (dispatched run) | every entry compiled+ran at the dispatched head `0ce24e4` | `workflow_dispatch` run 50693253088, `blacksmith-2vcpu-ubuntu-2404` leg — 10/10 PASS, gcc 13.3.0, 1 CRuby-only excluded | PASS @ `0ce24e4` | [native-test.log](2026-12-21-m1-h-integration/linux-x86_64-ci/native-test.log), [boundary compile](2026-12-21-m1-h-integration/linux-x86_64-ci/native-test/protocol/boundary_test.compile.log)/[run](2026-12-21-m1-h-integration/linux-x86_64-ci/native-test/protocol/boundary_test.run.log) logs, [provenance](2026-12-21-m1-h-integration/linux-x86_64-ci/README.md) |
-| `make native-test` @ darwin-arm64 (dispatched run) | every entry compiled+ran at the dispatched head `0ce24e4` | same run 50693253088, `blacksmith-6vcpu-macos-15` leg — 10/10 PASS, 1 CRuby-only excluded | PASS @ `0ce24e4` | [native-test.log](2026-12-21-m1-h-integration/darwin-arm64-ci/native-test.log), [boundary compile](2026-12-21-m1-h-integration/darwin-arm64-ci/native-test/protocol/boundary_test.compile.log)/[run](2026-12-21-m1-h-integration/darwin-arm64-ci/native-test/protocol/boundary_test.run.log) logs, [provenance](2026-12-21-m1-h-integration/darwin-arm64-ci/README.md) |
+| `make native-test` @ Linux x86-64 (dispatched run) | every entry compiled+ran at the dispatched head `373bdcd` | `workflow_dispatch` run 50695495196, `blacksmith-2vcpu-ubuntu-2404` leg — 10/10 PASS, gcc 13.3.0, 1 CRuby-only excluded | PASS @ `373bdcd` | [native-test.log](2026-12-21-m1-h-integration/linux-x86_64-ci/native-test.log), [boundary compile](2026-12-21-m1-h-integration/linux-x86_64-ci/native-test/protocol/boundary_test.compile.log)/[run](2026-12-21-m1-h-integration/linux-x86_64-ci/native-test/protocol/boundary_test.run.log) logs, [provenance](2026-12-21-m1-h-integration/linux-x86_64-ci/README.md) |
+| `make native-test` @ darwin-arm64 (dispatched run) | every entry compiled+ran at the dispatched head `373bdcd` | same run 50695495196, `blacksmith-6vcpu-macos-15` leg — 10/10 PASS, 1 CRuby-only excluded | PASS @ `373bdcd` | [native-test.log](2026-12-21-m1-h-integration/darwin-arm64-ci/native-test.log), [boundary compile](2026-12-21-m1-h-integration/darwin-arm64-ci/native-test/protocol/boundary_test.compile.log)/[run](2026-12-21-m1-h-integration/darwin-arm64-ci/native-test/protocol/boundary_test.run.log) logs, [provenance](2026-12-21-m1-h-integration/darwin-arm64-ci/README.md) |
 | M0 dist-verify + toolchain repros in the dispatched run (both legs) | no regression | `dist-verify: PASS` (battery + packaged SDK smoke) and `toolchain repros: 0 fault/unexpected verdict(s)` on both legs | PASS | [linux dist-verify](2026-12-21-m1-h-integration/linux-x86_64-ci/dist-verify.log), [linux repros](2026-12-21-m1-h-integration/linux-x86_64-ci/toolchain-repros.log), [darwin dist-verify](2026-12-21-m1-h-integration/darwin-arm64-ci/dist-verify.log), [darwin repros](2026-12-21-m1-h-integration/darwin-arm64-ci/toolchain-repros.log) |
 | External `json_schemer` oracle | optional CRuby-only cross-check | gem absent in the pinned runtimes; not a dependency; authored expectations used | NOT RUN | (no oracle artifact; recorded here) |
 | M0 gates (`make check` probes, `native-probes`, `native-smoke`) | no regression | all PASS on both runtimes | PASS | the logs above |
@@ -97,7 +98,7 @@ findings ledger is agent-side, not tracked):
 
 | Finding | Severity | Resolution |
 | --- | --- | --- |
-| FIND-001 evidence provenance: dispatched native evidence head vs reviewed head | medium | The first dispatch (`50687563568`, head `fec79c9`) had only docs/evidence commits after it (`git diff fec79c9..524f8dc -- lib/ test/` empty). Each review round that changed `lib/` or `test/` was followed by a fresh `native.yml` dispatch (`abfd567` run `50689394752`; `de5404b` run `50691374650`; `0ce24e4` run `50693253088`), re-harvested into this document's evidence directory. |
+| FIND-001 evidence provenance: dispatched native evidence head vs reviewed head | medium | The first dispatch (`50687563568`, head `fec79c9`) had only docs/evidence commits after it (`git diff fec79c9..524f8dc -- lib/ test/` empty). Each review round that changed `lib/` or `test/` was followed by a fresh `native.yml` dispatch (`abfd567` run `50689394752`; `de5404b` run `50691374650`; `0ce24e4` run `50693253088`; `373bdcd` run `50695495196`), re-harvested into this document's evidence directory. |
 | FIND-002 INV-010 coverage gap: handler mutation of provided arguments | low | Added regression cases: provided arguments are the frozen module copy (`FrozenError` on in-place mutation, caller frame unchanged) and a propagated `FrozenError` becomes the sanitized in-band `isError` result. |
 | FIND-003 fail-closed asymmetry in `handle_notification` | low | `handle_notification` now wraps notification validation in `rescue StandardError` → `Silence`; P-1 updated. Injection of a raising validator is not testable without stubbing, so the guard is covered by code review plus the silent invalid-payload cases. |
 | FIND-004 (round 2) `outputSchema` gate not covered at `Surface` | low | Added `Surface` rejection cases for unsupported-keyword, malformed, non-object-root and `null` `outputSchema` (the M1-E gate already covered it; now regression-covered at the boundary). Round 2 also prompted pinning P-9 (task-augmented `tools/call` rejected explicitly). |
