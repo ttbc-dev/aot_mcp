@@ -1,0 +1,121 @@
+# Experiment result: M1-H — protocol-core composition, integration matrix and M2 hand-off
+
+Status: **PASS** on CRuby 4.0.10, CRuby 3.4.13, and pinned Spinel
+`22e95820` (`master-22e95820`) — macOS arm64 locally. Linux x86-64 and
+darwin-arm64 native legs: manual `workflow_dispatch` run pending on
+this branch (harvested into this document once complete).
+
+Issue: #30 — M1-H: Integrate protocol-core contracts and gate the M2
+hand-off. Delivers
+`lib/ruby_mcp/protocol/boundary.rb` (`RubyMCP::Protocol::Boundary`)
+composing M1-C codec, M1-D envelope, M1-G payload, M1-E declaration and
+M1-F instance validation, the in-memory contract matrix
+[test/protocol/boundary_test.rb](../../test/protocol/boundary_test.rb),
+and the M2 hand-off contract
+[docs/protocol-boundary.md](../../docs/protocol-boundary.md).
+
+## Reproduction
+
+- Date, host: 2026-12-21, macOS arm64 (Darwin 25.6.0), 8 GB RAM.
+- Source: branch `issue-30-agent` (base `origin/main` `665d7d4`, merge
+  of PR #39; head SHA recorded in the PR).
+- Toolchain pins: [docs/pins/toolchain.json](../pins/toolchain.json) —
+  CRuby development pin 4.0.10, supported series 3.4.x/4.0.x, Spinel
+  `22e9582018369e9156ac36a2ccf599dede7916c3` at
+  `~/.local/spinel-master-22e95820/bin/spinel`.
+- Runtimes: [cruby-4.0.10-version.txt](2026-12-21-m1-h-integration/cruby-4.0.10-version.txt),
+  [cruby-3.4.13-version.txt](2026-12-21-m1-h-integration/cruby-3.4.13-version.txt),
+  [spinel-version.txt](2026-12-21-m1-h-integration/spinel-version.txt).
+- Contract surface: `Boundary.handle_text` / `Boundary.handle_value`
+  returning `Reply` or `Silence`, with `Boundary::Surface` (validated
+  server view) and `Boundary::Handler` (invocation contract). Channel
+  mapping and the M1-H policy choices (P-1..P-8) are pinned in
+  [docs/protocol-boundary.md](../../docs/protocol-boundary.md).
+- Test provenance:
+  [test/protocol/boundary_test.rb](../../test/protocol/boundary_test.rb)
+  is a new product-contract entry with independently authored literal
+  expectations derived from docs/protocol-core.md §§1–7, §9, §10 and the
+  pinned spec/schema `f440e1ea`. The consumer side is a test-only
+  fixture (statically declared `echo`/`status`/`lookup` tools with
+  authored JSON Schemas and synthetic arguments/results, plus an
+  invocation-counting handler); no production registry, dispatch,
+  transport or session state is involved. No third-party code, tests or
+  fixtures were copied.
+- Exact commands:
+
+```sh
+mise exec ruby@4.0.10 -- ruby tools/check.rb
+mise exec ruby@3.4.13 -- ruby tools/check.rb
+mise exec ruby@4.0.10 -- make native-test REQUIRE=1
+mise exec ruby@4.0.10 -- make native-smoke
+mise exec ruby@4.0.10 -- make native-probes
+mise exec ruby@4.0.10 -- ruby --enable-frozen-string-literal -Ilib test/protocol/boundary_test.rb
+```
+
+## Observations
+
+| Check | Expected | Actual | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| `make check` @ CRuby 4.0.10 | all legs green | all green incl. 10 product entries, exit 0 | PASS | [cruby-4.0.10-check.log](2026-12-21-m1-h-integration/cruby-4.0.10-check.log) |
+| `make check` @ CRuby 3.4.13 | all legs green | all green incl. 10 product entries, exit 0 | PASS | [cruby-3.4.13-check.log](2026-12-21-m1-h-integration/cruby-3.4.13-check.log) |
+| `make native-test REQUIRE=1` (pinned Spinel, darwin-arm64) | every entry compiled+ran | 10/10 PASS — `boundary_test.rb` compiled and ran natively, no warnings | PASS | [native-test-darwin-arm64.log](2026-12-21-m1-h-integration/native-test-darwin-arm64.log), [boundary compile](2026-12-21-m1-h-integration/native-test/protocol/boundary_test.compile.log)/[run](2026-12-21-m1-h-integration/native-test/protocol/boundary_test.run.log) logs |
+| `make native-smoke` | `smoke: PASS` | PASS | PASS | [native-smoke-darwin-arm64.log](2026-12-21-m1-h-integration/native-smoke-darwin-arm64.log) |
+| `make native-probes` | 6 M0 probes match goldens | 6 PASS | PASS | [native-probes-darwin-arm64.log](2026-12-21-m1-h-integration/native-probes-darwin-arm64.log) |
+| CRuby 4.0.10 `--enable-frozen-string-literal` (Spinel semantic oracle) | `boundary: PASS` | PASS | PASS | [cruby-4.0.10-fsl-boundary.log](2026-12-21-m1-h-integration/cruby-4.0.10-fsl-boundary.log) |
+| `make native-test` @ Linux x86-64 and darwin-arm64 (dispatched `native.yml`) | every entry compiled+ran at the dispatched head | manual dispatch pending on this branch | NOT RUN (pending dispatch) | (recorded here) |
+| External `json_schemer` oracle | optional CRuby-only cross-check | gem absent in the pinned runtimes; not a dependency; authored expectations used | NOT RUN | (no oracle artifact; recorded here) |
+| M0 gates (`make check` probes, `native-probes`, `native-smoke`) | no regression | all PASS on both runtimes | PASS | the logs above |
+
+Case coverage (`boundary_test.rb`, executed on all runtimes):
+
+| Case group | Contract coverage | Result |
+| --- | --- | --- |
+| Valid method matrix | `initialize` (`pc-init-valid`, `pc-init-version-negotiate`, `pc-init-missing-fields`, params null), `ping` (`pc-req-ping`, params null, bad `progressToken`), `tools/list` (full page, no `nextCursor`, cursor tolerated/shape-checked), `tools/call` (`echo` with arguments, `status` with absent arguments normalized to `{}` at the invocation boundary, `arguments: null` → `-32602`, `lookup` with conforming `structuredContent`) | PASS |
+| Ids | `pc-id-echo`/`pc-id-format`/`pc-id-magnitude`: string/integer ids (`"req-0"`, `0`, `-3`, `""`, `"日本語-ok"`, `9007199254740993`) echoed byte-exact; invalid id → `-32600` without `id` member (never `null`) | PASS |
+| Error classes | invalid JSON / invalid UTF-8 → `-32700`; `{}`/non-object/array/`jsonrpc:1.0`/float id/null id/both response+method members/`rpc.` prefix/non-string method → `-32600`; unknown method and notification-only method with id → `-32601` (D-4); params non-object, missing `name`, non-string `name`, unregistered/empty tool name → `-32602`; tool-result channels → `-32603` | PASS |
+| Silence | notifications (`initialized`, `cancelled`, unknown method, id-less request method not dispatched per D-3) and inbound responses (well-formed and malformed, D-2) always yield `Silence`; notification-shaped envelope failure → `-32600` without id (`pc-sil-notify-invalid`); notification payload failure dropped silently (P-1) | PASS |
+| `tools/call` channels | schema-invalid argument values (wrong type, missing required, closed extra property, `minLength`, `maximum`, array item type) → in-band `isError: true` with deterministic text, handler never invoked (`pc-call-schema-invalid`, D-11); handler raise → in-band `isError: true` fixed text, secret marker/class never on the wire (`pc-call-handler-error`, D-7); invalid/unsupported/non-conforming handler results (`content` non-array, `image` block, non-boolean `isError`, `structuredContent` violating `outputSchema`, missing `structuredContent` with declared `outputSchema`) → `-32603` sanitized, never serialized (`pc-call-bad-result`, D-8); `isError` results exempt from `outputSchema` (P-4); typed `Payload::CallToolResult` handler results accepted | PASS |
+| Schema gate | unsupported keyword, unsupported dialect, malformed schema, non-object root, missing `inputSchema`, unsupported `execution.taskSupport`, duplicate tool names, non-`Handler` handler, invalid `server_info`/`instructions`, non-Array tools → `ArgumentError` at `Surface` construction; `tools/list` output revalidates through M1-G | PASS |
+| Bounds / internal failure | over-bound handler result (nested beyond the codec depth bound) → `-32603` sanitized (P-8); argument evaluation over the M1-F instance depth bound → `-32603`, handler never invoked (P-2); forged result whose `to_h` raises → `-32603` sanitized; recovery: valid frames before and after errors, only the valid call reaches the handler; identical frame yields identical outcome (stateless) | PASS |
+| Ownership | caller frame/arguments unmutated; outcomes and surface frozen; absent arguments give a fresh `{}` per call and handler mutation does not leak | PASS |
+| Error-oracle negative cases | wrong code (each class keeps its pinned code; known method bad params is `-32602` not `-32601`); missing/changed id (echoed or absent, never null); result+error never coexist; wrong channel (argument values in-band, params shape out-of-band); invalid schema never silently accepted; notification never yields a reply | PASS |
+| Divergence classification | D-1/D-7/D-8/D-10 recorded SDK disagreements restated, not adopted; language oracle (CRuby 4.0.10 +fsl, 3.4.13, 4.0.10, pinned Spinel) identical, nothing normalized or skipped; external oracle NOT RUN | PASS |
+
+## Compatibility and maintenance cost
+
+- Zero new runtime dependencies; no metaprogramming, eval, dynamic
+  requires, or reflection-driven dispatch in `lib/` (`Boundary` uses the
+  same bound `Kernel#class` probe as M1-E/M1-F and a literal-class
+  `rescue StandardError`).
+- The boundary owns composition and channel mapping only; every shape,
+  schema and envelope decision stays in its M1 module (composition map
+  in [docs/protocol-boundary.md](../../docs/protocol-boundary.md)).
+- M1-H pins eight open channel choices (P-1..P-8) with rationale and a
+  fixture case each; they are the only new policy surface and are
+  recorded in protocol-core.md and protocol-boundary.md.
+- The `Surface` tool lookup is a linear name scan with eager
+  validation at construction; M2 replaces the seam's data source with
+  its registry without touching the boundary.
+- The compiled native test emits no Spinel warnings at `22e95820`.
+
+## Bounded conclusion
+
+M1-H proves the M1 library components compose across the protocol
+boundary in memory: valid `initialize`/`ping`/`tools/list`/`tools/call`
+payloads and results, exact ids, the full error-class separation
+(`-32700`/`-32600`/`-32601`/`-32602`/`-32603`/in-band `isError`),
+notification and inbound-response silence, unsupported/malformed schema
+rejection at the surface, argument `inputSchema` and declared
+`outputSchema` enforcement, handler-error and invalid-result policies,
+sanitization, bounds, recovery and statelessness — on CRuby 3.4.13,
+CRuby 4.0.10, the CRuby 4.0.10 frozen-string-literal oracle and the
+pinned Spinel compiler (macOS arm64 locally; Linux x86-64 and
+darwin-arm64 legs are harvested from the dispatched `native.yml` run
+recorded in the Observations table).
+
+Not proven here (named, not hidden): no runnable MCP server, stdio
+transport, lifecycle state, registry/dispatch or real-client session
+(M2/M3); no local Linux x86-64 host (dispatch artifact only); no
+external `json_schemer` oracle run (gem absent, not a dependency); the
+pinned SDK server behavior is not executed, so D-7/D-8/D-10 remain
+recorded decisions rather than runtime parity claims.
