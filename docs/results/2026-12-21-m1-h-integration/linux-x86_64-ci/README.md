@@ -1,9 +1,9 @@
 # linux-x86_64-ci evidence
 
 Linux x86-64 leg of the M1-H integration work, harvested from
-`workflow_dispatch` run `50689394752` (job `156412890028`,
+`workflow_dispatch` run `50691374650` (job `156419212017`,
 `blacksmith-2vcpu-ubuntu-2404`) of `.github/workflows/native.yml` —
-artifact `cross-platform-blacksmith-2vcpu-2404`, head `abfd567`.
+artifact `cross-platform-blacksmith-2vcpu-2404`, head `de5404b`.
 Carried here: the required product-test leg (`native-test.log` plus the
 new `boundary_test.rb` compile/run logs under `native-test/`), and the
 M0 regression legs (`dist-verify.log`, `toolchain-repros.log`) that the
