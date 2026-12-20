@@ -813,27 +813,54 @@ assert_equal(true, out.frozen?, "reply frozen")
 assert_equal(true, out.envelope.frozen?, "reply envelope frozen")
 assert_equal("mutate?", reply_json(out)["result"]["content"][0]["text"], "reply decodes after handling")
 
-# The handler receives a fresh {} for absent arguments each call and
-# mutating it never leaks into the next call or the caller.
+# The handler receives a fresh, frozen {} for absent arguments each
+# call: mutating it raises FrozenError, never leaks into the next call
+# or the caller, and each call still succeeds with a fresh object.
 class MutatingHandler < B::Handler
-  attr_reader :seen
+  attr_reader :seen, :ids, :errors
 
   def initialize
     @seen = []
+    @ids = []
+    @errors = []
   end
 
   def invoke(_name, arguments)
     @seen << arguments.keys
-    arguments["injected"] = true
+    @ids << arguments.object_id
+    begin
+      arguments["injected"] = true
+    rescue StandardError => e
+      @errors << e.class
+    end
     { "content" => [{ "type" => "text", "text" => "ok" }] }
   end
 end
 mutating = MutatingHandler.new
 mutating_surface = surface_with(mutating)
-B.handle_value(request(41, "tools/call", { "name" => "status" }), mutating_surface)
-B.handle_value(request(42, "tools/call", { "name" => "status" }), mutating_surface)
-assert_equal([[], []], mutating.seen, "absent arguments: fresh {} per call")
+out41 = B.handle_value(request(41, "tools/call", { "name" => "status" }), mutating_surface)
+out42 = B.handle_value(request(42, "tools/call", { "name" => "status" }), mutating_surface)
+assert_equal("ok", assert_result(out41, 41, "absent arguments: first call succeeds")["content"][0]["text"],
+             "absent arguments: first call returns a result, not an error")
+assert_equal("ok", assert_result(out42, 42, "absent arguments: second call succeeds")["content"][0]["text"],
+             "absent arguments: second call returns a result, not an error")
+assert_equal([[], []], mutating.seen, "absent arguments: handler sees {} each call")
+assert_equal([FrozenError, FrozenError], mutating.errors,
+             "absent arguments: the fresh {} is frozen, mutation raises FrozenError")
+refute(mutating.ids[0] == mutating.ids[1], "absent arguments: each call gets a distinct {} object")
 assert_equal(true, mutating_surface.frozen?, "surface stays frozen after calls")
+
+# Shadow-review regression: an unimplemented handler (bare Handler or a
+# subclass that does not override #invoke) must not escape the boundary
+# as an uncaught NotImplementedError (a ScriptError); it maps to the
+# sanitized in-band isError result like any handler failure (D-7).
+bare_surface = surface_with(B::Handler.new)
+out = B.handle_value(request(46, "tools/call", { "name" => "status" }), bare_surface)
+result = assert_result(out, 46, "unimplemented handler maps in-band")
+assert_equal(true, result["isError"], "unimplemented handler: in-band isError")
+assert_equal([{ "type" => "text", "text" => B::HANDLER_ERROR_TEXT }], result["content"],
+             "unimplemented handler: sanitized text")
+assert_equal(false, out.json.include?("Handler#invoke"), "unimplemented handler: internal text not on the wire")
 
 # FIND-002 regression: provided arguments are the module-owned frozen
 # copy, so a handler mutating them in place cannot touch the caller's

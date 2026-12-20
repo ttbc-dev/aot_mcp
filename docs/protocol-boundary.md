@@ -24,7 +24,7 @@ registry and no public server API yet (M2).
 | `Boundary::Reply` | `#envelope` (frozen JSON object), `#json` (the only sanctioned serialization path, `Envelope.reply_json`), `#error?`. Every reply carries `jsonrpc: "2.0"`, the request `id` echoed byte-exact (or the member absent — never `null` — when the id was unreadable/invalid), and exactly one of `result`/`error`. |
 | `Boundary::Silence` | `#reason` (local diagnostic string, not wire output: `"notification"` or `"inbound-response"`). Nothing is written for this frame. |
 | `Boundary::Surface` | Frozen, pre-validated server view: `server_info` (Implementation), optional `instructions`, `tools` (Array of Tool declarations), `handler` (a `Boundary::Handler`). |
-| `Boundary::Handler` | Subclass and implement `#invoke(name, arguments)`: return a `CallToolResult`-shaped Hash or a `Payload::CallToolResult`; raise `StandardError` to signal a tool execution failure (mapped in-band, D-7). `arguments` is a deeply frozen module-owned copy of the admitted argument tree (`{}` when absent): in-place mutation at any depth raises `FrozenError` and never touches the caller's frame. |
+| `Boundary::Handler` | Subclass and implement `#invoke(name, arguments)`: return a `CallToolResult`-shaped Hash or a `Payload::CallToolResult`; raise `StandardError` to signal a tool execution failure (mapped in-band, D-7). The default `#invoke` raises `Boundary::HandlerContractError` (a `StandardError`), so an unimplemented handler maps in-band instead of escaping as an uncaught `NotImplementedError` (`ScriptError`). `arguments` is a deeply frozen module-owned copy of the admitted argument tree (`{}` when absent): in-place mutation at any depth raises `FrozenError` and never touches the caller's frame. |
 
 The boundary is **stateless across frames**: the same frame and
 `Surface` always produce an equal outcome regardless of earlier frames,
@@ -72,8 +72,11 @@ decision the M1-E/M1-F outcome's, every envelope the M1-D builder's.
 ## Error policy (pinned in M1-H)
 
 The frozen contract leaves a few channels open. M1-H pins them here
-with rationale; each has an authored fixture case in
-[test/protocol/boundary_test.rb](../test/protocol/boundary_test.rb).
+with rationale. Every choice that is reachable through the M1 modules
+has an authored fixture case in
+[test/protocol/boundary_test.rb](../test/protocol/boundary_test.rb);
+P-6 is a fail-loud guard that no current params validator can trigger
+(its branch is covered by code review, not by a fixture).
 
 | ID | Decision | Rationale |
 | --- | --- | --- |
@@ -214,4 +217,4 @@ exercised by `test/protocol/boundary_test.rb`:
   (`Boundary.isolate_arguments`), so in-place mutation at any depth
   (hash, nested array, string) raises `FrozenError` and leaves the
   caller's frame untouched; absent `arguments` normalize to a fresh
-  `{}` only at the invocation boundary.
+  frozen `{}` per call only at the invocation boundary.

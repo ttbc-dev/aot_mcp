@@ -102,6 +102,13 @@ module RubyMCP
         end
       end
 
+      # Raised by the default Handler#invoke. It is a StandardError on
+      # purpose: an unimplemented handler must be caught by the same
+      # D-7 in-band rescue as any other handler failure and never escape
+      # Boundary.handle_value as an uncaught exception
+      # (NotImplementedError is a ScriptError, not a StandardError).
+      class HandlerContractError < StandardError; end
+
       # The caller-supplied tool invocation contract. M2 or a test
       # fixture subclasses this and implements #invoke(name, arguments):
       # return a CallToolResult-shaped Hash (or a Payload::CallToolResult)
@@ -109,7 +116,7 @@ module RubyMCP
       # mapped to the in-band isError result by the boundary).
       class Handler
         def invoke(_name, _arguments)
-          raise NotImplementedError, "Handler#invoke must be implemented"
+          raise HandlerContractError, "Handler#invoke must be implemented"
         end
       end
 
