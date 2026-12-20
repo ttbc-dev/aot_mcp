@@ -60,6 +60,7 @@ mise exec ruby@4.0.10 -- make native-probes
 | `make native-smoke` | `smoke: PASS` | PASS | PASS | [native-smoke-darwin-arm64.log](2026-12-20-m1-f-schema-instance/native-smoke-darwin-arm64.log) |
 | `make native-probes` | 6 M0 probes match goldens | 6 PASS | PASS | [native-probes-darwin-arm64.log](2026-12-20-m1-f-schema-instance/native-probes-darwin-arm64.log) |
 | External `json_schemer` oracle | optional CRuby-only cross-check | gem absent in pinned 3.4.13/4.0.10; not a dependency; authored expectations used | NOT RUN | (no oracle artifact; recorded here) |
+| CRuby-only identity-hash regression | identity-keyed Hash rejected (duplicate and unique keys) | PASS on CRuby 4.0.10 and 3.4.13 (excluded from product/native gates because pinned Spinel refuses Hash#compare_by_identity) | PASS | [cruby-only-validator-identity.log](2026-12-20-m1-f-schema-instance/cruby-only-validator-identity.log), [test/cruby_only/validator_identity_test.rb](../../test/cruby_only/validator_identity_test.rb) |
 | `make native-test` @ Linux x86-64 (dispatched run) | every entry compiled+ran at the dispatched head `132a65d` | `workflow_dispatch` run [50619090362](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50619090362), `blacksmith-2vcpu-ubuntu-2404` leg — 6/6 PASS | PASS @ `132a65d` | [native-test.log](2026-12-20-m1-f-schema-instance/linux-x86_64-ci/native-test.log), [validator compile](2026-12-20-m1-f-schema-instance/linux-x86_64-ci/native-test/schema/validator_test.compile.log)/[run](2026-12-20-m1-f-schema-instance/linux-x86_64-ci/native-test/schema/validator_test.run.log) logs, [provenance](2026-12-20-m1-f-schema-instance/linux-x86_64-ci/README.md) |
 | `make native-test` @ darwin-arm64 (dispatched run) | every entry compiled+ran at the dispatched head `132a65d` | same run `50619090362`, `blacksmith-6vcpu-macos-15` leg — 6/6 PASS | PASS @ `132a65d` | [native-test.log](2026-12-20-m1-f-schema-instance/darwin-arm64-ci/native-test.log), [validator compile](2026-12-20-m1-f-schema-instance/darwin-arm64-ci/native-test/schema/validator_test.compile.log)/[run](2026-12-20-m1-f-schema-instance/darwin-arm64-ci/native-test/schema/validator_test.run.log) logs, [provenance](2026-12-20-m1-f-schema-instance/darwin-arm64-ci/README.md) |
 
@@ -90,7 +91,9 @@ runtimes):
 - Evaluation reads raw instances through exact-class checks and bound
   base-class methods (`Hash`/`Array`/`String`/`Kernel`), matching the
   M1-E anti-spoofing convention; `compare_by_identity` hashes are
-  rejected as outside the regular JSON-object domain.
+  rejected as outside the regular JSON-object domain (covered by the
+  CRuby-only regression test; the pinned Spinel cannot compile
+  `Hash#compare_by_identity`).
 - Error paths follow the M1-E dotted diagnostic convention
   (`$.a[0]`, `$.properties.a.type`); they are deterministic
   diagnostics, not a cross-schema equality key.

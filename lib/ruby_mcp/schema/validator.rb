@@ -220,9 +220,9 @@ module RubyMCP
       # --- Instance JSON-domain admission -----------------------------
 
       # One bounded pre-order pass: exact JSON classes only, valid UTF-8
-      # strings, no non-finite numbers, no cycles, no duplicate object
-      # keys, no identity-keyed hashes, bounded container depth and
-      # work. Does not copy or mutate the instance.
+      # strings, no non-finite numbers, no cycles, no identity-keyed
+      # hashes, bounded container depth and work. Does not copy or
+      # mutate the instance.
       def self.admit_instance(value, ancestors, ipath, run)
         return run.halt if spend(run, ipath)
 
@@ -269,7 +269,6 @@ module RubyMCP
           halt = enter_container(value, ancestors, ipath)
           return halt if halt
 
-          seen = Hash.new
           outcome = nil
           ::Hash.instance_method(:each).bind(value).call do |key, element|
             key_klass = exact_class(key)
@@ -281,14 +280,6 @@ module RubyMCP
               break
             end
             key_copy = String.new(key)
-            if seen.key?(key_copy)
-              outcome = instance_rejection(
-                ipath,
-                "instance contains duplicate object keys"
-              )
-              break
-            end
-            seen[key_copy] = true
             outcome = admit_instance(element, ancestors,
                                      "#{ipath}.#{key_copy}", run)
             break if outcome
