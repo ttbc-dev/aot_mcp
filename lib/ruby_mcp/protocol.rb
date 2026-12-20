@@ -2,6 +2,7 @@
 
 require_relative "protocol/json_codec"
 require_relative "protocol/envelope"
+require_relative "protocol/payload"
 
 module RubyMCP
   # Protocol core layer (M1): pure functions over parsed JSON values —
