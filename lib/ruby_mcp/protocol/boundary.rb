@@ -42,6 +42,9 @@ module RubyMCP
     #                                     accepted)
     #   - unregistered tool name       -> -32602 (pc-call-unknown,
     #                                     distinct from argument values)
+    #   - task-augmented tools/call
+    #     (params.task present)        -> -32602 explicit rejection
+    #                                     (task execution is M2+, P-9)
     #   - schema-invalid arguments     -> in-band isError:true result,
     #                                     handler never invoked (D-11)
     #   - handler raises StandardError -> in-band isError:true result
@@ -335,6 +338,12 @@ module RubyMCP
           return params_error(request.id, outcome)
         end
         params = outcome
+        unless params.task.nil?
+          # P-9: task-augmented execution is outside the M1/M2 surface;
+          # a SUBSET boundary rejects explicitly, never silently drops
+          # the task request. The handler is not invoked.
+          return error_reply(Envelope::INVALID_PARAMS, request.id)
+        end
         tool = surface.tool_named(params.name)
         if tool.nil?
           # pc-call-unknown: unregistered or empty tool name is a

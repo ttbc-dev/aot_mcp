@@ -455,6 +455,33 @@ out = B.handle_value(request(16, "tools/call", { "name" => "echo", "arguments" =
 assert_error(out, -32_602, 16, "tools/call arguments null")
 assert_equal(2, handler.calls.length, "tools/call arguments null: handler not invoked")
 
+# P-9: a task-augmented tools/call (params.task present) is outside the
+# supported surface and is rejected explicitly, never silently run as a
+# normal call. The handler is not invoked.
+calls_before = handler.calls.length
+out = B.handle_value(request(19, "tools/call", {
+  "name" => "echo",
+  "arguments" => { "text" => "task" },
+  "task" => { "ttl" => 1000 }
+}), surface)
+assert_error(out, -32_602, 19, "P-9: task-augmented tools/call rejected")
+assert_equal(calls_before, handler.calls.length, "P-9: handler not invoked for task-augmented call")
+out = B.handle_value(request(20, "tools/call", {
+  "name" => "echo",
+  "arguments" => { "text" => "task" },
+  "task" => {}
+}), surface)
+assert_error(out, -32_602, 20, "P-9: empty task object also rejected")
+assert_equal(calls_before, handler.calls.length, "P-9: handler not invoked for empty task object")
+# The frozen task shape is still validated first: a non-object task is a
+# params shape failure too, never an accepted call.
+out = B.handle_value(request(20, "tools/call", {
+  "name" => "echo",
+  "arguments" => { "text" => "task" },
+  "task" => 5
+}), surface)
+assert_error(out, -32_602, 20, "P-9: non-object task rejected")
+
 # Valid structured call against a declared outputSchema.
 out = B.handle_value(request(17, "tools/call", {
   "name" => "lookup",
@@ -706,6 +733,57 @@ assert_raises(ArgumentError, "Surface: unsupported execution advertisement") do
       "name" => "bad",
       "inputSchema" => { "type" => "object" },
       "execution" => { "taskSupport" => "optional" }
+    }],
+    handler: FixtureHandler.new
+  )
+end
+
+# FIND-004 regression: the M1-E declaration gate covers outputSchema too —
+# an unsupported, malformed or non-object outputSchema is rejected at
+# Surface construction and can never be advertised by tools/list.
+assert_raises(ArgumentError, "Surface: unsupported outputSchema keyword") do
+  B::Surface.new(
+    server_info: SERVER_INFO,
+    tools: [{
+      "name" => "bad_out",
+      "inputSchema" => { "type" => "object" },
+      "outputSchema" => {
+        "type" => "object",
+        "properties" => { "x" => { "type" => "string", "pattern" => "^a$" } }
+      }
+    }],
+    handler: FixtureHandler.new
+  )
+end
+assert_raises(ArgumentError, "Surface: malformed outputSchema") do
+  B::Surface.new(
+    server_info: SERVER_INFO,
+    tools: [{
+      "name" => "bad_out",
+      "inputSchema" => { "type" => "object" },
+      "outputSchema" => { "type" => "object", "required" => "x" }
+    }],
+    handler: FixtureHandler.new
+  )
+end
+assert_raises(ArgumentError, "Surface: outputSchema root not object") do
+  B::Surface.new(
+    server_info: SERVER_INFO,
+    tools: [{
+      "name" => "bad_out",
+      "inputSchema" => { "type" => "object" },
+      "outputSchema" => { "type" => "array" }
+    }],
+    handler: FixtureHandler.new
+  )
+end
+assert_raises(ArgumentError, "Surface: outputSchema null") do
+  B::Surface.new(
+    server_info: SERVER_INFO,
+    tools: [{
+      "name" => "bad_out",
+      "inputSchema" => { "type" => "object" },
+      "outputSchema" => nil
     }],
     handler: FixtureHandler.new
   )

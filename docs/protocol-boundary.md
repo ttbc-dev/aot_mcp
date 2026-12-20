@@ -62,6 +62,7 @@ decision the M1-E/M1-F outcome's, every envelope the M1-D builder's.
 | `ping` | `Reply` | result `{}` (EmptyResult, D-9) |
 | `tools/list` | `Reply` | result: the `Surface`'s full validated tool page, never `nextCursor` (single page, M1 subset) |
 | `tools/call` valid params, unregistered or empty `name` | `Reply` | `-32602` (`pc-call-unknown`) — distinct from argument validation and handler execution |
+| `tools/call` carrying `params.task` (task-augmented execution) | `Reply` | `-32602` explicit rejection (P-9); handler never invoked |
 | `tools/call` arguments failing `inputSchema` | `Reply` | result: `isError: true` + text block; handler never invoked (`pc-call-schema-invalid`, D-11) |
 | `tools/call` handler raises `StandardError` | `Reply` | result: `isError: true` + fixed text; exception text never on the wire (`pc-call-handler-error`, D-7) |
 | `tools/call` handler result invalid, unsupported, or violating `outputSchema` | `Reply` | `-32603`, sanitized; the invalid value is never serialized (`pc-call-bad-result`, D-8) |
@@ -84,6 +85,7 @@ with rationale; each has an authored fixture case in
 | P-6 | `Unsupported` from a request-params validator maps to `-32602`. | Matches the M1-G outcome table ("`-32602` for a request payload"); currently no params validator returns `Unsupported`, so the branch is a fail-loud guard. |
 | P-7 | Error replies carry no `data` member. | Internal diagnostics (`path`, `reason`, exception text) stay in-process; the wire gets the pinned message only (CWE-209). |
 | P-8 | A result that cannot be encoded (over the codec's depth/value bounds) → `-32603` sanitized. | D-8: an unencodable result is never serialized, partially or otherwise. |
+| P-9 | A `tools/call` request carrying `params.task` is rejected explicitly with `-32602` (the handler is never invoked); `execution.taskSupport` other than `forbidden` is rejected at `Surface` construction. | Task-augmented execution is outside the M1/M2 surface. The frozen contract requires a SUBSET boundary to fail explicitly, never silently accept or drop — running a task-augmented call as an ordinary call would silently drop the task request. `-32602` is the M1-H params-channel choice for an unsupported request payload (same as P-6). |
 
 Sanitization boundary: the only strings that can reach a wire reply are
 pinned messages from `Envelope::MESSAGES`, validated payload fields, and
@@ -176,8 +178,8 @@ Still unverified / future (named, not hidden):
   (M2/M3);
 - lifecycle/cancellation/progress behavior (M2);
 - task-augmented execution (`execution.taskSupport` other than
-  `forbidden`, `params.task` negotiation) — rejected explicitly as
-  `Unsupported` today (M2+);
+  `forbidden` at the surface, `params.task` on a call) — rejected
+  explicitly today (P-9 / `Unsupported`; M2+);
 - pagination (`nextCursor` emission) — validator only today (M2);
 - non-text content blocks (`image`/`audio`/`resource_link`/`resource`)
   — explicit `Unsupported` (future);
@@ -194,9 +196,9 @@ exercised by `test/protocol/boundary_test.rb`:
   requests; notifications and inbound responses are always silent;
 - replies echo the id byte-exact or omit the member (never `null`),
   and never carry both `result` and `error`;
-- `tools/call` keeps the four channels (params shape, unknown tool,
-  argument values, handler execution) distinct, and no error path
-  invokes the handler;
+- `tools/call` keeps the channels (params shape, task-augmented
+  request, unknown tool, argument values, handler execution) distinct,
+  and no error path invokes the handler;
 - argument values and declared `outputSchema` are enforced through
   M1-F against M1-E-accepted declarations; invalid schemas can never be
   served;
