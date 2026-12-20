@@ -1,9 +1,11 @@
 # Experiment result: M1-H — protocol-core composition, integration matrix and M2 hand-off
 
 Status: **PASS** on CRuby 4.0.10, CRuby 3.4.13, and pinned Spinel
-`22e95820` (`master-22e95820`) — macOS arm64 locally. Linux x86-64 and
-darwin-arm64 native legs: manual `workflow_dispatch` run pending on
-this branch (harvested into this document once complete).
+`22e95820` (`master-22e95820`) — macOS arm64 locally, plus Linux
+x86-64 and darwin-arm64 via manual dispatch (`workflow_dispatch` run
+[50687563568](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50687563568)
+on branch `issue-30-agent` at head `fec79c9`; 10/10 PASS on both native
+legs, 1 CRuby-only entry excluded).
 
 Issue: #30 — M1-H: Integrate protocol-core contracts and gate the M2
 hand-off. Delivers
@@ -62,7 +64,9 @@ mise exec ruby@4.0.10 -- ruby --enable-frozen-string-literal -Ilib test/protocol
 | `make native-smoke` | `smoke: PASS` | PASS | PASS | [native-smoke-darwin-arm64.log](2026-12-21-m1-h-integration/native-smoke-darwin-arm64.log) |
 | `make native-probes` | 6 M0 probes match goldens | 6 PASS | PASS | [native-probes-darwin-arm64.log](2026-12-21-m1-h-integration/native-probes-darwin-arm64.log) |
 | CRuby 4.0.10 `--enable-frozen-string-literal` (Spinel semantic oracle) | `boundary: PASS` | PASS | PASS | [cruby-4.0.10-fsl-boundary.log](2026-12-21-m1-h-integration/cruby-4.0.10-fsl-boundary.log) |
-| `make native-test` @ Linux x86-64 and darwin-arm64 (dispatched `native.yml`) | every entry compiled+ran at the dispatched head | manual dispatch pending on this branch | NOT RUN (pending dispatch) | (recorded here) |
+| `make native-test` @ Linux x86-64 (dispatched run) | every entry compiled+ran at the dispatched head `fec79c9` | `workflow_dispatch` run 50687563568, `blacksmith-2vcpu-ubuntu-2404` leg — 10/10 PASS, gcc 13.3.0, 1 CRuby-only excluded | PASS @ `fec79c9` | [native-test.log](2026-12-21-m1-h-integration/linux-x86_64-ci/native-test.log), [boundary compile](2026-12-21-m1-h-integration/linux-x86_64-ci/native-test/protocol/boundary_test.compile.log)/[run](2026-12-21-m1-h-integration/linux-x86_64-ci/native-test/protocol/boundary_test.run.log) logs, [provenance](2026-12-21-m1-h-integration/linux-x86_64-ci/README.md) |
+| `make native-test` @ darwin-arm64 (dispatched run) | every entry compiled+ran at the dispatched head `fec79c9` | same run 50687563568, `blacksmith-6vcpu-macos-15` leg — 10/10 PASS, 1 CRuby-only excluded | PASS @ `fec79c9` | [native-test.log](2026-12-21-m1-h-integration/darwin-arm64-ci/native-test.log), [boundary compile](2026-12-21-m1-h-integration/darwin-arm64-ci/native-test/protocol/boundary_test.compile.log)/[run](2026-12-21-m1-h-integration/darwin-arm64-ci/native-test/protocol/boundary_test.run.log) logs, [provenance](2026-12-21-m1-h-integration/darwin-arm64-ci/README.md) |
+| M0 dist-verify + toolchain repros in the dispatched run (both legs) | no regression | `dist-verify: PASS` (battery + packaged SDK smoke) and `toolchain repros: 0 fault/unexpected verdict(s)` on both legs | PASS | [linux dist-verify](2026-12-21-m1-h-integration/linux-x86_64-ci/dist-verify.log), [linux repros](2026-12-21-m1-h-integration/linux-x86_64-ci/toolchain-repros.log), [darwin dist-verify](2026-12-21-m1-h-integration/darwin-arm64-ci/dist-verify.log), [darwin repros](2026-12-21-m1-h-integration/darwin-arm64-ci/toolchain-repros.log) |
 | External `json_schemer` oracle | optional CRuby-only cross-check | gem absent in the pinned runtimes; not a dependency; authored expectations used | NOT RUN | (no oracle artifact; recorded here) |
 | M0 gates (`make check` probes, `native-probes`, `native-smoke`) | no regression | all PASS on both runtimes | PASS | the logs above |
 

@@ -1,0 +1,15 @@
+platform: x86_64-linux (Linux x86_64)
+native product tests: 10 entries discovered (1 cruby_only excluded)
+spinel: spinel unreleased (22e95820) [gcc 13.3.0 (cc)]
+compiler path: /home/runner/.local/spinel-master-22e95820/bin/spinel
+test/protocol/boundary_test.rb: PASS (log .tmp/evidence/native-test/protocol/boundary_test.run.log)
+test/protocol/envelope_test.rb: PASS (log .tmp/evidence/native-test/protocol/envelope_test.run.log)
+test/protocol/json_codec_test.rb: PASS (log .tmp/evidence/native-test/protocol/json_codec_test.run.log)
+test/protocol/module_contract_test.rb: PASS (log .tmp/evidence/native-test/protocol/module_contract_test.run.log)
+test/protocol/payload_test.rb: PASS (log .tmp/evidence/native-test/protocol/payload_test.run.log)
+test/protocol/tool_metadata_test.rb: PASS (log .tmp/evidence/native-test/protocol/tool_metadata_test.run.log)
+test/schema/definition_test.rb: PASS (log .tmp/evidence/native-test/schema/definition_test.run.log)
+test/schema/validator_spoof_test.rb: PASS (log .tmp/evidence/native-test/schema/validator_spoof_test.run.log)
+test/schema/validator_test.rb: PASS (log .tmp/evidence/native-test/schema/validator_test.run.log)
+test/smoke_test.rb: PASS (log .tmp/evidence/native-test/smoke_test.run.log)
+native product tests: 10 PASS / 0 FAIL
