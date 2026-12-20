@@ -1,28 +1,28 @@
 dist-verify: artifact
   tarball: build/dist/mcp-slice-server-0.0.0-linux-x86_64.tar.gz
-  tarball sha256: 61d7336fdd671cf8d50b002cf7a6bb4e67d3853d440312c3a28eda3fe0e820a0 (628234 bytes)
+  tarball sha256: f7686bda4ade2bc746d52023fb56f225d213a52bfb157778fe660752b7672496 (628540 bytes)
   binary sha256:  cd758a21b5c20586e1a27ea7cdd289a5ea32240dc456724d780c55b2cc0b77d0 (1297792 bytes)
 == inspect ==
 == contents (tar -tzf) ==
 mcp-slice-server-0.0.0-linux-x86_64/
+mcp-slice-server-0.0.0-linux-x86_64/examples/
+mcp-slice-server-0.0.0-linux-x86_64/examples/session.jsonl
 mcp-slice-server-0.0.0-linux-x86_64/bin/
 mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server
 mcp-slice-server-0.0.0-linux-x86_64/README.txt
-mcp-slice-server-0.0.0-linux-x86_64/examples/
-mcp-slice-server-0.0.0-linux-x86_64/examples/session.jsonl
 == contents whitelist (anchored at mcp-slice-server-0.0.0-linux-x86_64/) ==
 whitelist: ok
 == sizes ==
-tarball_bytes=628234
+tarball_bytes=628540
 binary_bytes=1297792
 extracted_tree_bytes=1299069
 == file type ==
 mcp-slice-server-0.0.0-linux-x86_64/bin/mcp-slice-server: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=346b30e6dfcfe630f77c26f2fe15f66fc9eec750, for GNU/Linux 3.2.0, stripped
 == shared libraries + dependency gate ==
-	linux-vdso.so.1 (0x00007ffe2c1f5000)
-	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f6f0ee2d000)
-	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f6f0e600000)
-	/lib64/ld-linux-x86-64.so.2 (0x00007f6f0ef22000)
+	linux-vdso.so.1 (0x00007ffeda6af000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f25bb033000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f25ba800000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007f25bb128000)
 dependency gate (ldd): PASS - all deps within allowlist
 -- inspect: PASS
 == clean-smoke ==
@@ -63,7 +63,7 @@ smoke: PASS (packaged binary served initialize + tools/list + tools/call from cw
 -- clean-smoke: PASS
 == measure ==
 {
-  "recorded_at": "2026-12-20T22:26:36Z",
+  "recorded_at": "2026-12-20T22:44:11Z",
   "platform": {
     "system": "Linux",
     "release": "6.6.141",
@@ -76,7 +76,7 @@ smoke: PASS (packaged binary served initialize + tools/list + tools/call from cw
   },
   "package": {
     "tarball": "build/dist/mcp-slice-server-0.0.0-linux-x86_64.tar.gz",
-    "tarball_bytes": 628234,
+    "tarball_bytes": 628540,
     "extracted_tree_bytes": 1299069,
     "extracted_binary_sha256": "sha256:cd758a21b5c20586e1a27ea7cdd289a5ea32240dc456724d780c55b2cc0b77d0",
     "packaged_session_sha256": "sha256:c96fd1cbdb42547f753058ea5e7069be1d376b796047163b1d8352d52a4bd58f",
@@ -104,27 +104,57 @@ smoke: PASS (packaged binary served initialize + tools/list + tools/call from cw
       "stdin": null,
       "samples": [
         {
-          "wall_ms": 0.617,
+          "wall_ms": 0.615,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.465,
+          "wall_ms": 0.633,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.381,
+          "wall_ms": 0.505,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.355,
+          "wall_ms": 0.524,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.33,
+          "wall_ms": 0.44,
+          "exit": 0,
+          "max_rss_raw": 19840
+        },
+        {
+          "wall_ms": 0.422,
+          "exit": 0,
+          "max_rss_raw": 19840
+        },
+        {
+          "wall_ms": 0.388,
+          "exit": 0,
+          "max_rss_raw": 19840
+        },
+        {
+          "wall_ms": 0.37,
+          "exit": 0,
+          "max_rss_raw": 19840
+        },
+        {
+          "wall_ms": 0.366,
+          "exit": 0,
+          "max_rss_raw": 19840
+        },
+        {
+          "wall_ms": 0.351,
+          "exit": 0,
+          "max_rss_raw": 19840
+        },
+        {
+          "wall_ms": 0.343,
           "exit": 0,
           "max_rss_raw": 19840
         },
@@ -134,62 +164,7 @@ smoke: PASS (packaged binary served initialize + tools/list + tools/call from cw
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.343,
-          "exit": 0,
-          "max_rss_raw": 19840
-        },
-        {
-          "wall_ms": 0.359,
-          "exit": 0,
-          "max_rss_raw": 19840
-        },
-        {
-          "wall_ms": 0.326,
-          "exit": 0,
-          "max_rss_raw": 19840
-        },
-        {
-          "wall_ms": 0.479,
-          "exit": 0,
-          "max_rss_raw": 19840
-        },
-        {
-          "wall_ms": 0.419,
-          "exit": 0,
-          "max_rss_raw": 19840
-        },
-        {
-          "wall_ms": 0.355,
-          "exit": 0,
-          "max_rss_raw": 19840
-        },
-        {
-          "wall_ms": 0.343,
-          "exit": 0,
-          "max_rss_raw": 19840
-        },
-        {
-          "wall_ms": 0.322,
-          "exit": 0,
-          "max_rss_raw": 19840
-        },
-        {
-          "wall_ms": 0.312,
-          "exit": 0,
-          "max_rss_raw": 19840
-        },
-        {
-          "wall_ms": 0.317,
-          "exit": 0,
-          "max_rss_raw": 19840
-        },
-        {
-          "wall_ms": 0.31,
-          "exit": 0,
-          "max_rss_raw": 19840
-        },
-        {
-          "wall_ms": 0.305,
+          "wall_ms": 0.316,
           "exit": 0,
           "max_rss_raw": 19840
         },
@@ -199,7 +174,32 @@ smoke: PASS (packaged binary served initialize + tools/list + tools/call from cw
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.336,
+          "wall_ms": 0.329,
+          "exit": 0,
+          "max_rss_raw": 19840
+        },
+        {
+          "wall_ms": 0.311,
+          "exit": 0,
+          "max_rss_raw": 19840
+        },
+        {
+          "wall_ms": 0.33,
+          "exit": 0,
+          "max_rss_raw": 19840
+        },
+        {
+          "wall_ms": 0.411,
+          "exit": 0,
+          "max_rss_raw": 19840
+        },
+        {
+          "wall_ms": 0.317,
+          "exit": 0,
+          "max_rss_raw": 19840
+        },
+        {
+          "wall_ms": 0.317,
           "exit": 0,
           "max_rss_raw": 19840
         }
@@ -207,10 +207,10 @@ smoke: PASS (packaged binary served initialize + tools/list + tools/call from cw
       "summary": {
         "n": 20,
         "wall_ms": {
-          "min": 0.305,
-          "median": 0.34,
-          "mean": 0.366,
-          "max": 0.617
+          "min": 0.311,
+          "median": 0.358,
+          "mean": 0.397,
+          "max": 0.633
         },
         "max_rss_raw": {
           "min": 19840,
@@ -226,12 +226,17 @@ smoke: PASS (packaged binary served initialize + tools/list + tools/call from cw
       "stdin": ".tmp/evidence/extracted/mcp-slice-server-0.0.0-linux-x86_64/examples/session.jsonl",
       "samples": [
         {
-          "wall_ms": 0.403,
+          "wall_ms": 0.379,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.348,
+          "wall_ms": 0.365,
+          "exit": 0,
+          "max_rss_raw": 19840
+        },
+        {
+          "wall_ms": 0.364,
           "exit": 0,
           "max_rss_raw": 19840
         },
@@ -241,87 +246,82 @@ smoke: PASS (packaged binary served initialize + tools/list + tools/call from cw
           "max_rss_raw": 19840
         },
         {
+          "wall_ms": 0.347,
+          "exit": 0,
+          "max_rss_raw": 19840
+        },
+        {
+          "wall_ms": 0.475,
+          "exit": 0,
+          "max_rss_raw": 19840
+        },
+        {
+          "wall_ms": 0.429,
+          "exit": 0,
+          "max_rss_raw": 19840
+        },
+        {
+          "wall_ms": 0.368,
+          "exit": 0,
+          "max_rss_raw": 19840
+        },
+        {
+          "wall_ms": 0.358,
+          "exit": 0,
+          "max_rss_raw": 19840
+        },
+        {
+          "wall_ms": 0.349,
+          "exit": 0,
+          "max_rss_raw": 19840
+        },
+        {
+          "wall_ms": 0.349,
+          "exit": 0,
+          "max_rss_raw": 19840
+        },
+        {
+          "wall_ms": 0.342,
+          "exit": 0,
+          "max_rss_raw": 19840
+        },
+        {
           "wall_ms": 0.345,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.34,
+          "wall_ms": 0.342,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.34,
+          "wall_ms": 0.338,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.341,
+          "wall_ms": 0.343,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.339,
+          "wall_ms": 0.351,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.331,
+          "wall_ms": 0.345,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.356,
+          "wall_ms": 0.352,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.337,
-          "exit": 0,
-          "max_rss_raw": 19840
-        },
-        {
-          "wall_ms": 0.335,
-          "exit": 0,
-          "max_rss_raw": 19840
-        },
-        {
-          "wall_ms": 0.335,
-          "exit": 0,
-          "max_rss_raw": 19840
-        },
-        {
-          "wall_ms": 0.326,
-          "exit": 0,
-          "max_rss_raw": 19840
-        },
-        {
-          "wall_ms": 0.318,
-          "exit": 0,
-          "max_rss_raw": 19840
-        },
-        {
-          "wall_ms": 0.326,
-          "exit": 0,
-          "max_rss_raw": 19840
-        },
-        {
-          "wall_ms": 0.325,
-          "exit": 0,
-          "max_rss_raw": 19840
-        },
-        {
-          "wall_ms": 0.328,
-          "exit": 0,
-          "max_rss_raw": 19840
-        },
-        {
-          "wall_ms": 0.386,
-          "exit": 0,
-          "max_rss_raw": 19840
-        },
-        {
-          "wall_ms": 0.394,
+          "wall_ms": 0.388,
           "exit": 0,
           "max_rss_raw": 19840
         }
@@ -329,10 +329,10 @@ smoke: PASS (packaged binary served initialize + tools/list + tools/call from cw
       "summary": {
         "n": 20,
         "wall_ms": {
-          "min": 0.318,
-          "median": 0.34,
-          "mean": 0.345,
-          "max": 0.403
+          "min": 0.338,
+          "median": 0.351,
+          "mean": 0.364,
+          "max": 0.475
         },
         "max_rss_raw": {
           "min": 19840,
@@ -348,102 +348,102 @@ smoke: PASS (packaged binary served initialize + tools/list + tools/call from cw
       "stdin": ".tmp/evidence/bulk-session.jsonl",
       "samples": [
         {
-          "wall_ms": 0.728,
+          "wall_ms": 0.729,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 1.288,
+          "wall_ms": 0.715,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 2.179,
+          "wall_ms": 0.698,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.774,
+          "wall_ms": 1.035,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.769,
+          "wall_ms": 0.695,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.753,
+          "wall_ms": 0.675,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.763,
+          "wall_ms": 0.751,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.842,
+          "wall_ms": 0.722,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 1.031,
+          "wall_ms": 0.749,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.75,
+          "wall_ms": 0.717,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.728,
+          "wall_ms": 0.693,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.723,
+          "wall_ms": 0.688,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.755,
+          "wall_ms": 0.673,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.72,
+          "wall_ms": 0.675,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.762,
+          "wall_ms": 0.987,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.848,
+          "wall_ms": 0.684,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.836,
+          "wall_ms": 0.673,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.775,
+          "wall_ms": 0.671,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.839,
+          "wall_ms": 0.674,
           "exit": 0,
           "max_rss_raw": 19840
         },
         {
-          "wall_ms": 0.68,
+          "wall_ms": 0.748,
           "exit": 0,
           "max_rss_raw": 19840
         }
@@ -451,10 +451,10 @@ smoke: PASS (packaged binary served initialize + tools/list + tools/call from cw
       "summary": {
         "n": 20,
         "wall_ms": {
-          "min": 0.68,
-          "median": 0.766,
-          "mean": 0.877,
-          "max": 2.179
+          "min": 0.671,
+          "median": 0.696,
+          "mean": 0.733,
+          "max": 1.035
         },
         "max_rss_raw": {
           "min": 19840,
