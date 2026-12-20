@@ -1,5 +1,5 @@
 platform: x86_64-linux (Linux x86_64)
-native product tests: 6 entries discovered
+native product tests: 6 entries discovered (1 cruby_only excluded)
 spinel: spinel unreleased (22e95820) [gcc 13.3.0 (cc)]
 compiler path: /home/runner/.local/spinel-master-22e95820/bin/spinel
 test/protocol/envelope_test.rb: PASS (log .tmp/evidence/native-test/protocol/envelope_test.run.log)

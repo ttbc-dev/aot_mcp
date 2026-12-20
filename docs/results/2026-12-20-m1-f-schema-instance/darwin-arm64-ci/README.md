@@ -1,9 +1,9 @@
 # darwin-arm64-ci evidence
 
 macOS arm64 leg of the M1-F instance-validation work, harvested from
-`workflow_dispatch` run `50619090362` (job `156192423508`,
+`workflow_dispatch` run `50621064328` (job `156198607494`,
 `blacksmith-6vcpu-macos-15`) of `.github/workflows/native.yml` —
-artifact `cross-platform-blacksmith-6vcpu-macos-15`, head `132a65d`.
+artifact `cross-platform-blacksmith-6vcpu-macos-15`, head `735d7c5`.
 Only the required product-test leg (`native-test.log` + the new
 validator entry's compile/run logs under `native-test/`) is carried
 here; compiled binaries and the unrelated dist/toolchain-repro legs are
