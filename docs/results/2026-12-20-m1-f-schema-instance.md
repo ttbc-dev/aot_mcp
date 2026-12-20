@@ -68,7 +68,7 @@ runtimes):
 | Types (`pc-inst-types`) | object/array/string/integer/number/boolean/null, unions, `1.0` integral, fraction vs integer, bool not numeric, null distinct, no coercion | PASS |
 | Objects | required absent vs present-null, nested missing/extra keys, `properties`, `additionalProperties` true/false/subschema, boolean subschemas, empty objects | PASS |
 | Arrays / values (`pc-inst-values`) | mixed arrays, empty arrays, `items` true/false/schema, min/maxItems, enum/const JSON-semantic equality (nested objects/arrays, key-order-insensitive objects, ordered arrays, bool/number distinction, 1 vs 1.0), finite minimum/maximum, Unicode code-point min/maxLength incl. astral emoji and combining sequence, empty containers | PASS |
-| Declaration gate | raw `$ref`/`pattern`/dialect/unknown keywords and malformed/cyclic declarations → `InvalidDefinition` with `kind` invalid/unsupported; `Accepted` path; `validate_tool` root type `object` gate | PASS |
+| Declaration gate | raw `$ref`/`pattern`/dialect/unknown keywords and malformed/cyclic declarations → `InvalidDefinition` with `kind` invalid/unsupported; `Accepted` path revalidated (incl. forged `Accepted` with unsupported/malformed content rejected); `validate_tool` root type `object` gate | PASS |
 | Bounds / precedence (`pc-inst-bounds`) | work boundary 5,000 / one-over; errors 100 `Invalid` / 101 `BudgetExceeded(unit:"errors")`; instance depth 100 / 101; declaration depth 64 accepted / 65 rejected; declaration gate precedes instance admission; domain failure precedes constraint evaluation; deterministic paths/reasons | PASS |
 | Instance domain | non-JSON objects, symbols, subclasses, `is_a?`/BasicObject spoofs, Symbol/non-UTF-8 keys, NaN/Infinity, invalid UTF-8 values/keys, cyclic object/array | PASS |
 | Ownership | schema/instance unmutated, accepted schema deep-frozen (`FrozenError` on mutation), defaults not applied, frozen instance accepted, no coercion | PASS |
@@ -79,9 +79,11 @@ runtimes):
 - Zero new runtime dependencies; no metaprogramming, eval, regex
   translation, external `$ref` resolution, or engine-specific forks.
 - The validator shares the M1-E outcome style (`Valid` / `Invalid` /
-  `InvalidDefinition` / `BudgetExceeded`) and reads accepted schemas
-  from M1-E's deep-frozen module-owned copy. Raw declarations always
-  pass the M1-E gate first; no unchecked raw-schema path exists.
+  `InvalidDefinition` / `BudgetExceeded`) and evaluates the
+  module-owned deep-frozen copy produced by M1-E. Raw declarations and
+  the schema carried by a `Definition::Accepted` both pass the M1-E
+  gate before evaluation; no unchecked raw-schema or forged-`Accepted`
+  path exists.
 - Evaluation reads raw instances through exact-class checks and bound
   base-class methods (`Hash`/`Array`/`String`/`Kernel`), matching the
   M1-E anti-spoofing convention; `compare_by_identity` hashes are

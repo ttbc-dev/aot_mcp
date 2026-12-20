@@ -12,9 +12,11 @@ module RubyMCP
     #
     # Entry points:
     #   Validator.validate(declaration, instance)
-    #       Validates the declaration through Definition.declare (or
-    #       accepts a Definition::Accepted returned by M1-E) and
-    #       evaluates +instance+ against it.
+    #       Validates the declaration through Definition.declare and
+    #       evaluates +instance+ against the resulting module-owned
+    #       copy. A Definition::Accepted contributes its schema to the
+    #       same gate (it is revalidated), so neither a raw hash nor a
+    #       forged Accepted can bypass the declaration boundary.
     #   Validator.validate_tool(declaration, instance)
     #       Same, but the declaration must also pass
     #       Definition.declare_tool_root (root type "object") — the tool
@@ -195,23 +197,16 @@ module RubyMCP
       # --- Declaration gate -------------------------------------------
 
       def self.resolve_declaration(declaration, tool_root)
+        schema_input = declaration
         if exact_class(declaration) == Definition::Accepted
-          schema = declaration.schema
-          if tool_root && !schema_root_object?(schema)
-            return InvalidDefinition.new(
-              path: "$",
-              reason: 'tool schema root must declare type "object"',
-              kind: "invalid"
-            )
-          end
-          return schema
+          schema_input = declaration.schema
         end
 
         outcome =
           if tool_root
-            Definition.declare_tool_root(declaration)
+            Definition.declare_tool_root(schema_input)
           else
-            Definition.declare(declaration)
+            Definition.declare(schema_input)
           end
 
         if outcome.class == Definition::Accepted
@@ -220,15 +215,6 @@ module RubyMCP
           kind = outcome.class == Definition::Unsupported ? "unsupported" : "invalid"
           InvalidDefinition.new(path: outcome.path, reason: outcome.reason, kind: kind)
         end
-      end
-
-      def self.schema_root_object?(schema)
-        return false unless exact_class(schema) == Hash
-        return false unless schema.key?("type")
-
-        type_value = schema["type"]
-        exact_class(type_value) == String &&
-          ::String.instance_method(:==).bind(type_value).call("object")
       end
 
       # --- Instance JSON-domain admission -----------------------------
@@ -775,7 +761,7 @@ module RubyMCP
       end
 
       private_class_method :validate_with, :resolve_declaration,
-                           :schema_root_object?, :admit_instance,
+                           :admit_instance,
                            :enter_container, :instance_rejection, :spend,
                            :record_error, :evaluate_node, :check_keyword,
                            :check_type, :type_matches?, :integer_value?,

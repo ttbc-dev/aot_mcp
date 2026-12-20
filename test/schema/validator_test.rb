@@ -389,6 +389,22 @@ outcome = validate_instance({ "type" => "object", "patternProperties" => {} }, {
 assert_equal(InvalidDefinition, outcome.class, "unsupported keyword cannot pass evaluation")
 assert_equal("unsupported", outcome.kind, "unsupported keyword kind")
 
+# No unchecked Accepted bypass: even an Accepted constructed directly
+# outside Definition is revalidated through the M1-E gate.
+forged_unsupported = Def::Accepted.new({ "type" => "object", "pattern" => "^a" })
+outcome = Val.validate(forged_unsupported, {})
+assert_equal(InvalidDefinition, outcome.class, "forged Accepted with unsupported keyword rejected")
+assert_equal("unsupported", outcome.kind, "forged Accepted unsupported kind")
+assert_equal("$.pattern", outcome.path, "forged Accepted unsupported path")
+forged_malformed = Def::Accepted.new({ "type" => "object", "required" => "a" })
+outcome = Val.validate(forged_malformed, {})
+assert_equal(InvalidDefinition, outcome.class, "forged Accepted malformed declaration rejected")
+assert_equal("invalid", outcome.kind, "forged Accepted malformed kind")
+forged_nonobject_tool = Def::Accepted.new({ "type" => "array" })
+outcome = Val.validate_tool(forged_nonobject_tool, [])
+assert_equal(InvalidDefinition, outcome.class, "forged Accepted non-object tool root rejected")
+assert_equal("invalid", outcome.kind, "forged Accepted tool root kind")
+
 # Tool root boundary: declarations must pass Definition.declare_tool_root.
 outcome = Val.validate_tool({ "type" => "array" }, [])
 assert_equal(InvalidDefinition, outcome.class, "validate_tool rejects non-object root")
