@@ -1,13 +1,11 @@
 # Experiment result: M1-F — bounded JSON Schema instance validation
 
 Status: **PASS** on CRuby 4.0.10, CRuby 3.4.13, and pinned Spinel
-`22e95820` (`master-22e95820`) — macOS arm64 locally, plus Linux
-x86-64 and darwin-arm64 via manual dispatch (`workflow_dispatch` run
-[50621064328](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50621064328)
-on branch `issue-28-agent` at head `735d7c5`; 6/6 PASS on both
-native legs (1 CRuby-only entry excluded)). External `json_schemer` oracle **NOT RUN** — the gem is
-not installed in the pinned runtimes; it is not a product dependency
-and no authored expectation was derived from it.
+`22e95820` (`master-22e95820`) — macOS arm64 locally; Linux x86-64 and
+darwin-arm64 final-head dispatch evidence recorded below. External
+`json_schemer` oracle **NOT RUN** — the gem is not installed in the
+pinned runtimes; it is not a product dependency and no authored
+expectation was derived from it.
 
 Issue: #28 — M1-F: Implement bounded JSON Schema instance validation
 for tool arguments and outputs. Delivers
@@ -37,9 +35,14 @@ the M1-E declaration boundary (`Definition.declare` /
   containers, `MAX_EVALUATION_DEPTH` 64 schema levels.
 - Test provenance:
   [test/schema/validator_test.rb](../../test/schema/validator_test.rb)
-  is a new product-contract entry with independently authored literal
+  and
+  [test/schema/validator_spoof_test.rb](../../test/schema/validator_spoof_test.rb)
+  are new product-contract entries with independently authored literal
   expectations from JSON Schema 2020-12 (no third-party fixtures/code
-  copied). No external oracle substitute was used.
+  copied). The class-object spoof regression lives in its own entry
+  because the pinned Spinel compiler's whole-program inference loses
+  `Class#==` for the outcome classes when a singleton `==` override
+  shares a large test file. No external oracle substitute was used.
 - Exact commands:
 
 ```sh
@@ -48,24 +51,25 @@ mise exec ruby@3.4.13 -- make check
 mise exec ruby@4.0.10 -- make native-test REQUIRE=1
 mise exec ruby@4.0.10 -- make native-smoke
 mise exec ruby@4.0.10 -- make native-probes
+mise exec ruby@4.0.10 -- ruby -Ilib test/cruby_only/validator_identity_test.rb
+mise exec ruby@3.4.13 -- ruby -Ilib test/cruby_only/validator_identity_test.rb
 ```
 
 ## Observations
 
 | Check | Expected | Actual | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| `make check` @ CRuby 4.0.10 | all legs green | all green incl. 6 product entries, exit 0 | PASS | [cruby-4.0.10-check.log](2026-12-20-m1-f-schema-instance/cruby-4.0.10-check.log) |
-| `make check` @ CRuby 3.4.13 | all legs green | all green, exit 0 | PASS | [cruby-3.4.13-check.log](2026-12-20-m1-f-schema-instance/cruby-3.4.13-check.log) |
-| `make native-test REQUIRE=1` (pinned Spinel) | every entry compiled+ran | 6/6 PASS — `validator_test.rb` compiled and ran natively | PASS | [native-test-darwin-arm64.log](2026-12-20-m1-f-schema-instance/native-test-darwin-arm64.log), [validator compile](2026-12-20-m1-f-schema-instance/native-test/schema/validator_test.compile.log)/[run](2026-12-20-m1-f-schema-instance/native-test/schema/validator_test.run.log) logs |
+| `make check` @ CRuby 4.0.10 | all legs green | all green incl. 7 product entries, exit 0 | PASS | [cruby-4.0.10-check.log](2026-12-20-m1-f-schema-instance/cruby-4.0.10-check.log) |
+| `make check` @ CRuby 3.4.13 | all legs green | all green incl. 7 product entries, exit 0 | PASS | [cruby-3.4.13-check.log](2026-12-20-m1-f-schema-instance/cruby-3.4.13-check.log) |
+| `make native-test REQUIRE=1` (pinned Spinel) | every entry compiled+ran | 7/7 PASS — `validator_test.rb` and `validator_spoof_test.rb` compiled and ran natively | PASS | [native-test-darwin-arm64.log](2026-12-20-m1-f-schema-instance/native-test-darwin-arm64.log), [validator compile](2026-12-20-m1-f-schema-instance/native-test/schema/validator_test.compile.log)/[run](2026-12-20-m1-f-schema-instance/native-test/schema/validator_test.run.log), [spoof compile](2026-12-20-m1-f-schema-instance/native-test/schema/validator_spoof_test.compile.log)/[run](2026-12-20-m1-f-schema-instance/native-test/schema/validator_spoof_test.run.log) logs |
 | `make native-smoke` | `smoke: PASS` | PASS | PASS | [native-smoke-darwin-arm64.log](2026-12-20-m1-f-schema-instance/native-smoke-darwin-arm64.log) |
 | `make native-probes` | 6 M0 probes match goldens | 6 PASS | PASS | [native-probes-darwin-arm64.log](2026-12-20-m1-f-schema-instance/native-probes-darwin-arm64.log) |
 | External `json_schemer` oracle | optional CRuby-only cross-check | gem absent in pinned 3.4.13/4.0.10; not a dependency; authored expectations used | NOT RUN | (no oracle artifact; recorded here) |
-| CRuby-only identity-hash regression | identity-keyed Hash rejected (duplicate and unique keys) | PASS on CRuby 4.0.10 and 3.4.13 (excluded from product/native gates because pinned Spinel refuses Hash#compare_by_identity) | PASS | [cruby-only-validator-identity.log](2026-12-20-m1-f-schema-instance/cruby-only-validator-identity.log), [test/cruby_only/validator_identity_test.rb](../../test/cruby_only/validator_identity_test.rb) |
-| `make native-test` @ Linux x86-64 (dispatched run) | every entry compiled+ran at the dispatched head `735d7c5` | `workflow_dispatch` run [50621064328](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50621064328), `blacksmith-2vcpu-ubuntu-2404` leg — 6/6 PASS | PASS @ `735d7c5` | [native-test.log](2026-12-20-m1-f-schema-instance/linux-x86_64-ci/native-test.log), [validator compile](2026-12-20-m1-f-schema-instance/linux-x86_64-ci/native-test/schema/validator_test.compile.log)/[run](2026-12-20-m1-f-schema-instance/linux-x86_64-ci/native-test/schema/validator_test.run.log) logs, [provenance](2026-12-20-m1-f-schema-instance/linux-x86_64-ci/README.md) |
-| `make native-test` @ darwin-arm64 (dispatched run) | every entry compiled+ran at the dispatched head `735d7c5` | same run `50621064328`, `blacksmith-6vcpu-macos-15` leg — 6/6 PASS | PASS @ `735d7c5` | [native-test.log](2026-12-20-m1-f-schema-instance/darwin-arm64-ci/native-test.log), [validator compile](2026-12-20-m1-f-schema-instance/darwin-arm64-ci/native-test/schema/validator_test.compile.log)/[run](2026-12-20-m1-f-schema-instance/darwin-arm64-ci/native-test/schema/validator_test.run.log) logs, [provenance](2026-12-20-m1-f-schema-instance/darwin-arm64-ci/README.md) |
+| CRuby-only identity-hash regression | identity-keyed Hash rejected (duplicate and unique keys) | PASS on CRuby 4.0.10 and 3.4.13 (log records both exact commands and `ruby -v`; excluded from product/native gates because pinned Spinel refuses Hash#compare_by_identity) | PASS | [cruby-only-validator-identity.log](2026-12-20-m1-f-schema-instance/cruby-only-validator-identity.log), [test/cruby_only/validator_identity_test.rb](../../test/cruby_only/validator_identity_test.rb) |
+| Linux x86-64 native product gate | 7/7 at final head | final-head dispatch pending | NOT RUN | |
+| darwin-arm64 native product gate | 7/7 at final head | final-head dispatch pending | NOT RUN | |
 
-Case coverage (all inside `validator_test.rb`, executed on all three
-runtimes):
+Case coverage (`validator_test.rb`, plus the separate `validator_spoof_test.rb`, executed on all three runtimes):
 
 | Case group | Covered | Result |
 | --- | --- | --- |
@@ -75,6 +79,7 @@ runtimes):
 | Declaration gate | raw `$ref`/`pattern`/dialect/unknown keywords and malformed/cyclic declarations → `InvalidDefinition` with `kind` invalid/unsupported; `Accepted` path revalidated (incl. forged `Accepted` with unsupported/malformed content rejected); `validate_tool` root type `object` gate | PASS |
 | Bounds / precedence (`pc-inst-bounds`) | work boundary 5,000 / one-over; errors 100 `Invalid` / 101 `BudgetExceeded(unit:"errors")`; instance depth 100 / 101; declaration depth 64 accepted / 65 rejected; declaration gate precedes instance admission; domain failure precedes constraint evaluation; deterministic paths/reasons | PASS |
 | Instance domain | non-JSON objects, symbols, subclasses, `is_a?`/BasicObject spoofs, Symbol/non-UTF-8 keys, NaN/Infinity, invalid UTF-8 values/keys, cyclic object/array | PASS |
+| Class-object spoof (`validator_spoof_test.rb`) | class with singleton `==`/`equal?` cannot impersonate `Definition::Accepted`; class-spoofed String subclass stays outside the JSON domain | PASS |
 | Ownership | schema/instance unmutated, accepted schema deep-frozen (`FrozenError` on mutation), defaults not applied, frozen instance accepted, no coercion | PASS |
 | Realistic synthetic fixture | domain-neutral tool input schema and structured output schema (declared via `declare_tool_root`): nested properties, filters, labels, enum/const, extra-key rejection, nested array item errors, optional output validation | PASS |
 
@@ -90,9 +95,12 @@ runtimes):
   path exists.
 - Evaluation reads raw instances through exact-class checks and bound
   base-class methods (`Hash`/`Array`/`String`/`Kernel`), matching the
-  M1-E anti-spoofing convention; `compare_by_identity` hashes are
-  rejected as outside the regular JSON-object domain (covered by the
-  CRuby-only regression test; the pinned Spinel cannot compile
+  M1-E anti-spoofing convention; class-object comparisons use built-in
+  class receivers (`String.equal?(klass)`, `Definition::Accepted.equal?(klass)`)
+  so a class with singleton `==`/`equal?` cannot spoof even under
+  Spinel's dynamic-bound-method behavior; `compare_by_identity` hashes
+  are rejected as outside the regular JSON-object domain (covered by
+  the CRuby-only regression test; the pinned Spinel cannot compile
   `Hash#compare_by_identity`).
 - Error paths follow the M1-E dotted diagnostic convention
   (`$.a[0]`, `$.properties.a.type`); they are deterministic

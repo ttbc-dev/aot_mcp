@@ -177,7 +177,7 @@ module RubyMCP
 
       def self.validate_with(declaration, instance, tool_root)
         resolved = resolve_declaration(declaration, tool_root)
-        return resolved if resolved.class == InvalidDefinition
+        return resolved if InvalidDefinition.equal?(exact_class(resolved))
 
         run = Run.new
         admitted = admit_instance(instance, [], "$", run)
@@ -198,7 +198,7 @@ module RubyMCP
 
       def self.resolve_declaration(declaration, tool_root)
         schema_input = declaration
-        if exact_class(declaration) == Definition::Accepted
+        if Definition::Accepted.equal?(exact_class(declaration))
           schema_input = declaration.schema
         end
 
@@ -209,10 +209,10 @@ module RubyMCP
             Definition.declare(schema_input)
           end
 
-        if outcome.class == Definition::Accepted
+        if Definition::Accepted.equal?(exact_class(outcome))
           outcome.schema
         else
-          kind = outcome.class == Definition::Unsupported ? "unsupported" : "invalid"
+          kind = Definition::Unsupported.equal?(exact_class(outcome)) ? "unsupported" : "invalid"
           InvalidDefinition.new(path: outcome.path, reason: outcome.reason, kind: kind)
         end
       end
@@ -415,7 +415,7 @@ module RubyMCP
 
       def self.check_type(names_value, instance, ipath, spath, run)
         names =
-          if exact_class(names_value) == String
+          if ::String.equal?(exact_class(names_value))
             [names_value]
           else
             names_value
@@ -530,7 +530,7 @@ module RubyMCP
       end
 
       def self.check_min_length(minimum, instance, ipath, spath, run)
-        return nil unless exact_class(instance) == String
+        return nil unless ::String.equal?(exact_class(instance))
         length = ::String.instance_method(:length).bind(instance).call
         return nil unless length < minimum
 
@@ -539,7 +539,7 @@ module RubyMCP
       end
 
       def self.check_max_length(maximum, instance, ipath, spath, run)
-        return nil unless exact_class(instance) == String
+        return nil unless ::String.equal?(exact_class(instance))
         length = ::String.instance_method(:length).bind(instance).call
         return nil unless length > maximum
 
@@ -548,7 +548,7 @@ module RubyMCP
       end
 
       def self.check_min_items(minimum, instance, ipath, spath, run)
-        return nil unless exact_class(instance) == Array
+        return nil unless ::Array.equal?(exact_class(instance))
         length = ::Array.instance_method(:length).bind(instance).call
         return nil unless length < minimum
 
@@ -557,7 +557,7 @@ module RubyMCP
       end
 
       def self.check_max_items(maximum, instance, ipath, spath, run)
-        return nil unless exact_class(instance) == Array
+        return nil unless ::Array.equal?(exact_class(instance))
         length = ::Array.instance_method(:length).bind(instance).call
         return nil unless length > maximum
 
@@ -566,7 +566,7 @@ module RubyMCP
       end
 
       def self.check_required(required, instance, ipath, spath, run)
-        return nil unless exact_class(instance) == Hash
+        return nil unless ::Hash.equal?(exact_class(instance))
 
         index = 0
         length = ::Array.instance_method(:length).bind(required).call
@@ -585,7 +585,7 @@ module RubyMCP
       end
 
       def self.check_properties(properties_schema, instance, ipath, spath, depth, run)
-        return nil unless exact_class(instance) == Hash
+        return nil unless ::Hash.equal?(exact_class(instance))
 
         outcome = nil
         ::Hash.instance_method(:each).bind(properties_schema).call do |name, subschema|
@@ -605,7 +605,7 @@ module RubyMCP
 
       def self.check_additional_properties(additional_schema, properties_schema,
                                            instance, ipath, spath, depth, run)
-        return nil unless exact_class(instance) == Hash
+        return nil unless ::Hash.equal?(exact_class(instance))
 
         outcome = nil
         ::Hash.instance_method(:each).bind(instance).call do |key, value|
@@ -627,7 +627,7 @@ module RubyMCP
       end
 
       def self.check_items(items_schema, instance, ipath, spath, depth, run)
-        return nil unless exact_class(instance) == Array
+        return nil unless ::Array.equal?(exact_class(instance))
 
         length = ::Array.instance_method(:length).bind(instance).call
         index = 0
@@ -658,17 +658,18 @@ module RubyMCP
         if numeric_klass?(left_klass) && numeric_klass?(right_klass)
           return left == right
         end
-        return false unless left_klass == right_klass
 
         if ::NilClass.equal?(left_klass)
-          true
-        elsif ::TrueClass.equal?(left_klass) || ::FalseClass.equal?(left_klass)
-          true
-        elsif ::String.equal?(left_klass)
+          ::NilClass.equal?(right_klass)
+        elsif ::TrueClass.equal?(left_klass)
+          ::TrueClass.equal?(right_klass)
+        elsif ::FalseClass.equal?(left_klass)
+          ::FalseClass.equal?(right_klass)
+        elsif ::String.equal?(left_klass) && ::String.equal?(right_klass)
           ::String.instance_method(:==).bind(left).call(right)
-        elsif ::Array.equal?(left_klass)
+        elsif ::Array.equal?(left_klass) && ::Array.equal?(right_klass)
           equal_arrays?(left, right, run, ipath)
-        elsif ::Hash.equal?(left_klass)
+        elsif ::Hash.equal?(left_klass) && ::Hash.equal?(right_klass)
           equal_hashes?(left, right, run, ipath)
         else
           false
