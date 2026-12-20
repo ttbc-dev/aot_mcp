@@ -184,6 +184,22 @@ the rules above are unchanged.
 | Boolean subschemas | `true` accepts; `false` rejects with `keyword: "false"` at the subschema's schema path. |
 | Purity | No mutation of instance or schema, no coercion, no default application, no external references/network/gems, no registry/handler invocation or RPC error mapping — M1-H composes the outcomes. Instance admission builds a module-owned canonical copy (plain Strings/Arrays/Hashes, `String.new` keys/values) before evaluation, so singleton overrides on caller containers/keys/values cannot spoof domain or object lookups. |
 
+### M1-H boundary composition interface (implemented #30)
+
+Implementation note pinned with evidence in
+[results/2026-12-21-m1-h-integration.md](results/2026-12-21-m1-h-integration.md)
+and [protocol-boundary.md](protocol-boundary.md); the rules above are
+unchanged.
+
+| Item | Contract |
+| --- | --- |
+| Entry points | `RubyMCP::Protocol::Boundary.handle_text(text, surface)` (decode + classify + handle) and `handle_value(value, surface)` (already-decoded JSON). Outcomes are `Reply` (`#envelope`, `#json`, `#error?`) or `Silence` (`#reason`). |
+| Surface | `Boundary::Surface.new(server_info:, tools:, handler:, instructions: nil)` validates eagerly (`ArgumentError` on a non-`Handler` handler, invalid `server_info`/`instructions`, non-Array tools, any tool failing M1-G validation including unsupported/malformed schemas, duplicate tool names). Tool lookup is a linear name scan. |
+| Handler | `Boundary::Handler#invoke(name, arguments)` returns a `CallToolResult`-shaped Hash or `Payload::CallToolResult`; raising `StandardError` is a tool execution failure mapped in-band (D-7). |
+| Channel mapping | §7 rows are implemented as written: `-32700/-32600` from the envelope layer, `-32601` for unknown or notification-only methods carrying an id (D-4), `-32602` for request params shape and unregistered/empty tool names (`pc-call-unknown`), in-band `isError` for schema-invalid arguments (handler never invoked) and handler raises, `-32603` sanitized for invalid/unsupported/non-conforming handler results (never serialized, D-8) and internal failures. |
+| M1-H policy choices | P-1 notification payload failure → silence; P-2 argument `BudgetExceeded`/`InvalidDefinition` → `-32603`; P-3 unsupported handler result → `-32603`; P-4 declared `outputSchema` requires conforming `structuredContent` on non-error results (error results exempt); P-5 fixed sanitized wire texts; P-6 params `Unsupported` → `-32602`; P-7 no `data` member on error replies; P-8 unencodable result → `-32603`. Rationale in [protocol-boundary.md](protocol-boundary.md). |
+| Statelessness | No session state: the same frame and Surface always yield an equal outcome; lifecycle, in-flight ids, cancellation routing and progress correlation remain M2 (§10). |
+
 ## 9. Resolved policy decisions and recorded disagreements
 
 Decisions the spec leaves open or where sources conflict — resolved
@@ -288,7 +304,9 @@ above plus this narrative; fixtures in `protocol-core/cases.jsonl`.
 
 ## 10. Hand-off to M2
 
-M1 delivers pure message/schema machinery; the following are M2
+M1 delivers pure message/schema machinery plus the transport-independent
+boundary that composes it (`RubyMCP::Protocol::Boundary`,
+[protocol-boundary.md](protocol-boundary.md)); the following are M2
 responsibilities with the contract expectations already stated:
 
 | Item | M2 expectation |

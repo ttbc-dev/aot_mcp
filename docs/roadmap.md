@@ -3,10 +3,12 @@
 M0 completed 2026-12-16 with verdict **CONDITIONAL GO** — recorded in
 [issue #8](https://github.com/ttbc-dev/ruby-mcp/issues/8) and decided in
 [decisions/0005-m0-verdict-conditional-go.md](decisions/0005-m0-verdict-conditional-go.md).
-M1 is now the active milestone: its issues are executable and unblocked
+M1 is the active milestone: its issues are executable and unblocked
 as of 2026-12-17, against the frozen contract in
-[protocol-core.md](protocol-core.md). M2 onward is provisional and will
-be revised based on the M1 outcome.
+[protocol-core.md](protocol-core.md). M1 implementation is complete as
+of 2026-12-21 (issues #23–#30) and the M2 hand-off contract is
+[protocol-boundary.md](protocol-boundary.md); M2 onward is provisional
+and will be revised based on the M1 outcome.
 
 ## M0 — Feasibility Validation (complete)
 
@@ -20,14 +22,23 @@ is written with evidence, including validated assumptions, unverified
 items, required workarounds, maintenance cost, and the recommended
 implementation strategy.
 
-## M1 — Protocol Core (active)
+## M1 — Protocol Core (implementation complete; M2 hand-off recorded)
 
 The foundation: JSON-RPC and the target MCP revision's message model —
 representation, serialization, validation, error handling.
 
+Delivered: bounded JSON value codec (`Protocol::JSONCodec`), message
+classification and error envelopes (`Protocol::Envelope`), method
+payload and result contracts (`Protocol::Payload`), JSON Schema
+declaration and instance validation (`Schema::Definition`,
+`Schema::Validator`), and the transport-independent boundary that
+composes them (`Protocol::Boundary`) with the M2 hand-off contract in
+[protocol-boundary.md](protocol-boundary.md). Evidence:
+[results/2026-12-21-m1-h-integration.md](results/2026-12-21-m1-h-integration.md).
+
 Done when: the core passes authored protocol cases on CRuby, compiles
 and behaves identically under Spinel, and error semantics match the
-pinned contract.
+pinned contract. There is still no runnable MCP server — that is M2.
 
 ## M2 — Stdio Tool Server
 

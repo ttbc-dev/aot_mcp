@@ -1,0 +1,207 @@
+# Protocol boundary and M2 hand-off (M1-H)
+
+Status: M1 implementation notes for
+[issue #30](https://github.com/ttbc-dev/ruby-mcp/issues/30), 2026-12-21.
+This document describes `RubyMCP::Protocol::Boundary`
+(`lib/ruby_mcp/protocol/boundary.rb`) — the transport-independent
+composition of the M1 protocol core — pins the channel choices the
+frozen contract left open, and records the hand-off to M2. The
+normative contract remains
+[protocol-core.md](protocol-core.md); the authority pins are in
+[pins/toolchain.json](pins/toolchain.json) (spec/schema `f440e1ea`,
+Ruby SDK reference `87cb94cc`).
+
+M1 delivers an in-memory, single-frame library boundary. It is **not**
+a runnable MCP server: there is no transport, no lifecycle state, no
+registry and no public server API yet (M2).
+
+## Entry point
+
+| Item | Contract |
+| --- | --- |
+| `Boundary.handle_text(text, surface)` | One wire text frame in: `JSONCodec` decode + `Envelope.process` classification + boundary handling. Unparseable text (bad JSON, invalid UTF-8, non-String) is `-32700` with no `id` member. |
+| `Boundary.handle_value(value, surface)` | Same pipeline for an already-decoded JSON value (`Envelope.classify`). Non-object values are `-32600`. |
+| `Boundary::Reply` | `#envelope` (frozen JSON object), `#json` (the only sanctioned serialization path, `Envelope.reply_json`), `#error?`. Every reply carries `jsonrpc: "2.0"`, the request `id` echoed byte-exact (or the member absent — never `null` — when the id was unreadable/invalid), and exactly one of `result`/`error`. |
+| `Boundary::Silence` | `#reason` (local diagnostic string, not wire output: `"notification"` or `"inbound-response"`). Nothing is written for this frame. |
+| `Boundary::Surface` | Frozen, pre-validated server view: `server_info` (Implementation), optional `instructions`, `tools` (Array of Tool declarations), `handler` (a `Boundary::Handler`). |
+| `Boundary::Handler` | Subclass and implement `#invoke(name, arguments)`: return a `CallToolResult`-shaped Hash or a `Payload::CallToolResult`; raise `StandardError` to signal a tool execution failure (mapped in-band, D-7). |
+
+The boundary is **stateless across frames**: the same frame and
+`Surface` always produce an equal outcome regardless of earlier frames,
+and no dispatch exists beyond the pinned M1 method surface. Lifecycle
+state, an in-flight id registry, cancellation routing, progress-token
+correlation, stdio framing, pagination and the public server API are
+M2's (protocol-core.md §10).
+
+## Composition map
+
+| Concern | Owner (M1 module) | Boundary uses it for |
+| --- | --- | --- |
+| Wire value domain, JSON decode/encode, depth/value bounds | `Protocol::JSONCodec` (M1-C) | `handle_text` decode; every `Reply` serialization |
+| Message classification, envelope validation, error builders, id echo rules | `Protocol::Envelope` (M1-D) | frame class; `-32700/-32600/-32602/-32601/-32603` envelopes |
+| Method contract lookup, payload shapes, payload builders, tool metadata | `Protocol::Payload` (M1-G) | `contract_for`, params validators, result builders/validators |
+| Schema declaration subset, tool root gate | `Schema::Definition` (M1-E) | through `Payload.validate_tool` at `Surface` construction and `tools/list` |
+| Instance evaluation, bounds | `Schema::Validator` (M1-F) | `validate_tool(inputSchema, arguments)` and `validate_tool(outputSchema, structuredContent)` |
+| Composition, channel mapping, sanitization | `Protocol::Boundary` (M1-H) | this module |
+
+The boundary never re-implements a shape, a schema check or an error
+builder: every payload shape is the M1-G validator's, every schema
+decision the M1-E/M1-F outcome's, every envelope the M1-D builder's.
+
+## Wire mapping
+
+| Frame / failure | Outcome | Wire |
+| --- | --- | --- |
+| unparseable text | `Reply` | `-32700`, no `id` member (D-1) |
+| invalid envelope (`pc-cls-*`, `pc-err-invalid`, `pc-sil-notify-invalid`) | `Reply` | the envelope layer's reply (`-32600`, or `-32602` for request `params` non-object), `id` echoed iff readable+valid |
+| well-formed notification (known or unknown method, valid or invalid payload) | `Silence` | none — a notification is never answered (`pc-sil-notify`); a notification naming a request method is not dispatched (D-3) |
+| inbound response-shaped frame (well-formed or malformed) | `Silence` | none (D-2) |
+| request for an unknown method, or a notification-only method carrying an `id` | `Reply` | `-32601`, `id` echoed (D-4) |
+| request payload shape failure (`InvalidParams`, `Unsupported` from a params validator) | `Reply` | `-32602`, `id` echoed |
+| `initialize` valid params | `Reply` | result: `protocolVersion` always `"2025-11-25"` (D-12), `capabilities` exactly `{"tools":{}}`, `serverInfo`/`instructions` from the `Surface` |
+| `ping` | `Reply` | result `{}` (EmptyResult, D-9) |
+| `tools/list` | `Reply` | result: the `Surface`'s full validated tool page, never `nextCursor` (single page, M1 subset) |
+| `tools/call` valid params, unregistered or empty `name` | `Reply` | `-32602` (`pc-call-unknown`) — distinct from argument validation and handler execution |
+| `tools/call` arguments failing `inputSchema` | `Reply` | result: `isError: true` + text block; handler never invoked (`pc-call-schema-invalid`, D-11) |
+| `tools/call` handler raises `StandardError` | `Reply` | result: `isError: true` + fixed text; exception text never on the wire (`pc-call-handler-error`, D-7) |
+| `tools/call` handler result invalid, unsupported, or violating `outputSchema` | `Reply` | `-32603`, sanitized; the invalid value is never serialized (`pc-call-bad-result`, D-8) |
+| argument evaluation bound (`BudgetExceeded`) or `InvalidDefinition` | `Reply` | `-32603`, sanitized; handler never invoked (P-2) |
+| unexpected internal failure while handling a request | `Reply` | `-32603`, sanitized, `id` echoed (`pc-err-internal`); service continues on the next frame |
+
+## Error policy (pinned in M1-H)
+
+The frozen contract leaves a few channels open. M1-H pins them here
+with rationale; each has an authored fixture case in
+[test/protocol/boundary_test.rb](../test/protocol/boundary_test.rb).
+
+| ID | Decision | Rationale |
+| --- | --- | --- |
+| P-1 | A notification whose payload fails shape validation is dropped silently. | A notification has no reply channel (`pc-sil-notify`); answering it would violate the spec's "receiver MUST NOT send a response". Envelope-level failures on id-less frames still answer `-32600` because they were never well-formed notifications (`pc-sil-notify-invalid`). |
+| P-2 | `BudgetExceeded` or `InvalidDefinition` during argument evaluation → `-32603` sanitized; the handler is never invoked. | The tool's schema was validated at `Surface` construction, so a definition failure is an internal invariant break; an over-bound argument tree is a resource limit, not a params shape (which would be `-32602`) nor a tool-origin error (which would be in-band). Fail closed with the sanitized internal channel. |
+| P-3 | An `Unsupported` handler result (e.g. a non-text content block) → `-32603` sanitized. | Valid JSON outside the supported subset returned by the server itself is a handler-result contract failure (D-8): never serialized, never silently downgraded. |
+| P-4 | When a tool declares `outputSchema`, a non-error result MUST carry `structuredContent` conforming to it; an `isError: true` result is exempt. | Spec tools "Output Schema": "Servers **MUST** provide structured results that conform to this schema". An error result carries no structured payload; requiring one would break the in-band error channel (D-7). |
+| P-5 | Fixed wire texts: argument validation is `Invalid arguments for tool <name>: <instance_path> (<keyword>)`; handler failure is `Tool execution failed`. | Deterministic, program-supplied diagnostics derived only from M1-F's contract fields (`instance_path`, `keyword`) or a constant — no exception message, class name, or backtrace (CWE-209). |
+| P-6 | `Unsupported` from a request-params validator maps to `-32602`. | Matches the M1-G outcome table ("`-32602` for a request payload"); currently no params validator returns `Unsupported`, so the branch is a fail-loud guard. |
+| P-7 | Error replies carry no `data` member. | Internal diagnostics (`path`, `reason`, exception text) stay in-process; the wire gets the pinned message only (CWE-209). |
+| P-8 | A result that cannot be encoded (over the codec's depth/value bounds) → `-32603` sanitized. | D-8: an unencodable result is never serialized, partially or otherwise. |
+
+Sanitization boundary: the only strings that can reach a wire reply are
+pinned messages from `Envelope::MESSAGES`, validated payload fields, and
+P-5 texts. Exception text never does.
+
+## Surface contract
+
+`Surface.new(server_info:, tools:, handler:, instructions: nil)` fails
+loudly with `ArgumentError` (a misconfigured surface never starts
+serving) when:
+
+- `handler` is not a `Boundary::Handler`;
+- `server_info`/`instructions` do not form a valid `InitializeResult`
+  (through `Payload.build_initialize_result`);
+- `tools` is not an Array, or any element fails `Payload.validate_tool`
+  — including malformed schema, valid-but-unsupported schema keywords
+  or dialect, a non-`object` schema root, a missing `inputSchema`, and
+  an unsupported `execution.taskSupport` advertisement;
+- two tools share a name (uniqueness inside a server is registry state
+  in M2; the surface enforces it locally so a page can never advertise
+  duplicates).
+
+Tool lookup is a linear name scan over the frozen list (`#tool_named`).
+A production registry with indexing and registration lifecycle is M2's;
+`Surface` is the seam M2 feeds from its registry.
+
+## Divergences and oracle classification
+
+| Kind | Item | M1-H position |
+| --- | --- | --- |
+| Spec vs pinned SDK | D-7: handler raise is in-band `isError` (spec) vs SDK `-32603` "Internal error calling tool" | Follows the spec and the frozen contract; SDK disagreement recorded (protocol-core.md §9), not adopted. Boundary test asserts the in-band channel and sanitized text. |
+| Spec vs pinned SDK | D-8: invalid handler result is `-32603` always (ruby-mcp) vs SDK pass-through by default | Follows the contract; stricter by design. Boundary test asserts `-32603` and that no invalid result is serialized. |
+| Spec vs pinned SDK | D-10: JSON-RPC batching rejected `-32600` (MCP stdio) vs SDK batch handling | Envelope layer (M1-D); boundary test asserts the array frame is `-32600` with no id. |
+| Spec vs pinned SDK | D-1: error reply id absent (never `null`) | Envelope layer; boundary test asserts the member is absent. |
+| Language oracle | CRuby 4.0.10 with `--enable-frozen-string-literal` (ADR 0004) vs CRuby 3.4.13 / 4.0.10 vs pinned Spinel `22e95820` | The same `boundary_test.rb` source PASSes on all four runs (macOS arm64 locally; Linux x86-64 via the dispatched `native.yml` run recorded in the results doc). No divergence observed; nothing normalized or skipped. |
+| External oracle | `json_schemer` gem | NOT RUN — not installed in the pinned runtimes and not a product dependency; expectations are authored from the pinned contract, not derived from the gem. |
+
+## Supported subset and limits (what M2 inherits)
+
+- **Methods**: `initialize`, `notifications/initialized`, `ping`,
+  `tools/list`, `tools/call`, `notifications/cancelled` (protocol-core.md
+  §6). Everything else is `-32601` on a request, silence on a
+  notification.
+- **Content blocks**: text only (`image`/`audio`/`resource_link`/
+  `resource` are `Unsupported` → `-32603` when returned by a handler).
+- **Schema**: the bounded JSON Schema 2020-12 subset of protocol-core.md
+  §8 (M1-E declaration + M1-F instance evaluation), root `type:
+  "object"` for tool schemas.
+- **Bounds**: codec depth 100 / 1,000,000 values; schema depth 64 /
+  10,000 subschemas; instance depth 100 / 5,000 work units / 100
+  errors. Over-bound outcomes fail closed (`-32603` sanitized or an
+  explicit `InvalidDefinition`/`BudgetExceeded`).
+- **Single page**: `tools/list` ignores `cursor` (shape-checked) and
+  never emits `nextCursor`; pagination state is M2.
+- **No session state**: `initialize` answers identically every time; a
+  second `initialize`, duplicate in-flight ids, cancellation and
+  progress correlation are M2 (protocol-core.md §10).
+
+## Hand-off to M2
+
+M2 implements the server by building on this seam — it does not
+re-implement any M1 decision:
+
+1. **Registry → `Surface`**: collect tool declarations at startup, let
+   `Surface.new` validate them (fail loud), and rebuild the surface when
+   registration changes.
+2. **Handler**: implement `Boundary::Handler#invoke` per tool; return a
+   `CallToolResult`-shaped Hash (or `Payload::CallToolResult`); raise
+   for tool execution failures (mapped in-band per D-7).
+3. **Transport**: frame stdio per M0-C evidence (LF framing, bound,
+   EOF), call `Boundary.handle_text(line, surface)`, write `Reply#json`
+   plus newline when the outcome is a `Reply`, and write nothing for a
+   `Silence`. stdout carries only MCP messages.
+4. **Session state (M2-only, before/after the boundary)**: initialize-once
+   (`pc-req-dup-init`), in-flight id uniqueness (`pc-id-uniqueness`),
+   `notifications/cancelled` routing (the boundary validates its shape
+   but holds no state), progress-token correlation, era/session
+   bookkeeping.
+5. **Pagination (M2)**: `cursor`/`nextCursor` state; the M1 payload
+   validators already accept `nextCursor` on the result shape.
+
+What M2 must not re-implement: JSON domain admission and codec bounds,
+envelope classification and id-echo rules, payload shape validation,
+schema declaration/instance evaluation, error-code selection and
+sanitization. Each has exactly one owner listed in the composition map.
+
+Still unverified / future (named, not hidden):
+
+- no runnable server, stdio transport, or real MCP client session yet
+  (M2/M3);
+- lifecycle/cancellation/progress behavior (M2);
+- task-augmented execution (`execution.taskSupport` other than
+  `forbidden`, `params.task` negotiation) — rejected explicitly as
+  `Unsupported` today (M2+);
+- pagination (`nextCursor` emission) — validator only today (M2);
+- non-text content blocks (`image`/`audio`/`resource_link`/`resource`)
+  — explicit `Unsupported` (future);
+- Linux x86-64 native product tests exist only as the manual
+  `native.yml` dispatch artifact, not a local host run;
+- no external schema oracle cross-check (gem absent).
+
+## Invariants pinned by M1-H
+
+Recorded in the agent-side `invariants.json` for the change and
+exercised by `test/protocol/boundary_test.rb`:
+
+- a reply is produced only for envelope-invalid frames and handled
+  requests; notifications and inbound responses are always silent;
+- replies echo the id byte-exact or omit the member (never `null`),
+  and never carry both `result` and `error`;
+- `tools/call` keeps the four channels (params shape, unknown tool,
+  argument values, handler execution) distinct, and no error path
+  invokes the handler;
+- argument values and declared `outputSchema` are enforced through
+  M1-F against M1-E-accepted declarations; invalid schemas can never be
+  served;
+- handler exceptions and internal failures are sanitized (no exception
+  text on the wire);
+- invalid/unsupported/over-bound handler results are never serialized;
+- the boundary is stateless across frames, never mutates caller input,
+  and its outcomes are frozen.
