@@ -169,6 +169,21 @@ evaluates; exact constants may be tightened there with evidence).
 | `pc-inst-values` | instances are supported JSON values only; string length counted in Unicode code points; `enum`/`const` compare by JSON-semantic equality | NORMATIVE | no coercion, no default application, no `inspect` | M1-F |
 | `pc-json-depth` | JSON value nesting bound 100 (the M0-probed `JSON.parse` default boundary — generate-side nesting was not probed) | SUBSET | deeper input → codec failure | M0-B `parse_nesting_100/101`; M1-C (#25) |
 
+### M1-F instance evaluation interface and bounds (implemented #28)
+
+Implementation note pinned with evidence in
+[results/2026-12-20-m1-f-schema-instance.md](results/2026-12-20-m1-f-schema-instance.md);
+the rules above are unchanged.
+
+| Item | Contract |
+| --- | --- |
+| Entries | `RubyMCP::Schema::Validator.validate(declaration, instance)` for any M1-E declaration, and `validate_tool(declaration, instance)` which additionally gates through `Definition.declare_tool_root`. A raw declaration is validated through M1-E first; a `Definition::Accepted` deep-frozen copy is consumed directly — no unchecked raw-schema evaluation path. |
+| Outcomes | Plain frozen classes: `Valid`; `Invalid#errors` (frozen 1..100 list of `Error{instance_path, schema_path, keyword, reason}`); `InvalidDefinition{path, reason, kind}` with `kind` `"invalid"` vs `"unsupported"`; `BudgetExceeded{unit, limit, path, reason}`. |
+| Limits / units | `MAX_WORK = 5,000`: one unit per admitted instance value, schema-node evaluation, required/property/items/additionalProperties loop step, and JSON-equality step. `MAX_ERRORS = 100`: exactly 100 errors is `Invalid`; attempting error 101 is `BudgetExceeded(unit: "errors")`. `MAX_INSTANCE_DEPTH = 100` nested instance containers. `MAX_EVALUATION_DEPTH = 64` schema recursion levels (matches M1-E `MAX_DEPTH`). |
+| Precedence | (1) declaration gate — failures return `InvalidDefinition` before the instance is inspected; (2) instance JSON-domain admission pre-order — non-JSON/cyclic → `Invalid` with `keyword: nil`, depth/work exhaustion → `BudgetExceeded`; (3) schema evaluation in fixed keyword order `type`, `enum`, `const`, `minimum`, `maximum`, `minLength`, `maxLength`, `minItems`, `maxItems`, `required`, `properties`, `additionalProperties`, `items`, collecting every applicable keyword's error up to the bound. |
+| Boolean subschemas | `true` accepts; `false` rejects with `keyword: "false"` at the subschema's schema path. |
+| Purity | No mutation of instance or schema, no coercion, no default application, no external references/network/gems, no registry/handler invocation or RPC error mapping — M1-H composes the outcomes. |
+
 ## 9. Resolved policy decisions and recorded disagreements
 
 Decisions the spec leaves open or where sources conflict — resolved
