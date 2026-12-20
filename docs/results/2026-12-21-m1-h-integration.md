@@ -34,7 +34,7 @@ and the M2 hand-off contract
 - Contract surface: `Boundary.handle_text` / `Boundary.handle_value`
   returning `Reply` or `Silence`, with `Boundary::Surface` (validated
   server view) and `Boundary::Handler` (invocation contract). Channel
-  mapping and the M1-H policy choices (P-1..P-8) are pinned in
+  mapping and the M1-H policy choices (P-1..P-9) are pinned in
   [docs/protocol-boundary.md](../../docs/protocol-boundary.md).
 - Test provenance:
   [test/protocol/boundary_test.rb](../../test/protocol/boundary_test.rb)
@@ -84,7 +84,7 @@ Case coverage (`boundary_test.rb`, executed on all runtimes):
 | `tools/call` channels | schema-invalid argument values (wrong type, missing required, closed extra property, `minLength`, `maximum`, array item type) → in-band `isError: true` with deterministic text, handler never invoked (`pc-call-schema-invalid`, D-11); handler raise → in-band `isError: true` fixed text, secret marker/class never on the wire (`pc-call-handler-error`, D-7); invalid/unsupported/non-conforming handler results (`content` non-array, `image` block, non-boolean `isError`, `structuredContent` violating `outputSchema`, missing `structuredContent` with declared `outputSchema`) → `-32603` sanitized, never serialized (`pc-call-bad-result`, D-8); `isError` results exempt from `outputSchema` (P-4); typed `Payload::CallToolResult` handler results accepted | PASS |
 | Schema gate | unsupported keyword, unsupported dialect, malformed schema, non-object root, missing `inputSchema`; unsupported keyword, malformed, non-object root and `null` `outputSchema`; unsupported `execution.taskSupport`; duplicate tool names; non-`Handler` handler; invalid `server_info`/`instructions`; non-Array tools → `ArgumentError` at `Surface` construction; `tools/list` output revalidates through M1-G | PASS |
 | Bounds / internal failure | over-bound handler result (nested beyond the codec depth bound) → `-32603` sanitized (P-8); argument evaluation over the M1-F instance depth bound → `-32603`, handler never invoked (P-2); forged result whose `to_h` raises → `-32603` sanitized; recovery: valid frames before and after errors, only the valid call reaches the handler; identical frame yields identical outcome (stateless) | PASS |
-| Ownership | caller frame/arguments unmutated; outcomes and surface frozen; absent arguments give a fresh `{}` per call and handler mutation does not leak; provided arguments are the frozen module copy (in-place handler mutation raises `FrozenError`, caller frame unchanged; a propagated `FrozenError` becomes the sanitized in-band `isError` result) | PASS |
+| Ownership | caller frame/arguments unmutated; outcomes and surface frozen; absent arguments give a fresh `{}` per call and handler mutation does not leak; the handler receives a deeply frozen module-owned copy of the admitted argument tree (in-place mutation at top level or nested raises `FrozenError`, caller frame unchanged at every depth; a propagated `FrozenError` becomes the sanitized in-band `isError` result) | PASS |
 | Error-oracle negative cases | wrong code (each class keeps its pinned code; known method bad params is `-32602` not `-32601`); missing/changed id (echoed or absent, never null); result+error never coexist; wrong channel (argument values in-band, params shape out-of-band); invalid schema never silently accepted; notification never yields a reply | PASS |
 | Divergence classification | D-1/D-7/D-8/D-10 recorded SDK disagreements restated, not adopted; language oracle (CRuby 4.0.10 +fsl, 3.4.13, 4.0.10, pinned Spinel) identical, nothing normalized or skipped; external oracle NOT RUN | PASS |
 
@@ -102,6 +102,8 @@ findings ledger is agent-side, not tracked):
 | FIND-003 fail-closed asymmetry in `handle_notification` | low | `handle_notification` now wraps notification validation in `rescue StandardError` → `Silence`; P-1 updated. Injection of a raising validator is not testable without stubbing, so the guard is covered by code review plus the silent invalid-payload cases. |
 | FIND-004 (round 2) `outputSchema` gate not covered at `Surface` | low | Added `Surface` rejection cases for unsupported-keyword, malformed, non-object-root and `null` `outputSchema` (the M1-E gate already covered it; now regression-covered at the boundary). Round 2 also prompted pinning P-9 (task-augmented `tools/call` rejected explicitly). |
 | FIND-005 (round 3) manifest/docs drift: P-9 and finding count stale | low | Manifest and this document updated to P-1..P-9 and five findings; added the `task: null` params-shape case and the P-8 guard location (`result_reply` rescuing `result_envelope`'s eager encodability check) to `docs/protocol-boundary.md`. |
+| FIND-006 (shadow review) results doc still said P-1..P-8 in one place | low | Fixed the remaining `P-1..P-8` reference in this document. |
+| FIND-007 (shadow review) caller-frame isolation only top-level | high (bot) → fixed | The handler now receives a deeply frozen module-owned copy of the admitted argument tree (`Boundary.isolate_arguments`), so in-place mutation at any depth raises `FrozenError` and cannot touch the caller's frame; nested-isolation regression cases added. |
 
 ## Compatibility and maintenance cost
 

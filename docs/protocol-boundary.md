@@ -24,7 +24,7 @@ registry and no public server API yet (M2).
 | `Boundary::Reply` | `#envelope` (frozen JSON object), `#json` (the only sanctioned serialization path, `Envelope.reply_json`), `#error?`. Every reply carries `jsonrpc: "2.0"`, the request `id` echoed byte-exact (or the member absent — never `null` — when the id was unreadable/invalid), and exactly one of `result`/`error`. |
 | `Boundary::Silence` | `#reason` (local diagnostic string, not wire output: `"notification"` or `"inbound-response"`). Nothing is written for this frame. |
 | `Boundary::Surface` | Frozen, pre-validated server view: `server_info` (Implementation), optional `instructions`, `tools` (Array of Tool declarations), `handler` (a `Boundary::Handler`). |
-| `Boundary::Handler` | Subclass and implement `#invoke(name, arguments)`: return a `CallToolResult`-shaped Hash or a `Payload::CallToolResult`; raise `StandardError` to signal a tool execution failure (mapped in-band, D-7). |
+| `Boundary::Handler` | Subclass and implement `#invoke(name, arguments)`: return a `CallToolResult`-shaped Hash or a `Payload::CallToolResult`; raise `StandardError` to signal a tool execution failure (mapped in-band, D-7). `arguments` is a deeply frozen module-owned copy of the admitted argument tree (`{}` when absent): in-place mutation at any depth raises `FrozenError` and never touches the caller's frame. |
 
 The boundary is **stateless across frames**: the same frame and
 `Surface` always produce an equal outcome regardless of earlier frames,
@@ -209,7 +209,9 @@ exercised by `test/protocol/boundary_test.rb`:
   text on the wire);
 - invalid/unsupported/over-bound handler results are never serialized;
 - the boundary is stateless across frames, never mutates caller input,
-  and its outcomes are frozen: provided `arguments` are the module-owned
-  frozen copy (a handler mutating them in place raises `FrozenError`
-  and leaves the caller's frame untouched), and absent `arguments`
-  normalize to a fresh `{}` only at the invocation boundary.
+  and its outcomes are frozen: after M1-F admits the argument tree the
+  handler receives a deeply frozen module-owned copy
+  (`Boundary.isolate_arguments`), so in-place mutation at any depth
+  (hash, nested array, string) raises `FrozenError` and leaves the
+  caller's frame untouched; absent `arguments` normalize to a fresh
+  `{}` only at the invocation boundary.

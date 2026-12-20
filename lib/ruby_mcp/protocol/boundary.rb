@@ -356,7 +356,10 @@ module RubyMCP
         check = Schema::Validator.validate_tool(tool.input_schema, arguments)
         check_klass = exact_class(check)
         if Schema::Validator::Valid.equal?(check_klass)
-          invoke_tool(request.id, surface, tool, arguments)
+          # The handler receives a deeply frozen module-owned copy of the
+          # admitted argument tree (see isolate_arguments): no in-place
+          # mutation, top-level or nested, can reach the caller's frame.
+          invoke_tool(request.id, surface, tool, isolate_arguments(arguments))
         elsif Schema::Validator::Invalid.equal?(check_klass)
           # pc-call-schema-invalid (D-11): in-band tool error, the
           # handler is never invoked.
@@ -408,6 +411,35 @@ module RubyMCP
         ARGUMENT_ERROR_PREFIX + tool_name + ": " + first.instance_path + " (" + keyword + ")"
       end
 
+      # Deep-frozen module-owned copy of an admitted JSON argument tree.
+      # Only called after M1-F admitted the instance (exact JSON classes,
+      # valid-encoding String keys, acyclic, depth-bounded), so no
+      # container can recurse unboundedly and no non-String key can
+      # appear. Hash keys and String values are fresh frozen copies;
+      # numbers/booleans/nil are immutable and passed through. A handler
+      # mutating any level in place raises FrozenError and leaves the
+      # caller's decoded frame untouched.
+      def self.isolate_arguments(value)
+        klass = exact_class(value)
+        if ::Hash.equal?(klass)
+          out = Hash.new
+          ::Hash.instance_method(:each).bind(value).call do |key, element|
+            out[String.new(key).freeze] = isolate_arguments(element)
+          end
+          out.freeze
+        elsif ::Array.equal?(klass)
+          out = []
+          ::Array.instance_method(:each).bind(value).call do |element|
+            out << isolate_arguments(element)
+          end
+          out.freeze
+        elsif ::String.equal?(klass)
+          String.new(value).freeze
+        else
+          value
+        end
+      end
+
       def self.tool_error_reply(id, text)
         block = Payload::TextContent.new(text: text)
         result = Payload.build_call_tool_result(content: [block], is_error: true)
@@ -454,6 +486,7 @@ module RubyMCP
                            :handle_initialize, :handle_ping,
                            :handle_tools_list, :handle_tools_call,
                            :invoke_tool, :argument_error_text,
+                           :isolate_arguments,
                            :tool_error_reply, :params_error, :result_reply,
                            :error_reply
     end

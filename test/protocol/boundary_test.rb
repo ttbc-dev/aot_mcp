@@ -880,6 +880,60 @@ assert_equal(true, result["isError"], "propagated FrozenError: in-band isError")
 assert_equal([{ "type" => "text", "text" => B::HANDLER_ERROR_TEXT }], result["content"],
              "propagated FrozenError: sanitized text")
 
+# Shadow-review regression: isolation is deep, not just top-level — nested
+# containers and strings in the handler's arguments are frozen module-owned
+# copies, so in-place mutation at any depth raises FrozenError and the
+# caller's nested frame values stay unchanged.
+class NestedArgsMutationHandler < B::Handler
+  attr_reader :errors, :frozen_flags
+
+  def initialize
+    @errors = []
+    @frozen_flags = []
+  end
+
+  def invoke(_name, arguments)
+    @frozen_flags = [arguments.frozen?, arguments["tags"].frozen?, arguments["tags"][0].frozen?,
+                     arguments["query"].frozen?]
+    begin
+      arguments["tags"] << "b"
+    rescue StandardError => e
+      @errors << e.class
+    end
+    begin
+      arguments["tags"][0] = "z"
+    rescue StandardError => e
+      @errors << e.class
+    end
+    begin
+      arguments["query"] << "!"
+    rescue StandardError => e
+      @errors << e.class
+    end
+    {
+      "content" => [{ "type" => "text", "text" => "nested ok" }],
+      "structuredContent" => { "query" => "q", "count" => 0 }
+    }
+  end
+end
+nested_handler = NestedArgsMutationHandler.new
+nested_surface = surface_with(nested_handler)
+nested_frame = request(45, "tools/call", {
+  "name" => "lookup",
+  "arguments" => { "query" => "q", "tags" => ["a"] }
+})
+nested_before = frame_text(nested_frame)
+out = B.handle_value(nested_frame, nested_surface)
+result = assert_result(out, 45, "nested arguments are deeply frozen")
+assert_equal("nested ok", result["content"][0]["text"], "nested arguments: handler ran")
+assert_equal([true, true, true, true], nested_handler.frozen_flags,
+             "nested arguments: hash, nested array, nested string and top-level string are frozen")
+assert_equal([FrozenError, FrozenError, FrozenError], nested_handler.errors,
+             "nested arguments: in-place mutation at any depth raises FrozenError")
+assert_equal(nested_before, frame_text(nested_frame), "nested arguments: caller frame unchanged")
+assert_equal({ "query" => "q", "tags" => ["a"] }, nested_frame["params"]["arguments"],
+             "nested arguments: caller nested values unchanged after handler attempts")
+
 # --- payload outcomes and reply invariants -----------------------------
 
 # Every reply built above never carried both result and error; a fresh
