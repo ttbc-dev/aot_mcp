@@ -1,0 +1,8 @@
+$ mise exec ruby@4.0.10 -- ruby -v
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+$ mise exec ruby@4.0.10 -- ruby -Ilib test/cruby_only/validator_identity_test.rb
+validator_identity: PASS
+$ mise exec ruby@3.4.13 -- ruby -v
+ruby 3.4.13 (2026-11-19 revision 48857d6f2e) +PRISM [arm64-darwin25]
+$ mise exec ruby@3.4.13 -- ruby -Ilib test/cruby_only/validator_identity_test.rb
+validator_identity: PASS
