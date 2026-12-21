@@ -17,12 +17,13 @@ admission". Contract notes are recorded in
 ## Reproduction
 
 - Date, host: 2026-12-21, macOS arm64 (Darwin 25.6.0).
-- Source: branch `issue-41-agent`; base `origin/main`
-  `18a8cdf73f28d5b2e57698c1e264b9dcecfd0264` (after merging PR #53/#54);
-  implementation commit `b4458e8ed36e4d677180ff822606983fd2e96aa9`;
-  verification and evidence rerun at merge commit
-  `f1ae0cbb1a8b976230f837b0d57244f183bcd5c5`. This results document is
-  documentation-only after that tested source revision.
+- Source: branch `issue-41-agent`; merged with `origin/main` at
+  `343fe8cb43f8c97942329ee15566684804fa35c6` (PR #55, including
+  PR #53/#54); implementation commit
+  `b4458e8ed36e4d677180ff822606983fd2e96aa9`. Verification and evidence
+  were rerun at that merged revision (head SHA recorded in the PR). This
+  results document is documentation-only after that tested source
+  revision.
 - Toolchain pins: [docs/pins/toolchain.json](../pins/toolchain.json) —
   CRuby development pin 4.0.10, supported series 3.4.x/4.0.x, Spinel
   `22e9582018369e9156ac36a2ccf599dede7916c3` at
@@ -55,9 +56,9 @@ mise exec ruby@4.0.10 -- ruby --enable-frozen-string-literal -Ilib test/session/
 
 | Check | Expected | Actual | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| `make check` @ CRuby 4.0.10 | all legs green, 13 product entries | all green incl. 13 product entries, exit 0 | PASS | [cruby-4.0.10-check.log](2026-12-21-m2-b-lifecycle/cruby-4.0.10-check.log) |
-| `make check` @ CRuby 3.4.13 | all legs green, 13 product entries | all green incl. 13 product entries, exit 0 | PASS | [cruby-3.4.13-check.log](2026-12-21-m2-b-lifecycle/cruby-3.4.13-check.log) |
-| `make native-test REQUIRE=1` (pinned Spinel, macOS arm64) | every entry compiled+ran | 13/13 PASS; `lifecycle_test` compiled and ran natively | PASS | [native-test log](2026-12-21-m2-b-lifecycle/native-test-darwin-arm64.log), [lifecycle compile](2026-12-21-m2-b-lifecycle/lifecycle_test.compile.log)/[run](2026-12-21-m2-b-lifecycle/lifecycle_test.run.log) |
+| `make check` @ CRuby 4.0.10 | all legs green, 14 product entries | all green incl. 14 product entries, exit 0 | PASS | [cruby-4.0.10-check.log](2026-12-21-m2-b-lifecycle/cruby-4.0.10-check.log) |
+| `make check` @ CRuby 3.4.13 | all legs green, 14 product entries | all green incl. 14 product entries, exit 0 | PASS | [cruby-3.4.13-check.log](2026-12-21-m2-b-lifecycle/cruby-3.4.13-check.log) |
+| `make native-test REQUIRE=1` (pinned Spinel, macOS arm64) | every entry compiled+ran | 14/14 PASS; `lifecycle_test` compiled and ran natively | PASS | [native-test log](2026-12-21-m2-b-lifecycle/native-test-darwin-arm64.log), [lifecycle compile](2026-12-21-m2-b-lifecycle/lifecycle_test.compile.log)/[run](2026-12-21-m2-b-lifecycle/lifecycle_test.run.log) |
 | `make native-smoke` (pinned Spinel, macOS arm64) | `smoke: PASS` | PASS | PASS | [native-smoke log](2026-12-21-m2-b-lifecycle/native-smoke-darwin-arm64.log) |
 | `make native-probes` (pinned Spinel, macOS arm64) | 6 M0 probes match goldens | 6 PASS | PASS | [native-probes log](2026-12-21-m2-b-lifecycle/native-probes-darwin-arm64.log) |
 | CRuby 4.0.10 frozen-string-literal oracle (`lifecycle_test`) | entry PASS | `lifecycle: PASS` | PASS | [fsl lifecycle](2026-12-21-m2-b-lifecycle/cruby-4.0.10-fsl-lifecycle.log) |
