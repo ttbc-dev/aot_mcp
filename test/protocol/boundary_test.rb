@@ -1033,6 +1033,65 @@ silent_frames.each do |f|
   assert_equal(B::Silence, outcome.class, "silent frame yields Silence")
 end
 
+# --- shadow-review regressions: unencodable id and retained results -----
+
+# An id String that cannot be encoded as wire JSON (ASCII-8BIT) is
+# admitted by Envelope's type-only check through handle_value; the reply
+# must not raise while echoing it — it is treated as unreadable and the
+# id member is omitted (-32600, never null).
+bad_id_string = "bad-id".dup.force_encoding(Encoding::ASCII_8BIT)
+out = B.handle_value({ "jsonrpc" => "2.0", "id" => bad_id_string, "method" => "ping" }, surface)
+assert_error(out, -32_600, nil, "unencodable ASCII-8BIT id is rejected without id member")
+out = B.handle_value({ "jsonrpc" => "2.0", "id" => bad_id_string, "method" => "tools/call",
+                       "params" => { "name" => "status" } }, surface)
+assert_error(out, -32_600, nil, "unencodable id on tools/call is rejected without id member")
+out = B.handle_value({ "jsonrpc" => "1.0", "id" => bad_id_string, "method" => "ping" }, surface)
+assert_error(out, -32_600, nil, "unencodable id on invalid envelope keeps no id member")
+out = B.handle_value({ "jsonrpc" => "2.0", "id" => "ok-id".dup.force_encoding(Encoding::US_ASCII),
+                       "method" => "ping" }, surface)
+assert_equal({}, assert_result(out, "ok-id", "US-ASCII id is echoed"), "US-ASCII id: result {}")
+
+# A handler that retains the Hash it returned and mutates nested values
+# after the call cannot change a built Reply: the envelope is a deeply
+# frozen module-owned copy, and Reply#json still serializes it.
+class RetainingHandler < B::Handler
+  attr_reader :retained
+
+  def initialize
+    @retained = nil
+  end
+
+  def invoke(_name, arguments)
+    @retained = {
+      "content" => [{ "type" => "text", "text" => "retained" }],
+      "structuredContent" => { "query" => arguments["query"], "count" => 1 }
+    }
+    @retained
+  end
+end
+retaining = RetainingHandler.new
+retaining_surface = surface_with(retaining)
+retained_frame = request(48, "tools/call", { "name" => "lookup", "arguments" => { "query" => "q" } })
+out = B.handle_value(retained_frame, retaining_surface)
+assert_result(out, 48, "retained handler result built")
+before_json = out.json
+before_structured = reply_json(out)["result"]["structuredContent"]
+assert_equal(true, out.envelope.frozen?, "reply envelope frozen")
+assert_equal(true, out.envelope["result"].frozen?, "reply result hash frozen")
+assert_equal(true, out.envelope["result"]["structuredContent"].frozen?,
+             "reply nested structuredContent frozen")
+assert_equal(true, out.envelope["result"]["content"][0].frozen?,
+             "reply nested content block frozen")
+# The handler mutates its retained Hash (top level and nested) after the reply.
+retaining.retained["structuredContent"]["count"] = 999
+retaining.retained["content"][0]["text"] = "tampered"
+retaining.retained["injected"] = true
+assert_equal(before_json, out.json, "retained result mutation does not change Reply#json")
+assert_equal(before_structured, reply_json(out)["result"]["structuredContent"],
+             "retained result mutation does not change the reply envelope")
+assert_equal("retained", reply_json(out)["result"]["content"][0]["text"],
+             "retained content text unchanged")
+
 # --- error-oracle negative cases ---------------------------------------
 #
 # Deliberately wrong reply shapes are asserted against explicitly, so a

@@ -21,7 +21,7 @@ registry and no public server API yet (M2).
 | --- | --- |
 | `Boundary.handle_text(text, surface)` | One wire text frame in: `JSONCodec` decode + `Envelope.process` classification + boundary handling. Unparseable text (bad JSON, invalid UTF-8, non-String) is `-32700` with no `id` member. |
 | `Boundary.handle_value(value, surface)` | Same pipeline for an already-decoded JSON value (`Envelope.classify`). Non-object values are `-32600`. |
-| `Boundary::Reply` | `#envelope` (frozen JSON object), `#json` (the only sanctioned serialization path, `Envelope.reply_json`), `#error?`. Every reply carries `jsonrpc: "2.0"`, the request `id` echoed byte-exact (or the member absent — never `null` — when the id was unreadable/invalid), and exactly one of `result`/`error`. |
+| `Boundary::Reply` | `#envelope` (deeply frozen module-owned JSON object), `#json` (the only sanctioned serialization path, `Envelope.reply_json`), `#error?`. Every reply carries `jsonrpc: "2.0"`, the request `id` echoed byte-exact (or the member absent — never `null` — when the id was unreadable/invalid or not encodable as wire JSON, e.g. an ASCII-8BIT String passed through `handle_value`), and exactly one of `result`/`error`. |
 | `Boundary::Silence` | `#reason` (local diagnostic string, not wire output: `"notification"` or `"inbound-response"`). Nothing is written for this frame. |
 | `Boundary::Surface` | Frozen, pre-validated server view: `server_info` (Implementation), optional `instructions`, `tools` (Array of Tool declarations), `handler` (a `Boundary::Handler`). |
 | `Boundary::Handler` | Subclass and implement `#invoke(name, arguments)`: return a `CallToolResult`-shaped Hash or a `Payload::CallToolResult`; raise `StandardError` to signal a tool execution failure (mapped in-band, D-7). The default `#invoke` raises `Boundary::HandlerContractError` (a `StandardError`), so an unimplemented handler maps in-band instead of escaping as an uncaught `NotImplementedError` (`ScriptError`). `arguments` is a deeply frozen module-owned copy of the admitted argument tree (`{}` when absent): in-place mutation at any depth raises `FrozenError` and never touches the caller's frame. |
@@ -61,6 +61,7 @@ decision the M1-E/M1-F outcome's, every envelope the M1-D builder's.
 | `initialize` valid params | `Reply` | result: `protocolVersion` always `"2025-11-25"` (D-12), `capabilities` exactly `{"tools":{}}`, `serverInfo`/`instructions` from the `Surface` |
 | `ping` | `Reply` | result `{}` (EmptyResult, D-9) |
 | `tools/list` | `Reply` | result: the `Surface`'s full validated tool page, never `nextCursor` (single page, M1 subset) |
+| request whose `id` cannot be a wire JSON string (non-UTF-8/US-ASCII or invalid encoding, only reachable through `handle_value`) | `Reply` | `-32600` with the `id` member absent (D-1); never raises while building the reply |
 | `tools/call` valid params, unregistered or empty `name` | `Reply` | `-32602` (`pc-call-unknown`) — distinct from argument validation and handler execution |
 | `tools/call` carrying `params.task` (task-augmented execution) | `Reply` | `-32602` explicit rejection (P-9); handler never invoked |
 | `tools/call` arguments failing `inputSchema` | `Reply` | result: `isError: true` + text block; handler never invoked (`pc-call-schema-invalid`, D-11) |
@@ -87,7 +88,7 @@ P-6 is a fail-loud guard that no current params validator can trigger
 | P-5 | Fixed wire texts: argument validation is `Invalid arguments for tool <name>: <instance_path> (<keyword>)`; handler failure is `Tool execution failed`. | Deterministic, program-supplied diagnostics derived only from M1-F's contract fields (`instance_path`, `keyword`) or a constant — no exception message, class name, or backtrace (CWE-209). |
 | P-6 | `Unsupported` from a request-params validator maps to `-32602`. | Matches the M1-G outcome table ("`-32602` for a request payload"); currently no params validator returns `Unsupported`, so the branch is a fail-loud guard. |
 | P-7 | Error replies carry no `data` member. | Internal diagnostics (`path`, `reason`, exception text) stay in-process; the wire gets the pinned message only (CWE-209). |
-| P-8 | A result that cannot be encoded (over the codec's depth/value bounds) → `-32603` sanitized. The guard is `result_reply`, which rescues `Envelope.result_envelope`'s eager encodability check; a `Reply` that was built therefore always serializes (`Reply#json` re-encodes the same already-checked value). | D-8: an unencodable result is never serialized, partially or otherwise. |
+| P-8 | A result that cannot be encoded (over the codec's depth/value bounds) → `-32603` sanitized. The guard is `result_reply`, which rescues `Envelope.result_envelope`'s eager encodability check; `Reply#initialize` then takes a deep-frozen module-owned copy of the envelope, so a built `Reply` always serializes (`Reply#json` re-encodes that immutable copy) and a handler retaining its result Hash cannot change a reply afterwards. | D-8: an unencodable result is never serialized, partially or otherwise; the outcome-frozen invariant holds even against a handler that keeps a reference to its returned Hash. |
 | P-9 | A `tools/call` request carrying `params.task` is rejected explicitly with `-32602` (the handler is never invoked); `execution.taskSupport` other than `forbidden` is rejected at `Surface` construction. `task: null` is a params shape failure in M1-G (`-32602`), never treated as absent, so it cannot slip past P-9 into a normal call. | Task-augmented execution is outside the M1/M2 surface. The frozen contract requires a SUBSET boundary to fail explicitly, never silently accept or drop — running a task-augmented call as an ordinary call would silently drop the task request. `-32602` is the M1-H params-channel choice for an unsupported request payload (same as P-6). |
 
 Sanitization boundary: the only strings that can reach a wire reply are
@@ -217,7 +218,11 @@ exercised by `test/protocol/boundary_test.rb`:
 - the boundary is stateless across frames, never mutates caller input,
   and its outcomes are frozen: after M1-F admits the argument tree the
   handler receives a deeply frozen module-owned copy
-  (`Boundary.isolate_arguments`), so in-place mutation at any depth
-  (hash, nested array, string) raises `FrozenError` and leaves the
-  caller's frame untouched; absent `arguments` normalize to a fresh
-  frozen `{}` per call only at the invocation boundary.
+  (`Boundary.isolate_json`), so in-place mutation at any depth (hash,
+  nested array, string) raises `FrozenError` and leaves the caller's
+  frame untouched; absent `arguments` normalize to a fresh frozen `{}`
+  per call only at the invocation boundary; every `Reply` envelope is a
+  deep-frozen copy, so a handler retaining and mutating its result Hash
+  cannot change a built reply; an unencodable request `id` is treated as
+  unreadable (`-32600` without an `id` member) instead of raising while
+  the reply is built.

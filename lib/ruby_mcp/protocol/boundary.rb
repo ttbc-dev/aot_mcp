@@ -77,7 +77,11 @@ module RubyMCP
         attr_reader :envelope
 
         def initialize(envelope:)
-          @envelope = envelope.freeze
+          # Deep-frozen module-owned copy: a caller or handler retaining
+          # a reference to the original Hash (or any nested value) can
+          # never change a built Reply afterwards, and a built Reply
+          # always serializes.
+          @envelope = Boundary.isolate_json(envelope)
           freeze
         end
 
@@ -240,7 +244,7 @@ module RubyMCP
       def self.handle_classified(classified, surface)
         klass = exact_class(classified)
         if Envelope::Invalid.equal?(klass)
-          Reply.new(envelope: classified.reply)
+          error_reply(classified.code, classified.id)
         elsif Envelope::InboundResponse.equal?(klass)
           Silence.new(reason: SILENCE_INBOUND_RESPONSE)
         elsif Envelope::Notification.equal?(klass)
@@ -293,6 +297,13 @@ module RubyMCP
       end
 
       def self.dispatch_request(request, surface)
+        if reply_id(request.id).nil?
+          # An id that cannot be a wire JSON string (e.g. an ASCII-8BIT
+          # String passed through handle_value) can never be echoed;
+          # answer -32600 without an id member instead of raising while
+          # building the reply (D-1).
+          return error_reply(Envelope::INVALID_REQUEST, nil)
+        end
         contract = Payload.contract_for(request.method_name)
         unless Payload::MethodContract.equal?(exact_class(contract))
           return error_reply(Envelope::METHOD_NOT_FOUND, request.id)
@@ -382,7 +393,7 @@ module RubyMCP
           # The handler receives a deeply frozen module-owned copy of the
           # admitted argument tree (see isolate_arguments): no in-place
           # mutation, top-level or nested, can reach the caller's frame.
-          invoke_tool(request.id, surface, tool, isolate_arguments(arguments))
+          invoke_tool(request.id, surface, tool, isolate_json(arguments))
         elsif Schema::Validator::Invalid.equal?(check_klass)
           # pc-call-schema-invalid (D-11): in-band tool error, the
           # handler is never invoked.
@@ -434,26 +445,28 @@ module RubyMCP
         ARGUMENT_ERROR_PREFIX + tool_name + ": " + first.instance_path + " (" + keyword + ")"
       end
 
-      # Deep-frozen module-owned copy of an admitted JSON argument tree.
-      # Only called after M1-F admitted the instance (exact JSON classes,
+      # Deep-frozen module-owned copy of an admitted JSON tree (handler
+      # arguments, and every Reply envelope). Only called on JSON-domain
+      # values produced by the owning M1 modules (exact classes,
       # valid-encoding String keys, acyclic, depth-bounded), so no
       # container can recurse unboundedly and no non-String key can
       # appear. Hash keys and String values are fresh frozen copies;
       # numbers/booleans/nil are immutable and passed through. A handler
       # mutating any level in place raises FrozenError and leaves the
-      # caller's decoded frame untouched.
-      def self.isolate_arguments(value)
+      # caller's decoded frame untouched; a handler retaining its result
+      # Hash cannot mutate a built Reply afterwards.
+      def self.isolate_json(value)
         klass = exact_class(value)
         if ::Hash.equal?(klass)
           out = Hash.new
           ::Hash.instance_method(:each).bind(value).call do |key, element|
-            out[String.new(key).freeze] = isolate_arguments(element)
+            out[String.new(key).freeze] = isolate_json(element)
           end
           out.freeze
         elsif ::Array.equal?(klass)
           out = []
           ::Array.instance_method(:each).bind(value).call do |element|
-            out << isolate_arguments(element)
+            out << isolate_json(element)
           end
           out.freeze
         elsif ::String.equal?(klass)
@@ -482,8 +495,11 @@ module RubyMCP
       end
 
       def self.result_reply(id, result)
+        rid = reply_id(id)
+        return error_reply(Envelope::INTERNAL_ERROR, nil) if rid.nil?
+
         begin
-          Reply.new(envelope: Envelope.result_envelope(id, result))
+          Reply.new(envelope: Envelope.result_envelope(rid, result))
         rescue StandardError
           # A result that cannot be encoded (over the codec bounds) is
           # never serialized partially (D-8).
@@ -492,7 +508,29 @@ module RubyMCP
       end
 
       def self.error_reply(code, id)
-        Reply.new(envelope: Envelope.error_envelope(code, id: id))
+        Reply.new(envelope: Envelope.error_envelope(code, id: reply_id(id)))
+      end
+
+      # The id an error/result reply may echo: an Integer, or a String
+      # that can actually be encoded as wire JSON (UTF-8/US-ASCII, valid
+      # encoding). Anything else — including an ASCII-8BIT String that
+      # Envelope's type-only id check admitted through handle_value —
+      # is treated as unreadable and the id member is omitted (D-1).
+      def self.reply_id(id)
+        klass = exact_class(id)
+        if ::Integer.equal?(klass)
+          id
+        elsif ::String.equal?(klass) && encodable_string?(id)
+          id
+        else
+          nil
+        end
+      end
+
+      def self.encodable_string?(string)
+        tag = ::String.instance_method(:encoding).bind(string).call
+        (::Encoding::UTF_8.equal?(tag) || ::Encoding::US_ASCII.equal?(tag)) &&
+          ::String.instance_method(:valid_encoding?).bind(string).call
       end
 
       # Exact class via Kernel#class bound to the value; nil for
@@ -509,9 +547,8 @@ module RubyMCP
                            :handle_initialize, :handle_ping,
                            :handle_tools_list, :handle_tools_call,
                            :invoke_tool, :argument_error_text,
-                           :isolate_arguments,
                            :tool_error_reply, :params_error, :result_reply,
-                           :error_reply
+                           :error_reply, :reply_id, :encodable_string?
     end
   end
 end
