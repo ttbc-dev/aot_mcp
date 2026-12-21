@@ -1,10 +1,11 @@
 # M2 stdio server and session contract
 
-Status: **Draft for review**, 2026-12-21 ([issue #40](https://github.com/ttbc-dev/ruby-mcp/issues/40)).
-The M1 gate and independent review must be complete before this contract
-can authorize implementation. The proposed decisions below describe
-observable behavior for the M2 product server. The API is provisional
-until M4.
+Status: **Accepted for M2 implementation**, 2026-12-21 ([issue #40](https://github.com/ttbc-dev/ruby-mcp/issues/40), PR [#50](https://github.com/ttbc-dev/ruby-mcp/pull/50), merged at `0b20257`).
+Issue #40 was closed on 2026-12-21 after the independent `pr-review-v2 quick`
+review pass on PR #50 (7 findings fixed at `ded0708` and their threads
+resolved). The decisions below describe observable behavior for the M2
+product server; the remaining open gates in the table below still require
+explicit disposition before M2 sign-off. The API is provisional until M4.
 
 ## Basis and prerequisites
 
@@ -17,7 +18,7 @@ Issues #23–#29 and #31 are closed. #30 was open at this snapshot and
 closed on 2026-12-21.
 The final acceptance record must cite the merged source and the evidence
 for that source, or an explicit maintainer-approved scoped condition.
-Draft verification is recorded in [M2-A results](results/2026-12-21-m2-a-contract.md).
+Verification and review disposition are recorded in [M2-A results](results/2026-12-21-m2-a-contract.md).
 
 | Evidence | Status at the reviewed revision | Consequence |
 | --- | --- | --- |
@@ -56,7 +57,7 @@ M2 adds state and I/O around existing outcomes.
 | --- | --- |
 | M1 codec/envelope | `Protocol::JSONCodec.decode` / `encode`, `Envelope.process(text)` / `classify(value)`, `Envelope::Request`, `Notification`, `InboundResponse`, `Invalid#reply`, `result_envelope`, `error_envelope`, `reply_json` |
 | M1 payload/schema | `Payload.contract_for`, method-specific validators/builders, `Schema::Definition.declare_tool_root`, `Schema::Validator.validate_tool`; bounded typed outcomes |
-| M1 composition | `Boundary.handle_text` / `handle_value`, returning `Reply#envelope`, `#json`, `#error?` or `Silence#reason`; `Surface.new(server_info:, tools:, handler:, instructions: nil)` and `Handler#invoke(name, arguments)`. The classified-frame seam `handle_classified` is a `private_class_method` in M1-H; its public form is pending [#51](https://github.com/ttbc-dev/ruby-mcp/issues/51). |
+| M1 composition | `Boundary.handle_text` / `handle_value` and the public classified-frame seam `Boundary.handle_classified(classified, surface)` ([#51](https://github.com/ttbc-dev/ruby-mcp/issues/51)), returning `Reply#envelope`, `#json`, `#error?` or `Silence#reason`; `Surface.new(server_info:, tools:, handler:, instructions: nil)` and `Handler#invoke(name, arguments)`. |
 | Lifecycle (#41) | Own state and validated client info, capabilities and negotiated version. Return admission/transition outcomes. |
 | Request accounting (#42) | Own typed IDs, active work and tokens. Route validated notifications and consume responses. |
 | Registry (#43) | Own startup declarations, handler instances and sealed lookup/list view. |
@@ -67,8 +68,8 @@ M2 adds state and I/O around existing outcomes.
 Process each complete text frame once with `Envelope.process`.
 Handle `Invalid` before session admission, and route `InboundResponse`
 and `Notification` independently from requests. For a request, apply
-session admission and call the classified-frame boundary seam
-(`Boundary.handle_classified`, made public by
+session admission and call the public classified-frame boundary seam
+`Boundary.handle_classified(classified, surface)` (exposed by
 [#51](https://github.com/ttbc-dev/ruby-mcp/issues/51)) with the sealed
 surface. Use existing payload validators when lifecycle or token state
 needs typed params; do not dispatch until validation succeeds. Reuse
@@ -373,13 +374,13 @@ Additional gates requiring explicit disposition:
 | --- | --- |
 | M1 final-head evidence and approval | #30 closed on 2026-12-21, before the #40 freeze. Preserve every scoped maintainer acceptance verbatim. |
 | Progress-token integer discrepancy | Resolved by #49: the M1 decision, documentation and tests land with the correction; #42 consumes the corrected M1 outcome for token correlation. |
-| Classified-frame boundary seam | #51 corrects M1; #44 and #46 are blocked for the dispatch path until the public seam and matching tests land. |
+| Classified-frame boundary seam | Resolved by #51: `Boundary.handle_classified(classified, surface)` is public with authored tests for every classified outcome shape; #44 and #46 consume the seam for the dispatch path. |
 | Seen-history burn and hard cap | Open policy question: a payload-rejected classified request consumes its ID (a corrected retry with the same ID then gets `-32600`), and the 4,096-ID cap ends the session. #42 owns the table semantics; #40 records whether this is the intended product behavior or completed IDs should be evictable, before sign-off. |
 | Progress-token uniqueness invariant | "Unique among active requests" is unreachable under the one-active-request model. #40/#42 record whether it is retained for a future interleaved model or removed. |
 | Prompt ping during long work, cancellation and shutdown limits | #42/#46 model, #47 actual wire measurement. #40 records verified model or scoped maintainer acceptance before M2 sign-off. |
 | Pinned tools security requirements (access control, rate limiting, output sanitization) | #44/#46 own validation and sanitized wire outcomes. Local stdio process trust alone is insufficient for arbitrary sensitive tools. Consumer must define access control and rate limits; #40 and #47 must review the enforcement contract and tests or obtain explicit scoped acceptance before sign-off. |
 | M1 bounded 2020-12 subset and SDK disagreements | #40/#47 preserve M1's documented explicit unsupported outcomes and reconcile any normative coverage gap by tracked decision before sign-off. SDK client success alone is insufficient. |
-| Independent decision/dependency review | #40 before approval; record reviewer disposition and unresolved findings. |
+| Independent decision/dependency review | Recorded 2026-12-21: independent `pr-review-v2 quick` pass on PR #50 (`9c7f6c7`); the 7 posted findings were fixed at `ded0708` and their threads resolved; #40 closed and PR #50 merged at `0b20257`. |
 
 Run `make check` with both pinned CRuby versions for each issue. Use
 plain-Ruby tests against actual library modules, plus CRuby-only external

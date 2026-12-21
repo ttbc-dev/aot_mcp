@@ -1341,4 +1341,100 @@ silent_notifications.each do |frame|
                "oracle: notification #{frame["method"]} never yields a reply")
 end
 
+# --- classified-frame seam (#51) ---------------------------------------
+# M2 session routing classifies a complete frame once and routes Invalid /
+# InboundResponse / Notification itself before handing Request to the
+# public boundary seam; handle_classified must be callable without
+# re-running Envelope.process/classify and must preserve every outcome.
+
+assert_equal(true, B.respond_to?(:handle_classified),
+             "#51: handle_classified is a public boundary seam")
+
+seam_handler = FixtureHandler.new
+seam_surface = surface_with(seam_handler)
+
+invalid_classified = Envelope.process("{not json")
+assert_equal(Envelope::Invalid, invalid_classified.class,
+             "#51: fixture classifies Invalid")
+out = B.handle_classified(invalid_classified, seam_surface)
+assert_error(out, -32_700, nil, "#51: Invalid classified outcome")
+
+response_classified = Envelope.classify({ "jsonrpc" => "2.0", "id" => 9, "result" => {} })
+assert_equal(Envelope::InboundResponse, response_classified.class,
+             "#51: fixture classifies InboundResponse")
+out = B.handle_classified(response_classified, seam_surface)
+assert_silence(out, B::SILENCE_INBOUND_RESPONSE, "#51: InboundResponse classified outcome")
+
+notification_classified = Envelope.classify(notification("notifications/initialized", {}))
+assert_equal(Envelope::Notification, notification_classified.class,
+             "#51: fixture classifies Notification")
+out = B.handle_classified(notification_classified, seam_surface)
+assert_silence(out, B::SILENCE_NOTIFICATION, "#51: Notification classified outcome")
+
+request_classified = Envelope.classify(request(70, "ping"))
+assert_equal(Envelope::Request, request_classified.class,
+             "#51: fixture classifies Request")
+out = B.handle_classified(request_classified, seam_surface)
+assert_equal({}, assert_result(out, 70, "#51: Request classified outcome"),
+             "#51: ping handled through the seam")
+
+call_classified = Envelope.classify(
+  request(71, "tools/call", { "name" => "echo", "arguments" => { "text" => "seam" } })
+)
+out = B.handle_classified(call_classified, seam_surface)
+result = assert_result(out, 71, "#51: tools/call through the seam")
+assert_equal([{ "type" => "text", "text" => "seam" }], result["content"],
+             "#51: seam result content")
+assert_equal([["echo", { "text" => "seam" }]], seam_handler.calls,
+             "#51: seam dispatches through the surface handler once")
+
+same_frame = request(72, "ping")
+direct = B.handle_value(same_frame, seam_surface)
+seam = B.handle_classified(Envelope.classify(same_frame), seam_surface)
+assert_equal(direct.json, seam.json, "#51: seam matches handle_value for Request")
+assert_equal(true, seam.is_a?(B::Reply), "#51: seam Request outcome is a Reply")
+
+bogus = B.handle_classified("not-an-envelope-outcome", seam_surface)
+assert_error(bogus, -32_603, nil, "#51: non-Envelope classified value fails closed")
+
+# The public seam does not dispatch on the candidate's class/is_a? and
+# rejects BasicObject descendants: both fail closed sanitized without an
+# id member and without raising.
+class ClassifiedSpoof
+  def class
+    RubyMCP::Protocol::Envelope::Invalid
+  end
+
+  def is_a?(_klass)
+    true
+  end
+
+  def kind_of?(_klass)
+    true
+  end
+
+  def code
+    -32_700
+  end
+
+  def id
+    1
+  end
+end
+out = B.handle_classified(ClassifiedSpoof.new, seam_surface)
+assert_error(out, -32_603, nil, "#51: class/is_a? spoof classified value fails closed")
+
+class ClassifiedBare < BasicObject
+end
+out = B.handle_classified(ClassifiedBare.new, seam_surface)
+assert_error(out, -32_603, nil, "#51: BasicObject classified value fails closed")
+
+# An unencodable id classified by Envelope.classify is also reachable
+# through the public seam (not only handle_value); it still fails closed
+# as -32600 with the id member absent.
+bad_encoding_frame = { "jsonrpc" => "2.0", "id" => "bad".dup.force_encoding("ASCII-8BIT"),
+                       "method" => "ping" }
+unencodable = B.handle_classified(Envelope.classify(bad_encoding_frame), seam_surface)
+assert_error(unencodable, -32_600, nil, "#51: unencodable id through the classified seam")
+
 puts "boundary: PASS"
