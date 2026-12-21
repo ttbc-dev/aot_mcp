@@ -25,6 +25,8 @@ make native-probes   # compile+run probes under Spinel (NOT RUN if absent)
 make native-smoke    # compile+run the smoke test under Spinel (NOT RUN if absent)
 make native-test     # compile+run every test/**/*_test.rb under Spinel (NOT RUN if absent)
 make native-test REQUIRE=1   # required mode: absent toolchain exits nonzero (CI/manual)
+make server-test     # example stdio server over real pipes (CRuby + pinned Spinel; NOT RUN if absent)
+make transport-test  # M2-F transport pipe driver (CRuby + pinned Spinel; NOT RUN if absent)
 ```
 
 Product tests live in `test/` as standalone `*_test.rb` entry points —

@@ -1,0 +1,134 @@
+# Product stdio server composition (M2-G)
+
+Status: implementation notes for
+[issue #46](https://github.com/ttbc-dev/ruby-mcp/issues/46), 2026-12-21.
+This document describes `RubyMCP::Server`
+(`lib/ruby_mcp/server.rb`) — the M2-G composition that owns one
+authoritative serving loop, outcome ordering, write/transition commit
+and cleanup around the existing M2 modules — and the documented
+consumer entry point `examples/stdio_server.rb`. The normative contract
+remains [server-contract.md](server-contract.md); the M1 boundary is
+[protocol-boundary.md](protocol-boundary.md) and the M2 modules are
+[session-lifecycle.md](session-lifecycle.md),
+[session-request-accounting.md](session-request-accounting.md) and
+[tool-dispatch.md](tool-dispatch.md). Public API is provisional until
+M4.
+
+## Interface
+
+| Item | Contract |
+| --- | --- |
+| `Server.new(server_info:, instructions: nil)` | Validates `server_info`/`instructions` eagerly through the M1 `InitializeResult` construction and 1 MiB bound (via `Session::Lifecycle`); invalid metadata raises `ArgumentError` before any MCP message is read or written. Creates an empty `ToolRegistry`. |
+| `Server#register(declaration, handler)` | Delegates atomically to `ToolRegistry#register` (validates metadata/schema/handler before mutation; explicit `ToolRegistry::*Error` failures). |
+| `Server#seal` / `#sealed?` | Delegates to `ToolRegistry#seal`; repeated seal is harmless, post-seal registration raises `ToolRegistry::SealedError`. |
+| `Server#serve_stdio(input: $stdin, output: $stdout)` | Serves exactly one connection until EOF or a fatal I/O failure. Requires a sealed registry (`ArgumentError` otherwise, before reading input). Each call builds a fresh `Session::Lifecycle` and `Session::RequestTracker`, so session state never crosses connections. Returns `0` on clean EOF (or a deliberate history-limit close after the final flush) and `1` on unrecoverable read failure, write/flush failure, short write or broken pipe. |
+| `Server#registry` | Read-only reference to the owned `ToolRegistry`. |
+
+Consumer shape (provisional):
+
+```ruby
+require "ruby_mcp"
+require_relative "stdio_server/tools/echo_tool"
+
+server = RubyMCP::Server.new(server_info: {"name" => "example", "version" => "0.1"})
+server.register(EchoTool::METADATA, EchoTool.new)
+server.seal
+exit(server.serve_stdio)
+```
+
+A new consumer tool needs only a class with `call(arguments)` plus one
+`register` line in the consumer entry point — no edits to protocol,
+transport or registry internals. The bundled example
+[examples/stdio_server.rb](../examples/stdio_server.rb) registers
+`echo`, `status` (outputSchema + structured content) and `word_count`
+(third tool in its own file under
+[examples/stdio_server/tools/](../examples/stdio_server/tools/)).
+
+## Serving loop and ownership
+
+One synchronous, single-reader, single-writer loop: each frame is
+validated, handled, serialized, written and flushed before the next
+frame is read. Composition owns only ordering and commit; every
+decision belongs to its existing owner:
+
+| Step | Owner |
+| --- | --- |
+| LF framing, 1 MiB input bound, typed outcomes, bounded writes + LF + flush | `Transport::Stdio` |
+| JSON decode + envelope classification (`Envelope.process`) once per complete frame | M1 `Protocol::Envelope` |
+| Envelope error replies, result/error builders, serialization | M1 `Protocol::Envelope` |
+| `initialize`/`ping` admission, era state, duplicate initialize, `notifications/initialized` | `Session::Lifecycle` |
+| Seen-ID history, duplicate/limit rejection, active request + progress token, cancellation/progress observation | `Session::RequestTracker` |
+| `tools/list`/`tools/call` params, schema, result validation and error channels | M1 `Protocol::Boundary` via `ToolDispatch` |
+| Sealed tool lookup and handler invocation | `ToolRegistry` / `ToolDispatch::HandlerAdapter` |
+| Outcome ordering, write/transition commit, output-bound replacement, cleanup | `Server` |
+
+Frame routing:
+
+1. **Transport errors** — `OversizeFrame` writes `-32600` and
+   `InvalidEncoding` writes `-32700`, both with omitted ID, through M1
+   builders; the loop continues. `EndOfInput` closes the session and
+   returns `0`. `ReadFailure` closes and returns `1`. `WriteFailure` /
+   `InvalidOutput` close and return `1` with no retry and no second
+   reply.
+2. **`Envelope::Invalid`** — answered before session admission with the
+   envelope layer's reply (`Invalid#reply`); lifecycle and tracker are
+   not touched.
+3. **`Envelope::Notification`** — routed to both `Lifecycle` (the
+   `notifications/initialized` transition) and `RequestTracker`
+   (`notifications/cancelled` / `progress` observation); always silent.
+4. **`Envelope::InboundResponse`** — consumed silently by both; M2 sends
+   no server-initiated requests.
+5. **`Envelope::Request`** — `RequestTracker#record` (seen-ID history
+   before admission; burn-on-reject) → `Lifecycle#admit_request` →
+   `RequestTracker#start` (with the M1-validated progress token) →
+   serve:
+   - `InitializePending`: write/flush the result envelope, then
+     `Lifecycle#commit_initialize(pending)`, then `finish`.
+   - `Result` (`ping`): write/flush the result envelope, then `finish`.
+   - `Admitted` (`tools/list`, `tools/call`): `ToolDispatch#handle_classified`
+     (M1-H seam) → write the `Reply` envelope or nothing for `Silence`,
+     then `finish`.
+   - `Lifecycle::Error`: write the pinned error envelope with the exact
+     ID (the ID stays in seen history; no active record starts).
+   - History-limit rejection (`close_after_flush`): write the final
+     `-32600`, flush, close the session and stop reading.
+
+## Output contract and bounds
+
+Every written message is one complete M1-serialized JSON-RPC envelope
+followed by exactly one LF and flushed. Notifications, inbound
+responses and blank lines write zero bytes. Composition never writes
+diagnostics to stdout (the library emits none at all).
+
+Before any write, the serialized envelope is checked against
+`Transport::Stdio::MAX_OUTPUT_BYTES` (8,388,608 bytes excluding LF). A
+reply over the bound is replaced with sanitized `-32603` carrying the
+original ID; the oversized value is never written. The replacement
+error reply itself is rechecked; if even that cannot be serialized or
+fits, the loop fails closed with status `1`. M1's `Reply#json` still
+builds a complete string, so consumers remain trusted in-process code
+that bounds generated results.
+
+## Tests and evidence
+
+- Product tests: [test/server/server_test.rb](../test/server/server_test.rb)
+  (startup validation, clean three-tool session, pre-init serving,
+  lifecycle commit ordering, error matrix + recovery, invocation counts
+  on invalid/duplicate/silent frames, history-limit close after flush,
+  session isolation, transport termination) and
+  [test/server/output_bound_test.rb](../test/server/output_bound_test.rb)
+  (8 MiB reply replacement with original ID, escaped-ID echo, recovery).
+- External pipe driver: [test/cruby_only/stdio_server_driver.rb](../test/cruby_only/stdio_server_driver.rb)
+  drives `examples/stdio_server.rb` over real pipes on CRuby and the
+  compiled pinned Spinel binary (`make server-test`, 9 cases each).
+- Evidence: [results/2026-12-21-m2-g-composition.md](results/2026-12-21-m2-g-composition.md).
+
+## Known limits (unchanged from the M2-A contract)
+
+- Synchronous execution cannot answer `ping` during long/blocked handler
+  work or observe EOF/cancellation until the handler returns; measured
+  at #47.
+- Completed-ID reuse rejection and the hard history cap remain the
+  proposed #40 contract policy pending maintainer disposition.
+- Linux x86-64 local legs are NOT RUN on this host; CI covers the
+  Ubuntu CRuby legs and the native workflow covers native legs per #21.

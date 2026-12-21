@@ -1,4 +1,4 @@
-.PHONY: check native-probes native-smoke native-test spinel-compat spinel-compat-cruby stdio-probes slice-probes transport-test dist dist-inspect dist-smoke dist-measure dist-verify toolchain-repros clean
+.PHONY: check native-probes native-smoke native-test spinel-compat spinel-compat-cruby stdio-probes slice-probes transport-test server-test dist dist-inspect dist-smoke dist-measure dist-verify toolchain-repros clean
 
 RUBY ?= ruby
 # The default compiler is the pin resolved from docs/pins/toolchain.json —
@@ -174,6 +174,33 @@ transport-test:
 				--out .tmp/transport || status=1; \
 		else \
 			echo "transport native: COMPILE-FAIL (log .tmp/transport/native.compile.log)"; \
+			status=1; \
+		fi; \
+	fi; \
+	exit $$status
+
+# Product stdio server entry-point driver (M2-G, issue #46):
+# deadline-asserted external pipe cases against examples/stdio_server.rb
+# on CRuby and the compiled pinned Spinel binary. Absent toolchain
+# reports NOT RUN; logs and transcripts stay under .tmp/server/.
+server-test:
+	@status=0; \
+	mkdir -p .tmp/server .tmp/native; \
+	$(RUBY) test/cruby_only/stdio_server_driver.rb \
+		--runtime cruby --server examples/stdio_server.rb \
+		--out .tmp/server || status=1; \
+	if ! [ -x "$(SPINEL)" ] && ! command -v "$(SPINEL)" >/dev/null 2>&1; then \
+		echo "server native: NOT RUN - $(SPINEL) absent"; \
+	else \
+		rm -f .tmp/native/stdio_server; \
+		if $(SPINEL) examples/stdio_server.rb -I lib \
+			-o .tmp/native/stdio_server > .tmp/server/native.compile.log 2>&1 \
+			&& [ -x .tmp/native/stdio_server ]; then \
+			$(RUBY) test/cruby_only/stdio_server_driver.rb \
+				--runtime native --bin .tmp/native/stdio_server \
+				--out .tmp/server || status=1; \
+		else \
+			echo "server native: COMPILE-FAIL (log .tmp/server/native.compile.log)"; \
 			status=1; \
 		fi; \
 	fi; \
