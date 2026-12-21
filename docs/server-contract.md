@@ -1,0 +1,397 @@
+# M2 stdio server and session contract
+
+Status: **Draft for review**, 2026-12-21 ([issue #40](https://github.com/ttbc-dev/ruby-mcp/issues/40)).
+The M1 gate and independent review must be complete before this contract
+can authorize implementation. The proposed decisions below describe
+observable behavior for the M2 product server. The API is provisional
+until M4.
+
+## Basis and prerequisites
+
+The reviewed source is M1-H candidate
+`373bdcd0c7dcb6c514d98d5b9d7a2cb03b263bbc` (PR [#48](https://github.com/ttbc-dev/ruby-mcp/pull/48),
+base `665d7d4e034e5f76d6215abdcb97c1377723e505`).
+Evidence was refreshed at `7c4678923b4b7bc173d86e1d54e0bb79aaf0b0c8`;
+`lib/` and `test/` are identical between the two revisions.
+Issues #23–#29 and #31 are closed. #30 was open at this snapshot and
+closed on 2026-12-21.
+The final acceptance record must cite the merged source and the evidence
+for that source, or an explicit maintainer-approved scoped condition.
+Draft verification is recorded in [M2-A results](results/2026-12-21-m2-a-contract.md).
+
+| Evidence | Status at the reviewed revision | Consequence |
+| --- | --- | --- |
+| [M1-H integration report](results/2026-12-21-m1-h-integration.md) | CRuby 3.4.13 and 4.0.10 PASS in the report. Final-head scaffold CI passes on both series and both platforms. | Carry the actual core interfaces and wire policies forward. |
+| M1 native product tests | Both platforms PASS at `0ce24e4b72a85b6b1793917f7d8ed76cf6534c94` ([run 50693253088](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50693253088)). `lib/` and `test/` changed at `373bdcd`; final-source [run 50695495196](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50695495196) records 10/10 native product tests PASS on both platforms, harvested at `7c46789` with per-platform provenance in the M1-H report. | M1 gate awaited #30 closure or explicit hand-off; #30 closed on 2026-12-21. No native M2 results inferred. |
+| CRuby frozen-string-literal oracle | PASS in the M1-H report. #30 must confirm the local oracle provenance at final approval. | Separate from the two compatibility checks. |
+| External schema oracle | NOT RUN (optional harness dependency absent). | Authored M1 cases govern; no external-oracle claim. |
+| [M0-C framing](results/2026-12-14-stdio-transport.md) (#4) | 16/16 on CRuby and historical native pin. | Case seeds for #45. |
+| [M0-D registration](results/2026-12-14-static-dispatch.md) (#5) | 28/28 on both runtimes. | Case seeds for #43/#44. |
+| [M0-E slice](results/2026-12-15-vertical-slice.md) (#6) | 24/24 wire and 8/8 SDK checks on both runtimes. | Case seeds for #46/#47; pre-initialize list and second initialize policy observed. |
+
+The authorities are [ADR 0002](decisions/0002-protocol-revision-2025-11-25.md),
+[ADR 0003](decisions/0003-spinel-candidate-pin.md),
+[ADR 0004](decisions/0004-runtime-compatibility-and-oracles.md),
+[ADR 0005](decisions/0005-m0-verdict-conditional-go.md), and
+[pins/toolchain.json](pins/toolchain.json). The protocol is MCP
+2025-11-25 at `f440e1ea5997b8d47a736435652f99ccb7b5eeed`.
+The reference client is the Ruby SDK at
+`87cb94cc67996bfe15186984e58a128848b20f11` in legacy mode.
+M0 uses the historical `355f03cb` compiler and CRuby 3.3.6.
+M2 uses Spinel `22e9582018369e9156ac36a2ccf599dede7916c3`
+(R01 fixed by #14), CRuby 3.4.13 and 4.0.10, and the separate
+4.0.10 frozen-string-literal oracle. Preserve ADR 0005's remaining
+conditions for M2 consumer integration, M3 artifact verification, and M4
+release. Preserve JSON wire serialization and original implementation.
+M0 artifacts are evidence and authored case seeds. Product tests exercise
+`lib/` on both runtimes.
+
+## Composition and ownership
+
+[Protocol core §10](protocol-core.md), [payloads](protocol-payloads.md),
+and the [M1-H boundary](protocol-boundary.md) are binding inputs.
+M2 adds state and I/O around existing outcomes.
+
+| Owner | Existing interface or M2 responsibility |
+| --- | --- |
+| M1 codec/envelope | `Protocol::JSONCodec.decode` / `encode`, `Envelope.process(text)` / `classify(value)`, `Envelope::Request`, `Notification`, `InboundResponse`, `Invalid#reply`, `result_envelope`, `error_envelope`, `reply_json` |
+| M1 payload/schema | `Payload.contract_for`, method-specific validators/builders, `Schema::Definition.declare_tool_root`, `Schema::Validator.validate_tool`; bounded typed outcomes |
+| M1 composition | `Boundary.handle_text` / `handle_value`, returning `Reply#envelope`, `#json`, `#error?` or `Silence#reason`; `Surface.new(server_info:, tools:, handler:, instructions: nil)` and `Handler#invoke(name, arguments)`. The classified-frame seam `handle_classified` is a `private_class_method` in M1-H; its public form is pending [#51](https://github.com/ttbc-dev/ruby-mcp/issues/51). |
+| Lifecycle (#41) | Own state and validated client info, capabilities and negotiated version. Return admission/transition outcomes. |
+| Request accounting (#42) | Own typed IDs, active work and tokens. Route validated notifications and consume responses. |
+| Registry (#43) | Own startup declarations, handler instances and sealed lookup/list view. |
+| Dispatch (#44) | Connect the registry adapter to M1-H mapping and validation. |
+| Transport (#45) | Own bounded byte framing, writes and connection errors. |
+| Composition (#46) | Own one serving loop, outcome ordering, write/transition commit and cleanup. |
+
+Process each complete text frame once with `Envelope.process`.
+Handle `Invalid` before session admission, and route `InboundResponse`
+and `Notification` independently from requests. For a request, apply
+session admission and call the classified-frame boundary seam
+(`Boundary.handle_classified`, made public by
+[#51](https://github.com/ttbc-dev/ruby-mcp/issues/51)) with the sealed
+surface. Use existing payload validators when lifecycle or token state
+needs typed params; do not dispatch until validation succeeds. Reuse
+M1-H through the registry-backed `Boundary::Handler` adapter, which
+chooses the statically registered handler. The boundary already validates
+arguments and results and owns their error channels. The server loop
+serializes replies through M1 and writes silence as zero bytes. No
+second parser, duplicate schema evaluator or reflection dispatch.
+
+## Lifecycle and method admission (#41)
+
+The session begins `fresh`, enters `initialize_accepted` after a valid
+initialize reply is successfully written and flushed, enters `ready`
+after a valid `notifications/initialized`, and enters terminal `closed`
+on connection termination. Receiving the notification is the event
+between accepted and ready. There is no extra intermediate state.
+
+| Input, after envelope and identity checks | Fresh | Initialize accepted | Ready | Closed |
+| --- | --- | --- | --- | --- |
+| Valid `initialize` request | Send result, then capture negotiated version and owned client info/capabilities; transition to accepted | `-32600`, unchanged | `-32600`, unchanged | No read or reply |
+| Invalid initialize payload | `-32602`, unchanged | `-32600` duplicate, unchanged | `-32600` duplicate, unchanged | No read or reply |
+| Valid `notifications/initialized` | Ignore, silent | Ready, silent | Ignore duplicate, silent | No read or reply |
+| Invalid initialized payload | Ignore, silent | Ignore, silent | Ignore, silent | No read or reply |
+| Valid `ping` | `{}`, unchanged | `{}`, unchanged | `{}`, unchanged | No read or reply |
+| Valid `tools/list` or `tools/call` | Serve | Serve | Serve | No read or reply |
+| Unknown request or notification-only method with ID | `-32601` | `-32601` | `-32601` | No read or reply |
+| Valid-envelope unknown notification, id-less request method, inbound response (even malformed response-shaped) | Silent | Silent | Silent | No read or reply |
+| EOF or fatal I/O | Closed | Closed | Closed | Closed |
+
+All replies echo a readable valid request ID. Envelope errors take
+precedence over duplicate initialize, identity and payload checks.
+Duplicate initialize uses `-32600` with `Server already initialized`
+(`pc-req-dup-init`); it cannot replace client info or capabilities.
+A failed initialize, including invalid params, internal result failure or
+write failure, never enters accepted. Write failure closes the session.
+Malformed notification envelopes follow M1's error rule, while invalid
+notification payloads stay silent (P-1). Close clears all session-owned
+state and cannot reopen the connection.
+
+Version negotiation returns `2025-11-25` for any valid offered version,
+including unsupported version strings, per D-12. The client decides
+whether to disconnect if it cannot use the selected revision.
+The result advertises exactly `{"tools":{}}` plus server info and
+optional instructions from the surface. Keep the validated client
+capabilities as owned data and never infer feature support from an
+unknown key. No list-change, logging, task, or additional capability.
+
+Retain `pc-req-preinit`: serve list and call in both pre-ready states.
+The pinned [lifecycle](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f440e1ea5997b8d47a736435652f99ccb7b5eeed/docs/specification/2025-11-25/basic/lifecycle.mdx)
+requires the client to initiate initialization and advises it to avoid
+non-ping requests before the initialize response. It specifies no server
+rejection for these requests. M0-E's `pre_init_serving` and M1-H's
+stateless dispatch support this compatibility policy. Serving a tool
+before readiness never advances session state or bypasses validation or
+consumer authorization. M2 sends no server-initiated requests.
+
+## Execution and request accounting (#42, #46)
+
+Choose a synchronous, single-reader, single-writer loop. Process one
+frame through validation, handler execution, reply serialization and
+flush before reading the next frame. No internal worker queue, background
+handler, server-initiated request, retry or automatic replay. Kernel pipe
+backpressure applies to pipelined input. One handler runs at a time.
+
+### Identity and bounded history
+
+The session begins with empty active and seen-ID sets. Compare string IDs
+by exact decoded string value and integer IDs by exact integer value.
+`0`, `"0"`, negative integers, empty string and large integers within the
+codec range are distinct as appropriate. Never coerce types or use a
+floating-point representation. Keep an owned immutable key independent
+of caller mutations. Same decoded strings with different JSON escapes
+identify the same ID. Preserve the original decoded value in replies.
+
+| event | behavior |
+| --- | --- |
+| Classified request, ID already active or seen | `-32600`, exact ID, no handler invocation; existing active record remains intact. |
+| New classified request | Record ID in bounded seen history even if its method/payload is later rejected (proposed; pending the seen-history gate below). Envelope-invalid frames retain M1 precedence and never create an active record. |
+| Request passes admission | Start one active record containing ID, method and optional valid progress token; token and ID checks are atomic. A second active record at direct session boundary is rejected `-32600` without altering the first. |
+| Reply, exception, cancellation outcome, or fatal write | Release the active record and token exactly once, including failures; retain seen history until close. |
+| Close | Clear both sets and client state. A new connection starts empty. |
+
+Limits for M2: one active request, at most 4,096 distinct classified
+request IDs per connection and 4 MiB of cumulative owned ID bytes (UTF-8
+string bytes or the byte length of the integer’s canonical decimal
+representation, excluding fixed record overhead).
+No eviction or ID reuse. Exceeding either history limit yields a final
+`-32600` with that ID, then closes the session after flushing; no handler
+invocation. This bounds memory and rejects completed-ID reuse as a
+product policy; the pinned
+[basic protocol](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f440e1ea5997b8d47a736435652f99ccb7b5eeed/docs/specification/2025-11-25/basic/index.mdx)
+binds non-reuse to the sender (pc-id-uniqueness, owner M2), so
+server-side rejection of completed IDs is beyond the spec requirement.
+Envelope-invalid frames never produce a classified request and cannot
+grow history; a duplicate ID adds no entry. A newly classified request
+consumes its ID budget even when its method or payload is later rejected.
+These are proposed policy limits for the initial product, not measured
+throughput targets; the burn-on-reject and hard-cap semantics await the
+disposition recorded in the gate table below.
+
+### Cancellation, progress and ping
+
+The pinned [cancellation](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f440e1ea5997b8d47a736435652f99ccb7b5eeed/docs/specification/2025-11-25/basic/utilities/cancellation.mdx)
+allows ignoring work that cannot be cancelled, but recommends stopping
+cancellable work, freeing resources and suppressing its response.
+Validate `notifications/cancelled` via `Payload.validate_cancelled_params`.
+An absent request ID, unknown or completed ID, type mismatch, malformed
+payload, duplicate cancellation, or cancellation of `initialize` is
+silent and changes no state. At a direct session boundary, an exact
+match identifies the active operation and its non-cancellable execution
+policy. The handler API has no interruption or cancellation callback.
+The notification cannot release live work or change another record. In
+stdio operation a cancellation received during work stays unread until
+the reply has been flushed, at which point the ID is stale and the
+notification is ignored. Test that race and ordinary cleanup. Never
+simulate successful concurrent cancellation with fixture events alone.
+
+The pinned [progress](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f440e1ea5997b8d47a736435652f99ccb7b5eeed/docs/specification/2025-11-25/basic/utilities/progress.mdx)
+permits withholding progress updates. Track a supplied valid token
+with its active request, using the same type-sensitive equality as IDs.
+A string or integer token must be unique among active requests —
+unreachable under the one-active-request model and pending the gate-table
+disposition below. A
+collision gives `-32602` without replacing another request's token.
+Token reuse after completion is permitted. Other `_meta` fields remain
+uninterpreted. No handler progress API or outbound progress notifications
+in M2. Inbound `notifications/progress` is silent regardless of shape
+at the payload level, since the server has no outbound active requests.
+An ID-bearing progress method is unknown (`-32601`).
+
+There is a concrete M1 discrepancy: `Payload.check_request_meta`
+accepts any finite number for `progressToken`, consistent with the
+TypeScript `ProgressToken = string | number`, whereas the pinned prose
+requires an integer or string (as with request IDs). The proposed M2 admission rule is
+`-32602` for floating-point progress tokens, before dispatch and without
+an active record. This requires the separately tracked M1 payload-contract
+correction [#49](https://github.com/ttbc-dev/ruby-mcp/issues/49) and matching tests before implementation of #42. M1's
+validator and docs must agree with the corrected decision. Do not silently
+reinterpret the M1 contract in a server module.
+
+The pinned [ping](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f440e1ea5997b8d47a736435652f99ccb7b5eeed/docs/specification/2025-11-25/basic/utilities/ping.mdx)
+requires a prompt empty response. #47 must measure an idle ping and a
+ping queued behind a bounded successful tool with stdin still open. Set
+an idle reply deadline of 1 second, a 1-second silence observation window,
+and a 10-second ordinary reply/exit deadline in the external driver.
+Also hold a handler for longer than 1 second and send ping during that
+work, measuring latency from the client's write. Synchronous execution
+cannot guarantee prompt ping while a long or blocked handler runs, or
+observe EOF/cancellation until the handler returns. No library-enforced
+handler deadline exists in this model. This is a mandatory ping gate,
+not an approved deviation. #40/#42/#46/#47 must resolve it (e.g. verified
+bounded/cooperative execution with prompt ping, or a revised execution
+model) or obtain explicit maintainer acceptance of the scoped limit
+before M2 sign-off. A quick-handler-only test cannot close this gate.
+
+## Static registry and consumer boundary (#43, #44, #46)
+
+Registration accepts a tool declaration and a statically constructed
+handler instance with one fixed `call(arguments)` interface. Validate
+metadata and schemas using `Payload.validate_tool` and its M1 schema
+validators. Reject duplicate or invalid names (M1 alphabet and 1–128
+characters), unsupported capability/metadata/schema declarations and
+invalid handlers before altering either registry index or order.
+The registry owns a deep canonical copy of the declaration. Handler
+instances are never serialized or exposed through list metadata.
+
+Register before serving and seal once before accepting input. Repeated
+seal is harmless. Post-seal registration raises a configuration error
+and leaves the registry unchanged. Stable insertion order for list and
+exact-name lookup (hit or miss). Returned list and lookup metadata are
+immutable or isolated copies at every depth, including schemas, strings,
+arrays, annotations and `_meta`. An invalid startup fails before any MCP
+message is read or written. Maximum 256 tools and 1 MiB for the complete validated `tools/list`
+result in compact serialized UTF-8, excluding the enclosing reply. Reject
+a registration atomically if it would exceed either limit; recheck at seal. Bound server-info/instructions in
+the initialize result to the same size. Preflight both result shapes
+through M1's codec and validators before serving. No partial registration
+or partial listing. A complete list fits the output limit with any
+admissible request ID.
+
+`tools/list` yields the entire sealed list (including `[]` for empty),
+without `nextCursor`. Preserve M1-H's tolerated string cursor: omitted
+or any string, including empty or unrecognized, returns the same page;
+null and non-string cursors give `-32602` by M1 payload validation. No
+cursor is ever issued. The pinned [pagination](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f440e1ea5997b8d47a736435652f99ccb7b5eeed/docs/specification/2025-11-25/server/utilities/pagination.mdx)
+recommends rejecting invalid cursors; this policy preserves M1's
+single-page compatibility behavior. No history, paging token or list
+change notification.
+
+Proposed consumer shape (names remain provisional):
+
+```ruby
+require "ruby_mcp"
+require_relative "tools/echo"
+require_relative "tools/status"
+
+server = RubyMCP::Server.new(server_info: {"name" => "example", "version" => "0.1"})
+server.register(EchoTool::METADATA, EchoTool.new)
+server.register(StatusTool::METADATA, StatusTool.new)
+server.seal
+server.serve_stdio
+```
+
+Each consumer handler implements `call(arguments)` and returns a
+`CallToolResult`-shaped Hash or `Payload::CallToolResult`. The registry
+adapter subclasses `Boundary::Handler` and implements
+`invoke(name, arguments)` by looking up the corresponding instance and
+calling it. All classes and require paths are statically declared.
+A third consumer tool needs a new class and a registration in the
+consumer entry point only. Handler arguments are the deeply frozen
+M1-H-owned copy, with missing arguments normalized to a fresh `{}` at
+invocation. Consumers can keep domain state, but must not mutate inputs,
+write to stdout, or access the session registry directly. Use stderr for
+diagnostics. No eval, dynamic loading, reflection-driven dispatch or
+engine-specific branch.
+
+### Dispatch and response channels
+
+| Condition | Result / error | Handler calls |
+| --- | --- | --- |
+| Unknown method; notification-only method with ID | `-32601` | 0 |
+| Invalid call params, `arguments: null`, task-augmented request, unknown or empty tool name | `-32602` | 0 |
+| Valid params, input schema mismatch | In-band `isError: true` per D-11/P-5 | 0 |
+| Input validation budget or definition failure | Sanitized `-32603` per P-2 | 0 |
+| Valid call and result, including explicitly returned tool error | Validated `CallToolResult` | 1 |
+| Handler raises `StandardError` | In-band `isError: true`, `Tool execution failed` | 1 |
+| Bad/unsupported/unencodable result, or missing/nonconforming structured result with output schema | Sanitized `-32603` | 1 |
+
+Preserve M1-H P-1–P-9, including exemption of explicit tool-error
+results from output-schema validation, text-only content, no tasks,
+no raw exception details and no error `data`. For codec depth 100 and
+1,000,000 values, schema depth 64 and 10,000 subschemas (declaration copy
+limits depth 256 and 100,000 values), instance depth 100, work 5,000
+and errors 100, keep the existing typed failure outcomes. Never coerce
+invalid inputs, retry a handler, or serialize a partially validated result.
+
+## Stdio framing (#45, #46)
+
+Follow the pinned [stdio transport](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f440e1ea5997b8d47a736435652f99ccb7b5eeed/docs/specification/2025-11-25/basic/transports.mdx)
+with M0-C/E's strict LF policy. Limits count bytes excluding LF.
+Read at most 4,096 bytes per chunk. Process one frame at a time with a
+maximum 1,048,576 input bytes. Retain at most that many pending frame
+bytes plus one read chunk; never keep an unbounded input queue. Discard
+crossing the limit until the next LF, without accumulating discarded bytes.
+After resynchronization, serve remaining frames in stream order.
+
+| Input or I/O event | Observable behavior |
+| --- | --- |
+| Zero-byte line (`LF`) | Ignore silently. A whitespace-only nonempty line goes to the JSON codec. |
+| Split/coalesced frame, split UTF-8 character | Assemble bytes until LF. No decode or reply for an incomplete frame. |
+| Size = 1 MiB | Admit a complete frame subject to codec and message checks. |
+| Size > 1 MiB, even without LF | Emit one `-32600` with omitted ID immediately on crossing; discard through LF or EOF. Size precedes UTF-8, CR and JSON checks. |
+| Complete invalid UTF-8 or trailing CR (`CRLF`, including bare CR followed by LF) | `-32700`, omitted ID. Strict LF policy rejects trailing CR before decode. |
+| Complete invalid JSON | `-32700`, omitted ID from `Envelope.process`. |
+| Valid JSON with invalid envelope | M1 outcome (`-32600` or `-32602`), echo readable valid ID or omit. |
+| Unterminated tail at EOF | Drop silently; clean shutdown, no synthetic response or summary. An earlier oversize error is not repeated. |
+| Write/flush failure or broken pipe; unrecoverable read failure | Close session and terminate with failure status. No second reply or retry after a potentially partial write. Diagnostics stderr only. |
+
+Oversize and encoding errors are typed transport outcomes. The server
+composition builds their JSON-RPC errors with `Envelope.error_envelope`,
+never extracting an ID from discarded or unreadable bytes. M0-E's null-ID
+shortcut is superseded by D-1. Response-shaped decoded input stays silent
+per D-2. On output, validate and serialize one full envelope before any
+write. Maximum 8,388,608 output bytes excluding LF. This reserves
+1 MiB for the metadata result, up to six serialized bytes per input byte
+for an escaped ID, and space for the reply envelope. If a validated
+response exceeds the wire bound, replace it
+before writing with sanitized `-32603` and the original ID. Error replies
+fit the output bound for admitted IDs. Verify worst-case escaped IDs and
+size boundaries. Transport receives a bounded serialized message, writes
+all bytes plus exactly one LF and flushes. No raw embedded LF, batching,
+pretty-print or EOF text. #45/#46 must verify bounded output assembly and
+avoid additional unbounded buffering. M1's `Reply#json` builds a complete
+string, so it does not guarantee a memory bound on arbitrary consumer
+results. Consumers are trusted in-process code and must bound generated
+results; a hard allocation bound beyond the wire cap requires a reviewed
+codec decision before claiming it.
+
+## Gate and dependency graph
+
+The issue graph is the unit of execution. Every feature issue requires
+this contract's approval and its listed predecessors. The predecessor
+edges below mirror the GitHub issue Dependencies sections and add the
+progress-token correction identified by this draft.
+
+| Issue | Depends on | Required product proof |
+| --- | --- | --- |
+| #40 M2-A | #30 | Accepted contract, reconciled evidence, independent review |
+| #41 M2-B | #40 | Transition/admission table, exact replies, two isolated sessions |
+| #49 M1 correction | #30 | Align progress token payload contract and implementation with the pin. |
+| #51 M1 correction | #30 | Expose the classified-frame boundary seam so M2 routes classified outcomes before request admission without a second classification. |
+| #42 M2-C | #40; #49 for token correlation | Identity/type, bounds/cleanup, token/cancel handling and execution-model gate |
+| #43 M2-D | #40 | Atomic registration, metadata isolation, seal, stable order, consumer-defined classes |
+| #44 M2-E | #43; #51 for the classified-frame dispatch seam | Registry-backed M1 channels and invocation counts, recovery |
+| #45 M2-F | #40 | Standalone pipe fixture, split/exact-limit/oversize/resync/EOF/broken-pipe/deadline cases |
+| #46 M2-G | #41, #42, #44, #45; #51 for the classified-frame dispatch seam | One consumer source, three tools, composed session and stdout isolation |
+| #47 M2-H | #46 | Authored wire and negative-oracle matrix, real pinned SDK client on every required runtime/platform, M3 hand-off |
+
+Additional gates requiring explicit disposition:
+
+| Open condition | Owner and gate |
+| --- | --- |
+| M1 final-head evidence and approval | #30 closed on 2026-12-21, before the #40 freeze. Preserve every scoped maintainer acceptance verbatim. |
+| Progress-token integer discrepancy | #49 corrects M1; #42 is blocked for that behavior until decision and tests land. |
+| Classified-frame boundary seam | #51 corrects M1; #44 and #46 are blocked for the dispatch path until the public seam and matching tests land. |
+| Seen-history burn and hard cap | Open policy question: a payload-rejected classified request consumes its ID (a corrected retry with the same ID then gets `-32600`), and the 4,096-ID cap ends the session. #42 owns the table semantics; #40 records whether this is the intended product behavior or completed IDs should be evictable, before sign-off. |
+| Progress-token uniqueness invariant | "Unique among active requests" is unreachable under the one-active-request model. #40/#42 record whether it is retained for a future interleaved model or removed. |
+| Prompt ping during long work, cancellation and shutdown limits | #42/#46 model, #47 actual wire measurement. #40 records verified model or scoped maintainer acceptance before M2 sign-off. |
+| Pinned tools security requirements (access control, rate limiting, output sanitization) | #44/#46 own validation and sanitized wire outcomes. Local stdio process trust alone is insufficient for arbitrary sensitive tools. Consumer must define access control and rate limits; #40 and #47 must review the enforcement contract and tests or obtain explicit scoped acceptance before sign-off. |
+| M1 bounded 2020-12 subset and SDK disagreements | #40/#47 preserve M1's documented explicit unsupported outcomes and reconcile any normative coverage gap by tracked decision before sign-off. SDK client success alone is insufficient. |
+| Independent decision/dependency review | #40 before approval; record reviewer disposition and unresolved findings. |
+
+Run `make check` with both pinned CRuby versions for each issue. Use
+plain-Ruby tests against actual library modules, plus CRuby-only external
+pipe drivers where necessary. At #47, execute native product tests and
+real-client sessions on macOS arm64 and Linux x86-64 at the pinned
+Spinel revision, following #21 CI spend rules. Exercise the same consumer
+source in CRuby and native; the pinned SDK is a harness dependency only.
+Authored assertions must reject wrong ID/code/channel, result+error,
+invalid result, invalid-call invocation, missing/unexpected reply and
+timeout. Record source revision, binary identity, commands, exact tool
+versions/platforms and per-case PASS, FAIL, COMPILE-FAIL, TIMEOUT or
+NOT RUN under `docs/results/` using its template. Missing native legs
+and unresolved normative requirements block M2 sign-off unless a
+maintainer explicitly accepts a scoped condition. Only #47 after evidence
+can hand off to M3 distribution. M4 owns the API freeze and release.

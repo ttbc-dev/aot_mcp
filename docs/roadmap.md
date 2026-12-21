@@ -3,12 +3,13 @@
 M0 completed 2026-12-16 with verdict **CONDITIONAL GO** — recorded in
 [issue #8](https://github.com/ttbc-dev/ruby-mcp/issues/8) and decided in
 [decisions/0005-m0-verdict-conditional-go.md](decisions/0005-m0-verdict-conditional-go.md).
-M1 is the active milestone: its issues are executable and unblocked
-as of 2026-12-17, against the frozen contract in
-[protocol-core.md](protocol-core.md). M1 implementation is complete as
-of 2026-12-21 (issues #23–#30) and the M2 hand-off contract is
-[protocol-boundary.md](protocol-boundary.md); M2 onward is provisional
-and will be revised based on the M1 outcome.
+M1 was implemented against the frozen contract in
+[protocol-core.md](protocol-core.md) and is complete as
+of 2026-12-21 (issues #23–#31); the M2 hand-off contract is
+[protocol-boundary.md](protocol-boundary.md). M2 is the active milestone
+and starts with the contract gate below. Issue #30, required to close
+with reconciled evidence or an explicit maintainer-approved hand-off
+before M2 activation, closed on 2026-12-21.
 
 ## M0 — Feasibility Validation (complete)
 
@@ -42,11 +43,26 @@ pinned contract. There is still no runnable MCP server — that is M2.
 
 ## M2 — Stdio Tool Server
 
-stdio transport + MCP server lifecycle; tool registration, tools/list,
-tools/call.
+stdio transport and MCP server lifecycle, tool registration, `tools/list`,
+and `tools/call`. The proposed [server/session contract](server-contract.md)
+records the M1 source, conditional native gate, and M2 execution decisions.
 
-Done when: a real MCP client can initialize, list, and call tools over
-stdio on both runtimes.
+Execution graph (pending approval of #40):
+
+- #40 M2-A (depends on #30): freeze the server contract and decision gate.
+- #41 M2-B, #42 M2-C, #43 M2-D, #45 M2-F (depend on #40): lifecycle,
+  request accounting, registry, and framing. #42 token correlation also
+  depends on the M1 contract correction #49 (after #30).
+- #44 M2-E (depends on #43; the classified-frame seam correction #51):
+  validated tool dispatch.
+- #46 M2-G (depends on #41, #42, #44, #45; #51): product server composition.
+- #47 M2-H (depends on #46): wire and real-client evidence, M3 hand-off.
+
+Done when: the M2 product gates, including real MCP client initialize,
+list, and call over stdio, pass on both supported CRuby series and the
+pinned native binary on macOS arm64 and Linux x86-64. Resolve or obtain
+explicit maintainer acceptance of every scoped open condition before
+sign-off.
 
 ## M3 — Compatibility and Distribution
 

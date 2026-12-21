@@ -21,8 +21,12 @@ mind. All code, documentation, issues, and pull requests are in English.
 ## Agent responsibilities
 
 - Work through GitHub issues assigned to the active milestone; the M1
-  issue graph (issues #23–#30) is the unit of execution. Do not implement
-  MCP behavior outside an issue's scope.
+  issue graph (issues #23–#31) closed on 2026-12-21. M2 uses the
+  issue graph (#40–#47, plus the M1 contract corrections #49 and #51)
+  in [docs/roadmap.md](docs/roadmap.md), starting
+  with the decision gate in [docs/server-contract.md](docs/server-contract.md).
+  Feature implementation starts after approval of #40 and each issue's
+  dependencies. Do not implement MCP behavior outside an issue's scope.
 - The frozen M1 contract is [docs/protocol-core.md](docs/protocol-core.md);
   behavior it fixes is not open for re-decision inside implementation
   issues. Changes to the contract go through its own issue.
