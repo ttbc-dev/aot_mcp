@@ -6,9 +6,9 @@ binary, macOS arm64); Linux x86-64 **NOT RUN** locally.
 
 Issue: #46 — M2-G: Compose the product stdio server and consumer entry
 point. Verified source revision: `ad7ed45` (implementation `4a2c5d1`
-plus the review-fix commit `115e04d`, then merged `origin/main`
-`31296d1` — PR #57 for #45 merged with its post-merge shadow-review
-fixes — resolving the single conflict in
+plus review-fix commit `115e04d` and shadow-verdict fix `e0458ca`,
+then merged `origin/main` `31296d1` — PR #57 for #45 merged with its
+post-merge shadow-review fixes — resolving the single conflict in
 `test/cruby_only/stdio_transport_driver.rb` by keeping both the shared
 absolute write deadline and the raise-on-undelivered-frame behavior);
 this results document and its evidence files are committed after that
