@@ -40,9 +40,11 @@ recording; only the timing-bearing artifacts
 (`summary-{cruby,native}.json`, `transcript-{cruby,native}.jsonl`)
 carry new bytes. The dispatched CI legs still cite the pre-fix
 `80ebc43` run and are annotated pre-fix in the table (their
-self-test counts show 24/24). Between the verified implementation revision `80ebc43` and the
-evidence commit `efecbf2` there were no `lib/`, `test/`, `examples/` or
-workflow changes.
+self-test counts show 24/24). The evidence commit `efecbf2` itself
+added no `lib/`, `test/`, `examples/` or workflow changes on top of
+`80ebc43`; the product-changing verdict fixes described above landed
+after it, which is why local legs were re-recorded at the fix head
+and the dispatched CI legs are annotated pre-fix.
 
 ## Reproduction
 
