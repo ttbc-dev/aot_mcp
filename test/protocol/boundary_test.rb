@@ -713,6 +713,17 @@ assert_raises(ArgumentError, "Surface: duck-typed handler is rejected") do
   B::Surface.new(server_info: SERVER_INFO, tools: [ECHO_TOOL], handler: DuckTypedHandler.new)
 end
 
+# A class overriding ancestors/== is covered in
+# test/cruby_only/boundary_surface_spoof_test.rb: a singleton == override
+# in a product test file makes the pinned Spinel's whole-program
+# inference lose Class#== for the outcome classes (same limitation
+# recorded for M1-F's validator_spoof_test.rb).
+
+# Singleton length/[]/each overrides on the caller's Array are covered
+# in test/cruby_only/boundary_surface_spoof_test.rb: the pinned Spinel
+# refuses to compile singleton methods on an Array receiver, so that
+# regression cannot live in the product gate.
+
 # A real subclass (two levels down) is still accepted.
 class SubHandler < FixtureHandler
 end

@@ -184,20 +184,16 @@ module RubyMCP
 
         private
 
-        # Handler contract check without dispatching on the candidate:
-        # Kernel#class is bound to the value, so an object overriding
-        # is_a?/kind_of?/class cannot pass the fail-loud construction
-        # gate; the ancestry walk runs on the real Class object, never on
-        # the candidate. (Module#ancestors bound to a Class receiver is
-        # rejected by the pinned Spinel — a local workaround: call
-        # ancestors on the class object directly.) BasicObject
-        # descendants (bound Kernel#class raises TypeError) and
-        # unrelated objects are rejected.
+        # Handler contract check without dispatching on the candidate or
+        # its class: Kernel#is_a? is bound to the candidate value and
+        # compared against the literal Handler class, so an object
+        # overriding is_a?/kind_of?/class, or a class overriding
+        # ancestors/==, cannot pass the fail-loud construction gate.
+        # BasicObject descendants and unrelated objects are rejected.
         def handler_contract?(handler)
-          klass = Boundary.exact_class(handler)
-          return false if klass.nil?
-
-          klass.ancestors.include?(Handler)
+          ::Kernel.instance_method(:is_a?).bind(handler).call(Handler)
+        rescue TypeError
+          false
         end
 
         def build_tools(tools)
@@ -205,10 +201,19 @@ module RubyMCP
             raise ArgumentError, "tools must be an Array of Tool declarations"
           end
 
+          # Read the caller's Array through bound Array#each into a
+          # module-owned list first: singleton length/[]/each overrides
+          # on the caller's Array can then neither hide nor substitute
+          # the elements that get validated.
+          items = []
+          ::Array.instance_method(:each).bind(tools).call do |item|
+            items << item
+          end
+
           out = []
           i = 0
-          while i < tools.length
-            outcome = Payload.validate_tool(tools[i])
+          while i < items.length
+            outcome = Payload.validate_tool(items[i])
             unless Payload::ToolMetadata.equal?(Boundary.exact_class(outcome))
               raise ArgumentError, "tool at index #{i} is not a valid Tool declaration"
             end

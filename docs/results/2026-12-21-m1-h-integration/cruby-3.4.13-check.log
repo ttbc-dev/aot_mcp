@@ -62,6 +62,7 @@ PASS syntax probes/messages_probe.rb
 PASS syntax probes/registration.rb
 PASS syntax probes/streams.rb
 PASS syntax probes/support/shout_tool.rb
+PASS syntax test/cruby_only/boundary_surface_spoof_test.rb
 PASS syntax test/cruby_only/validator_identity_test.rb
 PASS syntax test/protocol/boundary_test.rb
 PASS syntax test/protocol/envelope_test.rb
@@ -103,7 +104,7 @@ PASS probe registration
 PASS probe streams
     platform: arm64-darwin25
     ruby: ruby 3.4.13 (2026-11-19 revision 48857d6f2e) +PRISM [arm64-darwin25]
-    product tests (cruby): 10 entries discovered (1 cruby_only excluded)
+    product tests (cruby): 10 entries discovered (2 cruby_only excluded)
     test/protocol/boundary_test.rb: PASS (log .tmp/product-test/protocol/boundary_test.cruby.log)
     test/protocol/envelope_test.rb: PASS (log .tmp/product-test/protocol/envelope_test.cruby.log)
     test/protocol/json_codec_test.rb: PASS (log .tmp/product-test/protocol/json_codec_test.cruby.log)

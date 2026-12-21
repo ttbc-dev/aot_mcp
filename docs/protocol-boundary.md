@@ -105,15 +105,19 @@ loudly with `ArgumentError` (a misconfigured surface never starts
 serving) when:
 
 - `handler` is not a `Boundary::Handler` (checked without dispatching on
-  the candidate: bound `Kernel#class` then the real class's ancestry, so
-  an object overriding `is_a?`/`kind_of?`/`class` cannot pass the gate,
-  and a duck-typed object with `#invoke` is still rejected);
+  the candidate or its class: bound `Kernel#is_a?` against the literal
+  `Handler` class, so an object overriding `is_a?`/`kind_of?`/`class`,
+  or a class overriding `ancestors`/`==`, cannot pass the gate, and a
+  duck-typed object with `#invoke` is still rejected);
 - `server_info`/`instructions` do not form a valid `InitializeResult`
   (through `Payload.build_initialize_result`);
 - `tools` is not an Array, or any element fails `Payload.validate_tool`
   — including malformed schema, valid-but-unsupported schema keywords
   or dialect, a non-`object` schema root, a missing `inputSchema`, and
-  an unsupported `execution.taskSupport` advertisement;
+  an unsupported `execution.taskSupport` advertisement. The elements
+  are read through bound `Array#each` into a module-owned list first,
+  so singleton `length`/`[]`/`each` overrides on the caller's Array can
+  neither hide nor substitute what gets validated;
 - two tools share a name (uniqueness inside a server is registry state
   in M2; the surface enforces it locally so a page can never advertise
   duplicates).
