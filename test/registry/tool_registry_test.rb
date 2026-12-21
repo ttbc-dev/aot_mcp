@@ -238,6 +238,36 @@ class ExplodingRespondToHandler
   end
 end
 
+class ZeroArityHandler
+  def call
+    { "content" => [] }
+  end
+end
+
+class TwoArityHandler
+  def call(_a, _b)
+    { "content" => [] }
+  end
+end
+
+class OptionalArgHandler
+  def call(arguments = nil)
+    arguments
+  end
+end
+
+class VariadicArgHandler
+  def call(*arguments)
+    arguments
+  end
+end
+
+class OneRequiredOptionalHandler
+  def call(arguments, extra = nil)
+    [arguments, extra]
+  end
+end
+
 assert_raises(Registry::InvalidHandlerError, "nil handler rejected") do
   registry.register(minimal_tool("newtool"), nil)
 end
@@ -253,7 +283,22 @@ end
 assert_raises(Registry::InvalidHandlerError, "exploding respond_to_missing rejected") do
   registry.register(minimal_tool("newtool"), ExplodingRespondToHandler.new)
 end
+assert_raises(Registry::InvalidHandlerError, "zero-arity call rejected") do
+  registry.register(minimal_tool("newtool"), ZeroArityHandler.new)
+end
+assert_raises(Registry::InvalidHandlerError, "two-required-arity call rejected") do
+  registry.register(minimal_tool("newtool"), TwoArityHandler.new)
+end
 assert_equal(before, state_of(registry), "invalid handlers leave registry unchanged")
+
+# Optional/variadic call signatures that still accept call(arguments) are
+# valid fixed-interface handlers.
+arity_registry = Registry.new
+arity_registry.register(minimal_tool("optional"), OptionalArgHandler.new)
+arity_registry.register(minimal_tool("variadic"), VariadicArgHandler.new)
+arity_registry.register(minimal_tool("one_optional"), OneRequiredOptionalHandler.new)
+assert_equal(["optional", "variadic", "one_optional"], arity_registry.names,
+             "call signatures accepting one positional argument are accepted")
 
 # --- Duplicate names rejected; stable order preserved -----------------
 

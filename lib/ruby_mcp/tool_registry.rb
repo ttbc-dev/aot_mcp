@@ -233,8 +233,17 @@ module RubyMCP
       String.new(name).freeze
     end
 
+    # A handler must expose a public call method that accepts the single
+    # positional arguments value (arity 1, or optional/variadic with at
+    # most one required positional parameter). Bound public_method avoids
+    # dispatching on a handler's respond_to?/method overrides.
     def handler_contract?(handler)
-      ::Kernel.instance_method(:respond_to?).bind(handler).call(:call)
+      public_names = ::Kernel.instance_method(:public_methods).bind(handler).call
+      return false unless public_names.include?(:call)
+
+      call_method = ::Kernel.instance_method(:public_method).bind(handler).call(:call)
+      arity = call_method.arity
+      arity == 1 || arity == -1 || arity == -2
     rescue StandardError
       false
     end
