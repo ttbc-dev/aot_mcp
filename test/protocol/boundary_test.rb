@@ -587,6 +587,50 @@ bad_result_cases.each do |mode, _tool, params|
   assert_equal(1, bad_handler.calls.length, "pc-call-bad-result #{mode}: handler invoked once")
 end
 
+# Shadow-review regression: a handler result containing a nested
+# Hash/Array/String subclass (outside the exact-class JSON domain) that
+# passed the shape validator is an invalid handler result -> -32603,
+# never serialized and never passed through into a reply.
+class SubHash < Hash; end
+class SubString < String; end
+class SubArray < Array; end
+class SubclassResultHandler < B::Handler
+  attr_reader :retained
+
+  def initialize(kind)
+    @kind = kind
+    @retained = nil
+  end
+
+  def invoke(_name, _arguments)
+    case @kind
+    when "hash"
+      nested = SubHash.new
+      nested["x"] = 1
+      @retained = nested
+      { "content" => [{ "type" => "text", "text" => "ok" }], "_meta" => { "nested" => nested } }
+    when "string"
+      nested = SubString.new("s")
+      @retained = nested
+      { "content" => [{ "type" => "text", "text" => "ok" }], "structuredContent" => { "s" => nested } }
+    else
+      nested = SubArray.new
+      nested << 1
+      @retained = nested
+      { "content" => [{ "type" => "text", "text" => "ok" }], "_meta" => { "arr" => nested } }
+    end
+  end
+end
+["hash", "string", "array"].each do |kind|
+  sub_handler = SubclassResultHandler.new(kind)
+  sub_surface = surface_with(sub_handler)
+  out = B.handle_value(request(49, "tools/call", { "name" => "echo", "arguments" => { "text" => "x" } }),
+                       sub_surface)
+  assert_error(out, -32_603, 49, "nested #{kind} subclass result rejected")
+  assert_equal(false, reply_json(out).key?("result"), "nested #{kind} subclass: no result member")
+  refute(sub_handler.retained.nil?, "nested #{kind} subclass: handler ran")
+end
+
 # A tool without outputSchema accepts arbitrary structuredContent.
 handler = FixtureHandler.new("extra_structured")
 surface = surface_with(handler)
@@ -738,6 +782,14 @@ end
 assert_raises(ArgumentError, "Surface: invalid server_info") do
   B::Surface.new(server_info: { "name" => "no-version" }, tools: [], handler: FixtureHandler.new)
 end
+assert_raises(ArgumentError, "Surface: Implementation with non-string name") do
+  B::Surface.new(server_info: P::Implementation.new(name: 5, version: "1.0.0"),
+                 tools: [], handler: FixtureHandler.new)
+end
+assert_raises(ArgumentError, "Surface: Implementation whose to_h raises") do
+  B::Surface.new(server_info: P::Implementation.new(name: "x", version: "1.0.0", icons: "not-an-array"),
+                 tools: [], handler: FixtureHandler.new)
+end
 assert_raises(ArgumentError, "Surface: invalid instructions") do
   B::Surface.new(server_info: SERVER_INFO, tools: [], handler: FixtureHandler.new, instructions: 5)
 end
@@ -867,17 +919,20 @@ assert_equal("mutate?", reply_json(out)["result"]["content"][0]["text"], "reply 
 # call: mutating it raises FrozenError, never leaks into the next call
 # or the caller, and each call still succeeds with a fresh object.
 class MutatingHandler < B::Handler
-  attr_reader :seen, :ids, :errors
+  attr_reader :seen, :arg_refs, :errors
 
   def initialize
     @seen = []
-    @ids = []
+    @arg_refs = []
     @errors = []
   end
 
   def invoke(_name, arguments)
     @seen << arguments.keys
-    @ids << arguments.object_id
+    # Retain the argument objects themselves: object_id values can be
+    # reused after GC, so distinctness is asserted with equal? on the
+    # retained references.
+    @arg_refs << arguments
     begin
       arguments["injected"] = true
     rescue StandardError => e
@@ -897,7 +952,9 @@ assert_equal("ok", assert_result(out42, 42, "absent arguments: second call succe
 assert_equal([[], []], mutating.seen, "absent arguments: handler sees {} each call")
 assert_equal([FrozenError, FrozenError], mutating.errors,
              "absent arguments: the fresh {} is frozen, mutation raises FrozenError")
-refute(mutating.ids[0] == mutating.ids[1], "absent arguments: each call gets a distinct {} object")
+assert_equal(2, mutating.arg_refs.length, "absent arguments: two invocations recorded")
+refute(mutating.arg_refs[0].equal?(mutating.arg_refs[1]),
+       "absent arguments: each call gets a distinct {} object")
 assert_equal(true, mutating_surface.frozen?, "surface stays frozen after calls")
 
 # Shadow-review regression: an unimplemented handler (bare Handler or a

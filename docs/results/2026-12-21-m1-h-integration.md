@@ -94,9 +94,10 @@ Case coverage (`boundary_test.rb`, executed on all runtimes):
 ## Review findings closed
 
 The independent manifest review (pi, packet-only) ran three rounds and
-returned five findings (three in round 1, one each in rounds 2 and 3);
-all are closed with a recorded scenario and a regression case (the
-findings ledger is agent-side, not tracked):
+returned five findings; the PR's shadow review (coding-worker-shadow-review
+bot) added findings across subsequent rounds. All are closed with a
+recorded scenario and a regression case (the findings ledger is
+agent-side, not tracked):
 
 | Finding | Severity | Resolution |
 | --- | --- | --- |
@@ -106,12 +107,17 @@ findings ledger is agent-side, not tracked):
 | FIND-004 (round 2) `outputSchema` gate not covered at `Surface` | low | Added `Surface` rejection cases for unsupported-keyword, malformed, non-object-root and `null` `outputSchema` (the M1-E gate already covered it; now regression-covered at the boundary). Round 2 also prompted pinning P-9 (task-augmented `tools/call` rejected explicitly). |
 | FIND-005 (round 3) manifest/docs drift: P-9 and finding count stale | low | Manifest and this document updated to P-1..P-9 and five findings; added the `task: null` params-shape case and the P-8 guard location (`result_reply` rescuing `result_envelope`'s eager encodability check) to `docs/protocol-boundary.md`. |
 | FIND-006 (shadow review) results doc still said P-1..P-8 in one place | low | Fixed the remaining `P-1..P-8` reference in this document. |
-| FIND-007 (shadow review) caller-frame isolation only top-level | high (bot) → fixed | The handler now receives a deeply frozen module-owned copy of the admitted argument tree (`Boundary.isolate_arguments`), so in-place mutation at any depth raises `FrozenError` and cannot touch the caller's frame; nested-isolation regression cases added. |
+| FIND-007 (shadow review) caller-frame isolation only top-level | high (bot) → fixed | The handler now receives a deeply frozen module-owned copy of the admitted argument tree (`Boundary.isolate_json`), so in-place mutation at any depth raises `FrozenError` and cannot touch the caller's frame; nested-isolation regression cases added. |
 | FIND-008 (shadow review round 2) P-6 has no fixture case | low | `docs/protocol-boundary.md` now states that every reachable choice has a fixture and P-6 is a fail-loud guard covered by code review. |
 | FIND-009 (shadow review round 2) unimplemented handler escapes as `NotImplementedError` | high (bot) → fixed | The default `Handler#invoke` now raises `Boundary::HandlerContractError < StandardError`, so the D-7 in-band rescue catches it; regression case added (bare `Boundary::Handler`, sanitized `isError`, internal text not on the wire). |
 | FIND-010 (shadow review round 2) absent-arguments test was stale | high (bot) → fixed | The test now asserts both calls return successful results, the handler sees `{}` each call, the fresh `{}` is frozen (`FrozenError` on mutation), and each call receives a distinct object. |
 | FIND-014 (shadow review round 5) `Surface` handler gate dispatched `ancestors`/`==` on the candidate class | high (bot) → fixed | `handler_contract?` now uses bound `Kernel#is_a?` against the literal `Handler` class (no dispatch on the candidate or its class); a class with singleton `ancestors`/`==` is rejected (CRuby-only regression `test/cruby_only/boundary_surface_spoof_test.rb`, because a singleton `==` override in a product test file trips Spinel's whole-program `Class#==` inference, the same limitation recorded for M1-F). |
 | FIND-015 (shadow review round 5) `Surface` read the caller Array via `length`/`[]` | high (bot) → fixed | `Surface` now reads `tools` through bound `Array#each` into a module-owned list before validation, so singleton `length`/`[]`/`each` overrides can neither hide a bad tool nor substitute fake entries (CRuby-only regression, Spinel refuses singleton methods on an Array receiver). |
+| FIND-016 (shadow review round 6) results doc claimed every P-1..P-9 choice has a fixture | low | Wording aligned with `docs/protocol-boundary.md`: every reachable choice has a fixture; P-6 is a fail-loud guard covered by code review. |
+| FIND-017 (shadow review round 6) stale findings-section intro and `isolate_arguments` name | low | Intro no longer says "five findings over three rounds"; FIND-007 now names `Boundary.isolate_json`. |
+| FIND-018 (shadow review round 6) `isolate_json` passed nested subclasses through | data (bot) → fixed | `isolate_json` now raises `Boundary::NonJsonValue` on any non-exact-class value (Hash/Array/String subclasses, non-finite floats, non-encodable strings, arbitrary objects); a handler result containing one becomes `-32603` sanitized and is never serialized. Regression cases added (nested Hash/String/Array subclass results, request 49). |
+| FIND-019 (shadow review round 6) malformed `Implementation` object raised inside `Surface.new` | high (bot) → fixed | `Surface.new` wraps `Payload.build_initialize_result` in a rescue and raises `ArgumentError` for any malformed `server_info`/`instructions` (e.g. `Implementation` with non-string name or non-Array icons). Regression cases added. |
+| FIND-020 (shadow review round 6) absent-arguments distinctness used `object_id` without retaining refs | high (bot) → fixed | The handler now retains the argument objects and distinctness is asserted with `equal?` on the retained references (no GC `object_id` reuse flake). |
 | FIND-012 (shadow review round 4) handler results shared after Reply construction | data (bot) → fixed | `Reply#initialize` now takes a deep-frozen module-owned copy of the envelope (`Boundary.isolate_json`), so a handler retaining and mutating its returned Hash (top level or nested `structuredContent`/`_meta`) cannot change a built reply; regression case added (retained result mutated after the call, `Reply#json` unchanged, nested envelope values frozen). |
 | FIND-013 (shadow review round 4) unencodable request id escaped as CodecError | high (bot) → fixed | `Boundary.reply_id` only echoes an Integer or an encodable String; an unencodable `id` (e.g. ASCII-8BIT String through `handle_value`) yields `-32600` with the `id` member absent, and error/result reply builders can no longer raise while echoing an id. Regression cases added (ASCII-8BIT id on ping, tools/call and invalid envelope; US-ASCII id still echoed). |
 | FIND-011 (shadow review round 3) `Surface` handler gate used overridable `is_a?` | high (bot) → fixed | `Surface` now checks the handler contract with bound `Kernel#class` then the real class's ancestry (a bound `Module#ancestors` on a Class receiver is rejected by the pinned Spinel — local workaround annotated in `boundary.rb`); an object overriding `is_a?`/`kind_of?` and a duck-typed `#invoke` object are both rejected, while real `Handler` subclasses (including two levels down) are accepted. |
@@ -125,18 +131,23 @@ findings ledger is agent-side, not tracked):
 - The boundary owns composition and channel mapping only; every shape,
   schema and envelope decision stays in its M1 module (composition map
   in [docs/protocol-boundary.md](../../docs/protocol-boundary.md)).
-- M1-H pins nine open channel choices (P-1..P-9) with rationale and a
-  fixture case each; they are the only new policy surface and are
-  recorded in protocol-core.md and protocol-boundary.md.
+- M1-H pins nine open channel choices (P-1..P-9) with rationale; every
+  reachable choice has an authored fixture case, and P-6 is a fail-loud
+  guard no current params validator can trigger (covered by code review,
+  not a fixture). They are the only new policy surface and are recorded
+  in protocol-core.md and protocol-boundary.md.
 - The `Surface` tool lookup is a linear name scan with eager
   validation at construction; M2 replaces the seam's data source with
   its registry without touching the boundary.
 - The compiled native test emits no Spinel warnings at `22e95820`.
-- Local Spinel workaround: `Module.instance_method(:ancestors).bind(klass)`
-  raises `TypeError` ("wrong argument type Class (expected Module)") at
-  `22e95820`, so `Surface#handler_contract?` calls `ancestors` on the
-  real class object obtained from bound `Kernel#class`; annotated in
-  `lib/ruby_mcp/protocol/boundary.rb`.
+- Spinel workarounds kept local and annotated:
+  `Surface#handler_contract?` uses bound `Kernel#is_a?` against the
+  literal `Handler` class (a bound `Module#ancestors` on a Class receiver
+  raised `TypeError` at `22e95820`, and a class-level singleton `==`
+  override in a product test file trips Spinel's whole-program
+  `Class#==` inference — the class-override and Array-override
+  regressions therefore live in
+  `test/cruby_only/boundary_surface_spoof_test.rb`).
 
 ## Bounded conclusion
 

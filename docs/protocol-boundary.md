@@ -88,7 +88,7 @@ P-6 is a fail-loud guard that no current params validator can trigger
 | P-5 | Fixed wire texts: argument validation is `Invalid arguments for tool <name>: <instance_path> (<keyword>)`; handler failure is `Tool execution failed`. | Deterministic, program-supplied diagnostics derived only from M1-F's contract fields (`instance_path`, `keyword`) or a constant — no exception message, class name, or backtrace (CWE-209). |
 | P-6 | `Unsupported` from a request-params validator maps to `-32602`. | Matches the M1-G outcome table ("`-32602` for a request payload"); currently no params validator returns `Unsupported`, so the branch is a fail-loud guard. |
 | P-7 | Error replies carry no `data` member. | Internal diagnostics (`path`, `reason`, exception text) stay in-process; the wire gets the pinned message only (CWE-209). |
-| P-8 | A result that cannot be encoded (over the codec's depth/value bounds) → `-32603` sanitized. The guard is `result_reply`, which rescues `Envelope.result_envelope`'s eager encodability check; `Reply#initialize` then takes a deep-frozen module-owned copy of the envelope, so a built `Reply` always serializes (`Reply#json` re-encodes that immutable copy) and a handler retaining its result Hash cannot change a reply afterwards. | D-8: an unencodable result is never serialized, partially or otherwise; the outcome-frozen invariant holds even against a handler that keeps a reference to its returned Hash. |
+| P-8 | A result that cannot be encoded (over the codec's depth/value bounds) → `-32603` sanitized. The guard is `result_reply`, which rescues `Envelope.result_envelope`'s eager encodability check; the validated result tree is then admitted to the exact-class JSON domain (`Boundary.isolate_json` — nested Hash/Array/String subclasses, non-finite numbers and non-encodable strings are rejected as invalid handler results → `-32603`) and `Reply#initialize` takes a deep-frozen module-owned copy of the envelope, so a built `Reply` always serializes (`Reply#json` re-encodes that immutable copy) and a handler retaining its result Hash cannot change a reply afterwards. | D-8: an unencodable result is never serialized, partially or otherwise; the outcome-frozen invariant holds even against a handler that keeps a reference to its returned Hash. |
 | P-9 | A `tools/call` request carrying `params.task` is rejected explicitly with `-32602` (the handler is never invoked); `execution.taskSupport` other than `forbidden` is rejected at `Surface` construction. `task: null` is a params shape failure in M1-G (`-32602`), never treated as absent, so it cannot slip past P-9 into a normal call. | Task-augmented execution is outside the M1/M2 surface. The frozen contract requires a SUBSET boundary to fail explicitly, never silently accept or drop — running a task-augmented call as an ordinary call would silently drop the task request. `-32602` is the M1-H params-channel choice for an unsupported request payload (same as P-6). |
 
 Sanitization boundary: the only strings that can reach a wire reply are
@@ -110,7 +110,9 @@ serving) when:
   or a class overriding `ancestors`/`==`, cannot pass the gate, and a
   duck-typed object with `#invoke` is still rejected);
 - `server_info`/`instructions` do not form a valid `InitializeResult`
-  (through `Payload.build_initialize_result`);
+  (through `Payload.build_initialize_result`; a malformed
+  `Implementation` object whose `to_h` raises is also reported as
+  `ArgumentError`, never a raw `NoMethodError`);
 - `tools` is not an Array, or any element fails `Payload.validate_tool`
   — including malformed schema, valid-but-unsupported schema keywords
   or dialect, a non-`object` schema root, a missing `inputSchema`, and

@@ -106,6 +106,12 @@ module RubyMCP
         end
       end
 
+      # Internal: a value outside the exact-class JSON domain (subclass,
+      # non-finite number, non-encodable string, arbitrary object) met
+      # while isolating a tree. Mapped to the sanitized internal channel
+      # by the caller, never serialized.
+      class NonJsonValue < StandardError; end
+
       # Raised by the default Handler#invoke. It is a StandardError on
       # purpose: an unimplemented handler must be caught by the same
       # D-7 in-band rescue as any other handler failure and never escape
@@ -143,9 +149,17 @@ module RubyMCP
             raise ArgumentError, "handler must be a Boundary::Handler"
           end
 
-          info_result = Payload.build_initialize_result(
-            server_info: server_info, instructions: instructions
-          )
+          info_result =
+            begin
+              Payload.build_initialize_result(
+                server_info: server_info, instructions: instructions
+              )
+            rescue StandardError
+              # A malformed Implementation object can raise inside to_h
+              # before validation; construction must fail loud with
+              # ArgumentError either way.
+              raise ArgumentError, "server_info/instructions are not a valid InitializeResult"
+            end
           unless Payload::InitializeResult.equal?(Boundary.exact_class(info_result))
             raise ArgumentError, "server_info/instructions are not a valid InitializeResult"
           end
@@ -441,7 +455,17 @@ module RubyMCP
           end
         end
 
-        result_reply(id, outcome.to_h)
+        # The result tree must be exact-class JSON before it becomes a
+        # frozen reply: a nested Hash/Array/String subclass or other
+        # non-JSON value that passed the shape validator is an invalid
+        # handler result (-32603, never serialized, D-8).
+        isolated =
+          begin
+            isolate_json(outcome.to_h)
+          rescue StandardError
+            return error_reply(Envelope::INTERNAL_ERROR, id)
+          end
+        result_reply(id, isolated)
       end
 
       def self.argument_error_text(tool_name, errors)
@@ -465,6 +489,9 @@ module RubyMCP
         if ::Hash.equal?(klass)
           out = Hash.new
           ::Hash.instance_method(:each).bind(value).call do |key, element|
+            unless ::String.equal?(exact_class(key)) && encodable_string?(key)
+              raise NonJsonValue, "object key is not an encodable String"
+            end
             out[String.new(key).freeze] = isolate_json(element)
           end
           out.freeze
@@ -475,9 +502,23 @@ module RubyMCP
           end
           out.freeze
         elsif ::String.equal?(klass)
+          unless encodable_string?(value)
+            raise NonJsonValue, "string is not encodable JSON content"
+          end
           String.new(value).freeze
-        else
+        elsif ::Integer.equal?(klass)
           value
+        elsif ::Float.equal?(klass)
+          unless ::Float.instance_method(:finite?).bind(value).call
+            raise NonJsonValue, "non-finite number is not a JSON value"
+          end
+          value
+        elsif ::TrueClass.equal?(klass) || ::FalseClass.equal?(klass) || ::NilClass.equal?(klass)
+          value
+        else
+          # Subclasses and arbitrary objects are outside the exact-class
+          # JSON domain: never passed through into a frozen reply.
+          raise NonJsonValue, "value is not an exact-class JSON value"
         end
       end
 
