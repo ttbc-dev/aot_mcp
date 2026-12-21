@@ -56,6 +56,7 @@ PASS syntax lib/ruby_mcp/schema.rb
 PASS syntax lib/ruby_mcp/schema/definition.rb
 PASS syntax lib/ruby_mcp/schema/validator.rb
 PASS syntax lib/ruby_mcp/session/lifecycle.rb
+PASS syntax lib/ruby_mcp/tool_registry.rb
 PASS syntax lib/ruby_mcp/version.rb
 PASS syntax probes/exceptions.rb
 PASS syntax probes/json.rb
@@ -72,12 +73,17 @@ PASS syntax test/protocol/json_codec_test.rb
 PASS syntax test/protocol/module_contract_test.rb
 PASS syntax test/protocol/payload_test.rb
 PASS syntax test/protocol/tool_metadata_test.rb
+PASS syntax test/registry/consumer_handlers_test.rb
+PASS syntax test/registry/tool_registry_test.rb
 PASS syntax test/schema/definition_test.rb
 PASS syntax test/schema/validator_spoof_test.rb
 PASS syntax test/schema/validator_test.rb
 PASS syntax test/session/lifecycle_test.rb
 PASS syntax test/smoke_test.rb
 PASS syntax test/support/assertions.rb
+PASS syntax test/support/consumer_tools/echo_tool.rb
+PASS syntax test/support/consumer_tools/shout_tool.rb
+PASS syntax test/support/consumer_tools/sum_tool.rb
 PASS syntax tools/bounded_run.rb
 PASS syntax tools/check.rb
 PASS syntax tools/native_test.rb
@@ -107,19 +113,21 @@ PASS probe registration
 PASS probe streams
     platform: arm64-darwin25
     ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
-    product tests (cruby): 11 entries discovered (2 cruby_only excluded)
+    product tests (cruby): 13 entries discovered (2 cruby_only excluded)
     test/protocol/boundary_test.rb: PASS (log .tmp/product-test/protocol/boundary_test.cruby.log)
     test/protocol/envelope_test.rb: PASS (log .tmp/product-test/protocol/envelope_test.cruby.log)
     test/protocol/json_codec_test.rb: PASS (log .tmp/product-test/protocol/json_codec_test.cruby.log)
     test/protocol/module_contract_test.rb: PASS (log .tmp/product-test/protocol/module_contract_test.cruby.log)
     test/protocol/payload_test.rb: PASS (log .tmp/product-test/protocol/payload_test.cruby.log)
     test/protocol/tool_metadata_test.rb: PASS (log .tmp/product-test/protocol/tool_metadata_test.cruby.log)
+    test/registry/consumer_handlers_test.rb: PASS (log .tmp/product-test/registry/consumer_handlers_test.cruby.log)
+    test/registry/tool_registry_test.rb: PASS (log .tmp/product-test/registry/tool_registry_test.cruby.log)
     test/schema/definition_test.rb: PASS (log .tmp/product-test/schema/definition_test.cruby.log)
     test/schema/validator_spoof_test.rb: PASS (log .tmp/product-test/schema/validator_spoof_test.cruby.log)
     test/schema/validator_test.rb: PASS (log .tmp/product-test/schema/validator_test.cruby.log)
     test/session/lifecycle_test.rb: PASS (log .tmp/product-test/session/lifecycle_test.cruby.log)
     test/smoke_test.rb: PASS (log .tmp/product-test/smoke_test.cruby.log)
-    product tests: 11 PASS / 0 FAIL
+    product tests: 13 PASS / 0 FAIL
 PASS product tests (cruby)
 PASS pins structure
 PASS spinel pin is a full commit SHA — 22e958201836
