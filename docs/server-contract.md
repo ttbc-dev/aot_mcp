@@ -13,7 +13,8 @@ The reviewed source is M1-H candidate
 base `665d7d4e034e5f76d6215abdcb97c1377723e505`).
 Evidence was refreshed at `7c4678923b4b7bc173d86e1d54e0bb79aaf0b0c8`;
 `lib/` and `test/` are identical between the two revisions.
-Issues #23–#29 and #31 are closed. #30 remains open at this snapshot.
+Issues #23–#29 and #31 are closed. #30 was open at this snapshot and
+closed on 2026-12-21.
 The final acceptance record must cite the merged source and the evidence
 for that source, or an explicit maintainer-approved scoped condition.
 Draft verification is recorded in [M2-A results](results/2026-12-21-m2-a-contract.md).
@@ -21,7 +22,7 @@ Draft verification is recorded in [M2-A results](results/2026-12-21-m2-a-contrac
 | Evidence | Status at the reviewed revision | Consequence |
 | --- | --- | --- |
 | [M1-H integration report](results/2026-12-21-m1-h-integration.md) | CRuby 3.4.13 and 4.0.10 PASS in the report. Final-head scaffold CI passes on both series and both platforms. | Carry the actual core interfaces and wire policies forward. |
-| M1 native product tests | Both platforms PASS at `0ce24e4b72a85b6b1793917f7d8ed76cf6534c94` ([run 50693253088](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50693253088)). `lib/` and `test/` changed at `373bdcd`; final-source [run 50695495196](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50695495196) records 10/10 native product tests PASS on both platforms, harvested at `7c46789` with per-platform provenance in the M1-H report. | M1 gate still awaits #30 closure or explicit hand-off. No native M2 results inferred. |
+| M1 native product tests | Both platforms PASS at `0ce24e4b72a85b6b1793917f7d8ed76cf6534c94` ([run 50693253088](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50693253088)). `lib/` and `test/` changed at `373bdcd`; final-source [run 50695495196](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50695495196) records 10/10 native product tests PASS on both platforms, harvested at `7c46789` with per-platform provenance in the M1-H report. | M1 gate awaited #30 closure or explicit hand-off; #30 closed on 2026-12-21. No native M2 results inferred. |
 | CRuby frozen-string-literal oracle | PASS in the M1-H report. #30 must confirm the local oracle provenance at final approval. | Separate from the two compatibility checks. |
 | External schema oracle | NOT RUN (optional harness dependency absent). | Authored M1 cases govern; no external-oracle claim. |
 | [M0-C framing](results/2026-12-14-stdio-transport.md) (#4) | 16/16 on CRuby and historical native pin. | Case seeds for #45. |
@@ -55,7 +56,7 @@ M2 adds state and I/O around existing outcomes.
 | --- | --- |
 | M1 codec/envelope | `Protocol::JSONCodec.decode` / `encode`, `Envelope.process(text)` / `classify(value)`, `Envelope::Request`, `Notification`, `InboundResponse`, `Invalid#reply`, `result_envelope`, `error_envelope`, `reply_json` |
 | M1 payload/schema | `Payload.contract_for`, method-specific validators/builders, `Schema::Definition.declare_tool_root`, `Schema::Validator.validate_tool`; bounded typed outcomes |
-| M1 composition | `Boundary.handle_text` / `handle_value` / `handle_classified`, returning `Reply#envelope`, `#json`, `#error?` or `Silence#reason`; `Surface.new(server_info:, tools:, handler:, instructions: nil)` and `Handler#invoke(name, arguments)` |
+| M1 composition | `Boundary.handle_text` / `handle_value`, returning `Reply#envelope`, `#json`, `#error?` or `Silence#reason`; `Surface.new(server_info:, tools:, handler:, instructions: nil)` and `Handler#invoke(name, arguments)`. The classified-frame seam `handle_classified` is a `private_class_method` in M1-H; its public form is pending [#51](https://github.com/ttbc-dev/ruby-mcp/issues/51). |
 | Lifecycle (#41) | Own state and validated client info, capabilities and negotiated version. Return admission/transition outcomes. |
 | Request accounting (#42) | Own typed IDs, active work and tokens. Route validated notifications and consume responses. |
 | Registry (#43) | Own startup declarations, handler instances and sealed lookup/list view. |
@@ -66,7 +67,9 @@ M2 adds state and I/O around existing outcomes.
 Process each complete text frame once with `Envelope.process`.
 Handle `Invalid` before session admission, and route `InboundResponse`
 and `Notification` independently from requests. For a request, apply
-session admission and call `Boundary.handle_classified` with the sealed
+session admission and call the classified-frame boundary seam
+(`Boundary.handle_classified`, made public by
+[#51](https://github.com/ttbc-dev/ruby-mcp/issues/51)) with the sealed
 surface. Use existing payload validators when lifecycle or token state
 needs typed params; do not dispatch until validation succeeds. Reuse
 M1-H through the registry-backed `Boundary::Handler` adapter, which
@@ -143,7 +146,7 @@ identify the same ID. Preserve the original decoded value in replies.
 | event | behavior |
 | --- | --- |
 | Classified request, ID already active or seen | `-32600`, exact ID, no handler invocation; existing active record remains intact. |
-| New classified request | Record ID in bounded seen history even if its method/payload is later rejected. Envelope-invalid frames retain M1 precedence and never create an active record. |
+| New classified request | Record ID in bounded seen history even if its method/payload is later rejected (proposed; pending the seen-history gate below). Envelope-invalid frames retain M1 precedence and never create an active record. |
 | Request passes admission | Start one active record containing ID, method and optional valid progress token; token and ID checks are atomic. A second active record at direct session boundary is rejected `-32600` without altering the first. |
 | Reply, exception, cancellation outcome, or fatal write | Release the active record and token exactly once, including failures; retain seen history until close. |
 | Close | Clear both sets and client state. A new connection starts empty. |
@@ -154,10 +157,17 @@ string bytes or the byte length of the integer’s canonical decimal
 representation, excluding fixed record overhead).
 No eviction or ID reuse. Exceeding either history limit yields a final
 `-32600` with that ID, then closes the session after flushing; no handler
-invocation. This bounds memory and rejects completed-ID reuse as required
-by [basic protocol](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f440e1ea5997b8d47a736435652f99ccb7b5eeed/docs/specification/2025-11-25/basic/index.mdx).
-Invalid and duplicate requests cannot grow history. These are policy
-limits for the initial product, not measured throughput targets.
+invocation. This bounds memory and rejects completed-ID reuse as a
+product policy; the pinned
+[basic protocol](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f440e1ea5997b8d47a736435652f99ccb7b5eeed/docs/specification/2025-11-25/basic/index.mdx)
+binds non-reuse to the sender (pc-id-uniqueness, owner M2), so
+server-side rejection of completed IDs is beyond the spec requirement.
+Envelope-invalid frames never produce a classified request and cannot
+grow history; a duplicate ID adds no entry. A newly classified request
+consumes its ID budget even when its method or payload is later rejected.
+These are proposed policy limits for the initial product, not measured
+throughput targets; the burn-on-reject and hard-cap semantics await the
+disposition recorded in the gate table below.
 
 ### Cancellation, progress and ping
 
@@ -179,7 +189,9 @@ simulate successful concurrent cancellation with fixture events alone.
 The pinned [progress](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f440e1ea5997b8d47a736435652f99ccb7b5eeed/docs/specification/2025-11-25/basic/utilities/progress.mdx)
 permits withholding progress updates. Track a supplied valid token
 with its active request, using the same type-sensitive equality as IDs.
-A string or integer token must be unique among active requests. A
+A string or integer token must be unique among active requests —
+unreachable under the one-active-request model and pending the gate-table
+disposition below. A
 collision gives `-32602` without replacing another request's token.
 Token reuse after completion is permitted. Other `_meta` fields remain
 uninterpreted. No handler progress API or outbound progress notifications
@@ -289,7 +301,7 @@ Preserve M1-H P-1–P-9, including exemption of explicit tool-error
 results from output-schema validation, text-only content, no tasks,
 no raw exception details and no error `data`. For codec depth 100 and
 1,000,000 values, schema depth 64 and 10,000 subschemas (declaration copy
-limits 256 containers/100,000 values), instance depth 100, work 5,000
+limits depth 256 and 100,000 values), instance depth 100, work 5,000
 and errors 100, keep the existing typed failure outcomes. Never coerce
 invalid inputs, retry a handler, or serialize a partially validated result.
 
@@ -347,19 +359,23 @@ progress-token correction identified by this draft.
 | #40 M2-A | #30 | Accepted contract, reconciled evidence, independent review |
 | #41 M2-B | #40 | Transition/admission table, exact replies, two isolated sessions |
 | #49 M1 correction | #30 | Align progress token payload contract and implementation with the pin. |
+| #51 M1 correction | #30 | Expose the classified-frame boundary seam so M2 routes classified outcomes before request admission without a second classification. |
 | #42 M2-C | #40; #49 for token correlation | Identity/type, bounds/cleanup, token/cancel handling and execution-model gate |
 | #43 M2-D | #40 | Atomic registration, metadata isolation, seal, stable order, consumer-defined classes |
-| #44 M2-E | #43 | Registry-backed M1 channels and invocation counts, recovery |
+| #44 M2-E | #43; #51 for the classified-frame dispatch seam | Registry-backed M1 channels and invocation counts, recovery |
 | #45 M2-F | #40 | Standalone pipe fixture, split/exact-limit/oversize/resync/EOF/broken-pipe/deadline cases |
-| #46 M2-G | #41, #42, #44, #45 | One consumer source, three tools, composed session and stdout isolation |
+| #46 M2-G | #41, #42, #44, #45; #51 for the classified-frame dispatch seam | One consumer source, three tools, composed session and stdout isolation |
 | #47 M2-H | #46 | Authored wire and negative-oracle matrix, real pinned SDK client on every required runtime/platform, M3 hand-off |
 
 Additional gates requiring explicit disposition:
 
 | Open condition | Owner and gate |
 | --- | --- |
-| M1 final-head evidence and approval | #30 before #40 freeze. Preserve every scoped maintainer acceptance verbatim. |
+| M1 final-head evidence and approval | #30 closed on 2026-12-21, before the #40 freeze. Preserve every scoped maintainer acceptance verbatim. |
 | Progress-token integer discrepancy | #49 corrects M1; #42 is blocked for that behavior until decision and tests land. |
+| Classified-frame boundary seam | #51 corrects M1; #44 and #46 are blocked for the dispatch path until the public seam and matching tests land. |
+| Seen-history burn and hard cap | Open policy question: a payload-rejected classified request consumes its ID (a corrected retry with the same ID then gets `-32600`), and the 4,096-ID cap ends the session. #42 owns the table semantics; #40 records whether this is the intended product behavior or completed IDs should be evictable, before sign-off. |
+| Progress-token uniqueness invariant | "Unique among active requests" is unreachable under the one-active-request model. #40/#42 record whether it is retained for a future interleaved model or removed. |
 | Prompt ping during long work, cancellation and shutdown limits | #42/#46 model, #47 actual wire measurement. #40 records verified model or scoped maintainer acceptance before M2 sign-off. |
 | Pinned tools security requirements (access control, rate limiting, output sanitization) | #44/#46 own validation and sanitized wire outcomes. Local stdio process trust alone is insufficient for arbitrary sensitive tools. Consumer must define access control and rate limits; #40 and #47 must review the enforcement contract and tests or obtain explicit scoped acceptance before sign-off. |
 | M1 bounded 2020-12 subset and SDK disagreements | #40/#47 preserve M1's documented explicit unsupported outcomes and reconcile any normative coverage gap by tracked decision before sign-off. SDK client success alone is insufficient. |

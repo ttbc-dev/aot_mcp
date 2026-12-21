@@ -10,14 +10,18 @@ Issue: #40 — define the contract and execution graph for M2.
 - Date and host: 2026-12-21, macOS arm64.
 - Source: M1-H candidate `373bdcd0c7dcb6c514d98d5b9d7a2cb03b263bbc`
   plus evidence-only M1 commit `7c4678923b4b7bc173d86e1d54e0bb79aaf0b0c8`
-  and the documentation changes for #40. No product code or tests changed.
+  and the documentation changes for #40 through
+  `9c7f6c712a7f66511da1acb72c078dd2c6cbc0e8` (docs-only on top of
+  `7c46789`). No product code or tests changed.
 - Pins: [toolchain.json](../pins/toolchain.json). CRuby
   [4.0.10](2026-12-21-m2-a-contract/cruby-4.0.10-version.txt) and
   [3.4.13](2026-12-21-m2-a-contract/cruby-3.4.13-version.txt), native
   target `22e9582018369e9156ac36a2ccf599dede7916c3`.
 - Inputs: [M1 core](../protocol-core.md), [M1 payloads](../protocol-payloads.md),
   [M1 boundary](../protocol-boundary.md), [M1-H results](2026-12-21-m1-h-integration.md),
-  M0-C/D/E results, pinned MCP 2025-11-25 prose and schema. The draft
+  [M0-C](2026-12-14-stdio-transport.md), [M0-D](2026-12-14-static-dispatch.md)
+  and [M0-E](2026-12-15-vertical-slice.md) results, pinned MCP 2025-11-25
+  prose and schema. The draft
   decision table and exact source/evidence reconciliation are in
   [server-contract.md](../server-contract.md).
 - Commands from the issue worktree:
@@ -26,6 +30,14 @@ Issue: #40 — define the contract and execution graph for M2.
 mise exec ruby@4.0.10 -- make check
 mise exec ruby@3.4.13 -- make check
 ```
+
+`tools/check.rb` output over unchanged `lib/` and `test/` is stable
+apart from a known environment-sensitive `clean_runtime_smoke`
+self-test; the harvested logs coincide byte-for-byte with the M1-H logs
+apart from the recorded command line. Both logs were re-verified against
+fresh `ruby tools/check.rb` runs at
+`9c7f6c712a7f66511da1acb72c078dd2c6cbc0e8` (one `clean_runtime_smoke`
+self-test flake observed under 3.4.13, cleared on retry).
 
 ## Observations
 
@@ -47,6 +59,7 @@ progress-token discrepancy as a separate M1 contract correction.
 ## Bounded conclusion
 
 The existing core checks pass on both required CRuby series. The draft
-can be reviewed against the exact M1 source. Approval of #40 depends on
-#30's final evidence and independent review. Product behavior remains
+can be reviewed against the exact M1 source. Issue #30 closed on
+2026-12-21; approval of #40 depends on independent review and the
+remaining gate-table dispositions. Product behavior remains
 subject to #41–#47 verification and the named open conditions.
