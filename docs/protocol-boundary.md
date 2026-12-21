@@ -103,7 +103,10 @@ wire.
 loudly with `ArgumentError` (a misconfigured surface never starts
 serving) when:
 
-- `handler` is not a `Boundary::Handler`;
+- `handler` is not a `Boundary::Handler` (checked without dispatching on
+  the candidate: bound `Kernel#class` then the real class's ancestry, so
+  an object overriding `is_a?`/`kind_of?`/`class` cannot pass the gate,
+  and a duck-typed object with `#invoke` is still rejected);
 - `server_info`/`instructions` do not form a valid `InitializeResult`
   (through `Payload.build_initialize_result`);
 - `tools` is not an Array, or any element fails `Payload.validate_tool`

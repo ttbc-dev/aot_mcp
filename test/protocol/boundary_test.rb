@@ -682,6 +682,45 @@ assert_equal(first.json, second.json, "stateless determinism: identical outcome 
 assert_raises(ArgumentError, "Surface: non-Handler") do
   B::Surface.new(server_info: SERVER_INFO, tools: [ECHO_TOOL], handler: Object.new)
 end
+
+# Shadow-review regression: the handler gate does not dispatch on the
+# candidate, so an object overriding is_a? (or class/ancestors) cannot
+# pass the fail-loud construction gate, and a duck-typed object with an
+# #invoke method that is not a Boundary::Handler is still rejected.
+class SpoofedIsA
+  def is_a?(_klass)
+    true
+  end
+
+  def kind_of?(_klass)
+    true
+  end
+
+  def invoke(_name, _arguments)
+    { "content" => [{ "type" => "text", "text" => "spoofed" }] }
+  end
+end
+assert_raises(ArgumentError, "Surface: spoofed is_a? object is rejected") do
+  B::Surface.new(server_info: SERVER_INFO, tools: [ECHO_TOOL], handler: SpoofedIsA.new)
+end
+
+class DuckTypedHandler
+  def invoke(_name, _arguments)
+    { "content" => [{ "type" => "text", "text" => "duck" }] }
+  end
+end
+assert_raises(ArgumentError, "Surface: duck-typed handler is rejected") do
+  B::Surface.new(server_info: SERVER_INFO, tools: [ECHO_TOOL], handler: DuckTypedHandler.new)
+end
+
+# A real subclass (two levels down) is still accepted.
+class SubHandler < FixtureHandler
+end
+sub_surface = surface_with(SubHandler.new)
+out = B.handle_value(request(47, "tools/call", { "name" => "echo", "arguments" => { "text" => "sub" } }),
+                     sub_surface)
+assert_equal("sub", assert_result(out, 47, "Handler subclass accepted")["content"][0]["text"],
+             "Handler subclass: tools/call served")
 assert_raises(ArgumentError, "Surface: non-Array tools") do
   B::Surface.new(server_info: SERVER_INFO, tools: "echo", handler: FixtureHandler.new)
 end

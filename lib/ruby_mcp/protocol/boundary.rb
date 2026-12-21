@@ -135,7 +135,7 @@ module RubyMCP
         attr_reader :server_info, :instructions, :tools, :handler
 
         def initialize(server_info:, tools:, handler:, instructions: nil)
-          unless handler.is_a?(Handler)
+          unless handler_contract?(handler)
             raise ArgumentError, "handler must be a Boundary::Handler"
           end
 
@@ -179,6 +179,22 @@ module RubyMCP
         end
 
         private
+
+        # Handler contract check without dispatching on the candidate:
+        # Kernel#class is bound to the value, so an object overriding
+        # is_a?/kind_of?/class cannot pass the fail-loud construction
+        # gate; the ancestry walk runs on the real Class object, never on
+        # the candidate. (Module#ancestors bound to a Class receiver is
+        # rejected by the pinned Spinel — a local workaround: call
+        # ancestors on the class object directly.) BasicObject
+        # descendants (bound Kernel#class raises TypeError) and
+        # unrelated objects are rejected.
+        def handler_contract?(handler)
+          klass = Boundary.exact_class(handler)
+          return false if klass.nil?
+
+          klass.ancestors.include?(Handler)
+        end
 
         def build_tools(tools)
           unless Array.equal?(Boundary.exact_class(tools))
