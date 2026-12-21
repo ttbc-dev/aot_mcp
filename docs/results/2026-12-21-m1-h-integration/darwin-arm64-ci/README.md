@@ -1,9 +1,9 @@
 # darwin-arm64-ci evidence
 
 macOS arm64 leg of the M1-H integration work, harvested from
-`workflow_dispatch` run `50695495196` (job `156432212583`,
+`workflow_dispatch` run `50699045218` (job `156443433440`,
 `blacksmith-6vcpu-macos-15`) of `.github/workflows/native.yml` —
-artifact `cross-platform-blacksmith-6vcpu-macos-15`, head `373bdcd`.
+artifact `cross-platform-blacksmith-6vcpu-macos-15`, head `0da986e`.
 Carried here: the required product-test leg (`native-test.log` plus the
 new `boundary_test.rb` compile/run logs under `native-test/`), and the
 M0 regression legs (`dist-verify.log`, `toolchain-repros.log`) that the
