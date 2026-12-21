@@ -21,6 +21,7 @@ registry and no public server API yet (M2).
 | --- | --- |
 | `Boundary.handle_text(text, surface)` | One wire text frame in: `JSONCodec` decode + `Envelope.process` classification + boundary handling. Unparseable text (bad JSON, invalid UTF-8, non-String) is `-32700` with no `id` member. |
 | `Boundary.handle_value(value, surface)` | Same pipeline for an already-decoded JSON value (`Envelope.classify`). Non-object values are `-32600`. |
+| `Boundary.handle_classified(classified, surface)` | Public classified-frame seam ([#51](https://github.com/ttbc-dev/ruby-mcp/issues/51)): one `Envelope` outcome in (`Envelope.process` / `Envelope.classify` result — `Invalid`, `InboundResponse`, `Notification` or `Request`) and the same boundary outcome out, without re-running decoding or classification. M2 session routing uses it to route `Invalid` / `InboundResponse` / `Notification` itself before handing `Request` to this one call. A value that is not an `Envelope` outcome fails closed as sanitized `-32603` with no `id` member. |
 | `Boundary::Reply` | `#envelope` (deeply frozen module-owned JSON object), `#json` (the only sanctioned serialization path, `Envelope.reply_json`), `#error?`. Every reply carries `jsonrpc: "2.0"`, the request `id` echoed byte-exact (a module-owned plain String copy for String ids, or the Integer; the member absent — never `null` — when the id was unreadable/invalid or not encodable as wire JSON, e.g. an ASCII-8BIT String passed through `handle_value`), and exactly one of `result`/`error`. |
 | `Boundary::Silence` | `#reason` (local diagnostic string, not wire output: `"notification"` or `"inbound-response"`). Nothing is written for this frame. |
 | `Boundary::Surface` | Frozen, pre-validated server view: `server_info` (Implementation), optional `instructions`, `tools` (frozen Array of validated `Payload::ToolMetadata` — `#name`/`#input_schema`/`#meta` accessors, not the declaration Hashes the constructor accepts), `handler` (a `Boundary::Handler`). |
@@ -176,10 +177,16 @@ re-implement any M1 decision:
 2. **Handler**: implement `Boundary::Handler#invoke` per tool; return a
    `CallToolResult`-shaped Hash (or `Payload::CallToolResult`); raise
    for tool execution failures (mapped in-band per D-7).
-3. **Transport**: frame stdio per M0-C evidence (LF framing, bound,
-   EOF), call `Boundary.handle_text(line, surface)`, write `Reply#json`
-   plus newline when the outcome is a `Reply`, and write nothing for a
-   `Silence`. stdout carries only MCP messages.
+3. **Transport + classification seam**: frame stdio per M0-C evidence
+   (LF framing, bound, EOF). Classify each complete text frame once with
+   `Envelope.process` (or `Envelope.classify` for already-decoded
+   values), route `Invalid` / `InboundResponse` / `Notification` in the
+   session layer per [server-contract.md](server-contract.md), and hand
+   `Request` to `Boundary.handle_classified(request, surface)`. Write
+   `Reply#json` plus newline when the outcome is a `Reply`, and write
+   nothing for a `Silence`. `Boundary.handle_text` / `handle_value`
+   remain one-call conveniences; a session must not re-run classification
+   to reach the seam. stdout carries only MCP messages.
 4. **Session state (M2-only, before/after the boundary)**: initialize-once
    (`pc-req-dup-init`), in-flight id uniqueness (`pc-id-uniqueness`),
    `notifications/cancelled` routing (the boundary validates its shape

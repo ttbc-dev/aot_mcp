@@ -17,6 +17,7 @@ module RubyMCP
     #
     #   Boundary.handle_text(text, surface)   # wire text -> outcome
     #   Boundary.handle_value(value, surface) # decoded JSON -> outcome
+    #   Boundary.handle_classified(classified, surface) # Envelope outcome -> outcome
     #
     # The outcome is either a Reply (an envelope to write back, or
     # serialize with #json) or a Silence (nothing is written — a
@@ -273,6 +274,14 @@ module RubyMCP
 
       # --- Pipeline ---------------------------------------------------
 
+      # Public classified-frame seam (issue #51): one Envelope outcome in
+      # (the result of Envelope.process / Envelope.classify), one boundary
+      # outcome out, without re-running decoding or classification. M2
+      # session routing uses this after handling Invalid / InboundResponse /
+      # Notification itself and before request admission. Routing is the
+      # same single implementation used by handle_text/handle_value; a
+      # value that is not an Envelope outcome fails closed as sanitized
+      # -32603 with no id member.
       def self.handle_classified(classified, surface)
         klass = exact_class(classified)
         if Envelope::Invalid.equal?(klass)
@@ -653,7 +662,7 @@ module RubyMCP
         nil
       end
 
-      private_class_method :handle_classified, :handle_notification,
+      private_class_method :handle_notification,
                            :handle_request, :dispatch_request,
                            :handle_initialize, :handle_ping,
                            :handle_tools_list, :handle_tools_call,

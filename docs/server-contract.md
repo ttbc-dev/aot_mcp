@@ -56,7 +56,7 @@ M2 adds state and I/O around existing outcomes.
 | --- | --- |
 | M1 codec/envelope | `Protocol::JSONCodec.decode` / `encode`, `Envelope.process(text)` / `classify(value)`, `Envelope::Request`, `Notification`, `InboundResponse`, `Invalid#reply`, `result_envelope`, `error_envelope`, `reply_json` |
 | M1 payload/schema | `Payload.contract_for`, method-specific validators/builders, `Schema::Definition.declare_tool_root`, `Schema::Validator.validate_tool`; bounded typed outcomes |
-| M1 composition | `Boundary.handle_text` / `handle_value`, returning `Reply#envelope`, `#json`, `#error?` or `Silence#reason`; `Surface.new(server_info:, tools:, handler:, instructions: nil)` and `Handler#invoke(name, arguments)`. The classified-frame seam `handle_classified` is a `private_class_method` in M1-H; its public form is pending [#51](https://github.com/ttbc-dev/ruby-mcp/issues/51). |
+| M1 composition | `Boundary.handle_text` / `handle_value` and the public classified-frame seam `Boundary.handle_classified(classified, surface)` ([#51](https://github.com/ttbc-dev/ruby-mcp/issues/51)), returning `Reply#envelope`, `#json`, `#error?` or `Silence#reason`; `Surface.new(server_info:, tools:, handler:, instructions: nil)` and `Handler#invoke(name, arguments)`. |
 | Lifecycle (#41) | Own state and validated client info, capabilities and negotiated version. Return admission/transition outcomes. |
 | Request accounting (#42) | Own typed IDs, active work and tokens. Route validated notifications and consume responses. |
 | Registry (#43) | Own startup declarations, handler instances and sealed lookup/list view. |
@@ -67,8 +67,8 @@ M2 adds state and I/O around existing outcomes.
 Process each complete text frame once with `Envelope.process`.
 Handle `Invalid` before session admission, and route `InboundResponse`
 and `Notification` independently from requests. For a request, apply
-session admission and call the classified-frame boundary seam
-(`Boundary.handle_classified`, made public by
+session admission and call the public classified-frame boundary seam
+`Boundary.handle_classified(classified, surface)` (exposed by
 [#51](https://github.com/ttbc-dev/ruby-mcp/issues/51)) with the sealed
 surface. Use existing payload validators when lifecycle or token state
 needs typed params; do not dispatch until validation succeeds. Reuse
@@ -373,7 +373,7 @@ Additional gates requiring explicit disposition:
 | --- | --- |
 | M1 final-head evidence and approval | #30 closed on 2026-12-21, before the #40 freeze. Preserve every scoped maintainer acceptance verbatim. |
 | Progress-token integer discrepancy | Resolved by #49: the M1 decision, documentation and tests land with the correction; #42 consumes the corrected M1 outcome for token correlation. |
-| Classified-frame boundary seam | #51 corrects M1; #44 and #46 are blocked for the dispatch path until the public seam and matching tests land. |
+| Classified-frame boundary seam | Resolved by #51: `Boundary.handle_classified(classified, surface)` is public with authored tests for every classified outcome shape; #44 and #46 consume the seam for the dispatch path. |
 | Seen-history burn and hard cap | Open policy question: a payload-rejected classified request consumes its ID (a corrected retry with the same ID then gets `-32600`), and the 4,096-ID cap ends the session. #42 owns the table semantics; #40 records whether this is the intended product behavior or completed IDs should be evictable, before sign-off. |
 | Progress-token uniqueness invariant | "Unique among active requests" is unreachable under the one-active-request model. #40/#42 record whether it is retained for a future interleaved model or removed. |
 | Prompt ping during long work, cancellation and shutdown limits | #42/#46 model, #47 actual wire measurement. #40 records verified model or scoped maintainer acceptance before M2 sign-off. |
