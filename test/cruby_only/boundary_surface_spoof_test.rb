@@ -106,4 +106,75 @@ decoded = RubyMCP::Protocol::JSONCodec.decode(out.json)
 assert_equal("ok", decoded["result"]["content"][0]["text"],
              "singleton equal? on a nested Hash does not spoof cycle detection")
 
+# A compare_by_identity Hash can iterate string-equal-but-distinct
+# keys — members an ordinary String-keyed Hash cannot retain — so the
+# isolate_json copy would silently lose one. It must be rejected as
+# Boundary::NonJsonValue instead (M1-E copy_json_value admission
+# parity). A plain Hash cannot hold duplicate string-equal keys —
+# String keys are duplicated+frozen at insertion — so identity-keyed
+# input is the only collapse vector.
+collapsing_meta = {}
+collapsing_meta.compare_by_identity
+collapsing_meta["x".dup] = 1
+collapsing_meta["x".dup] = 2
+
+class CollapsingResultHandler < B::Handler
+  def initialize(meta)
+    @meta = meta
+  end
+
+  def invoke(_name, _arguments)
+    { "content" => [{ "type" => "text", "text" => "ok" }],
+      "structuredContent" => { "data" => @meta } }
+  end
+end
+
+# Nested inside a handler result's structuredContent, the collapsing
+# Hash survives M1-G's top-level shape copy and reaches isolate_json.
+collapse_surface = B::Surface.new(server_info: INFO, tools: [GOOD_TOOL],
+                                  handler: CollapsingResultHandler.new(collapsing_meta))
+out = B.handle_value({ "jsonrpc" => "2.0", "id" => 8, "method" => "tools/call",
+                       "params" => { "name" => "echo", "arguments" => {} } }, collapse_surface)
+decoded = RubyMCP::Protocol::JSONCodec.decode(out.json)
+assert_equal(-32603, decoded["error"]["code"],
+             "collapsing nested Hash in a handler result is sanitized -32603")
+
+# The same collapse nested inside a tool declaration's _meta is
+# rejected at Surface construction.
+collapsing_tool_meta = {}
+collapsing_tool_meta.compare_by_identity
+collapsing_tool_meta["k".dup] = 1
+collapsing_tool_meta["k".dup] = 2
+assert_raises(ArgumentError, "Surface: tool _meta with collapsing keys is rejected") do
+  B::Surface.new(server_info: INFO, handler: SpoofHandler.new, tools: [
+    { "name" => "meta-tool", "inputSchema" => { "type" => "object" },
+      "_meta" => { "nested" => collapsing_tool_meta } }
+  ])
+end
+
+# A unique-key compare_by_identity Hash collapses nothing: the copy
+# normalizes it to a plain Hash and the value is served (M1-E
+# copy_json_value semantics — only a shrinking copy is non-JSON).
+unique_meta = {}
+unique_meta.compare_by_identity
+unique_meta["a".dup] = 1
+unique_meta["b".dup] = 2
+class UniqueMetaHandler < B::Handler
+  def initialize(meta)
+    @meta = meta
+  end
+
+  def invoke(_name, _arguments)
+    { "content" => [{ "type" => "text", "text" => "ok" }],
+      "_meta" => { "nested" => @meta } }
+  end
+end
+unique_surface = B::Surface.new(server_info: INFO, tools: [GOOD_TOOL],
+                                handler: UniqueMetaHandler.new(unique_meta))
+out = B.handle_value({ "jsonrpc" => "2.0", "id" => 10, "method" => "tools/call",
+                       "params" => { "name" => "echo", "arguments" => {} } }, unique_surface)
+decoded = RubyMCP::Protocol::JSONCodec.decode(out.json)
+assert_equal({ "a" => 1, "b" => 2 }, decoded["result"]["_meta"]["nested"],
+             "unique-key compare_by_identity Hash is normalized, not rejected")
+
 puts "boundary_surface_spoof: PASS"

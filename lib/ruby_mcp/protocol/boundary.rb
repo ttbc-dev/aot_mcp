@@ -423,7 +423,7 @@ module RubyMCP
         check_klass = exact_class(check)
         if Schema::Validator::Valid.equal?(check_klass)
           # The handler receives a deeply frozen module-owned copy of the
-          # admitted argument tree (see isolate_arguments): no in-place
+          # admitted argument tree (see isolate_json): no in-place
           # mutation, top-level or nested, can reach the caller's frame.
           invoke_tool(request.id, surface, tool, isolate_json(arguments))
         elsif Schema::Validator::Invalid.equal?(check_klass)
@@ -500,9 +500,13 @@ module RubyMCP
       # rejected with NonJsonValue, and cycles / nesting beyond
       # MAX_ISOLATE_DEPTH raise NonJsonValue instead of recursing without
       # bound (a SystemStackError is not a StandardError and would escape
-      # the fail-closed paths). Hash keys and String values are fresh
-      # frozen copies; numbers/booleans/nil are immutable and passed
-      # through. A handler mutating any level in place raises
+      # the fail-closed paths). A Hash whose iterated keys collapse to
+      # fewer distinct strings in a plain Hash (a compare_by_identity
+      # input can carry them) is rejected as NonJsonValue — a decoded
+      # JSON object can never carry it (M1-E copy_json_value parity).
+      # Hash keys and String values are fresh frozen copies;
+      # numbers/booleans/nil are immutable and passed through. A handler
+      # mutating any level in place raises
       # FrozenError and leaves the caller's decoded frame untouched; a
       # handler retaining its result Hash cannot mutate a built Reply
       # afterwards.
@@ -515,11 +519,21 @@ module RubyMCP
           guard_container(value, ancestors, depth)
           ancestors.push(value)
           out = Hash.new
+          pairs = 0
           ::Hash.instance_method(:each).bind(value).call do |key, element|
+            pairs += 1
             unless ::String.equal?(exact_class(key)) && encodable_string?(key)
               raise NonJsonValue, "object key is not an encodable String"
             end
             out[String.new(key).freeze] = isolate_json(element, ancestors, depth + 1)
+          end
+          # A compare_by_identity input can carry string-equal-but-
+          # distinct keys that collapse in an ordinary hash — a decoded
+          # JSON object never contains them, so a shrinking copy means
+          # the input was outside the JSON domain (same admission rule
+          # as M1-E's copy_json_value).
+          if out.size != pairs
+            raise NonJsonValue, "object keys must be distinct strings"
           end
           ancestors.pop
           out.freeze
