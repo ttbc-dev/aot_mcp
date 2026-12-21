@@ -362,10 +362,13 @@
 {"event":"write","bytes":4096}
 {"event":"write","bytes":4096}
 {"event":"write","bytes":1}
+{"event":"check","label":"oversize bytes sent within shared write deadline","ok":true}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}"}
 {"event":"check","label":"overlimit without LF -> -32600 before terminator","ok":true}
 {"event":"write","bytes":1}
+{"event":"check","label":"resync LF write delivered","ok":true}
 {"event":"write","bytes":48}
+{"event":"check","label":"resync frame write delivered","ok":true}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":17,\"result\":{\"ok\":true}}"}
 {"event":"check","label":"valid frame served after discard/resync","ok":true}
 {"event":"check","label":"no duplicate oversize outcome","ok":true}
@@ -628,6 +631,7 @@
 {"event":"write","bytes":4096}
 {"event":"write","bytes":4096}
 {"event":"write","bytes":1}
+{"event":"check","label":"oversize bytes sent within shared write deadline","ok":true}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}"}
 {"event":"check","label":"oversize crossing emits one error","ok":true}
 {"event":"write","bytes":4096}
@@ -1142,8 +1146,11 @@
 {"event":"write","bytes":4096}
 {"event":"write","bytes":4096}
 {"event":"write","bytes":4096}
+{"event":"check","label":"2 MiB discard sent within shared write deadline","ok":true}
 {"event":"write","bytes":1}
+{"event":"check","label":"resync LF write delivered","ok":true}
 {"event":"write","bytes":48}
+{"event":"check","label":"resync frame write delivered","ok":true}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":18,\"result\":{\"ok\":true}}"}
 {"event":"check","label":"2 MiB discard resynchronizes and serves next frame","ok":true}
 {"event":"check","label":"no duplicate oversize after long discard","ok":true}

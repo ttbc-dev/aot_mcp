@@ -53,9 +53,11 @@ class Session
   # Deadline-bounded nonblocking write loop: a child that stops reading
   # can never hang the observer past WRITE_TIMEOUT; partial writes are
   # continued until the whole payload is sent or the deadline expires.
-  def write(data)
+  # Callers that split one logical transfer over several write calls pass
+  # a shared absolute deadline so the aggregate stays bounded too.
+  def write(data, deadline: nil)
     payload = data.b
-    deadline = now + @write_timeout
+    deadline ||= now + @write_timeout
     offset = 0
     while offset < payload.bytesize
       begin
@@ -353,15 +355,20 @@ CASES = {
   "oversize_without_lf_recovery" => lambda do |s, c|
     prefix = "b" * READ_CHUNK_BYTES
     sent = 0
+    # One shared deadline for the whole chunked transfer: a child that
+    # stalls mid-frame fails the case in bounded time instead of
+    # spending a fresh WRITE_TIMEOUT on every 4 KiB chunk.
+    deadline = now + WRITE_TIMEOUT
     while sent < MAX_FRAME_BYTES + 1
       size = [prefix.bytesize, MAX_FRAME_BYTES + 1 - sent].min
-      s.write(prefix.slice(0, size))
+      break unless s.write(prefix.slice(0, size), deadline: deadline)
       sent += size
     end
+    c.check(sent == MAX_FRAME_BYTES + 1, "oversize bytes sent within shared write deadline")
     err = s.read_json_line
     c.check(error_frame?(err, -32_600, false), "overlimit without LF -> -32600 before terminator")
-    s.write("\n")
-    s.write(request(17) + "\n")
+    c.check(s.write("\n", deadline: deadline), "resync LF write delivered")
+    c.check(s.write(request(17) + "\n", deadline: deadline), "resync frame write delivered")
     ok = s.read_json_line
     c.check(reply_ok?(ok, 17), "valid frame served after discard/resync")
     quiet_ok?(s, c, "no duplicate oversize outcome")
@@ -370,21 +377,26 @@ CASES = {
   "long_discard_recovery" => lambda do |s, c|
     prefix = "c" * READ_CHUNK_BYTES
     sent = 0
+    deadline = now + WRITE_TIMEOUT
     while sent < MAX_FRAME_BYTES + 1
       size = [prefix.bytesize, MAX_FRAME_BYTES + 1 - sent].min
-      s.write(prefix.slice(0, size))
+      break unless s.write(prefix.slice(0, size), deadline: deadline)
       sent += size
     end
+    c.check(sent == MAX_FRAME_BYTES + 1, "oversize bytes sent within shared write deadline")
     err = s.read_json_line
     c.check(error_frame?(err, -32_600, false), "oversize crossing emits one error")
-    # Discard 2 MiB without LF, then resync and serve a valid frame.
+    # Discard 2 MiB without LF, then resync and serve a valid frame —
+    # again under one shared deadline for the whole transfer.
     discarded = 0
+    discard_deadline = now + WRITE_TIMEOUT
     while discarded < 2 * 1024 * 1024
-      s.write(prefix)
+      break unless s.write(prefix, deadline: discard_deadline)
       discarded += prefix.bytesize
     end
-    s.write("\n")
-    s.write(request(18) + "\n")
+    c.check(discarded == 2 * 1024 * 1024, "2 MiB discard sent within shared write deadline")
+    c.check(s.write("\n", deadline: discard_deadline), "resync LF write delivered")
+    c.check(s.write(request(18) + "\n", deadline: discard_deadline), "resync frame write delivered")
     ok = s.read_json_line
     c.check(reply_ok?(ok, 18), "2 MiB discard resynchronizes and serves next frame")
     quiet_ok?(s, c, "no duplicate oversize after long discard")

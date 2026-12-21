@@ -9,9 +9,11 @@ isolation. Verified source revision:
 `534f2ea` (merged `origin/main` at `d57affb`, including #51/#42/#43/#41/#44,
 with the M2-F library, fixture, observer and tests after closing the
 manifest-review and shadow-review findings, plus stale-binary removal
-before the native fixture compile); this results document and
-its evidence files are committed after that revision (no
-`lib/`/`test/`/Makefile` changes after it).
+before the native fixture compile); the shadow-verdict convergence
+committed alongside this document bounds chunked writes in the observer
+under one shared deadline per transfer, extends the stale-artifact
+removal to the `.tmp/transport/` outputs, and corrects the
+`test/cruby_only` README. `lib/` is unchanged after `534f2ea`.
 
 ## Reproduction
 
@@ -47,6 +49,8 @@ RUBYOPT=--enable-frozen-string-literal \
 ruby tools/native_test.rb
 RUBY=$HOME/.local/share/mise/installs/ruby/4.0.10/bin/ruby \
   make transport-test
+$HOME/.local/share/mise/installs/ruby/4.0.10/bin/ruby \
+  test/cruby_only/stdio_transport_driver.rb --self-test
 ```
 
 - Bounds (fixed by M2-A contract and exercised by tests):
