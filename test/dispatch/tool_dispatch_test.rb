@@ -245,6 +245,14 @@ list_json = Codec.encode(list_result)
 assert_equal(false, list_json.include?("EchoTool"), "tools/list never leaks handler class names")
 assert_equal(false, list_json.include?("SumTool"), "tools/list never leaks handler class names")
 
+cursor_page = assert_result_reply(
+  dispatch_frame(consumer_dispatch, "cursor-page", "tools/list", { "cursor" => "whatever" }),
+  "cursor-page", "non-empty registry string cursor"
+)
+assert_equal(["echo", "sum", "shout"], cursor_page["tools"].map { |tool| tool["name"] },
+             "non-empty string cursor returns the same full page")
+assert_equal(false, cursor_page.key?("nextCursor"), "non-empty string cursor emits no nextCursor")
+
 echo_result = assert_result_reply(
   dispatch_frame(consumer_dispatch, 1, "tools/call", { "name" => "echo", "arguments" => { "text" => "hi" } }),
   1, "consumer echo tools/call"

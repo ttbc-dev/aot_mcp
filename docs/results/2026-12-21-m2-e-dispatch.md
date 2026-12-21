@@ -17,11 +17,12 @@ transport or lifecycle state. Contract notes are recorded in
 
 - Date, host: 2026-12-21, macOS arm64 (Darwin 25.6.0).
 - Source: branch `issue-44-agent`; base `origin/main`
-  `18a8cdf73f28d5b2e57698c1e264b9dcecfd0264` (merge of PR #53);
+  `343fe8cb43f8c97942329ee15566684804fa35c6` (merge of PR #55);
   implementation commit
   `d7782e2c19be85ae683e8ffb03aa86dab2fdef15` (library, product tests
-  and contract notes). Verification and evidence logs were rerun after
-  adding this results document, which is documentation-only.
+  and contract notes); verification and evidence rerun at merge commit
+  `394cf8c79a330d486f4f9dfff3e35981b1ac5f6b`. This results document is
+  documentation-only after that tested source revision.
 - Toolchain pins: [docs/pins/toolchain.json](../pins/toolchain.json) —
   CRuby development pin 4.0.10, supported series 3.4.x/4.0.x, Spinel
   `22e9582018369e9156ac36a2ccf599dede7916c3` at
@@ -58,9 +59,9 @@ mise exec ruby@4.0.10 -- ruby --enable-frozen-string-literal -Ilib test/dispatch
 
 | Check | Expected | Actual | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| `make check` @ CRuby 4.0.10 | all legs green, 13 product entries | all green incl. 13 product entries, exit 0 | PASS | [cruby-4.0.10-check.log](2026-12-21-m2-e-dispatch/cruby-4.0.10-check.log) |
-| `make check` @ CRuby 3.4.13 | all legs green, 13 product entries | all green incl. 13 product entries, exit 0 | PASS | [cruby-3.4.13-check.log](2026-12-21-m2-e-dispatch/cruby-3.4.13-check.log) |
-| `make native-test REQUIRE=1` (pinned Spinel, macOS arm64) | every entry compiled+ran | 13/13 PASS; `tool_dispatch_test` compiled and ran natively | PASS | [native-test log](2026-12-21-m2-e-dispatch/native-test-darwin-arm64.log), [dispatch compile](2026-12-21-m2-e-dispatch/tool_dispatch_test.compile.log)/[run](2026-12-21-m2-e-dispatch/tool_dispatch_test.run.log) |
+| `make check` @ CRuby 4.0.10 | all legs green, 14 product entries | all green incl. 14 product entries, exit 0 | PASS | [cruby-4.0.10-check.log](2026-12-21-m2-e-dispatch/cruby-4.0.10-check.log) |
+| `make check` @ CRuby 3.4.13 | all legs green, 14 product entries | all green incl. 14 product entries, exit 0 | PASS | [cruby-3.4.13-check.log](2026-12-21-m2-e-dispatch/cruby-3.4.13-check.log) |
+| `make native-test REQUIRE=1` (pinned Spinel, macOS arm64) | every entry compiled+ran | 14/14 PASS; `tool_dispatch_test` compiled and ran natively | PASS | [native-test log](2026-12-21-m2-e-dispatch/native-test-darwin-arm64.log), [dispatch compile](2026-12-21-m2-e-dispatch/tool_dispatch_test.compile.log)/[run](2026-12-21-m2-e-dispatch/tool_dispatch_test.run.log) |
 | `make native-smoke` (pinned Spinel, macOS arm64) | `smoke: PASS` | PASS | PASS | [native-smoke log](2026-12-21-m2-e-dispatch/native-smoke-darwin-arm64.log) |
 | `make native-probes` (pinned Spinel, macOS arm64) | 6 M0 probes match goldens | 6 PASS | PASS | [native-probes log](2026-12-21-m2-e-dispatch/native-probes-darwin-arm64.log) |
 | CRuby 4.0.10 frozen-string-literal oracle (`tool_dispatch_test`) | entry PASS | `tool_dispatch: PASS` | PASS | [fsl dispatch](2026-12-21-m2-e-dispatch/cruby-4.0.10-fsl-dispatch.log) |
@@ -74,7 +75,7 @@ Spinel build above):
 | --- | --- | --- |
 | Construction and adapter | unsealed/wrong-type registry and invalid server_info rejected `ArgumentError`; adapter subclasses `Boundary::Handler`; direct missing-handler invocation fails closed `HandlerContractError` | PASS |
 | Empty registry and cursor policy | `tools/list` returns `{"tools"=>[]}` with no `nextCursor`; omitted/empty/unrecognized/unicode string cursors return the same page; `null` and non-string cursors `-32602` exact IDs | PASS |
-| Multiple consumer tools | real registry with EchoTool/SumTool/ShoutTool preserves insertion order, validates as M1 ListToolsResult, exposes only Tool metadata (no handler/call/internal fields/class names); calls reach each consumer handler through `call(arguments)` | PASS |
+| Multiple consumer tools | real registry with EchoTool/SumTool/ShoutTool preserves insertion order, validates as M1 ListToolsResult, exposes only Tool metadata (no handler/call/internal fields/class names); non-empty string cursor returns the same full page without nextCursor; calls reach each consumer handler through `call(arguments)` | PASS |
 | `tools/call` params/arguments | valid arguments invoke once with frozen arguments; omitted arguments normalize to a fresh frozen `{}` per call; explicit null/array/string arguments, missing/non-string name, non-object/null params, task-augmented call, unknown/empty name all `-32602` with zero invocations | PASS |
 | Schema/budget validation | wrong type/missing required/extra closed/minLength are in-band `isError:true` with pinned sanitized text and zero invocations; 105-deep argument budget exhaustion is sanitized `-32603 Internal error` with zero invocations | PASS |
 | Result validation | structured success conforms to outputSchema; explicit `isError` tool error is in-band and exempt from outputSchema; output-schema mismatch, missing structuredContent, malformed content and non-JSON structuredContent are sanitized `-32603` and never serialized | PASS |
