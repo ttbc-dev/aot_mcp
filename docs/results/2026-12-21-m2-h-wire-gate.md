@@ -8,13 +8,17 @@ is not claimed by this document**: two scoped conditions named under
 "Open conditions for sign-off" require explicit maintainer acceptance.
 
 Issue: #47 — M2-H: Gate M2 with product wire contracts and real MCP
-client interop. Verified source revision: `80ebc43` (branch
+client interop. Verified source revision: `80ebc43` plus the
+shadow-verdict fix commit closing verdict `dcd82060e50b` (branch
 `issue-47-agent`, stacked on `issue-46-agent` `a9cd171` and
 `issue-45-agent` `68572c6` because PR #57/#59 are converged but
 unmerged and the user directed implementing the next task as a
-hand-off); this results document and its evidence files are committed
-after that revision (no `lib/`, `test/`, `examples/` or workflow changes
-between the verified revision and the evidence commit).
+hand-off); the fix commit adds a write-deadline self-test control
+(24 → 25 controls; the CI-leg logs below were recorded before it and
+still show 24/24). This results document and its evidence files are
+committed after that revision (no `lib/`, `test/`, `examples/` or
+workflow changes between the verified revision and the evidence
+commit).
 
 ## Reproduction
 
@@ -35,7 +39,7 @@ between the verified revision and the evidence commit).
   client dependency).
 - Inputs: authored wire driver
   [test/cruby_only/stdio_wire_driver.rb](../../test/cruby_only/stdio_wire_driver.rb)
-  (13 cases + 24 verifier self-test controls), library-backed wire
+  (13 cases + 25 verifier self-test controls), library-backed wire
   fixture [test/server/fixtures/wire_fixture.rb](../../test/server/fixtures/wire_fixture.rb)
   composing the real `RubyMCP::Server`, real-client smoke
   [test/cruby_only/sdk_client_smoke.rb](../../test/cruby_only/sdk_client_smoke.rb)
@@ -80,7 +84,7 @@ gh workflow run native.yml --ref issue-47-agent   # Linux + macOS CI legs
 | Native product tests, pinned Spinel `22e95820`, macOS arm64 (local) | 18/18 PASS | 18/18 PASS | PASS | [native-product-tests-macos-arm64.txt](2026-12-21-m2-h-wire-gate/native-product-tests-macos-arm64.txt) |
 | Native product tests, pinned Spinel, macOS CI leg | 18/18 PASS | 18/18 PASS | PASS | [ci-macos-native-test.log](2026-12-21-m2-h-wire-gate/ci-macos-native-test.log) |
 | Native product tests, pinned Spinel, Linux x86-64 CI leg | 18/18 PASS | 18/18 PASS (`x86_64-linux`) | PASS | [ci-ubuntu-native-test.log](2026-12-21-m2-h-wire-gate/ci-ubuntu-native-test.log) |
-| Authored wire driver + verifier self-test, CRuby fixture (macOS arm64 local) | 24/24 self-test; 13/13 PASS | 24/24; 13/13 PASS | PASS | [wire-driver-macos-arm64.txt](2026-12-21-m2-h-wire-gate/wire-driver-macos-arm64.txt), [summary](2026-12-21-m2-h-wire-gate/summary-cruby.json), [transcript](2026-12-21-m2-h-wire-gate/transcript-cruby.jsonl) |
+| Authored wire driver + verifier self-test, CRuby fixture (macOS arm64 local) | 25/25 self-test; 13/13 PASS | 25/25; 13/13 PASS | PASS | [wire-driver-macos-arm64.txt](2026-12-21-m2-h-wire-gate/wire-driver-macos-arm64.txt), [summary](2026-12-21-m2-h-wire-gate/summary-cruby.json), [transcript](2026-12-21-m2-h-wire-gate/transcript-cruby.jsonl) |
 | Authored wire driver, compiled pinned Spinel fixture (macOS arm64 local) | 13/13 PASS | 13/13 PASS | PASS | [wire-driver-macos-arm64.txt](2026-12-21-m2-h-wire-gate/wire-driver-macos-arm64.txt), [summary](2026-12-21-m2-h-wire-gate/summary-native.json), [transcript](2026-12-21-m2-h-wire-gate/transcript-native.jsonl), [compile log](2026-12-21-m2-h-wire-gate/native.compile.log) |
 | Authored wire driver + self-test, macOS CI leg | 24/24; 13/13 CRuby; 13/13 native | all PASS | PASS | [ci-macos-wire-test.log](2026-12-21-m2-h-wire-gate/ci-macos-wire-test.log) |
 | Authored wire driver + self-test, Linux x86-64 CI leg | 24/24; 13/13 CRuby; 13/13 native | all PASS | PASS | [ci-ubuntu-wire-test.log](2026-12-21-m2-h-wire-gate/ci-ubuntu-wire-test.log) |
@@ -99,7 +103,7 @@ gh workflow run native.yml --ref issue-47-agent   # Linux + macOS CI legs
 `invocation_negative_controls`, `handler_failure_isolation`,
 `bad_result_sanitized`, `silence_frames`, `frame_recovery`,
 `duplicate_ids_and_types`, `cancellation_race`, `ping_during_long_work`,
-`clean_shutdown`. Negative controls (`--self-test`, 24 checks) prove
+`clean_shutdown`. Negative controls (`--self-test`, 25 checks) prove
 every expectation predicate rejects wrong ID, wrong code, wrong channel,
 `result`+`error`, malformed error objects, invalid results, missing
 replies within deadline and unexpected extra replies.

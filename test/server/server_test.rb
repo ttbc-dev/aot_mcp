@@ -102,6 +102,31 @@ class CountingHandler
   end
 end
 
+# Makes the private serve_admitted seam callable so a probe dispatch can
+# observe tracker state at dispatch entry — the one accounting property
+# the wire level cannot show (no frame interleaves a synchronous
+# request).
+class ActiveOrderServer < Server
+  public :serve_admitted
+end
+
+# Records tracker.active? at the moment the boundary is entered, then
+# delegates to the real ToolDispatch so replies stay the boundary's own.
+class ActiveProbeDispatch
+  attr_reader :active_seen
+
+  def initialize(inner, tracker)
+    @inner = inner
+    @tracker = tracker
+    @active_seen = []
+  end
+
+  def handle_classified(request)
+    @active_seen << @tracker.active?
+    @inner.handle_classified(request)
+  end
+end
+
 def frame(hash)
   JSON.generate(hash) + "\n"
 end
@@ -581,5 +606,85 @@ short_status = example_server.serve_stdio(
 assert_equal(1, short_status, "short write returns 1")
 assert_equal(1, short_output.write_attempts, "short write is not retried")
 assert_equal(0, short_output.writes.length, "short write records no message")
+
+# --- pre-dispatch rejection carries no active record ------------------
+
+# tools/list and tools/call requests the boundary rejects before handler
+# invocation (invalid or unsupported params, task-augmented call) are
+# answered -32602 before dispatch and without an active record — the
+# same ordering the lifecycle applies to initialize/ping.
+order_server = ActiveOrderServer.new(server_info: SERVER_INFO, instructions: INSTRUCTIONS)
+order_server.register(EchoTool::METADATA, EchoTool.new)
+order_server.seal
+order_lifecycle = RubyMCP::Session::Lifecycle.new(
+  server_info: SERVER_INFO, instructions: INSTRUCTIONS
+)
+order_tracker = RubyMCP::Session::RequestTracker.new
+order_dispatch = ActiveProbeDispatch.new(
+  RubyMCP::ToolDispatch.new(
+    registry: order_server.registry,
+    server_info: SERVER_INFO,
+    instructions: INSTRUCTIONS
+  ),
+  order_tracker
+)
+order_output = MemoryOutput.new
+order_transport = RubyMCP::Transport::Stdio.new(input: MemoryInput.new(""), output: order_output)
+
+pre_rejected = [
+  ["fractional progressToken",
+   { "jsonrpc" => "2.0", "id" => 1, "method" => "tools/call",
+     "params" => { "name" => "echo", "arguments" => { "text" => "x" },
+                   "_meta" => { "progressToken" => 1.5 } } }],
+  ["null progressToken",
+   { "jsonrpc" => "2.0", "id" => 2, "method" => "tools/call",
+     "params" => { "name" => "echo", "arguments" => { "text" => "x" },
+                   "_meta" => { "progressToken" => nil } } }],
+  ["explicit null arguments",
+   { "jsonrpc" => "2.0", "id" => 3, "method" => "tools/call",
+     "params" => { "name" => "echo", "arguments" => nil } }],
+  ["task-augmented call",
+   { "jsonrpc" => "2.0", "id" => 4, "method" => "tools/call",
+     "params" => { "name" => "echo", "arguments" => { "text" => "x" },
+                   "task" => { "ttl" => 100 } } }],
+  ["invalid tools/list params",
+   { "jsonrpc" => "2.0", "id" => 5, "method" => "tools/list",
+     "params" => { "cursor" => nil } }]
+]
+
+pre_rejected.each do |label, hash|
+  request = Envelope.process(JSON.generate(hash))
+  assert_equal(Envelope::Request, request.class, "#{label}: still a classified request")
+  order_tracker.record(request)
+  result = order_server.serve_admitted(
+    order_transport, order_lifecycle, order_tracker, order_dispatch, request
+  )
+  assert_equal(nil, result, "#{label}: serve_admitted keeps the loop open")
+  assert_equal(false, order_tracker.active?, "#{label}: no active record after rejection")
+end
+
+# A dispatchable call still runs under the one active record.
+request = Envelope.process(
+  JSON.generate(
+    "jsonrpc" => "2.0", "id" => 6, "method" => "tools/call",
+    "params" => { "name" => "echo", "arguments" => { "text" => "ok" } }
+  )
+)
+order_tracker.record(request)
+order_server.serve_admitted(order_transport, order_lifecycle, order_tracker, order_dispatch, request)
+
+assert_equal([false, false, false, false, false, true], order_dispatch.active_seen,
+             "rejected payloads dispatch without an active record; valid call under one")
+assert_equal(false, order_tracker.active?, "active record released after the valid call")
+
+order_replies = decoded(order_output, "pre-dispatch rejection")
+assert_equal(6, order_replies.length, "rejection replies plus the valid call reply")
+assert_error(order_replies[0], -32_602, 1, "fractional progressToken -32602")
+assert_error(order_replies[1], -32_602, 2, "null progressToken -32602")
+assert_error(order_replies[2], -32_602, 3, "null arguments -32602")
+assert_error(order_replies[3], -32_602, 4, "task-augmented -32602")
+assert_error(order_replies[4], -32_602, 5, "invalid tools/list params -32602")
+order_result = assert_result(order_replies[5], 6, "valid call after rejections")
+assert_equal("echo:ok", order_result["content"][0]["text"], "valid call result")
 
 puts "server: PASS"

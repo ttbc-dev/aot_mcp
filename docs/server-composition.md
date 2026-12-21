@@ -80,14 +80,19 @@ Frame routing:
    no server-initiated requests.
 5. **`Envelope::Request`** — `RequestTracker#record` (seen-ID history
    before admission; burn-on-reject) → `Lifecycle#admit_request` →
-   `RequestTracker#start` (with the M1-validated progress token) →
-   serve:
+   `RequestTracker#start` (with the M1-validated progress token; skipped
+   for pre-dispatch payload rejections) → serve:
    - `InitializePending`: write/flush the result envelope, then
      `Lifecycle#commit_initialize(pending)`, then `finish`.
    - `Result` (`ping`): write/flush the result envelope, then `finish`.
-   - `Admitted` (`tools/list`, `tools/call`): `ToolDispatch#handle_classified`
-     (M1-H seam) → write the `Reply` envelope or nothing for `Silence`,
-     then `finish`.
+   - `Admitted` (`tools/list`, `tools/call`): payloads the boundary
+     rejects before any handler invocation — invalid/unsupported params
+     or a task-augmented call (P-9) — are answered by
+     `ToolDispatch#handle_classified`'s own `-32602`/`-32603` reply
+     without `start` and without `finish` (before dispatch, no active
+     record). Otherwise `RequestTracker#start` →
+     `ToolDispatch#handle_classified` (M1-H seam) → write the `Reply`
+     envelope or nothing for `Silence`, then `finish`.
    - `Lifecycle::Error`: write the pinned error envelope with the exact
      ID (the ID stays in seen history; no active record starts).
    - History-limit rejection (`close_after_flush`): write the final
@@ -105,7 +110,7 @@ Before any write, the serialized envelope is checked against
 reply over the bound is replaced with sanitized `-32603` carrying the
 original ID; the oversized value is never written. The replacement
 error reply itself is rechecked; if even that cannot be serialized or
-fits, the loop fails closed with status `1`. M1's `Reply#json` still
+does not fit, the loop fails closed with status `1`. M1's `Reply#json` still
 builds a complete string, so consumers remain trusted in-process code
 that bounds generated results.
 
