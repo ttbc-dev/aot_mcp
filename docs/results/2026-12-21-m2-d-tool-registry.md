@@ -5,10 +5,10 @@ CRuby 4.0.10 frozen-string-literal language oracle, and the pinned
 Spinel `22e95820`; Linux x86-64 **NOT RUN** locally.
 
 Issue: #43 — M2-D: Implement static tool registry and metadata isolation.
-Verified source revision: `74e16983555b24ce79745aa706a2def571f2b497`
-(library and product tests after closing the manifest-review findings);
-this results document and its evidence files are committed after that
-revision.
+Verified source revision: `fb3e86b259b86c1c1168ba79f82a60d1a347a745`
+(library and product tests after closing the manifest-review and shadow
+review findings); this results document and its evidence files are
+committed after that revision.
 
 ## Reproduction
 
@@ -66,8 +66,8 @@ nonzero and never prints the sentinel):
 | Invalid schema/metadata (missing/null/array/union inputSchema, malformed keyword, null/array outputSchema, bad annotation, non-JSON/cyclic `_meta`) | PASS | PASS |
 | Unsupported schema/metadata (pattern, dialect, allOf, taskSupport optional, unknown tool/annotation member) | PASS | PASS |
 | Atomic rejection leaves names, order, list and size unchanged | PASS | PASS |
-| Invalid handlers (nil, no call, private call, respond_to spoof, exploding respond_to_missing, arity 0 or 2 required) | PASS | PASS |
-| Optional/variadic/one-required-optional call signatures accepted | PASS | PASS |
+| Invalid handlers (nil, no call, private call, respond_to spoof, exploding respond_to_missing, arity 0 or 2 required, keyword-only/required-keyword call signatures) | PASS | PASS |
+| Optional/variadic/one-required-optional/optional-keyword call signatures accepted | PASS | PASS |
 | Duplicate name rejected with stable order | PASS | PASS |
 | Caller mutation of declaration isolated at every depth | PASS | PASS |
 | Returned lookup/list metadata immutable at every depth | PASS | PASS |
@@ -87,12 +87,16 @@ nonzero and never prints the sentinel):
   and `Protocol::JSONCodec.encode`; no M1 shape/schema rule was
   re-implemented and no workaround was added for Spinel.
 - The handler contract check uses bound `Kernel#public_methods` plus
-  `public_method(:call).arity` (arity 1, -1, or -2) rather than
-  `Kernel#respond_to?`; this rejects private/missing call methods under
+  `public_method(:call).arity` (arity 1, -1, or -2) and
+  `Method#parameters` to reject keyword-only or required-keyword
+  signatures rather than `Kernel#respond_to?`; this rejects
+  private/missing call methods and non-`call(arguments)` signatures under
   both runtimes (the pinned Spinel's `public_method` alone admits a
   private method, so the public-method inventory check is required).
-  The compile warning in the native evidence is emitted by Spinel's
-  bundled `packages/json/json.rb:703`, not by library code.
+  `Method#parameters` is used locally only for this handler gate; the
+  pinned Spinel `compat_proc_parameters` probe and the native product
+  tests cover it. The compile warning in the native evidence is emitted
+  by Spinel's bundled `packages/json/json.rb:703`, not by library code.
 - The public class `RubyMCP::ToolRegistry` is provisional until M4.
   M2-E (#44) and M2-G (#46) still own the registry-to-`Boundary::Handler`
   adapter, cursor/params routing, wire dispatch and server composition.
