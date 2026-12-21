@@ -268,6 +268,36 @@ class OneRequiredOptionalHandler
   end
 end
 
+class KeywordOnlyHandler
+  def call(**options)
+    options
+  end
+end
+
+class RequiredKeywordHandler
+  def call(flag:)
+    flag
+  end
+end
+
+class PositionalRequiredKeywordHandler
+  def call(arguments, flag:)
+    [arguments, flag]
+  end
+end
+
+class SplatRequiredKeywordHandler
+  def call(*arguments, flag:)
+    [arguments, flag]
+  end
+end
+
+class PositionalOptionalKeywordHandler
+  def call(arguments, flag: nil)
+    [arguments, flag]
+  end
+end
+
 assert_raises(Registry::InvalidHandlerError, "nil handler rejected") do
   registry.register(minimal_tool("newtool"), nil)
 end
@@ -289,6 +319,18 @@ end
 assert_raises(Registry::InvalidHandlerError, "two-required-arity call rejected") do
   registry.register(minimal_tool("newtool"), TwoArityHandler.new)
 end
+assert_raises(Registry::InvalidHandlerError, "keyword-only **options call rejected") do
+  registry.register(minimal_tool("newtool"), KeywordOnlyHandler.new)
+end
+assert_raises(Registry::InvalidHandlerError, "required-keyword call rejected") do
+  registry.register(minimal_tool("newtool"), RequiredKeywordHandler.new)
+end
+assert_raises(Registry::InvalidHandlerError, "positional plus required-keyword call rejected") do
+  registry.register(minimal_tool("newtool"), PositionalRequiredKeywordHandler.new)
+end
+assert_raises(Registry::InvalidHandlerError, "splat plus required-keyword call rejected") do
+  registry.register(minimal_tool("newtool"), SplatRequiredKeywordHandler.new)
+end
 assert_equal(before, state_of(registry), "invalid handlers leave registry unchanged")
 
 # Optional/variadic call signatures that still accept call(arguments) are
@@ -297,7 +339,8 @@ arity_registry = Registry.new
 arity_registry.register(minimal_tool("optional"), OptionalArgHandler.new)
 arity_registry.register(minimal_tool("variadic"), VariadicArgHandler.new)
 arity_registry.register(minimal_tool("one_optional"), OneRequiredOptionalHandler.new)
-assert_equal(["optional", "variadic", "one_optional"], arity_registry.names,
+arity_registry.register(minimal_tool("optional_keyword"), PositionalOptionalKeywordHandler.new)
+assert_equal(["optional", "variadic", "one_optional", "optional_keyword"], arity_registry.names,
              "call signatures accepting one positional argument are accepted")
 
 # --- Duplicate names rejected; stable order preserved -----------------

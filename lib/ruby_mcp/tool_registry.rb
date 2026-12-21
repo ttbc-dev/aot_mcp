@@ -235,17 +235,52 @@ module RubyMCP
 
     # A handler must expose a public call method that accepts the single
     # positional arguments value (arity 1, or optional/variadic with at
-    # most one required positional parameter). Bound public_method avoids
-    # dispatching on a handler's respond_to?/method overrides.
+    # most one required positional parameter) and has no required keyword
+    # parameter. Bound public_method avoids dispatching on a handler's
+    # respond_to?/method overrides. Method#parameters is used only to
+    # reject keyword-only signatures that Method#arity alone accepts;
+    # the pinned Spinel supports it (compat_proc_parameters probe) and
+    # the native product tests cover this path.
     def handler_contract?(handler)
       public_names = ::Kernel.instance_method(:public_methods).bind(handler).call
       return false unless public_names.include?(:call)
 
       call_method = ::Kernel.instance_method(:public_method).bind(handler).call(:call)
       arity = call_method.arity
-      arity == 1 || arity == -1 || arity == -2
+      return false unless arity == 1 || arity == -1 || arity == -2
+
+      positional_callable?(call_method)
     rescue StandardError
       false
+    end
+
+    # True when call(arguments) can be invoked with exactly one positional
+    # argument: no required keyword parameters and at least one positional
+    # parameter slot (req/opt/rest). Rejects def call(**options),
+    # def call(flag:), def call(*args, flag:), and similar signatures.
+    def positional_callable?(call_method)
+      params = call_method.parameters
+      required_positional = 0
+      positional_slots = 0
+      has_rest = false
+      i = 0
+      while i < params.length
+        kind = params[i][0]
+        if kind == :req
+          required_positional += 1
+          positional_slots += 1
+        elsif kind == :opt
+          positional_slots += 1
+        elsif kind == :rest
+          has_rest = true
+        elsif kind == :keyreq
+          return false
+        end
+        i += 1
+      end
+      return false if required_positional > 1
+
+      has_rest || positional_slots >= 1
     end
 
     def byte_length(string)
