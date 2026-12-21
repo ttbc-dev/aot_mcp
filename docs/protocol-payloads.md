@@ -138,7 +138,10 @@ ToolAnnotations, or ToolExecution members are rejected explicitly as
   `null` params are equivalent per pc-params-object); cancelled params
   are required by the schema and `requestId` follows the M1 RequestId
   rule (string or integer, never float/null). `_meta` is an object when
-  present; request `_meta.progressToken` must be a string or number.
+  present; request `_meta.progressToken` must be a string or integer
+  (D-14: strings including empty and integers including zero, negative
+  and large values are accepted; fractional/floating-point numbers,
+  `null`, booleans, arrays and objects are `InvalidParams` → `-32602`).
   All of these are shape-only — no cursor, cancellation, or lifecycle
   state lives here.
 
@@ -149,7 +152,7 @@ ToolAnnotations, or ToolExecution members are rejected explicitly as
 | Request params (all methods), result objects (`InitializeResult`, `ListToolsResult`, `EmptyResult`, `CallToolResult`) | tolerated — the pinned `Request`/`Result` schemas are open (pc-cls-extension) |
 | Client capabilities and known capability sub-objects | tolerated — "not a closed set" |
 | Implementation, Icon | tolerated (typed known fields still checked) |
-| `_meta` | the permitted extension point: String keys, values passed through uninterpreted (pc-params-meta); only the declared `progressToken` is typed in request params |
+| `_meta` | the permitted extension point: String keys, values passed through uninterpreted (pc-params-meta); only the declared `progressToken` is typed in request params (string or integer, D-14) |
 | Tool, ToolAnnotations, content Annotations, TextContent blocks, ToolExecution | rejected explicitly as `Unsupported` — unsupported feature advertisement must fail loudly |
 
 ## Domain admission

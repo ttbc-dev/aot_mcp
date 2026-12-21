@@ -54,7 +54,8 @@ module RubyMCP
     # explicitly as Unsupported rather than ignoring them. `_meta` is
     # the permitted extension point: String keys, values passed through
     # uninterpreted (pc-params-meta), with the one declared member
-    # `progressToken` (string or number) type-checked in request params.
+    # `progressToken` (string or integer, D-14) type-checked in request
+    # params.
     #
     # Domain admission mirrors M1-E: only exact-class JSON values are
     # accepted (Hash/Array/String/Integer/Float/true/false/nil), and
@@ -1575,9 +1576,9 @@ module RubyMCP
         meta = hash_get(object, "_meta")
         if hash_key?(meta, "progressToken")
           token = hash_get(meta, "progressToken")
-          unless string?(token) || finite_number?(token)
+          unless string?(token) || integer_value?(token)
             return Problem.new("#{base}._meta.progressToken",
-                               "progressToken must be a string or number")
+                               "progressToken must be a string or integer")
           end
         end
         nil

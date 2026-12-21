@@ -53,3 +53,4 @@
 {"case":"pc-inst-bounds","in":"evaluation exceeding depth/work/error-count bounds","expect":"explicit bounded failure — fail closed, input unmutated","note":"M1-F units and precedence"}
 {"case":"pc-inst-values","in":"enum/const comparison and string length checks","expect":"JSON-semantic equality; minLength/maxLength in Unicode code points","note":"no coercion, no defaults, no inspect"}
 {"case":"pc-json-depth","in":"JSON value nested deeper than 100","expect":"codec failure","note":"M0-probed parse_nesting boundary; M1-C owns the bound"}
+{"case":"pc-params-progress-token","in":{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"echo","arguments":{},"_meta":{"progressToken":1.5}}},"expect":"error:-32602 (id:10); handler not invoked","note":"progressToken prose requires string or integer (D-14); fractional/floating-point tokens rejected before dispatch"}

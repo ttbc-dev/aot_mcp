@@ -199,15 +199,15 @@ in M2. Inbound `notifications/progress` is silent regardless of shape
 at the payload level, since the server has no outbound active requests.
 An ID-bearing progress method is unknown (`-32601`).
 
-There is a concrete M1 discrepancy: `Payload.check_request_meta`
-accepts any finite number for `progressToken`, consistent with the
-TypeScript `ProgressToken = string | number`, whereas the pinned prose
-requires an integer or string (as with request IDs). The proposed M2 admission rule is
-`-32602` for floating-point progress tokens, before dispatch and without
-an active record. This requires the separately tracked M1 payload-contract
-correction [#49](https://github.com/ttbc-dev/ruby-mcp/issues/49) and matching tests before implementation of #42. M1's
-validator and docs must agree with the corrected decision. Do not silently
-reinterpret the M1 contract in a server module.
+The M1 discrepancy identified by #40 was corrected by
+[#49](https://github.com/ttbc-dev/ruby-mcp/issues/49):
+`Payload.check_request_meta` now accepts only a string or integer
+(including `0`, negative and large integers) and rejects fractional or
+floating-point numbers, `null`, booleans, arrays and objects as
+`InvalidParams` (`-32602` on requests, before dispatch and without an
+active record; silent on notifications per P-1). M2's token admission
+consumes that corrected M1 outcome; no server module reinterprets the
+token type.
 
 The pinned [ping](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f440e1ea5997b8d47a736435652f99ccb7b5eeed/docs/specification/2025-11-25/basic/utilities/ping.mdx)
 requires a prompt empty response. #47 must measure an idle ping and a
