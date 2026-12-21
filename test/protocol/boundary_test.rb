@@ -631,6 +631,51 @@ end
   refute(sub_handler.retained.nil?, "nested #{kind} subclass: handler ran")
 end
 
+# Shadow-review regression: a cyclic or over-deep handler result (in
+# _meta/structuredContent, which M1-G only shallow-validates) must be
+# rejected as an invalid handler result (-32603), never recurse without
+# bound into an uncaught SystemStackError.
+class CyclicResultHandler < B::Handler
+  def initialize(kind)
+    @kind = kind
+  end
+
+  def invoke(_name, _arguments)
+    cyclic = {}
+    cyclic["self"] = cyclic
+    if @kind == "meta"
+      { "content" => [{ "type" => "text", "text" => "ok" }], "_meta" => cyclic }
+    elsif @kind == "structured"
+      { "content" => [{ "type" => "text", "text" => "ok" }], "structuredContent" => cyclic }
+    else
+      deep = "leaf"
+      i = 0
+      while i < 300
+        deep = [deep]
+        i += 1
+      end
+      { "content" => [{ "type" => "text", "text" => "ok" }], "_meta" => { "deep" => deep } }
+    end
+  end
+end
+["meta", "structured", "deep"].each do |kind|
+  cyc_surface = surface_with(CyclicResultHandler.new(kind))
+  out = B.handle_value(request(52, "tools/call", { "name" => "echo", "arguments" => { "text" => "x" } }),
+                       cyc_surface)
+  assert_error(out, -32_603, 52, "cyclic/over-deep #{kind} result rejected")
+  assert_equal(false, reply_json(out).key?("result"), "cyclic/over-deep #{kind}: no result member")
+end
+
+# A cyclic tool declaration _meta is rejected at Surface construction
+# with ArgumentError (never a SystemStackError).
+cyclic_meta_tool = { "name" => "cyclic_meta", "inputSchema" => { "type" => "object" } }
+cyclic_meta = {}
+cyclic_meta["self"] = cyclic_meta
+cyclic_meta_tool["_meta"] = cyclic_meta
+assert_raises(ArgumentError, "Surface: cyclic tool _meta rejected") do
+  B::Surface.new(server_info: SERVER_INFO, tools: [cyclic_meta_tool], handler: FixtureHandler.new)
+end
+
 # A tool without outputSchema accepts arbitrary structuredContent.
 handler = FixtureHandler.new("extra_structured")
 surface = surface_with(handler)

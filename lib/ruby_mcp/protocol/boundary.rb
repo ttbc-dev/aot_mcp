@@ -487,32 +487,50 @@ module RubyMCP
         ARGUMENT_ERROR_PREFIX + tool_name + ": " + first.instance_path + " (" + keyword + ")"
       end
 
-      # Deep-frozen module-owned copy of an admitted JSON tree (handler
-      # arguments, and every Reply envelope). Only called on JSON-domain
-      # values produced by the owning M1 modules (exact classes,
-      # valid-encoding String keys, acyclic, depth-bounded), so no
-      # container can recurse unboundedly and no non-String key can
-      # appear. Hash keys and String values are fresh frozen copies;
-      # numbers/booleans/nil are immutable and passed through. A handler
-      # mutating any level in place raises FrozenError and leaves the
-      # caller's decoded frame untouched; a handler retaining its result
-      # Hash cannot mutate a built Reply afterwards.
-      def self.isolate_json(value)
+      # Depth bound for isolate_json. 256 matches M1-E's
+      # Definition::MAX_JSON_DEPTH: a legitimately 64-level schema nests
+      # JSON containers ~129 deep, so the codec's wire bound (100) must
+      # not be used here; the codec still rejects an over-wire result at
+      # reply time. Cycles are rejected by identity regardless of depth.
+      MAX_ISOLATE_DEPTH = 256
+
+      # Deep-frozen module-owned copy of a JSON tree (handler arguments,
+      # handler results, Surface tool declarations and every Reply
+      # envelope). Values outside the exact-class JSON domain are
+      # rejected with NonJsonValue, and cycles / nesting beyond
+      # MAX_ISOLATE_DEPTH raise NonJsonValue instead of recursing without
+      # bound (a SystemStackError is not a StandardError and would escape
+      # the fail-closed paths). Hash keys and String values are fresh
+      # frozen copies; numbers/booleans/nil are immutable and passed
+      # through. A handler mutating any level in place raises
+      # FrozenError and leaves the caller's decoded frame untouched; a
+      # handler retaining its result Hash cannot mutate a built Reply
+      # afterwards.
+      def self.isolate_json(value, ancestors = nil, depth = 0)
+        if ancestors.nil?
+          ancestors = []
+        end
         klass = exact_class(value)
         if ::Hash.equal?(klass)
+          guard_container(value, ancestors, depth)
+          ancestors.push(value)
           out = Hash.new
           ::Hash.instance_method(:each).bind(value).call do |key, element|
             unless ::String.equal?(exact_class(key)) && encodable_string?(key)
               raise NonJsonValue, "object key is not an encodable String"
             end
-            out[String.new(key).freeze] = isolate_json(element)
+            out[String.new(key).freeze] = isolate_json(element, ancestors, depth + 1)
           end
+          ancestors.pop
           out.freeze
         elsif ::Array.equal?(klass)
+          guard_container(value, ancestors, depth)
+          ancestors.push(value)
           out = []
           ::Array.instance_method(:each).bind(value).call do |element|
-            out << isolate_json(element)
+            out << isolate_json(element, ancestors, depth + 1)
           end
+          ancestors.pop
           out.freeze
         elsif ::String.equal?(klass)
           unless encodable_string?(value)
@@ -586,6 +604,20 @@ module RubyMCP
         end
       end
 
+      # Cycle and depth guard for isolate_json containers: re-encountering
+      # a container on its own path is a cycle, and nesting beyond
+      # MAX_ISOLATE_DEPTH is rejected — both raise NonJsonValue so the
+      # caller's sanitized failure channel handles them (never an
+      # unbounded recursion / SystemStackError).
+      def self.guard_container(value, ancestors, depth)
+        if ancestors.any? { |open| open.equal?(value) }
+          raise NonJsonValue, "cyclic structure is not a JSON value"
+        end
+        if depth >= MAX_ISOLATE_DEPTH
+          raise NonJsonValue, "value nests deeper than #{MAX_ISOLATE_DEPTH}"
+        end
+      end
+
       def self.encodable_string?(string)
         tag = ::String.instance_method(:encoding).bind(string).call
         (::Encoding::UTF_8.equal?(tag) || ::Encoding::US_ASCII.equal?(tag)) &&
@@ -607,7 +639,8 @@ module RubyMCP
                            :handle_tools_list, :handle_tools_call,
                            :invoke_tool, :argument_error_text,
                            :tool_error_reply, :params_error, :result_reply,
-                           :error_reply, :reply_id, :encodable_string?
+                           :error_reply, :reply_id, :guard_container,
+                           :encodable_string?
     end
   end
 end
