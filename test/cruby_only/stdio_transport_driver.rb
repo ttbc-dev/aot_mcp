@@ -84,7 +84,8 @@ class Session
   end
 
   # Next complete stdout line, or nil on deadline/EOF. Only LF-delimited
-  # lines count; a partial line left at EOF is reported by check_clean_eof.
+  # lines count; callers that assert clean EOF also check buffered_bytes
+  # so a partial trailing line cannot be mistaken for silence.
   def read_line(timeout = REPLY_TIMEOUT)
     deadline = now + timeout
     until (i = @buf.index("\n"))
@@ -118,8 +119,16 @@ class Session
     value.is_a?(Hash) ? value : nil
   end
 
+  def buffered_bytes
+    @buf.bytesize
+  end
+
   # :quiet (no stdout bytes within seconds), :data, or :eof.
+  # Already-buffered bytes count as :data immediately: extra stdout that
+  # arrived in the same read chunk as the previous expected reply cannot
+  # be mistaken for silence.
   def probe_quiet(seconds = SILENCE_WINDOW)
+    return :data unless @buf.empty?
     deadline = now + seconds
     loop do
       remaining = deadline - now
@@ -205,6 +214,11 @@ def quiet_ok?(session, check, label)
   check.check(session.probe_quiet == :quiet, label)
 end
 
+def clean_eof?(session, check, label)
+  line = session.read_line(0.2)
+  check.check(line.nil? && session.buffered_bytes == 0, label)
+end
+
 CASES = {
   "interactive_flush" => lambda do |s, c|
     s.write(request(1) + "\n")
@@ -257,7 +271,7 @@ CASES = {
     s.close_stdin
     status = s.wait_exit
     c.check(status && status.exitstatus == 0, "blank-only input exits 0")
-    c.check(s.read_line(0.2).nil?, "blank-only input emits no stdout")
+    clean_eof?(s, c, "blank-only input emits no stdout or partial line")
   end,
 
   "crlf_recovery" => lambda do |s, c|
@@ -381,7 +395,7 @@ CASES = {
     s.close_stdin
     status = s.wait_exit
     c.check(status && status.exitstatus == 0, "unterminated tail EOF exits 0")
-    c.check(s.read_line(0.2).nil?, "unterminated tail emits no stdout")
+    clean_eof?(s, c, "unterminated tail emits no stdout or partial line")
   end,
 
   "eof_clean" => lambda do |s, c|
@@ -391,7 +405,7 @@ CASES = {
     s.close_stdin
     status = s.wait_exit
     c.check(status && status.exitstatus == 0, "clean EOF exit 0")
-    c.check(s.read_line(0.2).nil?, "no EOF summary or extra stdout")
+    clean_eof?(s, c, "no EOF summary, extra stdout or partial line")
   end,
 
   "broken_pipe" => lambda do |s, c|
@@ -414,7 +428,7 @@ CASES = {
     s.close_stdin
     status = s.wait_exit
     c.check(status && status.exitstatus == 0, "mixed session clean exit 0")
-    c.check(s.read_line(0.2).nil?, "no extra stdout lines")
+    clean_eof?(s, c, "no extra stdout lines or partial trailing line")
   end
 }.freeze
 
