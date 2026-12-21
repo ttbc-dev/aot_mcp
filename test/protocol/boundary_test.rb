@@ -1397,4 +1397,44 @@ assert_equal(true, seam.is_a?(B::Reply), "#51: seam Request outcome is a Reply")
 bogus = B.handle_classified("not-an-envelope-outcome", seam_surface)
 assert_error(bogus, -32_603, nil, "#51: non-Envelope classified value fails closed")
 
+# The public seam does not dispatch on the candidate's class/is_a? and
+# rejects BasicObject descendants: both fail closed sanitized without an
+# id member and without raising.
+class ClassifiedSpoof
+  def class
+    RubyMCP::Protocol::Envelope::Invalid
+  end
+
+  def is_a?(_klass)
+    true
+  end
+
+  def kind_of?(_klass)
+    true
+  end
+
+  def code
+    -32_700
+  end
+
+  def id
+    1
+  end
+end
+out = B.handle_classified(ClassifiedSpoof.new, seam_surface)
+assert_error(out, -32_603, nil, "#51: class/is_a? spoof classified value fails closed")
+
+class ClassifiedBare < BasicObject
+end
+out = B.handle_classified(ClassifiedBare.new, seam_surface)
+assert_error(out, -32_603, nil, "#51: BasicObject classified value fails closed")
+
+# An unencodable id classified by Envelope.classify is also reachable
+# through the public seam (not only handle_value); it still fails closed
+# as -32600 with the id member absent.
+bad_encoding_frame = { "jsonrpc" => "2.0", "id" => "bad".dup.force_encoding("ASCII-8BIT"),
+                       "method" => "ping" }
+unencodable = B.handle_classified(Envelope.classify(bad_encoding_frame), seam_surface)
+assert_error(unencodable, -32_600, nil, "#51: unencodable id through the classified seam")
+
 puts "boundary: PASS"

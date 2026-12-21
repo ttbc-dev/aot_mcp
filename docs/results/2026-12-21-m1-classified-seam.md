@@ -77,7 +77,8 @@ above):
 | `Notification` outcome | `Envelope.classify` notification → `Silence` reason `"notification"` | PASS |
 | `Request` outcome | `Envelope.classify` ping → `{}` result with id echoed; `tools/call` → surface handler invoked exactly once with authored arguments | PASS |
 | Equivalence with existing pipeline | `handle_classified(Envelope.classify(frame))` JSON equals `handle_value(frame)` for the same request | PASS |
-| Fail-closed non-`Envelope` input | arbitrary value → sanitized `-32603`, no `id` member, never raises | PASS |
+| Fail-closed non-`Envelope` input | arbitrary value, object spoofing `class`/`is_a?`/`kind_of?`, and `BasicObject` descendant → sanitized `-32603`, no `id` member, never raises | PASS |
+| Unencodable id through the seam | `Envelope.classify` Request with an ASCII-8BIT id → `-32600` with the `id` member absent (same fail-closed rule as `handle_value`) | PASS |
 
 ## Compatibility and maintenance cost
 
