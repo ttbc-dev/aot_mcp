@@ -58,11 +58,17 @@ Execution graph (pending approval of #40):
 - #46 M2-G (depends on #41, #42, #44, #45; #51): product server composition.
 - #47 M2-H (depends on #46): wire and real-client evidence, M3 hand-off.
 
-Done when: the M2 product gates, including real MCP client initialize,
-list, and call over stdio, pass on both supported CRuby series and the
-pinned native binary on macOS arm64 and Linux x86-64. Resolve or obtain
-explicit maintainer acceptance of every scoped open condition before
-sign-off.
+Evidence status (2026-12-21): #41–#46 implemented with per-issue
+evidence; #47 recorded the M2-H gate evidence — the authored wire matrix
+(13 cases + verifier negative controls) passing on both runtimes, real
+pinned ruby-sdk client interop on CRuby 3.4.13/4.0.10 and the compiled
+native binaries, and per-platform legs
+([results/2026-12-21-m2-h-wire-gate.md](results/2026-12-21-m2-h-wire-gate.md)).
+Done when: the M2 product gates pass on both supported CRuby series and
+the pinned native binary on macOS arm64 and Linux x86-64, and the two
+scoped open conditions (the synchronous ping limit measured by #47 and
+the completed-ID reuse/history-cap policy) receive explicit maintainer
+acceptance before sign-off.
 
 ## M3 — Compatibility and Distribution
 

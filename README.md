@@ -15,8 +15,14 @@ that composes them — against the frozen contract in
 lifecycle, request accounting, sealed tool registry, validated dispatch,
 bounded LF stdio transport and the product server composition behind a
 provisional `RubyMCP::Server` API with a runnable example server
-([docs/server-composition.md](docs/server-composition.md)); the full M2
-wire and real-client gate is still open (#47).
+([docs/server-composition.md](docs/server-composition.md)). The M2-H
+wire gate evidence — an authored spec-derived wire matrix with negative
+controls on both runtimes and real pinned ruby-sdk client interop on
+both platforms — is recorded
+([results/2026-12-21-m2-h-wire-gate.md](docs/results/2026-12-21-m2-h-wire-gate.md));
+M2 sign-off still awaits maintainer acceptance of the two scoped
+conditions named there (the synchronous ping limit and the completed-ID
+reuse/history-cap policy).
 
 ## Motivation
 
@@ -70,7 +76,7 @@ fork of it, and not endorsed by the MCP project.
 | Area | State |
 | --- | --- |
 | MCP protocol core (M1) | Implemented in memory — codec, envelope, payload, schema, boundary ([protocol-boundary.md](docs/protocol-boundary.md)); evidence [results/2026-12-21-m1-h-integration.md](docs/results/2026-12-21-m1-h-integration.md) |
-| MCP stdio server (M2) | Lifecycle, request accounting, registry, validated dispatch, bounded stdio transport and `RubyMCP::Server` composition implemented with a runnable example server ([server-composition.md](docs/server-composition.md); evidence [results/2026-12-21-m2-g-composition.md](docs/results/2026-12-21-m2-g-composition.md)). Provisional API; full wire/real-client M2 gate (#47) pending. No HTTP/OAuth/client/resources/prompts/sampling/tasks |
+| MCP stdio server (M2) | Lifecycle, request accounting, registry, validated dispatch, bounded stdio transport and `RubyMCP::Server` composition implemented with a runnable example server ([server-composition.md](docs/server-composition.md); evidence [results/2026-12-21-m2-g-composition.md](docs/results/2026-12-21-m2-g-composition.md)). Provisional API; wire matrix and real-client interop evidence recorded ([results/2026-12-21-m2-h-wire-gate.md](docs/results/2026-12-21-m2-h-wire-gate.md)); sign-off awaits maintainer acceptance of the scoped conditions named there. No HTTP/OAuth/client/resources/prompts/sampling/tasks |
 | Scaffold checks (`make check`) | Passing on CRuby 4.0.10 (development pin; supported series 3.4.x/4.0.x, out-of-series runtimes fail) — see [docs/results/2026-12-17-m1-runtime-migration.md](docs/results/2026-12-17-m1-runtime-migration.md) |
 | Native (Spinel) compilation | Verified on macOS arm64 — the pinned toolchain builds and runs the product tests (same results doc; see also [docs/results/2026-12-15-cross-platform.md](docs/results/2026-12-15-cross-platform.md)); Linux x86-64 covered by the required native CI leg, which runs on merge to main and manual `workflow_dispatch` — not per-PR (#21 cost gate) |
 | License | Undecided — proposal and open questions in [docs/licensing.md](docs/licensing.md) |

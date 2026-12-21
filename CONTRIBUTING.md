@@ -27,6 +27,8 @@ make native-test     # compile+run every test/**/*_test.rb under Spinel (NOT RUN
 make native-test REQUIRE=1   # required mode: absent toolchain exits nonzero (CI/manual)
 make server-test     # example stdio server over real pipes (CRuby + pinned Spinel; NOT RUN if absent)
 make transport-test  # M2-F transport pipe driver (CRuby + pinned Spinel; NOT RUN if absent)
+make wire-test      # M2-H authored wire matrix + verifier self-test (CRuby + pinned Spinel; NOT RUN if absent)
+make sdk-smoke      # M2-H real pinned ruby-sdk client smoke (MCP_SDK_LIB or recorded checkout; NOT RUN if absent)
 ```
 
 Product tests live in `test/` as standalone `*_test.rb` entry points —
