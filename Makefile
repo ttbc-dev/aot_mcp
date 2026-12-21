@@ -1,4 +1,4 @@
-.PHONY: check native-probes native-smoke native-test spinel-compat spinel-compat-cruby stdio-probes slice-probes dist dist-inspect dist-smoke dist-measure dist-verify toolchain-repros clean
+.PHONY: check native-probes native-smoke native-test spinel-compat spinel-compat-cruby stdio-probes slice-probes transport-test dist dist-inspect dist-smoke dist-measure dist-verify toolchain-repros clean
 
 RUBY ?= ruby
 # The default compiler is the pin resolved from docs/pins/toolchain.json —
@@ -151,6 +151,31 @@ stdio-probes:
 # checkout's lib/) additionally runs the real-client smoke.
 slice-probes:
 	experiments/vertical-slice/run.sh .tmp/slice-probes $(if $(filter file,$(origin SPINEL)),,$(SPINEL))
+
+# Product stdio transport driver (M2-F, issue #45): deadline-asserted
+# external pipe matrix against the standalone fixture on CRuby and the
+# pinned Spinel. Absent toolchain reports NOT RUN; a case FAIL exits
+# nonzero. Logs/transcripts stay under .tmp/transport/.
+transport-test:
+	@status=0; \
+	mkdir -p .tmp/transport .tmp/native; \
+	$(RUBY) test/cruby_only/stdio_transport_driver.rb \
+		--runtime cruby --server test/transport/fixtures/stdio_fixture.rb \
+		--out .tmp/transport || status=1; \
+	if ! [ -x "$(SPINEL)" ] && ! command -v "$(SPINEL)" >/dev/null 2>&1; then \
+		echo "transport native: NOT RUN - $(SPINEL) absent"; \
+	else \
+		if $(SPINEL) test/transport/fixtures/stdio_fixture.rb -I lib \
+			-o .tmp/native/stdio_fixture > .tmp/transport/native.compile.log 2>&1; then \
+			$(RUBY) test/cruby_only/stdio_transport_driver.rb \
+				--runtime native --bin .tmp/native/stdio_fixture \
+				--out .tmp/transport || status=1; \
+		else \
+			echo "transport native: COMPILE-FAIL (log .tmp/transport/native.compile.log)"; \
+			status=1; \
+		fi; \
+	fi; \
+	exit $$status
 
 # M0-F distribution targets (issue #7), build-once-verify-many per the
 # PR #20 review: the tarball is a real FILE target, so it is rebuilt
