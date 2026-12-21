@@ -5,12 +5,13 @@ oracle, pinned Spinel `22e95820` native product tests and native example
 binary, macOS arm64); Linux x86-64 **NOT RUN** locally.
 
 Issue: #46 — M2-G: Compose the product stdio server and consumer entry
-point. Verified source revision: `4a2c5d1` (branch `issue-46-agent`
-stacked on `issue-45-agent` `68572c6`, because PR #57 for #45 is
-converged but unmerged and the user directed implementing the next task
-as a hand-off); this results document and its evidence files are
-committed after that revision (no `lib/`, `test/` or `examples/` changes
-between the verified revision and the evidence commit).
+point. Verified source revision: `115e04d` (implementation `4a2c5d1`
+plus the review-fix commit; branch `issue-46-agent` stacked on
+`issue-45-agent` `68572c6`, because PR #57 for #45 is converged but
+unmerged and the user directed implementing the next task as a
+hand-off); this results document and its evidence files are committed
+after that revision (no `lib/`, `test/` or `examples/` changes between
+the verified revision and the evidence commit).
 
 ## Reproduction
 

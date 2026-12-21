@@ -80,6 +80,7 @@
 {"event":"write","bytes":161}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-example\",\"version\":\"0.1.0\"},\"instructions\":\"Provisional ruby-mcp example server\"}}"}
 {"event":"check","label":"initialize before silent frames","ok":true}
+{"event":"write","bytes":2}
 {"event":"write","bytes":55}
 {"event":"write","bytes":78}
 {"event":"write","bytes":67}
