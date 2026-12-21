@@ -17,8 +17,12 @@ admission". Contract notes are recorded in
 ## Reproduction
 
 - Date, host: 2026-12-21, macOS arm64 (Darwin 25.6.0).
-- Source: branch `issue-41-agent` (base `origin/main` `567dd05`,
-  merge of PR #52; head SHA recorded in the PR).
+- Source: branch `issue-41-agent`; base `origin/main`
+  `567dd056d67d7d21c88823dec702285cf7be8560`; implementation commit
+  `b4458e8ed36e4d677180ff822606983fd2e96aa9`; verification and evidence
+  rerun at review-fix commit
+  `f0179feaef83c3b6e304c85ad15c5fce5babdc48`. This results document is
+  documentation-only after that tested source revision.
 - Toolchain pins: [docs/pins/toolchain.json](../pins/toolchain.json) —
   CRuby development pin 4.0.10, supported series 3.4.x/4.0.x, Spinel
   `22e9582018369e9156ac36a2ccf599dede7916c3` at
