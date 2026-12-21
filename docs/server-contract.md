@@ -1,10 +1,11 @@
 # M2 stdio server and session contract
 
-Status: **Draft for review**, 2026-12-21 ([issue #40](https://github.com/ttbc-dev/ruby-mcp/issues/40)).
-The M1 gate and independent review must be complete before this contract
-can authorize implementation. The proposed decisions below describe
-observable behavior for the M2 product server. The API is provisional
-until M4.
+Status: **Accepted for M2 implementation**, 2026-12-21 ([issue #40](https://github.com/ttbc-dev/ruby-mcp/issues/40), PR [#50](https://github.com/ttbc-dev/ruby-mcp/pull/50), merged at `0b20257`).
+Issue #40 was closed on 2026-12-21 after the independent `pr-review-v2 quick`
+review pass on PR #50 (7 findings fixed at `ded0708` and their threads
+resolved). The decisions below describe observable behavior for the M2
+product server; the additional gates in the table below still require
+explicit disposition before M2 sign-off. The API is provisional until M4.
 
 ## Basis and prerequisites
 
@@ -17,7 +18,7 @@ Issues #23–#29 and #31 are closed. #30 was open at this snapshot and
 closed on 2026-12-21.
 The final acceptance record must cite the merged source and the evidence
 for that source, or an explicit maintainer-approved scoped condition.
-Draft verification is recorded in [M2-A results](results/2026-12-21-m2-a-contract.md).
+Verification and review disposition are recorded in [M2-A results](results/2026-12-21-m2-a-contract.md).
 
 | Evidence | Status at the reviewed revision | Consequence |
 | --- | --- | --- |
