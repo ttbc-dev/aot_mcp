@@ -127,6 +127,19 @@ jobs:
         run: |
           ruby tools/native_test.rb --require --out .tmp/evidence/native-test \
             2>&1 | tee .tmp/evidence/native-test.log
+      - name: Product server wire driver under pinned Spinel (required)
+        # M2-H gate (issue #47): the authored spec-derived wire matrix
+        # (deadline assertions + verifier negative controls) against the
+        # compiled library-backed wire fixture, on this platform's leg.
+        run: |
+          make wire-test 2>&1 | tee .tmp/evidence/wire-test.log
+      - name: Real SDK client smoke against product server (required)
+        # M2-H gate (issue #47): the pinned official ruby-sdk client
+        # (legacy 2025-11-25 mode) drives the product example server and
+        # its compiled pinned-Spinel binary on this platform's leg. The
+        # checkout fetched above is at the recorded default location.
+        run: |
+          make sdk-smoke 2>&1 | tee .tmp/evidence/sdk-smoke.log
       - name: Upload per-platform evidence
         uses: actions/upload-artifact@v4
         if: always()

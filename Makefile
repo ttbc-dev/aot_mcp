@@ -1,4 +1,4 @@
-.PHONY: check native-probes native-smoke native-test spinel-compat spinel-compat-cruby stdio-probes slice-probes transport-test server-test dist dist-inspect dist-smoke dist-measure dist-verify toolchain-repros clean
+.PHONY: check native-probes native-smoke native-test spinel-compat spinel-compat-cruby stdio-probes slice-probes transport-test server-test wire-test sdk-smoke dist dist-inspect dist-smoke dist-measure dist-verify toolchain-repros clean
 
 RUBY ?= ruby
 # The default compiler is the pin resolved from docs/pins/toolchain.json —
@@ -202,6 +202,79 @@ server-test:
 		else \
 			echo "server native: COMPILE-FAIL (log .tmp/server/native.compile.log)"; \
 			status=1; \
+		fi; \
+	fi; \
+	exit $$status
+
+# M2-H authored wire driver (issue #47): spec-derived expected results and
+# deadline assertions (idle ping 1s, silence 1s, ordinary 10s) against the
+# library-backed wire fixture on CRuby and the compiled pinned Spinel
+# binary, including negative controls via --self-test. Logs/transcripts
+# stay under .tmp/wire/.
+wire-test:
+	@status=0; \
+	mkdir -p .tmp/wire .tmp/native; \
+	$(RUBY) test/cruby_only/stdio_wire_driver.rb --self-test || status=1; \
+	$(RUBY) test/cruby_only/stdio_wire_driver.rb \
+		--runtime cruby --server test/server/fixtures/wire_fixture.rb \
+		--out .tmp/wire || status=1; \
+	if ! [ -x "$(SPINEL)" ] && ! command -v "$(SPINEL)" >/dev/null 2>&1; then \
+		echo "wire native: NOT RUN - $(SPINEL) absent"; \
+	else \
+		rm -f .tmp/native/wire_fixture; \
+		if $(SPINEL) test/server/fixtures/wire_fixture.rb -I lib \
+			-o .tmp/native/wire_fixture > .tmp/wire/native.compile.log 2>&1 \
+			&& [ -x .tmp/native/wire_fixture ]; then \
+			$(RUBY) test/cruby_only/stdio_wire_driver.rb \
+				--runtime native --bin .tmp/native/wire_fixture \
+				--out .tmp/wire || status=1; \
+		else \
+			echo "wire native: COMPILE-FAIL (log .tmp/wire/native.compile.log)"; \
+			status=1; \
+		fi; \
+	fi; \
+	exit $$status
+
+# M2-H real SDK client smoke (issue #47): the pinned official ruby-sdk
+# client (legacy 2025-11-25 mode, docs/pins/toolchain.json) drives the
+# product example server on CRuby and the compiled pinned Spinel binary.
+# The SDK checkout is resolved from MCP_SDK_LIB or the recorded default
+# location; an absent checkout reports NOT RUN — never a fake pass.
+sdk-smoke:
+	@status=0; \
+	mkdir -p .tmp/sdk .tmp/native; \
+	if [ -n "$(MCP_SDK_LIB)" ]; then sdk_lib=$(MCP_SDK_LIB); \
+	elif [ -d "$$HOME/.local/src/ruby-sdk/lib" ]; then sdk_lib=$$HOME/.local/src/ruby-sdk/lib; \
+	else sdk_lib=""; fi; \
+	if [ -z "$$sdk_lib" ]; then \
+		echo "sdk smoke: NOT RUN - pinned ruby-sdk checkout absent (set MCP_SDK_LIB)"; \
+	else \
+		echo "sdk smoke: using $$sdk_lib"; \
+		if $(RUBY) -I "$$sdk_lib" test/cruby_only/sdk_client_smoke.rb \
+			--runtime cruby --server examples/stdio_server.rb \
+			> .tmp/sdk/sdk-smoke-cruby.json 2>&1; then \
+			cat .tmp/sdk/sdk-smoke-cruby.json; \
+		else \
+			cat .tmp/sdk/sdk-smoke-cruby.json; status=1; \
+		fi; \
+		if ! [ -x "$(SPINEL)" ] && ! command -v "$(SPINEL)" >/dev/null 2>&1; then \
+			echo "sdk smoke native: NOT RUN - $(SPINEL) absent"; \
+		else \
+			rm -f .tmp/native/stdio_server; \
+			if $(SPINEL) examples/stdio_server.rb -I lib \
+				-o .tmp/native/stdio_server > .tmp/sdk/native.compile.log 2>&1 \
+				&& [ -x .tmp/native/stdio_server ]; then \
+				if $(RUBY) -I "$$sdk_lib" test/cruby_only/sdk_client_smoke.rb \
+					--runtime native --bin .tmp/native/stdio_server \
+					> .tmp/sdk/sdk-smoke-native.json 2>&1; then \
+					cat .tmp/sdk/sdk-smoke-native.json; \
+				else \
+					cat .tmp/sdk/sdk-smoke-native.json; status=1; \
+				fi; \
+			else \
+				echo "sdk smoke native: COMPILE-FAIL (log .tmp/sdk/native.compile.log)"; \
+				status=1; \
+			fi; \
 		fi; \
 	fi; \
 	exit $$status
