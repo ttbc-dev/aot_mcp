@@ -165,8 +165,10 @@ transport-test:
 	if ! [ -x "$(SPINEL)" ] && ! command -v "$(SPINEL)" >/dev/null 2>&1; then \
 		echo "transport native: NOT RUN - $(SPINEL) absent"; \
 	else \
+		rm -f .tmp/native/stdio_fixture; \
 		if $(SPINEL) test/transport/fixtures/stdio_fixture.rb -I lib \
-			-o .tmp/native/stdio_fixture > .tmp/transport/native.compile.log 2>&1; then \
+			-o .tmp/native/stdio_fixture > .tmp/transport/native.compile.log 2>&1 \
+			&& [ -x .tmp/native/stdio_fixture ]; then \
 			$(RUBY) test/cruby_only/stdio_transport_driver.rb \
 				--runtime native --bin .tmp/native/stdio_fixture \
 				--out .tmp/transport || status=1; \
