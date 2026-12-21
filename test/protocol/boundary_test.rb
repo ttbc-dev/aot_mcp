@@ -768,6 +768,35 @@ end
 # refuses to compile singleton methods on an Array receiver, so that
 # regression cannot live in the product gate.
 
+# Shadow-review regression: Surface stores a deep-frozen module-owned
+# copy of each tool, so mutating a nested _meta value (or a nested
+# inputSchema property) in the caller's declaration after Surface.new
+# cannot change later tools/list replies.
+meta_tool = {
+  "name" => "meta_tool",
+  "inputSchema" => {
+    "type" => "object",
+    "properties" => { "x" => { "type" => "string" } }
+  },
+  "_meta" => { "nested" => { "x" => 1 }, "list" => ["a"] }
+}
+meta_tools = [meta_tool]
+meta_surface = surface_with(FixtureHandler.new, tools: meta_tools)
+meta_tool["_meta"]["nested"]["x"] = 999
+meta_tool["_meta"]["list"] << "b"
+meta_tool["inputSchema"]["properties"]["x"]["type"] = "integer"
+out = B.handle_value(request(51, "tools/list"), meta_surface)
+result = assert_result(out, 51, "Surface tool deep copy: tools/list")
+listed_tool = result["tools"][0]
+assert_equal({ "nested" => { "x" => 1 }, "list" => ["a"] }, listed_tool["_meta"],
+             "Surface tool deep copy: caller _meta mutation does not change tools/list")
+assert_equal("string", listed_tool["inputSchema"]["properties"]["x"]["type"],
+             "Surface tool deep copy: caller inputSchema mutation does not change tools/list")
+assert_equal(true, meta_surface.tools[0].meta["nested"].frozen?,
+             "Surface tool deep copy: nested _meta frozen")
+assert_equal(true, meta_surface.tools[0].meta["list"].frozen?,
+             "Surface tool deep copy: nested _meta array frozen")
+
 # A real subclass (two levels down) is still accepted.
 class SubHandler < FixtureHandler
 end

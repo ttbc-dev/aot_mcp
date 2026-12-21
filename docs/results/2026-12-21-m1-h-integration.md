@@ -111,6 +111,8 @@ agent-side, not tracked):
 | FIND-008 (shadow review round 2) P-6 has no fixture case | low | `docs/protocol-boundary.md` now states that every reachable choice has a fixture and P-6 is a fail-loud guard covered by code review. |
 | FIND-009 (shadow review round 2) unimplemented handler escapes as `NotImplementedError` | high (bot) → fixed | The default `Handler#invoke` now raises `Boundary::HandlerContractError < StandardError`, so the D-7 in-band rescue catches it; regression case added (bare `Boundary::Handler`, sanitized `isError`, internal text not on the wire). |
 | FIND-010 (shadow review round 2) absent-arguments test was stale | high (bot) → fixed | The test now asserts both calls return successful results, the handler sees `{}` each call, the fresh `{}` is frozen (`FrozenError` on mutation), and each call receives a distinct object. |
+| FIND-022 (shadow review round 7) `Surface` tool `_meta` was only shallow-copied | data (bot) → fixed | `Surface` re-validates a deep-frozen module-owned copy of each tool (`Payload.validate_tool(Boundary.isolate_json(outcome.to_h))`), so mutating a nested `_meta` value or nested `inputSchema` property in the caller's declaration after `Surface.new` cannot change later `tools/list` replies; regression case added (request 51). |
+| FIND-021 (shadow review round 7) stale results-doc details (`ancestors` workaround, counts) | low | FIND-011 row and the Compatibility section now describe the final bound `Kernel#is_a?` check and the remaining Spinel workarounds; counts no longer claim a fixed round total. |
 | FIND-014 (shadow review round 5) `Surface` handler gate dispatched `ancestors`/`==` on the candidate class | high (bot) → fixed | `handler_contract?` now uses bound `Kernel#is_a?` against the literal `Handler` class (no dispatch on the candidate or its class); a class with singleton `ancestors`/`==` is rejected (CRuby-only regression `test/cruby_only/boundary_surface_spoof_test.rb`, because a singleton `==` override in a product test file trips Spinel's whole-program `Class#==` inference, the same limitation recorded for M1-F). |
 | FIND-015 (shadow review round 5) `Surface` read the caller Array via `length`/`[]` | high (bot) → fixed | `Surface` now reads `tools` through bound `Array#each` into a module-owned list before validation, so singleton `length`/`[]`/`each` overrides can neither hide a bad tool nor substitute fake entries (CRuby-only regression, Spinel refuses singleton methods on an Array receiver). |
 | FIND-016 (shadow review round 6) results doc claimed every P-1..P-9 choice has a fixture | low | Wording aligned with `docs/protocol-boundary.md`: every reachable choice has a fixture; P-6 is a fail-loud guard covered by code review. |
@@ -120,7 +122,7 @@ agent-side, not tracked):
 | FIND-020 (shadow review round 6) absent-arguments distinctness used `object_id` without retaining refs | high (bot) → fixed | The handler now retains the argument objects and distinctness is asserted with `equal?` on the retained references (no GC `object_id` reuse flake). |
 | FIND-012 (shadow review round 4) handler results shared after Reply construction | data (bot) → fixed | `Reply#initialize` now takes a deep-frozen module-owned copy of the envelope (`Boundary.isolate_json`), so a handler retaining and mutating its returned Hash (top level or nested `structuredContent`/`_meta`) cannot change a built reply; regression case added (retained result mutated after the call, `Reply#json` unchanged, nested envelope values frozen). |
 | FIND-013 (shadow review round 4) unencodable request id escaped as CodecError | high (bot) → fixed | `Boundary.reply_id` only echoes an Integer or an encodable String; an unencodable `id` (e.g. ASCII-8BIT String through `handle_value`) yields `-32600` with the `id` member absent, and error/result reply builders can no longer raise while echoing an id. Regression cases added (ASCII-8BIT id on ping, tools/call and invalid envelope; US-ASCII id still echoed). |
-| FIND-011 (shadow review round 3) `Surface` handler gate used overridable `is_a?` | high (bot) → fixed | `Surface` now checks the handler contract with bound `Kernel#class` then the real class's ancestry (a bound `Module#ancestors` on a Class receiver is rejected by the pinned Spinel — local workaround annotated in `boundary.rb`); an object overriding `is_a?`/`kind_of?` and a duck-typed `#invoke` object are both rejected, while real `Handler` subclasses (including two levels down) are accepted. |
+| FIND-011 (shadow review round 3) `Surface` handler gate used overridable `is_a?` | high (bot) → fixed | `Surface` no longer dispatches on the candidate: the handler contract is checked with bound `Kernel#is_a?` against the literal `Handler` class (superseding the intermediate `Kernel#class` + `ancestors` check, see FIND-014); an object overriding `is_a?`/`kind_of?` and a duck-typed `#invoke` object are rejected, while real `Handler` subclasses (including two levels down) are accepted. |
 
 ## Compatibility and maintenance cost
 
@@ -140,14 +142,14 @@ agent-side, not tracked):
   validation at construction; M2 replaces the seam's data source with
   its registry without touching the boundary.
 - The compiled native test emits no Spinel warnings at `22e95820`.
-- Spinel workarounds kept local and annotated:
-  `Surface#handler_contract?` uses bound `Kernel#is_a?` against the
-  literal `Handler` class (a bound `Module#ancestors` on a Class receiver
-  raised `TypeError` at `22e95820`, and a class-level singleton `==`
+- Spinel workarounds kept local and annotated: `Surface#handler_contract?`
+  uses bound `Kernel#is_a?` against the literal `Handler` class (the
+  earlier bound `Module#ancestors` probe raised `TypeError` on a Class
+  receiver at `22e95820` and was removed). A class-level singleton `==`
   override in a product test file trips Spinel's whole-program
-  `Class#==` inference — the class-override and Array-override
-  regressions therefore live in
-  `test/cruby_only/boundary_surface_spoof_test.rb`).
+  `Class#==` inference, and Spinel refuses singleton methods on an Array
+  receiver — the class-override and Array-override regressions therefore
+  live in `test/cruby_only/boundary_surface_spoof_test.rb`.
 
 ## Bounded conclusion
 

@@ -231,15 +231,28 @@ module RubyMCP
             unless Payload::ToolMetadata.equal?(Boundary.exact_class(outcome))
               raise ArgumentError, "tool at index #{i} is not a valid Tool declaration"
             end
+            # Re-validate a deep-frozen module-owned copy: M1-G shallow-
+            # copies tool `_meta`, so without this a caller mutating a
+            # nested `_meta` value after Surface.new would change later
+            # tools/list replies.
+            isolated = nil
+            begin
+              isolated = Payload.validate_tool(Boundary.isolate_json(outcome.to_h))
+            rescue StandardError
+              raise ArgumentError, "tool at index #{i} is not a valid Tool declaration"
+            end
+            unless Payload::ToolMetadata.equal?(Boundary.exact_class(isolated))
+              raise ArgumentError, "tool at index #{i} is not a valid Tool declaration"
+            end
             j = 0
             while j < out.length
-              if out[j].name == outcome.name
-                raise ArgumentError, "duplicate tool name #{outcome.name}"
+              if out[j].name == isolated.name
+                raise ArgumentError, "duplicate tool name #{isolated.name}"
               end
 
               j += 1
             end
-            out << outcome
+            out << isolated
             i += 1
           end
           out.freeze
