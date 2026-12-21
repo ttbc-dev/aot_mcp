@@ -311,8 +311,9 @@ above plus this narrative; fixtures in `protocol-core/cases.jsonl`.
   exact-class JSON integer (including `0`, negative integers and large
   integers within the codec range). Fractional or integral
   floating-point numbers, `null`, booleans, arrays and objects are
-  invalid params: `-32602` with the id echoed on a request, silent on a
-  notification (P-1). The rule applies consistently to `initialize`,
+  invalid params: `-32602` with the id echoed on a request. Notifications
+  carry no progress-token request contract and their payload failures
+  remain silent (P-1). The rule applies consistently to `initialize`,
   `ping`, `tools/list` and `tools/call`; unknown `_meta` members remain
   uninterpreted (`pc-params-meta`), and token correlation is M2.
   Corrected from M1-G's initial finite-number acceptance (#49). Fixture:

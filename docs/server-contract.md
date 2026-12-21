@@ -205,9 +205,9 @@ The M1 discrepancy identified by #40 was corrected by
 (including `0`, negative and large integers) and rejects fractional or
 floating-point numbers, `null`, booleans, arrays and objects as
 `InvalidParams` (`-32602` on requests, before dispatch and without an
-active record; silent on notifications per P-1). M2's token admission
-consumes that corrected M1 outcome; no server module reinterprets the
-token type.
+active record; notification payload failures remain silent per P-1).
+M2's token admission consumes that corrected M1 outcome; no server
+module reinterprets the token type.
 
 The pinned [ping](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f440e1ea5997b8d47a736435652f99ccb7b5eeed/docs/specification/2025-11-25/basic/utilities/ping.mdx)
 requires a prompt empty response. #47 must measure an idle ping and a
@@ -372,7 +372,7 @@ Additional gates requiring explicit disposition:
 | Open condition | Owner and gate |
 | --- | --- |
 | M1 final-head evidence and approval | #30 closed on 2026-12-21, before the #40 freeze. Preserve every scoped maintainer acceptance verbatim. |
-| Progress-token integer discrepancy | #49 corrects M1; #42 is blocked for that behavior until decision and tests land. |
+| Progress-token integer discrepancy | Resolved by #49: the M1 decision, documentation and tests land with the correction; #42 consumes the corrected M1 outcome for token correlation. |
 | Classified-frame boundary seam | #51 corrects M1; #44 and #46 are blocked for the dispatch path until the public seam and matching tests land. |
 | Seen-history burn and hard cap | Open policy question: a payload-rejected classified request consumes its ID (a corrected retry with the same ID then gets `-32600`), and the 4,096-ID cap ends the session. #42 owns the table semantics; #40 records whether this is the intended product behavior or completed IDs should be evictable, before sign-off. |
 | Progress-token uniqueness invariant | "Unique among active requests" is unreachable under the one-active-request model. #40/#42 record whether it is retained for a future interleaved model or removed. |

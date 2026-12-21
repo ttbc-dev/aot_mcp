@@ -11,9 +11,9 @@ and the M1 contract documents with the pinned MCP 2025-11-25 progress
 utility prose (progress tokens are strings or integers), narrowing the
 schema's `ProgressToken = string | number` the same way request IDs are
 narrowed in `pc-cls-id-float`. Invalid tokens are `InvalidParams`
-(`-32602` on a request, before dispatch; silent on notifications per
-P-1). No server/session state, transport, registry or handler behavior
-is added.
+(`-32602` on a request, before dispatch; notification payload failures
+remain silent per P-1). No server/session state, transport, registry or
+handler behavior is added.
 
 ## Reproduction
 
