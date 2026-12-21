@@ -6,9 +6,10 @@ Spinel `22e95820`; Linux x86-64 **NOT RUN** locally.
 
 Issue: #45 — M2-F: Implement bounded LF stdio transport and wire
 isolation. Verified source revision:
-`93dc5052b99d58bc18ea00e8cd1f62fc4fb54dd8` (library, fixture, observer
-and tests); this results document and its evidence files are committed
-after that revision.
+`3f585e7924ba52de816f1f52a9d1312ac35a527a` (library, fixture, observer
+and tests after closing the manifest-review findings); this results
+document and its evidence files are committed after that revision
+(no `lib/`/`test/`/Makefile` changes after it).
 
 ## Reproduction
 
@@ -62,6 +63,7 @@ RUBY=$HOME/.local/share/mise/installs/ruby/4.0.10/bin/ruby \
 | Unit `stdio_test` (CRuby) | PASS | `stdio: PASS` | PASS | [stdio_test.cruby.log](2026-12-21-m2-f-stdio-transport/stdio_test.cruby.log) |
 | Unit `stdio_test` (native) | PASS | `stdio: PASS` | PASS | [stdio_test.run.log](2026-12-21-m2-f-stdio-transport/stdio_test.run.log), [compile log](2026-12-21-m2-f-stdio-transport/stdio_test.compile.log) |
 | External pipe driver, CRuby fixture | 19/19 PASS | 19 PASS / 0 FAIL | PASS | [transport-driver-macos-arm64.txt](2026-12-21-m2-f-stdio-transport/transport-driver-macos-arm64.txt), [summary](2026-12-21-m2-f-stdio-transport/summary-cruby.json), [transcript](2026-12-21-m2-f-stdio-transport/transcript-cruby.jsonl) |
+| Driver self-test (non-reading child write deadline) | PASS | `driver self-test: PASS` | PASS | [driver-selftest.txt](2026-12-21-m2-f-stdio-transport/driver-selftest.txt) |
 | External pipe driver, native fixture (`22e95820`) | 19/19 PASS | 19 PASS / 0 FAIL | PASS | [transport-driver-macos-arm64.txt](2026-12-21-m2-f-stdio-transport/transport-driver-macos-arm64.txt), [summary](2026-12-21-m2-f-stdio-transport/summary-native.json), [transcript](2026-12-21-m2-f-stdio-transport/transcript-native.jsonl), [compile log](2026-12-21-m2-f-stdio-transport/native.compile.log) |
 | Linux x86-64 CRuby and native legs | PASS | not executed on this host | NOT RUN | — |
 
@@ -91,6 +93,7 @@ missing, partial or non-JSON stdout fails the case.
 | `unterminated_tail_eof` | unterminated tail dropped; no stdout; exit 0 | PASS | PASS |
 | `eof_clean` | reply then clean EOF exit 0; no EOF summary/extra stdout | PASS | PASS |
 | `broken_pipe` | closed stdout → failure status, no hang | PASS | PASS |
+| driver `--self-test` | non-reading child makes deadline-bounded write return false within bound | PASS | n/a (observer self-test) |
 | `clean_stdout_mixed` | mixed valid/invalid session: every stdout line is a JSON-RPC object, no extra lines, exit 0 | PASS | PASS |
 
 ### Unit coverage (`test/transport/stdio_test.rb`)
@@ -110,10 +113,16 @@ flush failure without retry. It runs identically on CRuby and native.
 - Transport uses only Spinel-compatible primitives verified by the
   native run (`readpartial`, `write`/`flush`, `force_encoding`,
   `valid_encoding?`, `bytesize`, `slice`, `index`, `end_with?`,
-  literal-class `rescue`). One local adaptation: string helpers operate
+  literal-class `rescue`). One local adaptation: framing helpers operate
   directly on module-owned copied Strings rather than bound
-  `String#index`/`#bytesize`, which failed under the pinned Spinel
-  compiler in this class context; no public API impact.
+  `String#index`, which failed under the pinned Spinel compiler in this
+  class context; the output size check uses bound `String#bytesize`
+  before copying so over-limit caller Strings are rejected without an
+  oversized transport buffer. No public API impact.
+- Output messages accept UTF-8 or US-ASCII tagged valid Strings, matching
+  the M1 codec's wire-string domain; ASCII-8BIT strings whose bytes happen
+  to be valid UTF-8 are rejected as invalid output rather than silently
+  re-tagged. The fixture serializes through M1 `Envelope.reply_json`.
 - `RubyMCP::Transport::Stdio` (`Stdio`) is provisional until M4. The
   standalone fixture maps typed outcomes through M1 `Envelope`; it is
   verification scaffolding, not a product server. M2-G (#46) owns the
