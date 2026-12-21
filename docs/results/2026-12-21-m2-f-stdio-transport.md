@@ -6,10 +6,10 @@ Spinel `22e95820`; Linux x86-64 **NOT RUN** locally.
 
 Issue: #45 — M2-F: Implement bounded LF stdio transport and wire
 isolation. Verified source revision:
-`3f585e7924ba52de816f1f52a9d1312ac35a527a` (library, fixture, observer
-and tests after closing the manifest-review findings); this results
-document and its evidence files are committed after that revision
-(no `lib/`/`test/`/Makefile` changes after it).
+`08faa173f3cf3a87425ba2db973ac455a7aaad28` (library, fixture, observer
+and tests after closing the manifest-review and shadow-review findings);
+this results document and its evidence files are committed after that
+revision (no `lib/`/`test/`/Makefile` changes after it).
 
 ## Reproduction
 

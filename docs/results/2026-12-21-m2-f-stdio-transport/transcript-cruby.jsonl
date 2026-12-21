@@ -38,7 +38,7 @@
 {"event":"write","bytes":3}
 {"event":"close_stdin"}
 {"event":"check","label":"blank-only input exits 0","ok":true}
-{"event":"check","label":"blank-only input emits no stdout","ok":true}
+{"event":"check","label":"blank-only input emits no stdout or partial line","ok":true}
 {"event":"case_end","case":"blank_only_eof","result":"PASS","failures":[]}
 {"event":"case_start","case":"crlf_recovery"}
 {"event":"write","bytes":48}
@@ -1152,7 +1152,7 @@
 {"event":"write","bytes":24}
 {"event":"close_stdin"}
 {"event":"check","label":"unterminated tail EOF exits 0","ok":true}
-{"event":"check","label":"unterminated tail emits no stdout","ok":true}
+{"event":"check","label":"unterminated tail emits no stdout or partial line","ok":true}
 {"event":"case_end","case":"unterminated_tail_eof","result":"PASS","failures":[]}
 {"event":"case_start","case":"eof_clean"}
 {"event":"write","bytes":48}
@@ -1160,7 +1160,7 @@
 {"event":"check","label":"reply before EOF","ok":true}
 {"event":"close_stdin"}
 {"event":"check","label":"clean EOF exit 0","ok":true}
-{"event":"check","label":"no EOF summary or extra stdout","ok":true}
+{"event":"check","label":"no EOF summary, extra stdout or partial line","ok":true}
 {"event":"case_end","case":"eof_clean","result":"PASS","failures":[]}
 {"event":"case_start","case":"broken_pipe"}
 {"event":"write","bytes":48}
@@ -1178,5 +1178,5 @@
 {"event":"check","label":"mixed session valid reply 2","ok":true}
 {"event":"close_stdin"}
 {"event":"check","label":"mixed session clean exit 0","ok":true}
-{"event":"check","label":"no extra stdout lines","ok":true}
+{"event":"check","label":"no extra stdout lines or partial trailing line","ok":true}
 {"event":"case_end","case":"clean_stdout_mixed","result":"PASS","failures":[]}
