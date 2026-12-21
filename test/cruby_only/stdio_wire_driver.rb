@@ -216,6 +216,12 @@ def rpc_result?(frame, id)
     frame["result"].is_a?(Hash) && !frame.key?("error")
 end
 
+# Note on omitted IDs: -32700/-32600 replies for frames whose id could
+# not be read carry NO id member — never "id": null. This is the pinned
+# M1 contract policy pc-rsp-unreadable-id (docs/protocol-core.md section
+# 5 and decision D-1), an explicit recorded divergence from the JSON-RPC
+# 2.0 null convention; the driver asserts the contract, not the
+# implementation.
 def rpc_error?(frame, code, id, message = nil)
   return false unless frame.is_a?(Hash)
   return false unless frame["jsonrpc"] == "2.0"

@@ -62,13 +62,22 @@ def main
       [File.expand_path(opts["bin"])]
     end
 
+  commit = sdk_commit
+  pinned = pinned_sdk_commit
   result = { "runtime" => runtime,
              "ruby" => RUBY_DESCRIPTION,
              "sdk_version" => MCP::VERSION,
-             "sdk_commit" => sdk_commit,
+             "sdk_commit" => commit,
+             "pinned_sdk_commit" => pinned,
              "server_command" => cmd,
              "checks" => {} }
   checks = result["checks"]
+
+  # Pin enforcement: the smoke only counts as interop evidence when the
+  # resolved checkout IS the recorded pin (docs/pins/toolchain.json).
+  # A drifted or unresolvable checkout fails loudly instead of passing
+  # against an unverified SDK revision.
+  checks["sdk_checkout_is_pin"] = !commit.nil? && !pinned.nil? && commit == pinned
 
   begin
     Timeout.timeout(SMOKE_TIMEOUT) do
@@ -144,7 +153,8 @@ def main
     checks["exception"] = "#{e.class}: #{e.message}"
   end
 
-  ok = checks["connect"] && checks["protocol_version"] && checks["server_info"] &&
+  ok = checks["sdk_checkout_is_pin"] &&
+       checks["connect"] && checks["protocol_version"] && checks["server_info"] &&
        checks["capabilities_tools_only"] && checks["tools_list_three_named"] &&
        checks["call_echo"] && checks["call_status_structured"] &&
        checks["call_word_count"] && checks["call_bad_args_iserror"] &&
@@ -152,6 +162,21 @@ def main
   result["status"] = ok ? "PASS" : "FAIL"
   puts JSON.generate(result)
   exit(ok ? 0 : 1)
+end
+
+# The pinned ruby-sdk commit recorded in docs/pins/toolchain.json. The
+# smoke runs from a repo checkout, so the pins file sits at the repo root
+# relative to this file.
+def pinned_sdk_commit
+  path = File.expand_path("../../docs/pins/toolchain.json", __dir__)
+  return nil unless File.exist?(path)
+
+  require "json"
+  pins = JSON.parse(File.read(path))
+  commit = pins.dig("research", "ruby_sdk", "commit")
+  commit.is_a?(String) ? commit : nil
+rescue StandardError
+  nil
 end
 
 # HEAD commit of the checkout `require "mcp"` resolved from.
