@@ -1,0 +1,288 @@
+{"event":"case_start","case":"handshake_and_duplicate_init"}
+{"event":"write","bytes":159}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-wire-fixture\",\"version\":\"0.1.0\"},\"instructions\":\"M2-H wire fixture\"}}"}
+{"event":"check","label":"handshake: initialize result exact","ok":true}
+{"event":"write","bytes":55}
+{"event":"check","label":"handshake: initialized notification silent","ok":true}
+{"event":"write","bytes":159}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32600,\"message\":\"Server already initialized\"}}"}
+{"event":"check","label":"duplicate initialize -32600 exact id and message","ok":true}
+{"event":"write","bytes":159}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32600,\"message\":\"Server already initialized\"}}"}
+{"event":"check","label":"duplicate initialize precedence over invalid params","ok":true}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":{}}"}
+{"event":"check","label":"ping after duplicate initialize","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"handshake case clean exit 0","ok":true}
+{"event":"check","label":"handshake case clean stdout","ok":true}
+{"event":"case_end","case":"handshake_and_duplicate_init","result":"PASS","failures":[]}
+{"event":"case_start","case":"ping_idle_latency"}
+{"event":"write","bytes":159}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-wire-fixture\",\"version\":\"0.1.0\"},\"instructions\":\"M2-H wire fixture\"}}"}
+{"event":"check","label":"ping idle: initialize result exact","ok":true}
+{"event":"write","bytes":55}
+{"event":"check","label":"ping idle: initialized notification silent","ok":true}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{}}"}
+{"event":"check","label":"idle ping replies within the 1s deadline","ok":true}
+{"event":"check","label":"idle ping latency under 1s (measured 1ms)","ok":true}
+{"event":"check","label":"no extra output after idle ping","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"ping idle clean exit 0","ok":true}
+{"event":"case_end","case":"ping_idle_latency","result":"PASS","failures":[]}
+{"event":"case_start","case":"listing_and_calls"}
+{"event":"write","bytes":159}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-wire-fixture\",\"version\":\"0.1.0\"},\"instructions\":\"M2-H wire fixture\"}}"}
+{"event":"check","label":"listing: initialize result exact","ok":true}
+{"event":"write","bytes":55}
+{"event":"check","label":"listing: initialized notification silent","ok":true}
+{"event":"write","bytes":47}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"tools\":[{\"name\":\"echo\",\"description\":\"Echo the text argument back\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"],\"additionalProperties\":false}},{\"name\":\"counting\",\"description\":\"Return how many times this tool was invoked\",\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}},{\"name\":\"structured\",\"description\":\"Return a validated structured result\",\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false},\"outputSchema\":{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\"},\"server\":{\"type\":\"string\"}},\"required\":[\"status\",\"server\"]}},{\"name\":\"slow\",\"description\":\"Hold the synchronous handler for 1.5 seconds\",\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}},{\"name\":\"raising\",\"description\":\"Raise a RuntimeError carrying secret text\",\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}},{\"name\":\"bad_result\",\"description\":\"Return an unsupported content block\",\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}}]}}"}
+{"event":"check","label":"tools/list six tools in insertion order, no nextCursor, no handlers","ok":true}
+{"event":"write","bytes":100}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"echo:wire\"}]}}"}
+{"event":"check","label":"echo call result","ok":true}
+{"event":"write","bytes":78}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"structured:ok\"}],\"structuredContent\":{\"status\":\"ok\",\"server\":\"wire-fixture\"}}}"}
+{"event":"check","label":"structured call result with exact structuredContent","ok":true}
+{"event":"write","bytes":76}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"calls:1\"}]}}"}
+{"event":"check","label":"counting call with omitted arguments","ok":true}
+{"event":"write","bytes":76}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":6,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"calls:2\"}]}}"}
+{"event":"check","label":"counting second invocation","ok":true}
+{"event":"check","label":"no extra output after calls","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"listing case clean exit 0","ok":true}
+{"event":"check","label":"listing case clean stdout","ok":true}
+{"event":"case_end","case":"listing_and_calls","result":"PASS","failures":[]}
+{"event":"case_start","case":"validated_inputs_and_error_channels"}
+{"event":"write","bytes":159}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-wire-fixture\",\"version\":\"0.1.0\"},\"instructions\":\"M2-H wire fixture\"}}"}
+{"event":"check","label":"error channels: initialize result exact","ok":true}
+{"event":"write","bytes":55}
+{"event":"check","label":"error channels: initialized notification silent","ok":true}
+{"event":"write","bytes":87}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Invalid arguments for tool echo: $ (required)\"}],\"isError\":true}}"}
+{"event":"check","label":"schema-invalid arguments in-band isError with pinned text","ok":true}
+{"event":"write","bytes":80}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32602,\"message\":\"Invalid params\"}}"}
+{"event":"check","label":"unknown tool -32602 exact id","ok":true}
+{"event":"write","bytes":89}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":4,\"error\":{\"code\":-32602,\"message\":\"Invalid params\"}}"}
+{"event":"check","label":"explicit null arguments -32602","ok":true}
+{"event":"write","bytes":115}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":5,\"error\":{\"code\":-32602,\"message\":\"Invalid params\"}}"}
+{"event":"check","label":"task-augmented call -32602","ok":true}
+{"event":"write","bytes":51}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":6,\"error\":{\"code\":-32601,\"message\":\"Method not found\"}}"}
+{"event":"check","label":"unknown method -32601","ok":true}
+{"event":"write","bytes":62}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":7,\"error\":{\"code\":-32601,\"message\":\"Method not found\"}}"}
+{"event":"check","label":"notification-only method with id -32601","ok":true}
+{"event":"write","bytes":82}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":8,\"error\":{\"code\":-32602,\"message\":\"Invalid params\"}}"}
+{"event":"check","label":"fractional progressToken -32602","ok":true}
+{"event":"write","bytes":72}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":9,\"error\":{\"code\":-32602,\"message\":\"Invalid params\"}}"}
+{"event":"check","label":"null cursor -32602","ok":true}
+{"event":"write","bytes":109}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":10,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"echo:after-errors\"}]}}"}
+{"event":"check","label":"successful request with exact id after every error channel","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"error channels clean exit 0","ok":true}
+{"event":"check","label":"error channels clean stdout","ok":true}
+{"event":"case_end","case":"validated_inputs_and_error_channels","result":"PASS","failures":[]}
+{"event":"case_start","case":"invocation_negative_controls"}
+{"event":"write","bytes":159}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-wire-fixture\",\"version\":\"0.1.0\"},\"instructions\":\"M2-H wire fixture\"}}"}
+{"event":"check","label":"invocation controls: initialize result exact","ok":true}
+{"event":"write","bytes":55}
+{"event":"check","label":"invocation controls: initialized notification silent","ok":true}
+{"event":"write","bytes":96}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Invalid arguments for tool counting: $.x (false)\"}],\"isError\":true}}"}
+{"event":"check","label":"schema-invalid counting call is in-band, handler not invoked","ok":true}
+{"event":"write","bytes":77}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32602,\"message\":\"Invalid params\"}}"}
+{"event":"check","label":"unknown tool never invokes handler","ok":true}
+{"event":"write","bytes":106}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":4,\"error\":{\"code\":-32602,\"message\":\"Invalid params\"}}"}
+{"event":"check","label":"task-augmented call never invokes handler","ok":true}
+{"event":"write","bytes":69}
+{"event":"write","bytes":37}
+{"event":"check","label":"notification naming tools/call and response-shaped frame are silent","ok":true}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":{}}"}
+{"event":"check","label":"ping consumes id 5","ok":true}
+{"event":"write","bytes":76}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":5,\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}"}
+{"event":"check","label":"reused id rejected without handler invocation","ok":true}
+{"event":"write","bytes":76}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":6,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"calls:1\"}]}}"}
+{"event":"check","label":"first real invocation is call 1 (no earlier invocation)","ok":true}
+{"event":"write","bytes":76}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"calls:2\"}]}}"}
+{"event":"check","label":"second real invocation is call 2","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"invocation controls clean exit 0","ok":true}
+{"event":"check","label":"invocation controls clean stdout","ok":true}
+{"event":"case_end","case":"invocation_negative_controls","result":"PASS","failures":[]}
+{"event":"case_start","case":"handler_failure_isolation"}
+{"event":"write","bytes":159}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-wire-fixture\",\"version\":\"0.1.0\"},\"instructions\":\"M2-H wire fixture\"}}"}
+{"event":"check","label":"handler failure: initialize result exact","ok":true}
+{"event":"write","bytes":55}
+{"event":"check","label":"handler failure: initialized notification silent","ok":true}
+{"event":"write","bytes":75}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Tool execution failed\"}],\"isError\":true}}"}
+{"event":"check","label":"handler raise is in-band with fixed sanitized text","ok":true}
+{"event":"check","label":"exception text and class never reach the wire","ok":true}
+{"event":"check","label":"exception text never reaches stderr","ok":true}
+{"event":"write","bytes":105}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"echo:recovered\"}]}}"}
+{"event":"check","label":"session recovers after handler failure","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"handler failure clean exit 0","ok":true}
+{"event":"check","label":"handler failure clean stdout","ok":true}
+{"event":"case_end","case":"handler_failure_isolation","result":"PASS","failures":[]}
+{"event":"case_start","case":"bad_result_sanitized"}
+{"event":"write","bytes":159}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-wire-fixture\",\"version\":\"0.1.0\"},\"instructions\":\"M2-H wire fixture\"}}"}
+{"event":"check","label":"bad result: initialize result exact","ok":true}
+{"event":"write","bytes":55}
+{"event":"check","label":"bad result: initialized notification silent","ok":true}
+{"event":"write","bytes":78}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32603,\"message\":\"Internal error\"}}"}
+{"event":"check","label":"unsupported handler result is sanitized -32603 with exact id","ok":true}
+{"event":"check","label":"invalid result value never serialized","ok":true}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{}}"}
+{"event":"check","label":"session recovers after bad result","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"bad result clean exit 0","ok":true}
+{"event":"check","label":"bad result clean stdout","ok":true}
+{"event":"case_end","case":"bad_result_sanitized","result":"PASS","failures":[]}
+{"event":"case_start","case":"silence_frames"}
+{"event":"write","bytes":159}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-wire-fixture\",\"version\":\"0.1.0\"},\"instructions\":\"M2-H wire fixture\"}}"}
+{"event":"check","label":"silence: initialize result exact","ok":true}
+{"event":"write","bytes":55}
+{"event":"check","label":"silence: initialized notification silent","ok":true}
+{"event":"write","bytes":2}
+{"event":"write","bytes":79}
+{"event":"write","bytes":94}
+{"event":"write","bytes":67}
+{"event":"write","bytes":69}
+{"event":"write","bytes":37}
+{"event":"write","bytes":63}
+{"event":"check","label":"blank lines, notifications and response-shaped frames write zero bytes","ok":true}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{}}"}
+{"event":"check","label":"valid request after silent frames","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"silence case clean exit 0","ok":true}
+{"event":"check","label":"silence case clean stdout","ok":true}
+{"event":"case_end","case":"silence_frames","result":"PASS","failures":[]}
+{"event":"case_start","case":"frame_recovery"}
+{"event":"write","bytes":159}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-wire-fixture\",\"version\":\"0.1.0\"},\"instructions\":\"M2-H wire fixture\"}}"}
+{"event":"check","label":"frame recovery: initialize result exact","ok":true}
+{"event":"write","bytes":55}
+{"event":"check","label":"frame recovery: initialized notification silent","ok":true}
+{"event":"write","bytes":9}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}"}
+{"event":"check","label":"invalid JSON -32700 omitted id","ok":true}
+{"event":"write","bytes":43}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}"}
+{"event":"check","label":"CRLF frame -32700 omitted id","ok":true}
+{"event":"write","bytes":61}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}"}
+{"event":"check","label":"invalid UTF-8 -32700 omitted id","ok":true}
+{"event":"write","bytes":1048577}
+{"event":"write","bytes":1}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}"}
+{"event":"check","label":"oversize frame -32600 omitted id","ok":true}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{}}"}
+{"event":"check","label":"valid frame served in stream order after every transport error","ok":true}
+{"event":"check","label":"exactly one error per transport failure, no duplicates","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"frame recovery clean exit 0","ok":true}
+{"event":"check","label":"frame recovery clean stdout","ok":true}
+{"event":"case_end","case":"frame_recovery","result":"PASS","failures":[]}
+{"event":"case_start","case":"duplicate_ids_and_types"}
+{"event":"write","bytes":159}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-wire-fixture\",\"version\":\"0.1.0\"},\"instructions\":\"M2-H wire fixture\"}}"}
+{"event":"check","label":"duplicate ids: initialize result exact","ok":true}
+{"event":"write","bytes":55}
+{"event":"check","label":"duplicate ids: initialized notification silent","ok":true}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{}}"}
+{"event":"check","label":"id 2 first use accepted","ok":true}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}"}
+{"event":"check","label":"reused id 2 rejected -32600 exact id","ok":true}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{}}"}
+{"event":"check","label":"new integer id accepted","ok":true}
+{"event":"write","bytes":43}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":\"3\",\"result\":{}}"}
+{"event":"check","label":"string id \"3\" distinct from integer 3","ok":true}
+{"event":"write","bytes":43}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":\"3\",\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}"}
+{"event":"check","label":"reused string id rejected","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"duplicate ids clean exit 0","ok":true}
+{"event":"case_end","case":"duplicate_ids_and_types","result":"PASS","failures":[]}
+{"event":"case_start","case":"cancellation_race"}
+{"event":"write","bytes":159}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-wire-fixture\",\"version\":\"0.1.0\"},\"instructions\":\"M2-H wire fixture\"}}"}
+{"event":"check","label":"cancellation race: initialize result exact","ok":true}
+{"event":"write","bytes":55}
+{"event":"check","label":"cancellation race: initialized notification silent","ok":true}
+{"event":"write","bytes":72}
+{"event":"write","bytes":94}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"slow:done\"}]}}"}
+{"event":"check","label":"non-cancellable slow work still completes and replies","ok":true}
+{"event":"check","label":"slow reply reflects full synchronous work (>=1.4s, measured 1504ms)","ok":true}
+{"event":"check","label":"cancellation notification produces no output and no duplicate reply","ok":true}
+{"event":"write","bytes":76}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"calls:1\"}]}}"}
+{"event":"check","label":"session fully usable after the cancellation race","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"cancellation race clean exit 0","ok":true}
+{"event":"check","label":"cancellation race clean stdout","ok":true}
+{"event":"case_end","case":"cancellation_race","result":"PASS","failures":[]}
+{"event":"case_start","case":"ping_during_long_work"}
+{"event":"write","bytes":159}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-wire-fixture\",\"version\":\"0.1.0\"},\"instructions\":\"M2-H wire fixture\"}}"}
+{"event":"check","label":"ping during work: initialize result exact","ok":true}
+{"event":"write","bytes":55}
+{"event":"check","label":"ping during work: initialized notification silent","ok":true}
+{"event":"write","bytes":72}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"slow:done\"}]}}"}
+{"event":"check","label":"in-flight slow work replies first (synchronous single-writer order)","ok":true}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{}}"}
+{"event":"check","label":"ping queued behind work is answered after the tool reply","ok":true}
+{"event":"check","label":"ping during long work is delayed by the handler (measured 1512ms) — the documented synchronous-model limit","ok":true}
+{"event":"check","label":"delayed ping still answers within the 10s ordinary deadline","ok":true}
+{"event":"check","label":"no extra output after delayed ping","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"ping during work clean exit 0","ok":true}
+{"event":"case_end","case":"ping_during_long_work","result":"PASS","failures":[]}
+{"event":"case_start","case":"clean_shutdown"}
+{"event":"write","bytes":159}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-wire-fixture\",\"version\":\"0.1.0\"},\"instructions\":\"M2-H wire fixture\"}}"}
+{"event":"check","label":"clean shutdown: initialize result exact","ok":true}
+{"event":"write","bytes":55}
+{"event":"check","label":"clean shutdown: initialized notification silent","ok":true}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{}}"}
+{"event":"check","label":"reply before shutdown","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"clean EOF exits 0","ok":true}
+{"event":"check","label":"no EOF summary, extra stdout or partial trailing line","ok":true}
+{"event":"check","label":"stderr never carries handler exception text","ok":true}
+{"event":"case_end","case":"clean_shutdown","result":"PASS","failures":[]}
