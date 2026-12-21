@@ -6,9 +6,10 @@ Spinel `22e95820`; Linux x86-64 **NOT RUN** locally.
 
 Issue: #45 — M2-F: Implement bounded LF stdio transport and wire
 isolation. Verified source revision:
-`da25e5b` (merged `origin/main` at `343fe8c`, including #51/#42/#43,
+`9a72a63` (merged `origin/main` at `343fe8c`, including #51/#42/#43,
 with the M2-F library, fixture, observer and tests after closing the
-manifest-review and shadow-review findings); this results document and
+manifest-review and shadow-review findings, plus stale-binary removal
+before the native fixture compile); this results document and
 its evidence files are committed after that revision (no
 `lib/`/`test/`/Makefile` changes after it).
 
