@@ -5,11 +5,11 @@ CRuby 4.0.10 frozen-string-literal language oracle, and the pinned
 Spinel `22e95820`; Linux x86-64 **NOT RUN** locally.
 
 Issue: #45 — M2-F: Implement bounded LF stdio transport and wire
-isolation. Verified source revision: the commit carrying this document
-and its evidence, on top of `098a9ce` — a shadow-verdict convergence
-that adds trailing stdout assertions to the remaining driver cases
-(`partial_silence`, `crlf_recovery`, `invalid_utf8_recovery`,
-`invalid_json_recovery`, `envelope_error_id`,
+isolation. Verified source revision:
+`58bc68ada08c716f9ab89d7faa0d9eddc8b348f6` — the shadow-verdict
+convergence commit that adds trailing stdout assertions to the
+remaining driver cases (`partial_silence`, `crlf_recovery`,
+`invalid_utf8_recovery`, `invalid_json_recovery`, `envelope_error_id`,
 `silent_notification_and_response`, `exact_limit_frame`,
 `oversize_with_lf_recovery`), computes the unit mid-UTF-8 split offset
 from the actual byte position so it lands inside the multibyte bytes,
@@ -21,8 +21,11 @@ observer, `.tmp/transport/` stale-artifact removal) and `534f2ea`
 with the M2-F library, fixture, observer and tests after closing the
 manifest-review and shadow-review findings); `lib/` is unchanged
 after `534f2ea`. The exact commands below were run from the worktree
-at this revision; the committed evidence is what those commands
-produce at this revision.
+at `58bc68ada08c716f9ab89d7faa0d9eddc8b348f6`; the committed evidence
+is what those commands produce at that revision. This results-document
+update is documentation-only after
+`58bc68ada08c716f9ab89d7faa0d9eddc8b348f6` — no `lib/`, `test/` or
+Makefile changes follow it.
 
 ## Reproduction
 
