@@ -138,8 +138,11 @@ module RubyMCP
       elsif Protocol::Envelope::Request.equal?(klass)
         handle_request(transport, lifecycle, tracker, dispatch, classified)
       else
-        # Envelope outcomes are exhaustive; fail closed without writing
-        # an unvalidated reply.
+        # Envelope.process outcomes are exhaustive (Invalid/Notification/
+        # InboundResponse/Request); an unexpected class is an internal
+        # invariant break. Fail closed with the same sanitized -32603
+        # shape M1's classified seam uses, never an unvalidated reply.
+        write_error(transport, Protocol::Envelope::INTERNAL_ERROR, nil)
         nil
       end
     end
@@ -329,7 +332,11 @@ module RubyMCP
     # The optional progress token for an admitted request, taken from the
     # M1 payload validator outcome (M1 owns the token type rule). An
     # invalid payload yields nil here; the lifecycle or boundary still
-    # produces the pinned params error.
+    # produces the pinned params error. Only methods the lifecycle admits
+    # (initialize, ping, tools/list, tools/call) reach this path, so the
+    # table covers the complete M2 request surface; M1's validators are
+    # pure and idempotent, so re-reading the typed params outcome here
+    # does not introduce a second parser or schema evaluator.
     def progress_token_for(request)
       outcome = validated_params_for(request)
       return nil if outcome.nil?

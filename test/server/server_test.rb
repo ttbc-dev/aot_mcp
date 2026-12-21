@@ -426,6 +426,51 @@ assert_result(replies[4], "0", "string id \"0\" distinct from integer 0")
 assert_error(replies[5], -32_600, 0, "repeated integer id rejected")
 assert_equal(2, counting.calls.length, "duplicate ID never invoked handler (only the two valid calls)")
 
+# --- progress token admission across the admitted surface ------------
+
+token_server = Server.new(server_info: SERVER_INFO)
+token_handler = CountingHandler.new({ "content" => [{ "type" => "text", "text" => "token-ok" }] })
+token_server.register(EchoTool::METADATA, token_handler)
+token_server.seal
+
+token_input = frame(
+  "jsonrpc" => "2.0",
+  "id" => 1,
+  "method" => "initialize",
+  "params" => {
+    "protocolVersion" => "2025-11-25",
+    "capabilities" => {},
+    "clientInfo" => { "name" => "token-test", "version" => "1.0" },
+    "_meta" => { "progressToken" => "init-token" }
+  }
+) +
+              frame("jsonrpc" => "2.0", "id" => 2, "method" => "ping",
+                    "params" => { "_meta" => { "progressToken" => 0 } }) +
+              frame("jsonrpc" => "2.0", "id" => 3, "method" => "tools/list",
+                    "params" => { "_meta" => { "progressToken" => "list-token" } }) +
+              call_frame(4, "echo", { "text" => "a" }, { "progressToken" => "call-token" }) +
+              call_frame(5, "echo", { "text" => "b" }, { "progressToken" => "call-token" }) +
+              call_frame(6, "echo", { "text" => "c" }, { "progressToken" => 1.5 }) +
+              frame("jsonrpc" => "2.0", "id" => 7, "method" => "tools/call",
+                    "params" => { "name" => "echo", "arguments" => { "text" => "d" },
+                                  "_meta" => { "progressToken" => nil } }) +
+              call_frame(8, "echo", { "text" => "e" })
+
+status, output = serve_bytes(token_server, token_input)
+assert_equal(0, status, "progress token session status")
+replies = decoded(output, "progress tokens")
+assert_equal(8, replies.length, "progress token reply count")
+assert_result(replies[0], 1, "initialize accepts valid progress token")
+assert_result(replies[1], 2, "ping accepts integer zero progress token")
+token_list = assert_result(replies[2], 3, "tools/list accepts progress token")
+assert_equal(1, token_list["tools"].length, "tools/list result with token")
+assert_result(replies[3], 4, "tools/call accepts string progress token")
+assert_result(replies[4], 5, "progress token reuse after completion permitted")
+assert_error(replies[5], -32_602, 6, "fractional progress token rejected")
+assert_error(replies[6], -32_602, 7, "null progress token rejected")
+assert_result(replies[7], 8, "valid call after token rejections")
+assert_equal(3, token_handler.calls.length, "invalid token never invokes handler")
+
 # --- request history limit closes after final flush --------------------
 
 limit_frames = +""

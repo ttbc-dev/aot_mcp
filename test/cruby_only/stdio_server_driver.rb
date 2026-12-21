@@ -342,6 +342,7 @@ CASES = {
   "silent_frames" => lambda do |s, c, _cmd, _log|
     initialize_frame(s, 1)
     c.check(result_reply?(s.read_json_line, 1), "initialize before silent frames")
+    s.write("\n\n")
     notification(s, "notifications/initialized")
     notification(s, "notifications/cancelled", { "requestId" => 1 })
     notification(s, "unknown/notification", { "x" => 1 })
