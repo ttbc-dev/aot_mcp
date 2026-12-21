@@ -6,14 +6,20 @@ Spinel `22e95820`; Linux x86-64 **NOT RUN** locally.
 
 Issue: #45 — M2-F: Implement bounded LF stdio transport and wire
 isolation. Verified source revision:
-`534f2ea` (merged `origin/main` at `d57affb`, including #51/#42/#43/#41/#44,
-with the M2-F library, fixture, observer and tests after closing the
+`a718783` — the shadow-verdict convergence commit that bounds chunked
+writes in the observer under one shared deadline per transfer, extends
+the stale-artifact removal to the `.tmp/transport/` outputs, and
+corrects the `test/cruby_only` README. It sits on `534f2ea` (merged
+`origin/main` at `d57affb`, including #51/#42/#43/#41/#44, with the
+M2-F library, fixture, observer and tests after closing the
 manifest-review and shadow-review findings, plus stale-binary removal
-before the native fixture compile); the shadow-verdict convergence
-committed alongside this document bounds chunked writes in the observer
-under one shared deadline per transfer, extends the stale-artifact
-removal to the `.tmp/transport/` outputs, and corrects the
-`test/cruby_only` README. `lib/` is unchanged after `534f2ea`.
+before the native fixture compile); `lib/` is unchanged after
+`534f2ea`. The exact commands below were run from the worktree at
+`a718783`; the driver transcripts in the evidence directory carry that
+observer's shared-deadline check labels, and the remaining artifacts
+are what the recorded commands produce at this revision. The commit
+carrying this note updates this document only — no `lib/`, `test/` or
+Makefile changes follow `a718783`.
 
 ## Reproduction
 
@@ -52,6 +58,13 @@ RUBY=$HOME/.local/share/mise/installs/ruby/4.0.10/bin/ruby \
 $HOME/.local/share/mise/installs/ruby/4.0.10/bin/ruby \
   test/cruby_only/stdio_transport_driver.rb --self-test
 ```
+
+  The per-test log artifacts cited below are byproducts of these
+  commands: `stdio_test.cruby.log` is the `.tmp/product-test/` log
+  written by `tools/product_test.rb` (run directly and via
+  `tools/check.rb`), and `stdio_test.run.log` /
+  `stdio_test.compile.log` are the `.tmp/native-test/` artifacts of
+  `tools/native_test.rb`.
 
 - Bounds (fixed by M2-A contract and exercised by tests):
   `MAX_FRAME_BYTES = 1_048_576` (1 MiB, excluding LF),
