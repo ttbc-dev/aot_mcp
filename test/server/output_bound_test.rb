@@ -110,4 +110,113 @@ assert_equal(false, output.writes[2].include?("xxxxxxxx"), "oversized value neve
 assert_equal(3, replies[3]["id"], "session continues after replaced reply")
 assert_equal({}, replies[3]["result"], "ping after replaced reply")
 
+# --- Contract boundary coverage ---------------------------------------
+# docs/server-contract.md: "Verify worst-case escaped IDs and size
+# boundaries." The bound applies to the serialized reply excluding the
+# transport's LF and is inclusive: exactly 8,388,608 bytes is written
+# verbatim, one byte more is replaced.
+
+PAD_METADATA = {
+  "name" => "pad",
+  "description" => "Return a text block of the requested byte size",
+  "inputSchema" => {
+    "type" => "object",
+    "properties" => { "bytes" => { "type" => "integer" } },
+    "required" => ["bytes"],
+    "additionalProperties" => false
+  }
+}.freeze
+
+class PadHandler
+  def call(arguments)
+    { "content" => [{ "type" => "text", "text" => "x" * arguments["bytes"] }] }
+  end
+end
+
+# A tools/call reply for a text-only result is serialized by M1 as
+# exactly
+# {"jsonrpc":"2.0","id":<id>,"result":{"content":[{"type":"text","text":<pad>}]}}.
+# Measuring the envelope through the same reply_json the server uses
+# lets pad lengths land on the byte edge rather than an approximation.
+def call_reply_overhead(id)
+  RubyMCP::Protocol::Envelope.reply_json(
+    "jsonrpc" => "2.0",
+    "id" => id,
+    "result" => { "content" => [{ "type" => "text", "text" => "" }] }
+  ).bytesize
+end
+
+def pad_frame(id, bytes)
+  frame(
+    "jsonrpc" => "2.0",
+    "id" => id,
+    "method" => "tools/call",
+    "params" => { "name" => "pad", "arguments" => { "bytes" => bytes } }
+  )
+end
+
+bound_server = Server.new(server_info: { "name" => "bound-server", "version" => "1.0.0" })
+bound_server.register(PAD_METADATA, PadHandler.new)
+bound_server.seal
+
+small_exact = MAX_OUTPUT_BYTES - call_reply_overhead(10)
+
+# Worst-case escaped id: every decoded control char occupies six wire
+# bytes (one \uXXXX escape) in both directions, so the largest admitted
+# id is the one whose escaped frame nearly fills the 1 MiB input bound.
+worst_case_base = JSON.generate(
+  "jsonrpc" => "2.0", "id" => "", "method" => "tools/call",
+  "params" => { "name" => "pad", "arguments" => { "bytes" => MAX_OUTPUT_BYTES } }
+).bytesize
+worst_case_chars = (RubyMCP::Transport::Stdio::MAX_FRAME_BYTES - worst_case_base) / 6
+worst_case_id = "\x01" * worst_case_chars
+worst_case_id_next = "\x02" * worst_case_chars
+worst_case_exact = MAX_OUTPUT_BYTES - call_reply_overhead(worst_case_id)
+
+boundary_input =
+  pad_frame(10, small_exact) +
+  pad_frame(11, small_exact + 1) +
+  pad_frame(worst_case_id, worst_case_exact) +
+  pad_frame(worst_case_id_next, worst_case_exact + 1) +
+  frame("jsonrpc" => "2.0", "id" => 12, "method" => "ping")
+
+bound_output = MemoryOutput.new
+status = bound_server.serve_stdio(input: MemoryInput.new(boundary_input), output: bound_output)
+assert_equal(0, status, "boundary session EOF status")
+assert_equal(5, bound_output.writes.length, "boundary reply count")
+
+boundary = bound_output.writes.map { |write| JSON.parse(write) }
+
+assert_equal(10, boundary[0]["id"], "exact-boundary reply id")
+assert_equal(MAX_OUTPUT_BYTES + 1, bound_output.writes[0].bytesize,
+             "reply serialized to exactly the bound is written verbatim plus LF")
+assert_equal(small_exact, boundary[0]["result"]["content"][0]["text"].bytesize,
+             "exact-boundary result is not replaced")
+assert_equal(false, boundary[0].key?("error"), "exact-boundary reply has no error")
+
+assert_equal(11, boundary[1]["id"], "boundary-plus-one reply keeps original id")
+assert_equal(-32_603, boundary[1]["error"]["code"], "boundary-plus-one reply is sanitized -32603")
+assert_equal(false, boundary[1].key?("result"), "boundary-plus-one reply has no result member")
+assert(bound_output.writes[1].bytesize <= MAX_OUTPUT_BYTES + 1,
+       "boundary-plus-one replacement fits output bound")
+assert_equal(false, bound_output.writes[1].include?("xxxxxxxx"),
+             "over-boundary value never serialized to wire")
+
+assert_equal(MAX_OUTPUT_BYTES + 1, bound_output.writes[2].bytesize,
+             "worst-case escaped id reply at exactly the bound is written verbatim")
+assert(boundary[2]["id"] == worst_case_id, "worst-case escaped id echoed exact")
+assert_equal(worst_case_exact, boundary[2]["result"]["content"][0]["text"].bytesize,
+             "worst-case escaped id result is not replaced")
+
+assert(boundary[3]["id"] == worst_case_id_next,
+       "replaced reply echoes the worst-case escaped id exact")
+assert_equal(-32_603, boundary[3]["error"]["code"],
+             "escaped-id oversized reply is sanitized -32603")
+assert_equal(false, boundary[3].key?("result"), "escaped-id replacement has no result member")
+assert(bound_output.writes[3].bytesize <= MAX_OUTPUT_BYTES + 1,
+       "escaped-id replacement reply fits output bound")
+
+assert_equal(12, boundary[4]["id"], "session continues after boundary replies")
+assert_equal({}, boundary[4]["result"], "ping after boundary replies")
+
 puts "output_bound: PASS"
