@@ -5,21 +5,24 @@ CRuby 4.0.10 frozen-string-literal language oracle, and the pinned
 Spinel `22e95820`; Linux x86-64 **NOT RUN** locally.
 
 Issue: #45 — M2-F: Implement bounded LF stdio transport and wire
-isolation. Verified source revision:
-`a718783` — the shadow-verdict convergence commit that bounds chunked
-writes in the observer under one shared deadline per transfer, extends
-the stale-artifact removal to the `.tmp/transport/` outputs, and
-corrects the `test/cruby_only` README. It sits on `534f2ea` (merged
-`origin/main` at `d57affb`, including #51/#42/#43/#41/#44, with the
-M2-F library, fixture, observer and tests after closing the
-manifest-review and shadow-review findings, plus stale-binary removal
-before the native fixture compile); `lib/` is unchanged after
-`534f2ea`. The exact commands below were run from the worktree at
-`a718783`; the driver transcripts in the evidence directory carry that
-observer's shared-deadline check labels, and the remaining artifacts
-are what the recorded commands produce at this revision. The commit
-carrying this note updates this document only — no `lib/`, `test/` or
-Makefile changes follow `a718783`.
+isolation. Verified source revision: the commit carrying this document
+and its evidence, on top of `098a9ce` — a shadow-verdict convergence
+that adds trailing stdout assertions to the remaining driver cases
+(`partial_silence`, `crlf_recovery`, `invalid_utf8_recovery`,
+`invalid_json_recovery`, `envelope_error_id`,
+`silent_notification_and_response`, `exact_limit_frame`,
+`oversize_with_lf_recovery`), computes the unit mid-UTF-8 split offset
+from the actual byte position so it lands inside the multibyte bytes,
+and drives the over-limit-with-LF unit case through the complete-line
+oversize branch deterministically. Its ancestors are `098a9ce`
+(evidence-provenance correction), `a718783` (bounded-chunked-write
+observer, `.tmp/transport/` stale-artifact removal) and `534f2ea`
+(merged `origin/main` at `d57affb`, including #51/#42/#43/#41/#44,
+with the M2-F library, fixture, observer and tests after closing the
+manifest-review and shadow-review findings); `lib/` is unchanged
+after `534f2ea`. The exact commands below were run from the worktree
+at this revision; the committed evidence is what those commands
+produce at this revision.
 
 ## Reproduction
 

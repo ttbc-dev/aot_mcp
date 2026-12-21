@@ -258,6 +258,7 @@ CASES = {
     s.write("\n")
     frame = s.read_json_line
     c.check(reply_ok?(frame, 4), "reply after terminator")
+    quiet_ok?(s, c, "no extra output after terminator reply")
   end,
 
   "blank_lines" => lambda do |s, c|
@@ -283,6 +284,7 @@ CASES = {
     s.write(request(7) + "\n")
     ok = s.read_json_line
     c.check(reply_ok?(ok, 7), "valid frame served after CRLF error")
+    quiet_ok?(s, c, "no extra output after CRLF recovery")
   end,
 
   "invalid_utf8_recovery" => lambda do |s, c|
@@ -294,6 +296,7 @@ CASES = {
     s.write(request(9) + "\n")
     ok = s.read_json_line
     c.check(reply_ok?(ok, 9), "valid frame served after invalid UTF-8")
+    quiet_ok?(s, c, "no extra output after invalid UTF-8 recovery")
   end,
 
   "invalid_json_recovery" => lambda do |s, c|
@@ -303,6 +306,7 @@ CASES = {
     s.write(request(10) + "\n")
     ok = s.read_json_line
     c.check(reply_ok?(ok, 10), "valid frame served after invalid JSON")
+    quiet_ok?(s, c, "no extra output after invalid JSON recovery")
   end,
 
   "envelope_error_id" => lambda do |s, c|
@@ -318,6 +322,7 @@ CASES = {
     s.write(request(13) + "\n")
     ok = s.read_json_line
     c.check(reply_ok?(ok, 13), "valid frame served after envelope errors")
+    quiet_ok?(s, c, "no extra output after envelope error recovery")
   end,
 
   "silent_notification_and_response" => lambda do |s, c|
@@ -327,6 +332,7 @@ CASES = {
     s.write(request(13) + "\n")
     ok = s.read_json_line
     c.check(reply_ok?(ok, 13), "valid frame served after silent frames")
+    quiet_ok?(s, c, "no extra output after silent-frames recovery")
   end,
 
   "exact_limit_frame" => lambda do |s, c|
@@ -339,6 +345,7 @@ CASES = {
     s.write(request(15) + "\n")
     next_ok = s.read_json_line
     c.check(reply_ok?(next_ok, 15), "frame after exact 1 MiB frame served")
+    quiet_ok?(s, c, "no extra output after exact-limit frames")
   end,
 
   "oversize_with_lf_recovery" => lambda do |s, c|
@@ -350,6 +357,7 @@ CASES = {
     s.write(request(16) + "\n")
     ok = s.read_json_line
     c.check(reply_ok?(ok, 16), "valid frame served after overlimit line")
+    quiet_ok?(s, c, "no extra output after overlimit-line recovery")
   end,
 
   "oversize_without_lf_recovery" => lambda do |s, c|
