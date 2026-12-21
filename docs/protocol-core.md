@@ -84,6 +84,7 @@ frames are never answered, well-formed or malformed (§4, §9 D-2).
 | --- | --- | --- | --- | --- |
 | `pc-params-object` | `params`, when present, must be a JSON object | NORMATIVE | non-object `params` (array/scalar) → `-32602`; `params: null` treated as absent | `Request.params?: {[key:string]: any}`; SDK `validate_object_params!` parity (-32602) |
 | `pc-params-meta` | `params._meta` is reserved; reserved key names MUST NOT be assumed | NORMATIVE | `_meta` tolerated and passed through uninterpreted; `progressToken` correlation is M2 | spec "General fields: _meta" |
+| `pc-params-progress-token` | request `params._meta.progressToken`, when present, must be a string or integer | NORMATIVE (prose narrows schema) | string (including empty) or integer (including `0`, negative and large values) accepted and passed through uninterpreted; fractional/floating-point number, `null`, boolean, array or object → `-32602`, id echoed, before handler dispatch; applies to `initialize`, `ping`, `tools/list`, `tools/call` | spec progress utility prose (string or integer) narrows schema `ProgressToken = string \| number`; same split as `pc-cls-id-float`; §9 D-14 |
 | `pc-req-known` | request for a method the server does not implement → `-32601` | NORMATIVE | `-32601`, id echoed | JSON-RPC; spec error example; SDK parity |
 | `pc-req-ping` | `ping` → `result: {}` (EmptyResult); the receiver MUST respond promptly | NORMATIVE (payload M1-G, serving M2 — required in M2) | `{"jsonrpc":"2.0","id":<id>,"result":{}}` | spec ping "MUST respond promptly with an empty response"; §9 slice difference |
 | `pc-req-preinit` | requests other than `ping` before `initialize`: client-side SHOULD NOT, no defined server error | POLICY | served without gating (stateless M1); M2 may revisit per-session policy | spec lifecycle "client SHOULD NOT send requests other than pings before initialize"; SDK + slice parity |
@@ -301,6 +302,22 @@ above plus this narrative; fixtures in `protocol-core/cases.jsonl`.
   the JSON-RPC reserved `rpc.` prefix, `method: string`) → `-32600`.
   *Slice difference.* Fixtures: `pc-cls-both`, `pc-cls-rpc-prefix`,
   `pc-cls-method-type`.
+- **D-14 — Progress token is a string or integer.** The pinned progress
+  utility prose restricts progress tokens to strings or integers,
+  narrowing the schema's `ProgressToken = string | number` — the same
+  prose-narrows-schema split as request IDs (`pc-cls-id-float`).
+  `params._meta.progressToken`, when present in request params, must be
+  an exact-class JSON string (including the empty string) or
+  exact-class JSON integer (including `0`, negative integers and large
+  integers within the codec range). Fractional or integral
+  floating-point numbers, `null`, booleans, arrays and objects are
+  invalid params: `-32602` with the id echoed on a request. Notifications
+  carry no progress-token request contract and their payload failures
+  remain silent (P-1). The rule applies consistently to `initialize`,
+  `ping`, `tools/list` and `tools/call`; unknown `_meta` members remain
+  uninterpreted (`pc-params-meta`), and token correlation is M2.
+  Corrected from M1-G's initial finite-number acceptance (#49). Fixture:
+  `pc-params-progress-token`.
 
 ## 10. Hand-off to M2
 

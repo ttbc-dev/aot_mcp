@@ -183,33 +183,86 @@ assert_failure(Payload.validate_initialize_params(nil), InvalidParams, "$",
 assert_failure(Payload.validate_initialize_params([]), InvalidParams, "$",
                "array initialize params invalid")
 
-# _meta typing (progressToken string or number; unknown keys tolerated)
+# _meta typing (pc-params-progress-token, D-14: progressToken is a
+# string or integer; unknown keys tolerated)
+init_base = { "protocolVersion" => "2025-11-25", "capabilities" => {},
+              "clientInfo" => { "name" => "c", "version" => "1" } }
+
 p_meta = Payload.validate_initialize_params(
-  { "protocolVersion" => "2025-11-25", "capabilities" => {},
-    "clientInfo" => { "name" => "c", "version" => "1" },
-    "_meta" => { "progressToken" => 7, "x-extra" => { "any" => "value" } } }
+  init_base.merge("_meta" => { "progressToken" => 7, "x-extra" => { "any" => "value" } })
 )
-assert_equal(7, p_meta.meta["progressToken"], "progressToken number accepted")
+assert_equal(7, p_meta.meta["progressToken"], "progressToken integer accepted")
 assert_equal({ "any" => "value" }, p_meta.meta["x-extra"], "_meta unknown keys passed through")
 
 p_meta2 = Payload.validate_initialize_params(
-  { "protocolVersion" => "2025-11-25", "capabilities" => {},
-    "clientInfo" => { "name" => "c", "version" => "1" },
-    "_meta" => { "progressToken" => "tok" } }
+  init_base.merge("_meta" => { "progressToken" => "tok" })
 )
 assert_equal("tok", p_meta2.meta["progressToken"], "progressToken string accepted")
 
-o = Payload.validate_initialize_params(
-  { "protocolVersion" => "2025-11-25", "capabilities" => {},
-    "clientInfo" => { "name" => "c", "version" => "1" },
-    "_meta" => { "progressToken" => true } }
-)
-assert_failure(o, InvalidParams, "$._meta.progressToken", "progressToken must be string or number")
+valid_progress_tokens = ["", "tok", 0, -3, 9_007_199_254_740_993,
+                         123_456_789_012_345_678_901_234_567_890]
+valid_progress_tokens.each do |token|
+  o = Payload.validate_initialize_params(
+    init_base.merge("_meta" => { "progressToken" => token })
+  )
+  assert_equal(Payload::InitializeParams, o.class,
+               "initialize progressToken #{token.inspect} accepted")
+  assert_equal(token, o.meta["progressToken"],
+               "initialize progressToken #{token.inspect} preserved")
 
-o = Payload.validate_initialize_params(
-  { "protocolVersion" => "2025-11-25", "capabilities" => {},
-    "clientInfo" => { "name" => "c", "version" => "1" }, "_meta" => [] }
-)
+  o = Payload.validate_ping_params({ "_meta" => { "progressToken" => token } })
+  assert_equal(Payload::PingParams, o.class,
+               "ping progressToken #{token.inspect} accepted")
+  assert_equal(token, o.meta["progressToken"],
+               "ping progressToken #{token.inspect} preserved")
+
+  o = Payload.validate_list_tools_params({ "_meta" => { "progressToken" => token } })
+  assert_equal(Payload::ListToolsParams, o.class,
+               "tools/list progressToken #{token.inspect} accepted")
+  assert_equal(token, o.meta["progressToken"],
+               "tools/list progressToken #{token.inspect} preserved")
+
+  o = Payload.validate_call_tool_params(
+    { "name" => "echo", "_meta" => { "progressToken" => token } }
+  )
+  assert_equal(Payload::CallToolParams, o.class,
+               "tools/call progressToken #{token.inspect} accepted")
+  assert_equal(token, o.meta["progressToken"],
+               "tools/call progressToken #{token.inspect} preserved")
+end
+
+invalid_progress_tokens = [1.5, 1.0, nil, true, false, [], {}, { "nested" => 1 }]
+invalid_progress_tokens.each do |token|
+  o = Payload.validate_initialize_params(
+    init_base.merge("_meta" => { "progressToken" => token })
+  )
+  assert_failure(o, InvalidParams, "$._meta.progressToken",
+                 "initialize rejects progressToken #{token.inspect}")
+  assert_equal("progressToken must be a string or integer", o.reason,
+               "initialize progressToken #{token.inspect} reason")
+
+  o = Payload.validate_ping_params({ "_meta" => { "progressToken" => token } })
+  assert_failure(o, InvalidParams, "$._meta.progressToken",
+                 "ping rejects progressToken #{token.inspect}")
+  assert_equal("progressToken must be a string or integer", o.reason,
+               "ping progressToken #{token.inspect} reason")
+
+  o = Payload.validate_list_tools_params({ "_meta" => { "progressToken" => token } })
+  assert_failure(o, InvalidParams, "$._meta.progressToken",
+                 "tools/list rejects progressToken #{token.inspect}")
+  assert_equal("progressToken must be a string or integer", o.reason,
+               "tools/list progressToken #{token.inspect} reason")
+
+  o = Payload.validate_call_tool_params(
+    { "name" => "echo", "_meta" => { "progressToken" => token } }
+  )
+  assert_failure(o, InvalidParams, "$._meta.progressToken",
+                 "tools/call rejects progressToken #{token.inspect}")
+  assert_equal("progressToken must be a string or integer", o.reason,
+               "tools/call progressToken #{token.inspect} reason")
+end
+
+o = Payload.validate_initialize_params(init_base.merge("_meta" => []))
 assert_failure(o, InvalidParams, "$._meta", "_meta must be an object")
 
 # pc-init-version-negotiate: params accept any version string; the

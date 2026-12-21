@@ -282,6 +282,13 @@ assert_equal({}, assert_result(out, 5, "ping params null is absent"), "ping para
 out = B.handle_value(request(6, "ping", { "_meta" => { "progressToken" => true } }), surface)
 assert_error(out, -32_602, 6, "ping bad progressToken")
 
+out = B.handle_value(request(6, "ping", { "_meta" => { "progressToken" => 1.5 } }), surface)
+assert_error(out, -32_602, 6, "pc-params-progress-token: fractional ping progressToken rejected")
+
+out = B.handle_value(request(6, "ping", { "_meta" => { "progressToken" => 0 } }), surface)
+assert_equal({}, assert_result(out, 6, "ping integer progressToken accepted"),
+             "pc-params-progress-token: integer ping progressToken accepted")
+
 # --- tools/list --------------------------------------------------------
 
 out = B.handle_text(frame_text(request(7, "tools/list")), surface)
@@ -454,6 +461,20 @@ assert_equal(["status", {}], handler.calls[1], "tools/call absent arguments: inv
 out = B.handle_value(request(16, "tools/call", { "name" => "echo", "arguments" => nil }), surface)
 assert_error(out, -32_602, 16, "tools/call arguments null")
 assert_equal(2, handler.calls.length, "tools/call arguments null: handler not invoked")
+
+# pc-params-progress-token (D-14): an invalid progressToken is a request
+# params failure (-32602) and never reaches the handler.
+calls_before = handler.calls.length
+[1.5, 1.0, nil, true, false, [], {}, { "nested" => 1 }].each do |token|
+  out = B.handle_value(request(16, "tools/call", {
+    "name" => "echo",
+    "arguments" => { "text" => "meta" },
+    "_meta" => { "progressToken" => token }
+  }), surface)
+  assert_error(out, -32_602, 16, "tools/call invalid progressToken #{token.inspect}")
+end
+assert_equal(calls_before, handler.calls.length,
+             "pc-params-progress-token: handler not invoked for invalid progressToken")
 
 # P-9: a task-augmented tools/call (params.task present) is outside the
 # supported surface and is rejected explicitly, never silently run as a
