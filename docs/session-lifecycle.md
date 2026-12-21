@@ -21,10 +21,10 @@ transport, registry, request tracking, handler dispatch or I/O.
 | --- | --- |
 | `Lifecycle.new(server_info:, instructions: nil)` | Validates `server_info`/`instructions` eagerly through M1 `Payload.build_initialize_result`, encodes the compact serialized initialize result through `JSONCodec`, and rejects invalid metadata or a result over 1 MiB with `ArgumentError` before serving. State starts `fresh`. |
 | `admit_request(request)` | One classified `Envelope::Request` in. Returns `Admitted(method_name:)` for `tools/list`/`tools/call` in every open state (`pc-req-preinit`), `InitializePending` for a valid `initialize` in `fresh`, `Result(result:)` for a valid `ping` (`Payload::EmptyResult`), `Error(code:, id:, message:)` for duplicate initialize (`-32600`, message `Server already initialized`), invalid params (`-32602`), unknown request / notification-only method with ID (`-32601`), or `Closed` in the terminal state. The lifecycle never invokes handlers or validates tool payloads. |
-| `commit_initialize(pending)` | Called by the serving loop only after the initialize reply was successfully written and flushed. Accepts only the exact pending outcome created by this lifecycle while `fresh`; captures negotiated version (`2025-11-25`), offered version, owned client info and owned client capabilities, clears the pending record and enters `initialize_accepted`. Returns `true`/`false`; repeated or stale commits are no-ops. A write failure calls `close` instead and never enters `initialize_accepted`. |
+| `commit_initialize(pending)` | Called by the serving loop only after the initialize reply was successfully written and flushed. Accepts only the exact pending outcome created by this lifecycle while `fresh`; captures negotiated version (`2025-11-25`), owned client info and owned client capabilities, clears the pending record and enters `initialize_accepted`. The offered version is diagnostic data on `InitializePending#offered_version` only and is not retained on the lifecycle. Returns `true`/`false`; repeated or stale commits are no-ops. A write failure calls `close` instead and never enters `initialize_accepted`. The serving loop serializes one frame at a time (`admit_request` -> write/flush -> `commit_initialize`/`close`), so only one pending initialize exists per connection. |
 | `route_notification(notification)` | One classified `Envelope::Notification` in. Always silent (`Silent(reason:)`): a valid `notifications/initialized` moves `initialize_accepted` -> `ready`; premature (`fresh`), duplicate (`ready`) and invalid payloads (validated with M1 `Payload.validate_initialized_params`) change no state; every other notification (including `notifications/cancelled`, `notifications/progress`, unknown methods and id-less request methods) is ignored here. Fail-closed: no notification can reply or escape as an exception. |
 | `route_response(response)` | Consumes an inbound response-shaped frame (`Envelope::InboundResponse`, well-formed or malformed) silently with no state change; M2 sends no server-initiated requests. |
-| `close` | Terminal connection end (EOF, fatal I/O or write failure): clears state to `closed`, negotiated version, client info/capabilities and pending initialize. Idempotent; cannot reopen. A new connection uses a new `Lifecycle`; instances share no state. |
+| `close` | Terminal connection end (EOF, fatal I/O or write failure): clears per-connection/client-derived state to `closed` (negotiated version, client info/capabilities and pending initialize); immutable server metadata (`server_info`/`instructions`) is configuration, not connection state. Idempotent; cannot reopen. A new connection uses a new `Lifecycle`; instances share no state. |
 
 Queries: `state`, `fresh?`, `initialize_accepted?`, `ready?`, `closed?`,
 `negotiated_version`, `client_info`, `client_capabilities`.
@@ -55,7 +55,11 @@ accepted/ready: even an invalid initialize payload returns `-32600`
 captured client info/capabilities. Every lifecycle `Error` carries the
 owned exact request ID (or `nil` when unreadable, D-1); the serving loop
 builds the wire envelope with M1 `Envelope.error_envelope(code,
-message, id: id)`.
+message, id: id)`. Defensive `-32603` outcomes guard against unexpected
+failure while revalidating/copying M1 output (`Boundary.isolate_json` or
+`build_empty_result` failure); they are unreachable for M1-validated
+inputs and covered by code review rather than a fixture (same
+convention as M1-H P-6).
 
 ## Version negotiation and owned state
 

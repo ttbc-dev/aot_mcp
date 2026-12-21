@@ -84,6 +84,9 @@ end
 
 # --- construction and initial state ------------------------------------
 
+assert_equal(-32_603, Envelope::INTERNAL_ERROR,
+             "defensive internal-error code is the pinned M1 constant")
+
 lifecycle = new_lifecycle
 assert_equal(:fresh, lifecycle.state, "new lifecycle is fresh")
 assert_equal(true, lifecycle.fresh?, "fresh? true")
