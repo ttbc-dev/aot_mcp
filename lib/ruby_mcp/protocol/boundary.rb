@@ -598,7 +598,10 @@ module RubyMCP
         if ::Integer.equal?(klass)
           id
         elsif ::String.equal?(klass) && encodable_string?(id)
-          id
+          # A module-owned plain String copy: a caller String carrying
+          # singleton methods (encoding/is_a?/...) can never reach the
+          # Envelope builders or the codec.
+          String.new(id).freeze
         else
           nil
         end
@@ -610,7 +613,10 @@ module RubyMCP
       # caller's sanitized failure channel handles them (never an
       # unbounded recursion / SystemStackError).
       def self.guard_container(value, ancestors, depth)
-        if ancestors.any? { |open| open.equal?(value) }
+        # Bound Object#equal? on the ancestor: a plain Hash/Array with a
+        # singleton equal? override cannot spoof cycle detection (same
+        # pattern as Schema::Validator.enter_container).
+        if ancestors.any? { |open| ::Object.instance_method(:equal?).bind(open).call(value) }
           raise NonJsonValue, "cyclic structure is not a JSON value"
         end
         if depth >= MAX_ISOLATE_DEPTH

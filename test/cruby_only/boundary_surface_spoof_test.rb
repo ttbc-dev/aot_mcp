@@ -74,4 +74,36 @@ assert_raises(ArgumentError, "Surface: spoofed class ancestors/== is rejected") 
   B::Surface.new(server_info: INFO, tools: [GOOD_TOOL], handler: AncestorsSpoof.new)
 end
 
+# An id String with a singleton encoding override cannot break reply
+# construction: reply_id validates with bound String#encoding and echoes
+# a module-owned plain String copy.
+bad_encoding_id = "spoof-id".dup
+def bad_encoding_id.encoding
+  raise "singleton encoding must not be called"
+end
+surface2 = B::Surface.new(server_info: INFO, tools: [GOOD_TOOL], handler: SpoofHandler.new)
+out = B.handle_value({ "jsonrpc" => "2.0", "id" => bad_encoding_id, "method" => "ping" }, surface2)
+decoded = RubyMCP::Protocol::JSONCodec.decode(out.json)
+assert_equal("spoof-id", decoded["id"], "singleton encoding id is echoed from a plain copy")
+assert_equal({}, decoded["result"], "singleton encoding id: ping result")
+refute(decoded["id"].equal?(bad_encoding_id), "singleton encoding id: echoed id is not the caller object")
+
+# A plain Hash with a singleton equal? override cannot spoof cycle
+# detection in Boundary.isolate_json: valid nested arguments are still
+# accepted and served.
+spoof_equal = { "x" => 1 }
+def spoof_equal.equal?(_other)
+  true
+end
+args = { "text" => "x" }
+args["opts"] = spoof_equal
+spoof_surface = B::Surface.new(server_info: INFO, tools: [
+  { "name" => "echo", "inputSchema" => { "type" => "object", "additionalProperties" => true } }
+], handler: SpoofHandler.new)
+out = B.handle_value({ "jsonrpc" => "2.0", "id" => 7, "method" => "tools/call",
+                       "params" => { "name" => "echo", "arguments" => args } }, spoof_surface)
+decoded = RubyMCP::Protocol::JSONCodec.decode(out.json)
+assert_equal("ok", decoded["result"]["content"][0]["text"],
+             "singleton equal? on a nested Hash does not spoof cycle detection")
+
 puts "boundary_surface_spoof: PASS"
