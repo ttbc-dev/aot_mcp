@@ -21,7 +21,8 @@ registry and no public server API yet (M2).
 | --- | --- |
 | `Boundary.handle_text(text, surface)` | One wire text frame in: `JSONCodec` decode + `Envelope.process` classification + boundary handling. Unparseable text (bad JSON, invalid UTF-8, non-String) is `-32700` with no `id` member. |
 | `Boundary.handle_value(value, surface)` | Same pipeline for an already-decoded JSON value (`Envelope.classify`). Non-object values are `-32600`. |
-| `Boundary::Reply` | `#envelope` (deeply frozen module-owned JSON object), `#json` (the only sanctioned serialization path, `Envelope.reply_json`), `#error?`. Every reply carries `jsonrpc: "2.0"`, the request `id` echoed byte-exact (a module-owned plain String copy for String ids, or the Integer; the member absent — never `null` — when the id was unreadable/invalid or not encodable as wire JSON, e.g. an ASCII-8BIT String passed through `handle_value`), and exactly one of `result`/`error`. |
+| `Boundary.handle_classified(classified, surface)` | Public classified-frame seam ([#51](https://github.com/ttbc-dev/ruby-mcp/issues/51)): one `Envelope` outcome in (`Envelope.process` / `Envelope.classify` result — `Invalid`, `InboundResponse`, `Notification` or `Request`) and the same boundary outcome out, without re-running decoding or classification. M2 session routing uses it to route `Invalid` / `InboundResponse` / `Notification` itself before handing `Request` to this one call. A value that is not an `Envelope` outcome fails closed as sanitized `-32603` with no `id` member. |
+| `Boundary::Reply` | `#envelope` (deeply frozen module-owned JSON object), `#json` (the only sanctioned serialization path, `Envelope.reply_json`), `#error?`. Every reply carries `jsonrpc: "2.0"`, the request `id` echoed byte-exact (a module-owned plain String copy for String ids, or the Integer; the member absent — never `null` — when the id was unreadable/invalid or not encodable as wire JSON, e.g. an ASCII-8BIT String passed through `handle_value` or an `Envelope.classify`-produced Request handed to `handle_classified`), and exactly one of `result`/`error`. |
 | `Boundary::Silence` | `#reason` (local diagnostic string, not wire output: `"notification"` or `"inbound-response"`). Nothing is written for this frame. |
 | `Boundary::Surface` | Frozen, pre-validated server view: `server_info` (Implementation), optional `instructions`, `tools` (frozen Array of validated `Payload::ToolMetadata` — `#name`/`#input_schema`/`#meta` accessors, not the declaration Hashes the constructor accepts), `handler` (a `Boundary::Handler`). |
 | `Boundary::Handler` | Subclass and implement `#invoke(name, arguments)`: return a `CallToolResult`-shaped Hash or a `Payload::CallToolResult`; raise `StandardError` to signal a tool execution failure (mapped in-band, D-7). The default `#invoke` raises `Boundary::HandlerContractError` (a `StandardError`), so an unimplemented handler maps in-band instead of escaping as an uncaught `NotImplementedError` (`ScriptError`). `arguments` is a deeply frozen module-owned copy of the admitted argument tree (`{}` when absent): in-place mutation at any depth raises `FrozenError` and never touches the caller's frame. |
@@ -61,7 +62,7 @@ decision the M1-E/M1-F outcome's, every envelope the M1-D builder's.
 | `initialize` valid params | `Reply` | result: `protocolVersion` always `"2025-11-25"` (D-12), `capabilities` exactly `{"tools":{}}`, `serverInfo`/`instructions` from the `Surface` |
 | `ping` | `Reply` | result `{}` (EmptyResult, D-9) |
 | `tools/list` | `Reply` | result: the `Surface`'s full validated tool page, never `nextCursor` (single page, M1 subset) |
-| request whose `id` cannot be a wire JSON string (non-UTF-8/US-ASCII or invalid encoding, only reachable through `handle_value`) | `Reply` | `-32600` with the `id` member absent (D-1); never raises while building the reply |
+| request whose `id` cannot be a wire JSON string (non-UTF-8/US-ASCII or invalid encoding; reachable through `handle_value` or an `Envelope.classify`-produced Request handed to `handle_classified`) | `Reply` | `-32600` with the `id` member absent (D-1); never raises while building the reply |
 | `tools/call` valid params, unregistered or empty `name` | `Reply` | `-32602` (`pc-call-unknown`) — distinct from argument validation and handler execution |
 | `tools/call` carrying `params.task` (task-augmented execution) | `Reply` | `-32602` explicit rejection (P-9); handler never invoked |
 | `tools/call` arguments failing `inputSchema` | `Reply` | result: `isError: true` + text block; handler never invoked (`pc-call-schema-invalid`, D-11) |
@@ -141,7 +142,7 @@ A production registry with indexing and registration lifecycle is M2's;
 | Spec vs pinned SDK | D-8: invalid handler result is `-32603` always (ruby-mcp) vs SDK pass-through by default | Follows the contract; stricter by design. Boundary test asserts `-32603` and that no invalid result is serialized. |
 | Spec vs pinned SDK | D-10: JSON-RPC batching rejected `-32600` (MCP stdio) vs SDK batch handling | Envelope layer (M1-D); boundary test asserts the array frame is `-32600` with no id. |
 | Spec vs pinned SDK | D-1: error reply id absent (never `null`) | Envelope layer; boundary test asserts the member is absent. |
-| Language oracle | CRuby 4.0.10 with `--enable-frozen-string-literal` (ADR 0004) vs CRuby 3.4.13 / 4.0.10 vs pinned Spinel `22e95820` | The same `boundary_test.rb` source PASSes on all four runs (macOS arm64 locally; Linux x86-64 via the dispatched `native.yml` run recorded in the results doc). No divergence observed; nothing normalized or skipped. |
+| Language oracle | CRuby 4.0.10 with `--enable-frozen-string-literal` (ADR 0004) vs CRuby 3.4.13 / 4.0.10 vs pinned Spinel `22e95820` | For the M1-H source revision the same `boundary_test.rb` source passed on all four runs (macOS arm64 locally; Linux x86-64 via the dispatched `native.yml` run recorded in the [M1-H results](results/2026-12-21-m1-h-integration.md)); no divergence observed, nothing normalized or skipped. The #51 seam additions are verified on CRuby 3.4.13 / 4.0.10, the 4.0.10 frozen-string-literal oracle and pinned Spinel macOS arm64; Linux x86-64 native is NOT RUN for the #51 source (see [#51 results](results/2026-12-21-m1-classified-seam.md)). |
 | External oracle | `json_schemer` gem | NOT RUN — not installed in the pinned runtimes and not a product dependency; expectations are authored from the pinned contract, not derived from the gem. |
 
 ## Supported subset and limits (what M2 inherits)
@@ -176,10 +177,16 @@ re-implement any M1 decision:
 2. **Handler**: implement `Boundary::Handler#invoke` per tool; return a
    `CallToolResult`-shaped Hash (or `Payload::CallToolResult`); raise
    for tool execution failures (mapped in-band per D-7).
-3. **Transport**: frame stdio per M0-C evidence (LF framing, bound,
-   EOF), call `Boundary.handle_text(line, surface)`, write `Reply#json`
-   plus newline when the outcome is a `Reply`, and write nothing for a
-   `Silence`. stdout carries only MCP messages.
+3. **Transport + classification seam**: frame stdio per M0-C evidence
+   (LF framing, bound, EOF). Classify each complete text frame once with
+   `Envelope.process` (or `Envelope.classify` for already-decoded
+   values), route `Invalid` / `InboundResponse` / `Notification` in the
+   session layer per [server-contract.md](server-contract.md), and hand
+   `Request` to `Boundary.handle_classified(request, surface)`. Write
+   `Reply#json` plus newline when the outcome is a `Reply`, and write
+   nothing for a `Silence`. `Boundary.handle_text` / `handle_value`
+   remain one-call conveniences; a session must not re-run classification
+   to reach the seam. stdout carries only MCP messages.
 4. **Session state (M2-only, before/after the boundary)**: initialize-once
    (`pc-req-dup-init`), in-flight id uniqueness (`pc-id-uniqueness`),
    `notifications/cancelled` routing (the boundary validates its shape
@@ -205,7 +212,9 @@ Still unverified / future (named, not hidden):
 - non-text content blocks (`image`/`audio`/`resource_link`/`resource`)
   — explicit `Unsupported` (future);
 - Linux x86-64 native product tests exist only as the manual
-  `native.yml` dispatch artifact, not a local host run;
+  `native.yml` dispatch artifact, not a local host run; the #51 seam
+  additions are NOT RUN on Linux x86-64 (macOS arm64 native PASS only; see
+  [#51 results](results/2026-12-21-m1-classified-seam.md));
 - no external schema oracle cross-check (gem absent).
 
 ## Invariants pinned by M1-H
