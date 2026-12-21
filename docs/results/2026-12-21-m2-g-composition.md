@@ -5,13 +5,15 @@ oracle, pinned Spinel `22e95820` native product tests and native example
 binary, macOS arm64); Linux x86-64 **NOT RUN** locally.
 
 Issue: #46 — M2-G: Compose the product stdio server and consumer entry
-point. Verified source revision: `115e04d` (implementation `4a2c5d1`
-plus the review-fix commit; branch `issue-46-agent` stacked on
-`issue-45-agent` `68572c6`, because PR #57 for #45 is converged but
-unmerged and the user directed implementing the next task as a
-hand-off); this results document and its evidence files are committed
-after that revision (no `lib/`, `test/` or `examples/` changes between
-the verified revision and the evidence commit).
+point. Verified source revision: `ad7ed45` (implementation `4a2c5d1`
+plus the review-fix commit `115e04d`, then merged `origin/main`
+`31296d1` — PR #57 for #45 merged with its post-merge shadow-review
+fixes — resolving the single conflict in
+`test/cruby_only/stdio_transport_driver.rb` by keeping both the shared
+absolute write deadline and the raise-on-undelivered-frame behavior);
+this results document and its evidence files are committed after that
+revision (no `lib/`, `test/` or `examples/` changes between the verified
+revision and the evidence commit).
 
 ## Reproduction
 
@@ -67,6 +69,7 @@ $RUBY test/cruby_only/stdio_server_driver.rb --self-test
 | `output_bound_test` native compile/run | PASS | compiled, `output_bound: PASS` | PASS | [compile log](2026-12-21-m2-g-composition/output_bound_test.compile.log), [run log](2026-12-21-m2-g-composition/output_bound_test.run.log) |
 | `make server-test` (CRuby example entry point, 9 pipe cases) | 9/9 PASS | 9 PASS / 0 FAIL | PASS | [server-driver-macos-arm64.txt](2026-12-21-m2-g-composition/server-driver-macos-arm64.txt), [summary](2026-12-21-m2-g-composition/summary-cruby.json), [transcript](2026-12-21-m2-g-composition/transcript-cruby.jsonl) |
 | `make server-test` (compiled pinned Spinel example binary, 9 pipe cases) | 9/9 PASS | 9 PASS / 0 FAIL | PASS | [server-driver-macos-arm64.txt](2026-12-21-m2-g-composition/server-driver-macos-arm64.txt), [summary](2026-12-21-m2-g-composition/summary-native.json), [transcript](2026-12-21-m2-g-composition/transcript-native.jsonl), [compile log](2026-12-21-m2-g-composition/native.compile.log) |
+| `make transport-test` (merged #45 driver, macOS arm64) | 19/19 CRuby + 19/19 native PASS | 19/19 + 19/19 PASS; driver self-test PASS | PASS | [transport-test-merged-macos-arm64.txt](2026-12-21-m2-g-composition/transport-test-merged-macos-arm64.txt) |
 | Server driver self-test (non-reading child write deadline) | PASS | `server driver self-test: PASS` | PASS | [server-driver-selftest.txt](2026-12-21-m2-g-composition/server-driver-selftest.txt) |
 | Linux x86-64 CRuby and native legs | PASS | not executed on this host | NOT RUN | — |
 
