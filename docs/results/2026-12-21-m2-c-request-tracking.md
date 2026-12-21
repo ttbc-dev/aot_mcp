@@ -18,9 +18,9 @@ accounting". Contract notes and open gate dispositions are recorded in
 ## Reproduction
 
 - Date, host: 2026-12-21, macOS arm64 (Darwin 25.6.0).
-- Source: branch `issue-42-agent` (base `origin/main` `567dd05`,
-  merge of PR #52; head SHA recorded in the PR). The open #51 branch
-  was not a dependency of #42.
+- Source: branch `issue-42-agent`, merged with `origin/main` at
+  `18a8cdf` after the review pass; head SHA recorded in the PR. The
+  review fixes were applied on top of the merge.
 - Toolchain pins: [docs/pins/toolchain.json](../pins/toolchain.json) —
   CRuby development pin 4.0.10, supported series 3.4.x/4.0.x, Spinel
   `22e9582018369e9156ac36a2ccf599dede7916c3` at
@@ -53,9 +53,9 @@ mise exec ruby@4.0.10 -- ruby --enable-frozen-string-literal -Ilib test/session/
 
 | Check | Expected | Actual | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| `make check` @ CRuby 4.0.10 | all legs green, 11 product entries | all green incl. 11 product entries, exit 0 | PASS | [cruby-4.0.10-check.log](2026-12-21-m2-c-request-tracking/cruby-4.0.10-check.log) |
-| `make check` @ CRuby 3.4.13 | all legs green, 11 product entries | all green incl. 11 product entries, exit 0 | PASS | [cruby-3.4.13-check.log](2026-12-21-m2-c-request-tracking/cruby-3.4.13-check.log) |
-| `make native-test REQUIRE=1` (pinned Spinel, macOS arm64) | every entry compiled+ran | 11/11 PASS; `request_tracker_test` compiled and ran natively | PASS | [native-test log](2026-12-21-m2-c-request-tracking/native-test-darwin-arm64.log), [request_tracker compile](2026-12-21-m2-c-request-tracking/request_tracker_test.compile.log)/[run](2026-12-21-m2-c-request-tracking/request_tracker_test.run.log) |
+| `make check` @ CRuby 4.0.10 | all legs green, 13 product entries | all green incl. 13 product entries, exit 0 | PASS | [cruby-4.0.10-check.log](2026-12-21-m2-c-request-tracking/cruby-4.0.10-check.log) |
+| `make check` @ CRuby 3.4.13 | all legs green, 13 product entries | all green incl. 13 product entries, exit 0 | PASS | [cruby-3.4.13-check.log](2026-12-21-m2-c-request-tracking/cruby-3.4.13-check.log) |
+| `make native-test REQUIRE=1` (pinned Spinel, macOS arm64) | every entry compiled+ran | 13/13 PASS; `request_tracker_test` compiled and ran natively | PASS | [native-test log](2026-12-21-m2-c-request-tracking/native-test-darwin-arm64.log), [request_tracker compile](2026-12-21-m2-c-request-tracking/request_tracker_test.compile.log)/[run](2026-12-21-m2-c-request-tracking/request_tracker_test.run.log) |
 | `make native-smoke` (pinned Spinel, macOS arm64) | `smoke: PASS` | PASS | PASS | [native-smoke log](2026-12-21-m2-c-request-tracking/native-smoke-darwin-arm64.log) |
 | `make native-probes` (pinned Spinel, macOS arm64) | 6 M0 probes match goldens | 6 PASS | PASS | [native-probes log](2026-12-21-m2-c-request-tracking/native-probes-darwin-arm64.log) |
 | CRuby 4.0.10 frozen-string-literal oracle (`request_tracker_test`) | entry PASS | `request_tracker: PASS` | PASS | [fsl request_tracker](2026-12-21-m2-c-request-tracking/cruby-4.0.10-fsl-request-tracker.log) |
@@ -71,11 +71,11 @@ Spinel build above):
 | In-flight collision and cleanup | duplicate in-flight ID rejected `-32600` with original active intact; second active request at direct session boundary rejected `-32600` without altering original; wrong-ID and repeated `finish` no-ops; release exactly once; 100 repeated error-path cycles retain seen history and release active | PASS |
 | Ownership | caller mutation of String ID and progress token after `record`/`start` cannot change active keys/tokens; exact match still works | PASS |
 | Unreadable / invalid input | float ID, String-subclass ID, ASCII-8BIT ID rejected `-32600` with no history/active; Envelope-invalid frame refused and creates no active state; `start` without `record`/after consumed pending ID and subclass/ASCII-8BIT `method_name` rejected `-32600`; wrong outcome classes raise `ArgumentError` in open and closed states | PASS |
-| Bounds and burn-on-reject | 4,096-ID count limit with `close_after_flush`; exact 4 MiB byte limit then next byte rejected `-32600` with `close_after_flush`; recorded-never-started ID consumes history; invalid progress token `-32602` without active work while ID stays consumed | PASS |
+| Bounds and burn-on-reject | 4,096-ID count limit with `close_after_flush`; exact 4 MiB byte limit then next byte rejected `-32600` with `close_after_flush`; recorded-never-started ID consumes history; non-String/Integer token passed directly is a programmer error (`ArgumentError`) without active work while ID stays consumed (M1 owns the wire token type) | PASS |
 | Cancellation routing | malformed/absent/unknown/float/string-vs-integer/duplicate cancellation and initialize cancellation silent with no state change; matching active non-initialize cancellation marks cancellation-requested with non-cancellable policy without releasing work; stale cancellation after finish ignored | PASS |
-| Progress routing | active token stored and owned; `notifications/progress` silent for matching/different/absent tokens and never mutates active state; token reuse after completion permitted; fractional token guard `-32602` | PASS |
+| Progress routing | active token stored and owned; `notifications/progress` silent for matching/different/absent tokens and never mutates active state; token reuse after completion permitted; M1 owns the token-type rule and the tracker does not re-check it | PASS |
 | Responses and notifications | well-formed and malformed response-shaped frames consumed silently with no state change/handler dispatch; initialized/unknown notifications silent | PASS |
-| Close and isolation | close clears active/seen/pending/bytes and rejects further record/start/routing; a new tracker starts empty | PASS |
+| Close and isolation | close clears active, seen history and bytes and rejects further record/start/routing; a new tracker starts empty | PASS |
 
 ## Compatibility and maintenance cost
 
@@ -84,7 +84,8 @@ dependency, no `eval`/metaprogramming/dynamic require, and no
 runtime-specific branch. It consumes M1 `Envelope` outcomes and
 `Payload.validate_cancelled_params` rather than re-implementing M1
 classification or payload validation; progress tokens are accepted
-from the M1 payload validator outcome. Spinel compatibility required a
+from the M1 payload validator outcome without a local type re-check
+(a non-admitted token passed directly is a programmer error). Spinel compatibility required a
 local workaround: bound unbound-method invocation of `Integer#to_s` /
 `Integer#==` raises `RangeError` on Spinel bignums, so the tracker uses
 plain `id.to_s` and `==` on exact Integer values (immutable, no

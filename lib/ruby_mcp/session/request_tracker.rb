@@ -35,11 +35,9 @@ module RubyMCP
     # emitted. See docs/session-request-accounting.md for the documented
     # wire-level limitations and open gate dispositions.
     class RequestTracker
-      MAX_ACTIVE = 1
       MAX_SEEN_IDS = 4_096
       MAX_SEEN_ID_BYTES = 4 * 1024 * 1024
       NON_CANCELLABLE = "non-cancellable"
-      INVALID_TOKEN = :__invalid_progress_token__
 
       # Frozen snapshot of the active request. id, method_name and
       # progress_token are tracker-owned immutable copies independent of
@@ -99,8 +97,8 @@ module RubyMCP
 
       # An admission/accounting rejection. code is the JSON-RPC error
       # code the serving loop should build (-32600 duplicate/seen/busy/
-      # limit, -32602 progress token); id is the owned exact ID (or nil
-      # when unreadable); close_after_flush is true only for the final
+      # limit/unreadable); id is the owned exact ID (or nil when
+      # unreadable); close_after_flush is true only for the final
       # history-limit rejection.
       class Rejected
         attr_reader :code, :id, :reason
@@ -274,8 +272,11 @@ module RubyMCP
 
       # Start the one active record for an admitted request. progress_token
       # must be the exact String/Integer token from the M1 payload
-      # validator outcome (or nil). The pending ID is consumed by this
-      # attempt; rejected starts leave the ID in seen history.
+      # validator outcome (or nil); M1 owns the wire token-type rule (D-14)
+      # and the tracker does not re-check it. A non-String/Integer token is
+      # a programmer error (ArgumentError), not a wire rejection. The
+      # pending ID is consumed by this attempt; rejected starts leave the
+      # ID in seen history.
       def start(request, progress_token: nil)
         unless Protocol::Envelope::Request.equal?(exact_class(request))
           raise ArgumentError, "start requires a classified Envelope::Request"
@@ -316,13 +317,6 @@ module RubyMCP
         end
 
         token = own_token(progress_token)
-        if INVALID_TOKEN.equal?(token)
-          return Rejected.new(
-            code: Protocol::Envelope::INVALID_PARAMS,
-            id: owned,
-            reason: "progressToken must be a string or integer"
-          )
-        end
 
         # Defensive guard: Envelope::Request guarantees a plain String
         # method_name from classification; a direct construction with a
@@ -413,12 +407,10 @@ module RubyMCP
       private
 
       def route_cancelled(params)
-        outcome =
-          begin
-            Protocol::Payload.validate_cancelled_params(params)
-          rescue StandardError
-            nil
-          end
+        # M1 validate_cancelled_params is total over decoded JSON values and
+        # reports malformed input as InvalidParams; internal validator
+        # failures are not masked as a malformed-payload ignore.
+        outcome = Protocol::Payload.validate_cancelled_params(params)
         unless Protocol::Payload::CancelledParams.equal?(exact_class(outcome))
           return Ignored.new(reason: "invalid cancellation payload")
         end
@@ -473,16 +465,20 @@ module RubyMCP
         ::String.new(value).freeze
       end
 
+      # The token is already admitted by the M1 payload validator (string
+      # or integer, D-14); the tracker only takes an owned copy. A value
+      # outside String/Integer is a caller contract violation, not a wire
+      # error, so it raises ArgumentError.
       def own_token(token)
         return nil if token.nil?
 
         klass = exact_class(token)
         if ::Integer.equal?(klass)
           token
-        elsif ::String.equal?(klass) && encodable_string?(token)
+        elsif ::String.equal?(klass)
           ::String.new(token).freeze
         else
-          INVALID_TOKEN
+          raise ArgumentError, "progress_token must be the M1-admitted String/Integer token"
         end
       end
 

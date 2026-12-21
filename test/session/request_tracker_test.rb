@@ -6,13 +6,11 @@
 # product tracker. Transport, lifecycle, registry and dispatch are out
 # of scope: the tracker is exercised directly at the session boundary.
 
-require "json"
 require_relative "../support/assertions"
 require_relative "../../lib/ruby_mcp"
 
 Tracker = RubyMCP::Session::RequestTracker
 Envelope = RubyMCP::Protocol::Envelope
-Payload = RubyMCP::Protocol::Payload
 
 def make_request(id, method = "ping", params = nil)
   Envelope::Request.new(id: id, method_name: method, params: params)
@@ -190,6 +188,21 @@ assert_raises(ArgumentError, "Invalid is not a classified Request") do
 end
 assert_equal(false, tracker_bad.active?, "invalid frame never creates active state")
 
+# Wrong outcome classes are programmer errors in the open state too.
+assert_raises(ArgumentError, "open record rejects non-Request class") do
+  tracker_bad.record(make_notification("notifications/initialized"))
+end
+assert_raises(ArgumentError, "open start rejects non-Request class") do
+  tracker_bad.start(make_notification("notifications/initialized"))
+end
+assert_raises(ArgumentError, "open route_notification rejects non-Notification class") do
+  tracker_bad.route_notification(make_request(63))
+end
+assert_raises(ArgumentError, "open route_response rejects non-InboundResponse class") do
+  tracker_bad.route_response(make_request(63))
+end
+assert_equal(false, tracker_bad.active?, "wrong-class open calls create no active state")
+
 # start without record (or a second start after the pending ID was consumed)
 # is rejected -32600 with no active work.
 tracker_unrecorded = Tracker.new
@@ -282,14 +295,17 @@ assert_equal(1, tracker_burn.seen_count, "recorded ID consumes history")
 assert_rejected(tracker_burn.record(burn_req), -32_600, 50, "recorded ID cannot be reused")
 assert_equal(false, tracker_burn.active?, "record alone does not start active work")
 
-# Invalid progress token guard fails closed -32602 without active work;
-# the recorded ID stays consumed.
+# The token type is owned by the M1 payload validator (D-14); the tracker
+# trusts the M1-admitted value. A non-String/Integer token passed directly
+# is a programmer error (ArgumentError), not a wire -32602 rejection, and
+# starts no active work; the recorded ID stays consumed.
 tracker_bad_token = Tracker.new
 bad_token_req = make_request(51)
 assert_equal(Tracker::Recorded, tracker_bad_token.record(bad_token_req).class,
              "record bad-token request")
-bad_token = tracker_bad_token.start(bad_token_req, progress_token: 1.5)
-assert_rejected(bad_token, -32_602, 51, "fractional progress token rejected")
+assert_raises(ArgumentError, "fractional progress token is a programmer error") do
+  tracker_bad_token.start(bad_token_req, progress_token: 1.5)
+end
 assert_equal(false, tracker_bad_token.active?, "bad token starts no active work")
 assert_equal(true, tracker_bad_token.seen?(51), "bad token request still consumed history")
 assert_rejected(tracker_bad_token.record(bad_token_req), -32_600, 51,

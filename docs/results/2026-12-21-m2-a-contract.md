@@ -1,7 +1,10 @@
 # Decision result: M2-A server contract draft
 
 Status: PASS for CRuby checks of the M1 source and decision documents.
-M2 product native tests NOT RUN. Independent decision review pending.
+M2 product native tests NOT RUN. Independent decision review recorded on
+PR #50 (`pr-review-v2 quick` pass on `9c7f6c7`; 7 findings fixed at
+`ded0708` and threads resolved); issue #40 closed and PR #50 merged at
+`0b20257` on 2026-12-21.
 
 Issue: #40 — define the contract and execution graph for M2.
 
@@ -47,7 +50,7 @@ self-test flake observed under 3.4.13, cleared on retry).
 | CRuby 3.4.13 `make check` | All checks and 10 product tests pass | 10 PASS / 0 FAIL, `check: all green` | PASS | [log](2026-12-21-m2-a-contract/cruby-3.4.13-check.log) |
 | M2 product native macOS arm64 | Actual product server compiles and executes | M2 implementation pending | NOT RUN | #41–#47 |
 | M2 product native Linux x86-64 | Actual product server compiles and executes | M2 implementation pending | NOT RUN | #41–#47 |
-| Independent contract and graph review | Review and findings disposition | Pending | NOT RUN | #40 |
+| Independent contract and graph review | Review and findings disposition | `pr-review-v2 quick` pass on PR #50 (`9c7f6c7`); 7 findings fixed at `ded0708`, threads resolved; #40 closed 2026-12-21 | PASS | [server-contract.md](../server-contract.md) |
 
 ## Compatibility and maintenance cost
 
@@ -58,8 +61,9 @@ progress-token discrepancy as a separate M1 contract correction.
 
 ## Bounded conclusion
 
-The existing core checks pass on both required CRuby series. The draft
-can be reviewed against the exact M1 source. Issue #30 closed on
-2026-12-21; approval of #40 depends on independent review and the
-remaining gate-table dispositions. Product behavior remains
-subject to #41–#47 verification and the named open conditions.
+The existing core checks pass on both required CRuby series. The contract
+was reviewed against the exact M1 source and accepted via #40 (PR #50
+merged at `0b20257`; independent review findings fixed at `ded0708`).
+Issue #30 closed on 2026-12-21. The remaining gate-table dispositions
+still govern M2 sign-off. Product behavior remains subject to #41–#47
+verification and the named open conditions.
