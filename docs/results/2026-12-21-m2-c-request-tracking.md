@@ -67,10 +67,10 @@ Spinel build above):
 
 | Case group | Covered | Result |
 | --- | --- | --- |
-| Exact ID identity | `0`, negative and large integers (`±9_007_199_254_740_993`), empty string, `"0"`, non-empty strings, non-ASCII string; string-vs-integer distinctness; completed-ID reuse rejected `-32600`; owned byte accounting | PASS |
+| Exact ID identity | `0`, negative and large integers (`±9_007_199_254_740_993` and a 30-digit bignum), empty string, `"0"`, non-empty strings, non-ASCII string; string-vs-integer distinctness; completed-ID reuse rejected `-32600`; owned byte accounting | PASS |
 | In-flight collision and cleanup | duplicate in-flight ID rejected `-32600` with original active intact; second active request at direct session boundary rejected `-32600` without altering original; wrong-ID and repeated `finish` no-ops; release exactly once; 100 repeated error-path cycles retain seen history and release active | PASS |
 | Ownership | caller mutation of String ID and progress token after `record`/`start` cannot change active keys/tokens; exact match still works | PASS |
-| Unreadable / invalid input | float ID, String-subclass ID, ASCII-8BIT ID rejected `-32600` with no history/active; Envelope-invalid frame refused and creates no active state | PASS |
+| Unreadable / invalid input | float ID, String-subclass ID, ASCII-8BIT ID rejected `-32600` with no history/active; Envelope-invalid frame refused and creates no active state; `start` without `record`/after consumed pending ID and subclass/ASCII-8BIT `method_name` rejected `-32600`; wrong outcome classes raise `ArgumentError` in open and closed states | PASS |
 | Bounds and burn-on-reject | 4,096-ID count limit with `close_after_flush`; exact 4 MiB byte limit then next byte rejected `-32600` with `close_after_flush`; recorded-never-started ID consumes history; invalid progress token `-32602` without active work while ID stays consumed | PASS |
 | Cancellation routing | malformed/absent/unknown/float/string-vs-integer/duplicate cancellation and initialize cancellation silent with no state change; matching active non-initialize cancellation marks cancellation-requested with non-cancellable policy without releasing work; stale cancellation after finish ignored | PASS |
 | Progress routing | active token stored and owned; `notifications/progress` silent for matching/different/absent tokens and never mutates active state; token reuse after completion permitted; fractional token guard `-32602` | PASS |
@@ -84,11 +84,12 @@ dependency, no `eval`/metaprogramming/dynamic require, and no
 runtime-specific branch. It consumes M1 `Envelope` outcomes and
 `Payload.validate_cancelled_params` rather than re-implementing M1
 classification or payload validation; progress tokens are accepted
-from the M1 payload validator outcome. Spinel compatibility required
-avoiding a 30-digit bignum literal in the test (pinned Spinel raises
-`RangeError` on conversion beyond its integer range); large-integer
-coverage uses `±9_007_199_254_740_993`, which compiles and runs
-natively.
+from the M1 payload validator outcome. Spinel compatibility required a
+local workaround: bound unbound-method invocation of `Integer#to_s` /
+`Integer#==` raises `RangeError` on Spinel bignums, so the tracker uses
+plain `id.to_s` and `==` on exact Integer values (immutable, no
+singleton overrides); the 30-digit bignum ID case compiles and runs
+natively at the pin.
 
 ## Bounded conclusion
 

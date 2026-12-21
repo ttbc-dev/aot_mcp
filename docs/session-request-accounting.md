@@ -25,7 +25,7 @@ explicit transitions:
 | --- | --- |
 | `RequestTracker.new` | Empty active record, empty seen-ID history, zero owned ID bytes, open. |
 | `record(request)` | Classified-Request seen-history transition. Validates the exact ID, rejects duplicate/seen IDs `-32600` and the history limits (see below), records a new ID in seen history and returns `Recorded(id:)`. Called for every classified Request before lifecycle/method/payload checks so a rejected request still consumes its ID budget. Envelope-invalid frames never reach this transition. |
-| `start(request, progress_token: nil)` | Active-work start for an admitted request. Requires the ID to have been recorded and not already started; consumes the pending ID even when rejected; rejects a second active request `-32600` without altering the first; rejects a non-String/Integer token `-32602` without starting active work; otherwise starts the one frozen `ActiveRequest(id:, method_name:, progress_token:, cancellation_requested:)`. `progress_token` is the exact value from the M1 payload validator outcome (`meta["progressToken"]`, corrected by #49), or `nil`; the tracker does not re-implement M1 payload validation. |
+| `start(request, progress_token: nil)` | Active-work start for an admitted request. Requires the ID to have been recorded and not already started; consumes the pending ID even when rejected; rejects a second active request `-32600` without altering the first; rejects a non-String/Integer token `-32602` without starting active work; otherwise starts the one frozen `ActiveRequest(id:, method_name:, progress_token:, cancellation_requested:)`. `progress_token` is the exact value from the M1 payload validator outcome (`meta["progressToken"]`, corrected by #49), or `nil`; the tracker does not re-implement M1 payload validation. `method_name` must be a plain UTF-8/US-ASCII String (the M1 `Envelope::Request` guarantee); a defensive guard rejects a subclass/non-encodable value `-32600` without active work after consuming the pending ID. |
 | `finish(id)` | Releases the active record exactly once when the exact ID matches, returning `Released(active:)`. No active record, a different/mismatched ID, or a repeated finish is a no-op returning `NotActive` and leaves state intact. Seen history is retained. |
 | `route_notification(notification)` | Always silent. `notifications/cancelled` is validated with `Payload.validate_cancelled_params`; a matching active non-initialize request is marked cancellation-requested and returns `CancellationObserved(active:, execution_policy: "non-cancellable")` without releasing work. Malformed, absent-ID, unknown/stale, type-mismatched, duplicate and initialize cancellations return `Ignored` and change no state. `notifications/progress` and every other notification return `Ignored`; no notification manufactures a reply. |
 | `route_response(response)` | Consumes an inbound response-shaped frame (well-formed or malformed) silently as `Ignored`; no state changes and no server-side handler is dispatched (M2 sends no requests). |
@@ -33,6 +33,13 @@ explicit transitions:
 
 Queries: `active`, `active?`, `seen_count`, `seen_bytes`, `seen?(id)`,
 `closed?`.
+
+Transitions accept only their classified `Envelope` outcome class
+(`Request` for `record`/`start`, `Notification` for
+`route_notification`, `InboundResponse` for `route_response`). Any
+other object raises `ArgumentError` as a programmer error in every
+state, including closed; Envelope-invalid frames must be handled by the
+serving loop before the tracker.
 
 ## Identity and owned state
 

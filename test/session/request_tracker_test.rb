@@ -79,6 +79,7 @@ assert_equal(false, tracker.closed?, "new tracker is open")
 # --- exact ID identity, distinctness and completed-ID reuse policy -----
 
 distinct_ids = [0, -3, 9_007_199_254_740_993, -9_007_199_254_740_993,
+                123_456_789_012_345_678_901_234_567_890,
                 "", "0", "req-1", "日本語"]
 expected_bytes = 0
 distinct_ids.each do |id|
@@ -188,6 +189,51 @@ assert_raises(ArgumentError, "Invalid is not a classified Request") do
   tracker_bad.record(invalid_frame)
 end
 assert_equal(false, tracker_bad.active?, "invalid frame never creates active state")
+
+# start without record (or a second start after the pending ID was consumed)
+# is rejected -32600 with no active work.
+tracker_unrecorded = Tracker.new
+unrecorded_req = make_request(60)
+unrecorded = tracker_unrecorded.start(unrecorded_req)
+assert_rejected(unrecorded, -32_600, 60, "start without record rejected")
+assert_equal(false, tracker_unrecorded.active?, "start without record creates no active work")
+assert_equal(0, tracker_unrecorded.seen_count, "start without record adds no history")
+
+recorded_twice = Tracker.new
+twice_req = make_request(61)
+assert_equal(Tracker::Recorded, recorded_twice.record(twice_req).class, "record for double start")
+assert_equal(Tracker::Started, recorded_twice.start(twice_req).class, "first start accepted")
+recorded_twice.finish(61)
+second_start = recorded_twice.start(twice_req)
+assert_rejected(second_start, -32_600, 61, "second start with consumed pending ID rejected")
+assert_equal(false, recorded_twice.active?, "rejected second start creates no active work")
+
+# Defensive method_name guard: a non-plain / unencodable method_name fails
+# closed -32600 without active work and the recorded ID stays consumed.
+tracker_bad_method = Tracker.new
+bad_method_req = Envelope::Request.new(
+  id: 62,
+  method_name: SessionIdString.new("ping"),
+  params: nil
+)
+assert_equal(Tracker::Recorded, tracker_bad_method.record(bad_method_req).class,
+             "record request with subclass method_name")
+bad_method = tracker_bad_method.start(bad_method_req)
+assert_rejected(bad_method, -32_600, 62, "unreadable method_name rejected")
+assert_equal(false, tracker_bad_method.active?, "unreadable method_name creates no active work")
+assert_equal(true, tracker_bad_method.seen?(62), "unreadable method_name ID stays consumed")
+
+tracker_bad_method2 = Tracker.new
+ascii_method_req = Envelope::Request.new(
+  id: 63,
+  method_name: "ping".dup.force_encoding("ASCII-8BIT"),
+  params: nil
+)
+assert_equal(Tracker::Recorded, tracker_bad_method2.record(ascii_method_req).class,
+             "record request with ASCII-8BIT method_name")
+bad_method2 = tracker_bad_method2.start(ascii_method_req)
+assert_rejected(bad_method2, -32_600, 63, "ASCII-8BIT method_name rejected")
+assert_equal(false, tracker_bad_method2.active?, "ASCII-8BIT method_name creates no active work")
 
 # --- bounded seen-ID history -------------------------------------------
 
@@ -397,6 +443,21 @@ assert_ignored(tracker_close.route_notification(
 assert_ignored(tracker_close.route_response(
                  classify_response({ "jsonrpc" => "2.0", "id" => 1, "result" => {} })
                ), "response after close ignored")
+
+# Wrong outcome classes are programmer errors in every state, including
+# closed (the class guard runs before the closed check).
+assert_raises(ArgumentError, "closed record rejects non-Request class") do
+  tracker_close.record(make_notification("notifications/initialized"))
+end
+assert_raises(ArgumentError, "closed start rejects non-Request class") do
+  tracker_close.start(make_notification("notifications/initialized"))
+end
+assert_raises(ArgumentError, "closed route_notification rejects non-Notification class") do
+  tracker_close.route_notification(make_request(32))
+end
+assert_raises(ArgumentError, "closed route_response rejects non-InboundResponse class") do
+  tracker_close.route_response(make_request(32))
+end
 
 # A new connection starts empty.
 fresh = Tracker.new

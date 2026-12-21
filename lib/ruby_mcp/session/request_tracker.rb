@@ -233,11 +233,10 @@ module RubyMCP
       # every classified Request before later lifecycle/method/payload
       # checks so a rejected request still consumes its ID budget.
       def record(request)
-        return Closed.new if @closed
-
         unless Protocol::Envelope::Request.equal?(exact_class(request))
-          raise ArgumentError, "record requires a classified Protocol::Envelope::Request"
+          raise ArgumentError, "record requires a classified Envelope::Request"
         end
+        return Closed.new if @closed
 
         owned = own_id(request.id)
         if owned.nil?
@@ -278,11 +277,10 @@ module RubyMCP
       # validator outcome (or nil). The pending ID is consumed by this
       # attempt; rejected starts leave the ID in seen history.
       def start(request, progress_token: nil)
-        return Closed.new if @closed
-
         unless Protocol::Envelope::Request.equal?(exact_class(request))
-          raise ArgumentError, "start requires a classified Protocol::Envelope::Request"
+          raise ArgumentError, "start requires a classified Envelope::Request"
         end
+        return Closed.new if @closed
 
         owned = own_id(request.id)
         if owned.nil?
@@ -326,6 +324,10 @@ module RubyMCP
           )
         end
 
+        # Defensive guard: Envelope::Request guarantees a plain String
+        # method_name from classification; a direct construction with a
+        # subclass/non-encodable string fails closed here (the pending ID
+        # has already been consumed).
         method_name = own_string(request.method_name)
         if method_name.nil?
           return Rejected.new(
@@ -366,11 +368,10 @@ module RubyMCP
       # observes cancellation; malformed, absent, stale, type-mismatched,
       # duplicate and initialize cancellations change no state.
       def route_notification(notification)
-        return Ignored.new(reason: "closed") if @closed
-
         unless Protocol::Envelope::Notification.equal?(exact_class(notification))
-          raise ArgumentError, "route_notification requires a classified Protocol::Envelope::Notification"
+          raise ArgumentError, "route_notification requires a classified Envelope::Notification"
         end
+        return Ignored.new(reason: "closed") if @closed
 
         method_name = notification.method_name
         if method_named?(method_name, "notifications/cancelled")
@@ -387,11 +388,10 @@ module RubyMCP
       # requests in M2, so every response is unsolicited: silent, no
       # state change, no handler dispatch.
       def route_response(response)
-        return Ignored.new(reason: "closed") if @closed
-
         unless Protocol::Envelope::InboundResponse.equal?(exact_class(response))
-          raise ArgumentError, "route_response requires a classified Protocol::Envelope::InboundResponse"
+          raise ArgumentError, "route_response requires a classified Envelope::InboundResponse"
         end
+        return Ignored.new(reason: "closed") if @closed
 
         Ignored.new(reason: "unsolicited response consumed")
       end
@@ -490,8 +490,11 @@ module RubyMCP
         if ::String.equal?(exact_class(id))
           ::String.instance_method(:bytesize).bind(id).call
         else
-          decimal = ::Integer.instance_method(:to_s).bind(id).call
-          ::String.instance_method(:bytesize).bind(decimal).call
+          # Plain Integer#to_s: exact Integer instances are immutable and
+          # cannot carry singleton overrides. Bound unbound-method
+          # invocation raises RangeError on Spinel bignums, while plain
+          # to_s handles the full codec integer range on both runtimes.
+          id.to_s.bytesize
         end
       end
 
@@ -503,7 +506,10 @@ module RubyMCP
         if ::String.equal?(left_class)
           ::String.instance_method(:==).bind(left).call(right)
         elsif ::Integer.equal?(left_class)
-          ::Integer.instance_method(:==).bind(left).call(right)
+          # Plain ==: exact Integer instances are immutable and cannot
+          # carry singleton overrides; bound unbound-method invocation
+          # raises RangeError on Spinel bignums.
+          left == right
         else
           false
         end
