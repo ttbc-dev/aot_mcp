@@ -9,16 +9,28 @@ is not claimed by this document**: two scoped conditions named under
 
 Issue: #47 — M2-H: Gate M2 with product wire contracts and real MCP
 client interop. Verified source revision: `80ebc43` plus the
-shadow-verdict fix commit closing verdict `dcd82060e50b` (branch
-`issue-47-agent`, stacked on `issue-46-agent` `a9cd171` and
+shadow-verdict fix commit `239a475` closing verdict `dcd82060e50b`
+(branch `issue-47-agent`, stacked on `issue-46-agent` `a9cd171` and
 `issue-45-agent` `68572c6` because PR #57/#59 are converged but
 unmerged and the user directed implementing the next task as a
-hand-off); the fix commit adds a write-deadline self-test control
-(24 → 25 controls; the CI-leg logs below were recorded before it and
-still show 24/24). This results document and its evidence files are
-committed after that revision (no `lib/`, `test/`, `examples/` or
-workflow changes between the verified revision and the evidence
-commit).
+hand-off). The fix commit changes product behavior and the wire
+driver: `serve_admitted` in `lib/ruby_mcp/server.rb` now answers the
+boundary's pre-dispatch rejections (invalid or unsupported params,
+validator failure, task-augmented call) without consuming an active
+record, with regression assertions added to
+`test/server/server_test.rb`; and the wire driver's `Session#write`
+raises on deadline expiry or EPIPE/IOError instead of returning an
+ignored `false`, covered by a new write-deadline self-test control
+(24 → 25 controls). Evidence recency: the fix head was verified by
+the re-recorded local wire-driver log (25/25 self-test) and a head
+re-run of `ruby tools/check.rb` on CRuby 4.0.10 (all green, product
+tests 18/18); every other leg below — the recorded check,
+product-test, native and sdk-smoke logs and all CI legs — was recorded
+at `80ebc43`/`efecbf2` and predates the fix (the CI legs still show
+24/24). Between the verified implementation revision `80ebc43` and the
+evidence commit `efecbf2` there were no `lib/`, `test/`, `examples/` or
+workflow changes; the fix commit is the only `lib/` or `*_test.rb`
+change among this issue's commits.
 
 ## Reproduction
 
@@ -39,7 +51,8 @@ commit).
   client dependency).
 - Inputs: authored wire driver
   [test/cruby_only/stdio_wire_driver.rb](../../test/cruby_only/stdio_wire_driver.rb)
-  (13 cases + 25 verifier self-test controls), library-backed wire
+  (13 cases + 25 verifier self-test controls; the CI legs ran the
+  pre-fix 24-control driver), library-backed wire
   fixture [test/server/fixtures/wire_fixture.rb](../../test/server/fixtures/wire_fixture.rb)
   composing the real `RubyMCP::Server`, real-client smoke
   [test/cruby_only/sdk_client_smoke.rb](../../test/cruby_only/sdk_client_smoke.rb)
@@ -110,11 +123,16 @@ replies within deadline and unexpected extra replies.
 
 ## Compatibility and maintenance cost
 
-- Verification-only change: no `lib/`, `test/**/*_test.rb` or example
-  behavior changed; `make check` product-test count stays 18/18. The new
-  Makefile targets (`wire-test`, `sdk-smoke`) and two required
-  pinned-Spinel CI steps (native.yml, main-push/dispatch only per #21)
-  add one fixture compile + ~4 s of measured handler sleep per platform.
+- The M2-H gate work is verification tooling — the new Makefile targets
+  (`wire-test`, `sdk-smoke`) and two required pinned-Spinel CI steps
+  (native.yml, main-push/dispatch only per #21) add one fixture compile
+  + ~4 s of measured handler sleep per platform — but the branch is not
+  verification-only: the shadow-verdict fix commit changes product
+  behavior in `lib/ruby_mcp/server.rb` (boundary pre-dispatch
+  rejections are answered without consuming an active record) and adds
+  regression assertions in `test/server/server_test.rb`. The
+  `make check` product-test entry count still stays 18/18 (the new
+  assertions live inside the existing `server_test.rb` entry).
 - The SDK client is a harness-only dependency at the recorded pin; the
   smoke enforces `sdk_checkout_is_pin` (resolved checkout HEAD must
   equal `docs/pins/toolchain.json` `research.ruby_sdk.commit`) so a
@@ -146,7 +164,7 @@ macOS arm64 and Linux x86-64; and the pinned official ruby-sdk client
 completes initialize → initialized → list → call against the product
 example server on both CRuby series and both native platforms.
 
-**M3 hand-off (actual surface at `80ebc43`)**:
+**M3 hand-off (actual surface at `239a475`, the verdict-fix head)**:
 - Public entry points (provisional until M4): `RubyMCP::Server`
   (`new(server_info:, instructions:)`, `register`, `seal`, `serve_stdio`
   returning 0/1), `RubyMCP::ToolRegistry`, `RubyMCP::ToolDispatch`,
