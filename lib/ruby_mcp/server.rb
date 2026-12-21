@@ -195,6 +195,9 @@ module RubyMCP
         tracker.close
         return 0
       elsif Session::Lifecycle::Error.equal?(aklass)
+        # Answered without active work: consume the pending ID so the
+        # recorded request can never be started after its reply.
+        tracker.discard(request)
         write_error(transport, admitted.code, admitted.id, admitted.message)
         nil
       elsif Session::Lifecycle::Result.equal?(aklass)
@@ -206,6 +209,7 @@ module RubyMCP
       else
         # Defensive: an unexpected lifecycle outcome fails closed as a
         # sanitized internal error with the readable ID.
+        tracker.discard(request)
         write_error(transport, Protocol::Envelope::INTERNAL_ERROR, reply_id(request))
         nil
       end
@@ -241,19 +245,24 @@ module RubyMCP
       nil
     end
 
-    # An admitted tools/list or tools/call request: a payload the
-    # boundary rejects before invoking the handler — invalid or
-    # unsupported params, or a task-augmented call — is answered by the
-    # boundary's own -32602/-32603 path before dispatch and without an
-    # active record, matching the lifecycle's pre-start params gates
-    # for initialize/ping. Otherwise start active work, dispatch through
-    # the sealed M1-H boundary seam and write the reply, or nothing for
-    # a Silence. The active record is released on every outcome.
+    # An admitted tools/list or tools/call request: a payload the M1
+    # params validators reject — invalid or unsupported params, or a
+    # task-augmented call — is answered by the boundary's own
+    # -32602/-32603 path before dispatch and without an active record,
+    # matching the lifecycle's pre-start params gates for
+    # initialize/ping; discard consumes the pending ID the record left.
+    # Rejections decided only inside dispatch (unregistered tool name,
+    # schema-invalid arguments) still run under an active record.
+    # Otherwise start active work, dispatch through the sealed M1-H
+    # boundary seam and write the reply, or nothing for a Silence. The
+    # active record is released on every outcome.
     def serve_admitted(transport, lifecycle, tracker, dispatch, request)
       validated = validated_params_for(request)
 
       started = false
-      unless pre_dispatch_rejection?(validated)
+      if pre_dispatch_rejection?(validated)
+        tracker.discard(request)
+      else
         start = tracker.start(request, progress_token: progress_token_of(validated))
         if Session::RequestTracker::Rejected.equal?(exact_class(start))
           return handle_start_rejection(transport, lifecycle, tracker, start)
@@ -281,14 +290,18 @@ module RubyMCP
       nil
     end
 
-    # Whether the boundary rejects this request before any handler
-    # invocation: a non-Params validation outcome (InvalidParams,
+    # Whether this request is answered before dispatch without an
+    # active record: a non-Params validation outcome (InvalidParams,
     # Unsupported or an internal validator failure, which the boundary
     # itself answers -32602/-32603) or a validated tools/call carrying
-    # `task` (the P-9 explicit -32602 rejection). The gate mirrors the
-    # boundary's own pre-dispatch rejection set and only reads the M1
-    # outcome to order the accounting; the reply still comes from
-    # dispatch.handle_classified, which never invokes the handler here.
+    # `task` (the P-9 explicit -32602 rejection). The gate covers only
+    # the rejections decidable from the M1 params-validation outcome
+    # alone; the boundary's later pre-handler rejections inside dispatch
+    # (unregistered or empty tool name, schema-invalid arguments) are
+    # not visible in that outcome and still run under an active record —
+    # predicting them here would duplicate boundary lookup/schema logic.
+    # The reply still comes from dispatch.handle_classified, which never
+    # invokes the handler on these paths.
     def pre_dispatch_rejection?(validated)
       return true if validated.nil?
 

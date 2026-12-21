@@ -295,6 +295,51 @@ assert_equal(1, tracker_burn.seen_count, "recorded ID consumes history")
 assert_rejected(tracker_burn.record(burn_req), -32_600, 50, "recorded ID cannot be reused")
 assert_equal(false, tracker_burn.active?, "record alone does not start active work")
 
+# --- discard consumes the pending ID without active work ------------------
+
+# A request answered without active work (lifecycle or pre-dispatch
+# rejection) consumes its pending ID exactly once: a later start on the
+# same request is rejected, never Started.
+tracker_discard = Tracker.new
+discard_req = make_request(52)
+assert_equal(Tracker::Recorded, tracker_discard.record(discard_req).class,
+             "record discard id")
+assert_ignored(tracker_discard.discard(discard_req), "discard pending id")
+assert_equal(false, tracker_discard.active?, "discard starts no active work")
+assert_rejected(tracker_discard.start(discard_req), -32_600, 52,
+                "start after discard rejected")
+assert_equal(false, tracker_discard.active?, "rejected start after discard creates no work")
+assert_ignored(tracker_discard.discard(discard_req), "second discard is a silent no-op")
+assert_equal(true, tracker_discard.seen?(52), "discarded ID stays in seen history")
+assert_rejected(tracker_discard.record(discard_req), -32_600, 52,
+                "discarded ID cannot be reused")
+
+# discard on an ID that was never recorded, an active ID, a finished ID or
+# an unreadable ID is a silent no-op that mutates nothing.
+assert_ignored(tracker_discard.discard(make_request(53)), "discard unrecorded id")
+assert_ignored(tracker_discard.discard(make_request(1.5)),
+               "discard non-string/integer id is a silent no-op")
+assert_ignored(tracker_discard.discard(make_request("\xff".b)),
+               "discard bad-encoding id is a silent no-op")
+assert_equal(1, tracker_discard.seen_count, "unrecorded discard mutates no history")
+active_req = make_request(54)
+assert_equal(Tracker::Recorded, tracker_discard.record(active_req).class, "record active id")
+assert_equal(Tracker::Started, tracker_discard.start(active_req).class, "start active id")
+assert_ignored(tracker_discard.discard(active_req), "discard does not touch an active record")
+assert_equal(true, tracker_discard.active?, "active record survives discard")
+assert_equal(Tracker::Released, tracker_discard.finish(54).class, "finish after discard attempt")
+assert_ignored(tracker_discard.discard(active_req), "discard after finish is a no-op")
+
+assert_raises(ArgumentError, "open discard rejects non-Request class") do
+  tracker_discard.discard(make_notification("notifications/initialized"))
+end
+
+tracker_discard.close
+assert_ignored(tracker_discard.discard(make_request(52)), "discard on closed tracker ignored")
+assert_raises(ArgumentError, "closed discard rejects non-Request class") do
+  tracker_discard.discard(make_notification("notifications/initialized"))
+end
+
 # The token type is owned by the M1 payload validator (D-14); the tracker
 # trusts the M1-admitted value. A non-String/Integer token passed directly
 # is a programmer error (ArgumentError), not a wire -32602 rejection, and

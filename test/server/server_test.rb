@@ -19,6 +19,7 @@ require_relative "../../examples/stdio_server/tools/word_count_tool"
 Server = RubyMCP::Server
 Registry = RubyMCP::ToolRegistry
 Envelope = RubyMCP::Protocol::Envelope
+Tracker = RubyMCP::Session::RequestTracker
 MAX_OUTPUT_BYTES = RubyMCP::Transport::Stdio::MAX_OUTPUT_BYTES
 
 SERVER_INFO = { "name" => "ruby-mcp-example", "version" => "0.1.0" }.freeze
@@ -102,12 +103,12 @@ class CountingHandler
   end
 end
 
-# Makes the private serve_admitted seam callable so a probe dispatch can
-# observe tracker state at dispatch entry — the one accounting property
-# the wire level cannot show (no frame interleaves a synchronous
-# request).
+# Makes the private serve_admitted and handle_request seams callable so
+# a probe dispatch can observe tracker state at dispatch entry — the one
+# accounting property the wire level cannot show (no frame interleaves a
+# synchronous request).
 class ActiveOrderServer < Server
-  public :serve_admitted
+  public :serve_admitted, :handle_request
 end
 
 # Records tracker.active? at the moment the boundary is entered, then
@@ -609,10 +610,11 @@ assert_equal(0, short_output.writes.length, "short write records no message")
 
 # --- pre-dispatch rejection carries no active record ------------------
 
-# tools/list and tools/call requests the boundary rejects before handler
-# invocation (invalid or unsupported params, task-augmented call) are
+# tools/list and tools/call requests rejected on the M1 params outcome
+# alone (invalid or unsupported params, task-augmented call) are
 # answered -32602 before dispatch and without an active record — the
-# same ordering the lifecycle applies to initialize/ping.
+# same ordering the lifecycle applies to initialize/ping — and their
+# recorded pending IDs are consumed, never left startable.
 order_server = ActiveOrderServer.new(server_info: SERVER_INFO, instructions: INSTRUCTIONS)
 order_server.register(EchoTool::METADATA, EchoTool.new)
 order_server.seal
@@ -661,30 +663,87 @@ pre_rejected.each do |label, hash|
   )
   assert_equal(nil, result, "#{label}: serve_admitted keeps the loop open")
   assert_equal(false, order_tracker.active?, "#{label}: no active record after rejection")
+  assert_equal(Tracker::Rejected, order_tracker.start(request).class,
+               "#{label}: rejection consumed the pending id")
 end
+
+# Rejections decided only inside dispatch — an unregistered tool name
+# (-32602) and schema-invalid arguments (in-band isError) — still run
+# under the one active record; the pending ID is consumed by start.
+dispatched_rejected = [
+  ["unregistered tool name",
+   { "jsonrpc" => "2.0", "id" => 6, "method" => "tools/call",
+     "params" => { "name" => "missing", "arguments" => {} } }],
+  ["schema-invalid arguments",
+   { "jsonrpc" => "2.0", "id" => 7, "method" => "tools/call",
+     "params" => { "name" => "echo", "arguments" => {} } }]
+]
+
+dispatched_rejected.each do |label, hash|
+  request = Envelope.process(JSON.generate(hash))
+  order_tracker.record(request)
+  result = order_server.serve_admitted(
+    order_transport, order_lifecycle, order_tracker, order_dispatch, request
+  )
+  assert_equal(nil, result, "#{label}: serve_admitted keeps the loop open")
+  assert_equal(false, order_tracker.active?, "#{label}: active record released after reply")
+  assert_equal(Tracker::Rejected, order_tracker.start(request).class,
+               "#{label}: start consumed the pending id")
+end
+
+# A lifecycle rejection (duplicate initialize) is likewise answered
+# without an active record; discard consumes its pending ID.
+init_hash = {
+  "jsonrpc" => "2.0", "id" => 8, "method" => "initialize",
+  "params" => {
+    "protocolVersion" => "2025-11-25",
+    "capabilities" => {},
+    "clientInfo" => { "name" => "server-test", "version" => "1.0" }
+  }
+}
+init_first = Envelope.process(JSON.generate(init_hash))
+order_server.handle_request(
+  order_transport, order_lifecycle, order_tracker, order_dispatch, init_first
+)
+assert_equal(false, order_tracker.active?, "initialize released after commit")
+
+dup_init = Envelope.process(JSON.generate(init_hash.merge("id" => 9)))
+order_server.handle_request(
+  order_transport, order_lifecycle, order_tracker, order_dispatch, dup_init
+)
+assert_equal(false, order_tracker.active?, "lifecycle rejection starts no active work")
+assert_equal(Tracker::Rejected, order_tracker.start(dup_init).class,
+             "lifecycle rejection consumed the pending id")
 
 # A dispatchable call still runs under the one active record.
 request = Envelope.process(
   JSON.generate(
-    "jsonrpc" => "2.0", "id" => 6, "method" => "tools/call",
+    "jsonrpc" => "2.0", "id" => 10, "method" => "tools/call",
     "params" => { "name" => "echo", "arguments" => { "text" => "ok" } }
   )
 )
 order_tracker.record(request)
 order_server.serve_admitted(order_transport, order_lifecycle, order_tracker, order_dispatch, request)
 
-assert_equal([false, false, false, false, false, true], order_dispatch.active_seen,
-             "rejected payloads dispatch without an active record; valid call under one")
+assert_equal([false, false, false, false, false, true, true, true],
+             order_dispatch.active_seen,
+             "params rejections dispatch without an active record; " \
+             "dispatch-internal rejections and the valid call run under one")
 assert_equal(false, order_tracker.active?, "active record released after the valid call")
 
 order_replies = decoded(order_output, "pre-dispatch rejection")
-assert_equal(6, order_replies.length, "rejection replies plus the valid call reply")
+assert_equal(10, order_replies.length, "rejection replies plus init and the valid call reply")
 assert_error(order_replies[0], -32_602, 1, "fractional progressToken -32602")
 assert_error(order_replies[1], -32_602, 2, "null progressToken -32602")
 assert_error(order_replies[2], -32_602, 3, "null arguments -32602")
 assert_error(order_replies[3], -32_602, 4, "task-augmented -32602")
 assert_error(order_replies[4], -32_602, 5, "invalid tools/list params -32602")
-order_result = assert_result(order_replies[5], 6, "valid call after rejections")
+assert_error(order_replies[5], -32_602, 6, "unregistered tool name -32602")
+schema_err = assert_result(order_replies[6], 7, "schema-invalid in-band result")
+assert_equal(true, schema_err["isError"], "schema-invalid arguments isError true")
+assert_result(order_replies[7], 8, "initialize result in probe session")
+assert_error(order_replies[8], -32_600, 9, "duplicate initialize -32600")
+order_result = assert_result(order_replies[9], 10, "valid call after rejections")
 assert_equal("echo:ok", order_result["content"][0]["text"], "valid call result")
 
 puts "server: PASS"

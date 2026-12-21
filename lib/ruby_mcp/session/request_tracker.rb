@@ -14,6 +14,7 @@ module RubyMCP
     #
     #   tracker.record(request)                 # classified Request seen-history
     #   tracker.start(request, progress_token:) # admitted request -> active work
+    #   tracker.discard(request)                # answered without active work
     #   tracker.finish(request.id)              # release active work exactly once
     #   tracker.route_notification(notification)
     #   tracker.route_response(response)        # consume response-shaped frames
@@ -22,9 +23,12 @@ module RubyMCP
     # record is the classified-request transition: every classified
     # Request consumes its ID budget even when a later lifecycle, method
     # or payload check rejects it. start registers the one active record
-    # only after admission. One tracker belongs to one connection; close
-    # clears active, seen IDs and owned bytes, and a new connection uses
-    # a new tracker.
+    # only after admission. The pending ID a record leaves behind is
+    # consumed exactly once — by a start attempt, or by discard when the
+    # serving loop answers the request without active work — so an
+    # already-answered request can never start a record afterwards. One
+    # tracker belongs to one connection; close clears active, seen IDs
+    # and owned bytes, and a new connection uses a new tracker.
     #
     # The M2-A execution model is synchronous: one active request, no
     # worker queue, no background handler, no server-initiated requests.
@@ -338,6 +342,31 @@ module RubyMCP
           cancellation_requested: false
         )
         Started.new(active: @active)
+      end
+
+      # Consume the pending ID of a recorded request the serving loop
+      # answers without active work — a lifecycle rejection or a
+      # pre-dispatch payload rejection. The pending tables exist only
+      # between record and the request's resolution; without this
+      # transition such an ID would stay startable after its reply was
+      # already written. Seen history is retained (burn-on-reject is
+      # unchanged). A closed tracker, an unreadable ID or an ID that is
+      # not pending (never recorded, already started or already
+      # discarded) is a silent no-op; an active record is never touched.
+      def discard(request)
+        unless Protocol::Envelope::Request.equal?(exact_class(request))
+          raise ArgumentError, "discard requires a classified Envelope::Request"
+        end
+        return Ignored.new(reason: "closed") if @closed
+
+        owned = own_id(request.id)
+        if owned.nil? ||
+           !pending_key?(@pending_strings, @pending_integers, owned)
+          return Ignored.new(reason: "no pending request id")
+        end
+
+        remove_key(@pending_strings, @pending_integers, owned)
+        Ignored.new(reason: "pending request id discarded")
       end
 
       # Release the active record exactly once. A missing active record,

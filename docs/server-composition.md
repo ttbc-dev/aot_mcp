@@ -81,20 +81,25 @@ Frame routing:
 5. **`Envelope::Request`** — `RequestTracker#record` (seen-ID history
    before admission; burn-on-reject) → `Lifecycle#admit_request` →
    `RequestTracker#start` (with the M1-validated progress token; skipped
-   for pre-dispatch payload rejections) → serve:
+   for requests answered without active work, whose pending ID is
+   instead consumed by `RequestTracker#discard`) → serve:
    - `InitializePending`: write/flush the result envelope, then
      `Lifecycle#commit_initialize(pending)`, then `finish`.
    - `Result` (`ping`): write/flush the result envelope, then `finish`.
-   - `Admitted` (`tools/list`, `tools/call`): payloads the boundary
-     rejects before any handler invocation — invalid/unsupported params
-     or a task-augmented call (P-9) — are answered by
+   - `Admitted` (`tools/list`, `tools/call`): the rejections decidable
+     from the M1 params-validation outcome alone — invalid/unsupported
+     params or a task-augmented call (P-9) — are answered by
      `ToolDispatch#handle_classified`'s own `-32602`/`-32603` reply
      without `start` and without `finish` (before dispatch, no active
-     record). Otherwise `RequestTracker#start` →
-     `ToolDispatch#handle_classified` (M1-H seam) → write the `Reply`
-     envelope or nothing for `Silence`, then `finish`.
+     record; `discard` consumes the pending ID). Rejections decided
+     only inside dispatch — unregistered/empty tool name, schema-invalid
+     arguments — still run under an active record. Otherwise
+     `RequestTracker#start` → `ToolDispatch#handle_classified` (M1-H
+     seam) → write the `Reply` envelope or nothing for `Silence`, then
+     `finish`.
    - `Lifecycle::Error`: write the pinned error envelope with the exact
-     ID (the ID stays in seen history; no active record starts).
+     ID (`discard` consumes the pending ID, which stays in seen
+     history; no active record starts).
    - History-limit rejection (`close_after_flush`): write the final
      `-32600`, flush, close the session and stop reading.
 
