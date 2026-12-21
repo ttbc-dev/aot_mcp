@@ -6,6 +6,7 @@ require_relative "ruby_mcp/schema"
 require_relative "ruby_mcp/session"
 require_relative "ruby_mcp/session/lifecycle"
 require_relative "ruby_mcp/tool_registry"
+require_relative "ruby_mcp/tool_dispatch"
 
 # ruby-mcp: an MCP library for Ruby, designed with simplicity, explicit
 # behavior, and native compilation compatibility in mind.
