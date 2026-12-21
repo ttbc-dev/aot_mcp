@@ -1,5 +1,5 @@
 platform: arm64-darwin24 (Darwin arm64)
-native product tests: 10 entries discovered (1 cruby_only excluded)
+native product tests: 10 entries discovered (2 cruby_only excluded)
 spinel: spinel unreleased (22e95820) [apple clang 17.0.0 (cc)]
 compiler path: /Users/runner/.local/spinel-master-22e95820/bin/spinel
 test/protocol/boundary_test.rb: PASS (log .tmp/evidence/native-test/protocol/boundary_test.run.log)
