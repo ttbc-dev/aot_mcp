@@ -301,7 +301,7 @@ invalid_messages = [
   ["empty", ""],
   ["raw LF", "{\n\"a\":1}"],
   ["invalid UTF-8", bad_utf8],
-  ["oversize", "a" * (MAX_OUTPUT_BYTES + 1)]
+  ["oversize rejected before copy", "a" * (MAX_OUTPUT_BYTES + 1)]
 ]
 invalid_messages.each do |label, value|
   bad_output = RecordingOutput.new

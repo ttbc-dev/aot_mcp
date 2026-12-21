@@ -14,6 +14,7 @@ require "optparse"
 require "rbconfig"
 
 REPLY_TIMEOUT = 10.0
+WRITE_TIMEOUT = 10.0
 SILENCE_WINDOW = 1.0
 EXIT_TIMEOUT = 10.0
 MAX_FRAME_BYTES = 1_048_576
@@ -27,8 +28,9 @@ end
 class Session
   attr_reader :stderr_lines
 
-  def initialize(cmd, log)
+  def initialize(cmd, log, write_timeout: WRITE_TIMEOUT)
     @log = log
+    @write_timeout = write_timeout
     @stdin, @stdout, @stderr, @wait_thr = Open3.popen3(*cmd)
     @buf = +""
     @eof = false
@@ -48,12 +50,30 @@ class Session
     @log.puts(JSON.generate(hash))
   end
 
+  # Deadline-bounded nonblocking write loop: a child that stops reading
+  # can never hang the observer past WRITE_TIMEOUT; partial writes are
+  # continued until the whole payload is sent or the deadline expires.
   def write(data)
-    @stdin.write(data)
-    @stdin.flush
+    payload = data.b
+    deadline = now + @write_timeout
+    offset = 0
+    while offset < payload.bytesize
+      begin
+        written = @stdin.write_nonblock(payload.byteslice(offset, payload.bytesize - offset))
+        offset += written
+      rescue IO::WaitWritable
+        remaining = deadline - now
+        if remaining <= 0 || IO.select(nil, [@stdin], nil, remaining).nil?
+          log_event({ "event" => "write_timeout", "bytes_remaining" => payload.bytesize - offset })
+          return false
+        end
+      end
+    end
     log_event({ "event" => "write", "bytes" => data.bytesize })
+    true
   rescue Errno::EPIPE, IOError => e
     log_event({ "event" => "write_failed", "error" => e.class.to_s })
+    false
   end
 
   def close_stdin
@@ -398,6 +418,20 @@ CASES = {
   end
 }.freeze
 
+def self_test
+  log = File.open(File::NULL, "w")
+  # A child that holds stdin open but never reads: the observer's write
+  # loop must hit its deadline and return false rather than hang.
+  session = Session.new([RbConfig.ruby, "-e", "sleep 5"], log, write_timeout: 0.5)
+  started = now
+  result = session.write("x" * (2 * 1024 * 1024))
+  elapsed = now - started
+  session.finish
+  ok = result == false && elapsed < 2.0
+  puts(ok ? "driver self-test: PASS" : "driver self-test: FAIL (result=#{result.inspect}, elapsed=#{elapsed})")
+  exit(ok ? 0 : 1)
+end
+
 def main
   options = {}
   OptionParser.new do |opts|
@@ -405,6 +439,7 @@ def main
     opts.on("--server PATH") { |v| options[:server] = v }
     opts.on("--bin PATH") { |v| options[:bin] = v }
     opts.on("--out DIR") { |v| options[:out] = v }
+    opts.on("--self-test") { self_test }
   end.parse!
 
   runtime = options[:runtime] || "cruby"

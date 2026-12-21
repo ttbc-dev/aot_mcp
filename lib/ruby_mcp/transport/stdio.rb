@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "../protocol/json_codec"
-
 module RubyMCP
   # Transport layer (M2-F, issue #45): bounded byte framing and wire I/O,
   # independent of session lifecycle, registry, schema evaluation and MCP
@@ -185,19 +183,22 @@ module RubyMCP
         unless ::String.equal?(exact_class(message))
           raise InvalidOutput, "message must be a String"
         end
+        # Bound size check precedes any copy: an over-limit caller String
+        # is rejected without allocating a transport-owned copy, and a
+        # singleton bytesize override on an exact String cannot spoof it.
+        size = ::String.instance_method(:bytesize).bind(message).call
+        if size == 0
+          raise InvalidOutput, "message must not be empty"
+        end
+        if size > MAX_OUTPUT_BYTES
+          raise InvalidOutput, "message exceeds #{MAX_OUTPUT_BYTES} bytes"
+        end
         copy = String.new(message)
         unless encodable_string?(copy)
           raise InvalidOutput, "message must be valid UTF-8"
         end
         if contains_lf?(copy)
           raise InvalidOutput, "message must not contain a raw LF"
-        end
-        size = byte_length(copy)
-        if size == 0
-          raise InvalidOutput, "message must not be empty"
-        end
-        if size > MAX_OUTPUT_BYTES
-          raise InvalidOutput, "message exceeds #{MAX_OUTPUT_BYTES} bytes"
         end
         copy
       end
