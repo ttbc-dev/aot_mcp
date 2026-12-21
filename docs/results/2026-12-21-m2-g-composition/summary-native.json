@@ -1,0 +1,1 @@
+{"runtime":"native","command":[".tmp/native/stdio_server"],"cases":{"clean_session":"PASS","preinit_serving":"PASS","errors_and_recovery":"PASS","silent_frames":"PASS","duplicate_ids":"PASS","invalid_frames_and_recovery":"PASS","session_isolation":"PASS","unterminated_tail_eof":"PASS","broken_pipe":"PASS"},"pass":9,"fail":0}

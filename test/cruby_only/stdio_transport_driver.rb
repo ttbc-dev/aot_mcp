@@ -26,6 +26,12 @@ def now
 end
 
 class Session
+  # Raised when the write deadline expires with bytes still
+  # undelivered. Deliberately outside the Errno::EPIPE/IOError rescue
+  # below so the deadline path logs a single write_timeout event and is
+  # not re-tagged as write_failed.
+  class WriteTimeout < StandardError; end
+
   attr_reader :stderr_lines
 
   def initialize(cmd, log, write_timeout: WRITE_TIMEOUT)
@@ -55,6 +61,11 @@ class Session
   # continued until the whole payload is sent or the deadline expires.
   # Callers that split one logical transfer over several write calls pass
   # a shared absolute deadline so the aggregate stays bounded too.
+  # An undelivered frame raises instead of returning a status: a case
+  # must never keep running against input the child never received,
+  # where silence- and EOF-expecting checks would pass vacuously. The
+  # case runner's rescue StandardError converts the raise into a check
+  # failure.
   def write(data, deadline: nil)
     payload = data.b
     deadline ||= now + @write_timeout
@@ -67,7 +78,7 @@ class Session
         remaining = deadline - now
         if remaining <= 0 || IO.select(nil, [@stdin], nil, remaining).nil?
           log_event({ "event" => "write_timeout", "bytes_remaining" => payload.bytesize - offset })
-          return false
+          raise WriteTimeout, "stdin write deadline expired (#{payload.bytesize - offset} bytes undelivered)"
         end
       end
     end
@@ -75,7 +86,7 @@ class Session
     true
   rescue Errno::EPIPE, IOError => e
     log_event({ "event" => "write_failed", "error" => e.class.to_s })
-    false
+    raise
   end
 
   def close_stdin
@@ -455,14 +466,19 @@ CASES = {
 def self_test
   log = File.open(File::NULL, "w")
   # A child that holds stdin open but never reads: the observer's write
-  # loop must hit its deadline and return false rather than hang.
+  # loop must hit its deadline and raise rather than hang.
   session = Session.new([RbConfig.ruby, "-e", "sleep 5"], log, write_timeout: 0.5)
   started = now
-  result = session.write("x" * (2 * 1024 * 1024))
+  delivered = begin
+    session.write("x" * (2 * 1024 * 1024))
+    true
+  rescue Session::WriteTimeout
+    false
+  end
   elapsed = now - started
   session.finish
-  ok = result == false && elapsed < 2.0
-  puts(ok ? "driver self-test: PASS" : "driver self-test: FAIL (result=#{result.inspect}, elapsed=#{elapsed})")
+  ok = delivered == false && elapsed < 2.0
+  puts(ok ? "driver self-test: PASS" : "driver self-test: FAIL (delivered=#{delivered.inspect}, elapsed=#{elapsed})")
   exit(ok ? 0 : 1)
 end
 

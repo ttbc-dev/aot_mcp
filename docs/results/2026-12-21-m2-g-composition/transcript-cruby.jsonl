@@ -1,0 +1,172 @@
+{"event":"case_start","case":"clean_session"}
+{"event":"write","bytes":161}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-example\",\"version\":\"0.1.0\"},\"instructions\":\"Provisional ruby-mcp example server\"}}"}
+{"event":"check","label":"initialize result within deadline","ok":true}
+{"event":"check","label":"initialize protocolVersion 2025-11-25","ok":true}
+{"event":"check","label":"initialize capabilities exactly tools","ok":true}
+{"event":"check","label":"initialize serverInfo","ok":true}
+{"event":"check","label":"initialize instructions","ok":true}
+{"event":"check","label":"no extra output after initialize","ok":true}
+{"event":"write","bytes":55}
+{"event":"check","label":"initialized notification silent","ok":true}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{}}"}
+{"event":"check","label":"ping empty result","ok":true}
+{"event":"check","label":"no extra output after ping","ok":true}
+{"event":"write","bytes":47}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"tools\":[{\"name\":\"echo\",\"description\":\"Echo the text argument back\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"],\"additionalProperties\":false}},{\"name\":\"status\",\"description\":\"Report example server status with structured content\",\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false},\"outputSchema\":{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\"},\"server\":{\"type\":\"string\"}},\"required\":[\"status\",\"server\"]}},{\"name\":\"word_count\",\"description\":\"Count whitespace-separated words in text\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"],\"additionalProperties\":false}}]}}"}
+{"event":"check","label":"tools/list three tools in order","ok":true}
+{"event":"check","label":"tools/list no nextCursor","ok":true}
+{"event":"check","label":"status tool advertises outputSchema","ok":true}
+{"event":"check","label":"no extra output after tools/list","ok":true}
+{"event":"write","bytes":101}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"echo:hello\"}]}}"}
+{"event":"check","label":"echo tool result","ok":true}
+{"event":"check","label":"no extra output after echo call","ok":true}
+{"event":"write","bytes":74}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"status:ok\"}],\"structuredContent\":{\"status\":\"ok\",\"server\":\"ruby-mcp-example\"}}}"}
+{"event":"check","label":"status structured content","ok":true}
+{"event":"check","label":"no extra output after status call","ok":true}
+{"event":"write","bytes":116}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":6,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"words:3\"}]}}"}
+{"event":"check","label":"third tool word_count result","ok":true}
+{"event":"check","label":"no extra output after word_count call","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"clean EOF exits 0","ok":true}
+{"event":"check","label":"clean EOF emits no extra stdout or partial line","ok":true}
+{"event":"case_end","case":"clean_session","result":"PASS","failures":[]}
+{"event":"case_start","case":"preinit_serving"}
+{"event":"write","bytes":47}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"tools\":[{\"name\":\"echo\",\"description\":\"Echo the text argument back\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"],\"additionalProperties\":false}},{\"name\":\"status\",\"description\":\"Report example server status with structured content\",\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false},\"outputSchema\":{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\"},\"server\":{\"type\":\"string\"}},\"required\":[\"status\",\"server\"]}},{\"name\":\"word_count\",\"description\":\"Count whitespace-separated words in text\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"],\"additionalProperties\":false}}]}}"}
+{"event":"check","label":"pre-init tools/list served","ok":true}
+{"event":"write","bytes":101}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"echo:early\"}]}}"}
+{"event":"check","label":"pre-init tools/call served","ok":true}
+{"event":"write","bytes":161}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-example\",\"version\":\"0.1.0\"},\"instructions\":\"Provisional ruby-mcp example server\"}}"}
+{"event":"check","label":"initialize works after pre-init serving","ok":true}
+{"event":"write","bytes":55}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":{}}"}
+{"event":"check","label":"ping after handshake","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"pre-init session clean exit 0","ok":true}
+{"event":"check","label":"pre-init session clean stdout","ok":true}
+{"event":"case_end","case":"preinit_serving","result":"PASS","failures":[]}
+{"event":"case_start","case":"errors_and_recovery"}
+{"event":"write","bytes":161}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-example\",\"version\":\"0.1.0\"},\"instructions\":\"Provisional ruby-mcp example server\"}}"}
+{"event":"check","label":"initialize before error matrix","ok":true}
+{"event":"write","bytes":161}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32600,\"message\":\"Server already initialized\"}}"}
+{"event":"check","label":"duplicate initialize -32600 with exact id and message","ok":true}
+{"event":"write","bytes":51}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32601,\"message\":\"Method not found\"}}"}
+{"event":"check","label":"unknown method -32601","ok":true}
+{"event":"write","bytes":75}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":4,\"error\":{\"code\":-32602,\"message\":\"Invalid params\"}}"}
+{"event":"check","label":"unknown tool -32602","ok":true}
+{"event":"write","bytes":87}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Invalid arguments for tool echo: $ (required)\"}],\"isError\":true}}"}
+{"event":"check","label":"schema-invalid arguments in-band isError","ok":true}
+{"event":"write","bytes":105}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":6,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"echo:recovered\"}]}}"}
+{"event":"check","label":"successful request after errors","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"error matrix clean exit 0","ok":true}
+{"event":"check","label":"error matrix clean stdout","ok":true}
+{"event":"case_end","case":"errors_and_recovery","result":"PASS","failures":[]}
+{"event":"case_start","case":"silent_frames"}
+{"event":"write","bytes":161}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-example\",\"version\":\"0.1.0\"},\"instructions\":\"Provisional ruby-mcp example server\"}}"}
+{"event":"check","label":"initialize before silent frames","ok":true}
+{"event":"write","bytes":2}
+{"event":"write","bytes":55}
+{"event":"write","bytes":78}
+{"event":"write","bytes":67}
+{"event":"write","bytes":93}
+{"event":"write","bytes":37}
+{"event":"check","label":"notifications and response-shaped frames are silent","ok":true}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{}}"}
+{"event":"check","label":"valid request after silent frames","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"silent frames clean exit 0","ok":true}
+{"event":"check","label":"silent frames clean stdout","ok":true}
+{"event":"case_end","case":"silent_frames","result":"PASS","failures":[]}
+{"event":"case_start","case":"duplicate_ids"}
+{"event":"write","bytes":161}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-example\",\"version\":\"0.1.0\"},\"instructions\":\"Provisional ruby-mcp example server\"}}"}
+{"event":"check","label":"initialize before duplicate ids","ok":true}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}"}
+{"event":"check","label":"reused id rejected -32600 with exact id","ok":true}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{}}"}
+{"event":"check","label":"new integer id accepted","ok":true}
+{"event":"write","bytes":43}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":\"2\",\"result\":{}}"}
+{"event":"check","label":"string id distinct from integer id","ok":true}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}"}
+{"event":"check","label":"reused integer id rejected after string id","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"duplicate ids clean exit 0","ok":true}
+{"event":"check","label":"duplicate ids clean stdout","ok":true}
+{"event":"case_end","case":"duplicate_ids","result":"PASS","failures":[]}
+{"event":"case_start","case":"invalid_frames_and_recovery"}
+{"event":"write","bytes":9}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}"}
+{"event":"check","label":"invalid JSON -> -32700 omitted id","ok":true}
+{"event":"write","bytes":43}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}"}
+{"event":"check","label":"CRLF -> -32700 omitted id","ok":true}
+{"event":"write","bytes":61}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}"}
+{"event":"check","label":"invalid UTF-8 -> -32700 omitted id","ok":true}
+{"event":"write","bytes":1048577}
+{"event":"write","bytes":1}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}"}
+{"event":"check","label":"oversize frame -> -32600 omitted id","ok":true}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}"}
+{"event":"check","label":"valid frame served after transport errors","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"transport errors clean exit 0","ok":true}
+{"event":"check","label":"transport errors clean stdout","ok":true}
+{"event":"case_end","case":"invalid_frames_and_recovery","result":"PASS","failures":[]}
+{"event":"case_start","case":"session_isolation"}
+{"event":"write","bytes":161}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-example\",\"version\":\"0.1.0\"},\"instructions\":\"Provisional ruby-mcp example server\"}}"}
+{"event":"check","label":"first connection initialize","ok":true}
+{"event":"write","bytes":55}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{}}"}
+{"event":"check","label":"first connection ping","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"first connection clean exit 0","ok":true}
+{"event":"check","label":"first connection clean stdout","ok":true}
+{"event":"write","bytes":55}
+{"event":"write","bytes":41}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}"}
+{"event":"check","label":"second connection accepts id reused from first","ok":true}
+{"event":"write","bytes":161}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"ruby-mcp-example\",\"version\":\"0.1.0\"},\"instructions\":\"Provisional ruby-mcp example server\"}}"}
+{"event":"check","label":"second connection fresh lifecycle accepts initialize","ok":true}
+{"event":"write","bytes":161}
+{"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32600,\"message\":\"Server already initialized\"}}"}
+{"event":"check","label":"second connection duplicate initialize rejected","ok":true}
+{"event":"close_stdin"}
+{"event":"check","label":"second connection clean exit 0","ok":true}
+{"event":"check","label":"second connection clean stdout","ok":true}
+{"event":"case_end","case":"session_isolation","result":"PASS","failures":[]}
+{"event":"case_start","case":"unterminated_tail_eof"}
+{"event":"write","bytes":23}
+{"event":"close_stdin"}
+{"event":"check","label":"unterminated tail EOF exits 0","ok":true}
+{"event":"check","label":"unterminated tail emits no stdout or partial line","ok":true}
+{"event":"case_end","case":"unterminated_tail_eof","result":"PASS","failures":[]}
+{"event":"case_start","case":"broken_pipe"}
+{"event":"write","bytes":161}
+{"event":"check","label":"broken pipe terminates with failure status","ok":true}
+{"event":"case_end","case":"broken_pipe","result":"PASS","failures":[]}

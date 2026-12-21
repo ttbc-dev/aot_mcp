@@ -3,16 +3,20 @@
 An MCP library for Ruby, designed with simplicity, explicit behavior, and
 native compilation compatibility in mind.
 
-**Status: M1 protocol core complete (2026-12-21).** M0 feasibility
-validation completed 2026-12-16 with verdict CONDITIONAL GO
+**Status: M1 protocol core complete (2026-12-21); M2 stdio tool server
+modules implemented, M2 gate (#47) pending.** M0 feasibility validation
+completed 2026-12-16 with verdict CONDITIONAL GO
 ([ADR 0005](docs/decisions/0005-m0-verdict-conditional-go.md)). M1
 delivered the in-memory protocol core — JSON codec, envelope
 classification and error envelopes, method payload contracts, schema
 declaration/instance validation, and the transport-independent boundary
 that composes them — against the frozen contract in
-[docs/protocol-core.md](docs/protocol-core.md). There is still **no
-runnable MCP server**: lifecycle, registry, stdio transport and the
-public server API are M2 ([docs/protocol-boundary.md](docs/protocol-boundary.md)).
+[docs/protocol-core.md](docs/protocol-core.md). M2 adds the session
+lifecycle, request accounting, sealed tool registry, validated dispatch,
+bounded LF stdio transport and the product server composition behind a
+provisional `RubyMCP::Server` API with a runnable example server
+([docs/server-composition.md](docs/server-composition.md)); the full M2
+wire and real-client gate is still open (#47).
 
 ## Motivation
 
@@ -65,8 +69,8 @@ fork of it, and not endorsed by the MCP project.
 
 | Area | State |
 | --- | --- |
-| MCP protocol core (M1) | Implemented in memory — codec, envelope, payload, schema, boundary ([protocol-boundary.md](docs/protocol-boundary.md)); evidence [results/2026-12-21-m1-h-integration.md](docs/results/2026-12-21-m1-h-integration.md). Not a runnable server yet |
-| MCP transports / tools / server API | Not implemented — M2 (lifecycle, registry, stdio, real client) |
+| MCP protocol core (M1) | Implemented in memory — codec, envelope, payload, schema, boundary ([protocol-boundary.md](docs/protocol-boundary.md)); evidence [results/2026-12-21-m1-h-integration.md](docs/results/2026-12-21-m1-h-integration.md) |
+| MCP stdio server (M2) | Lifecycle, request accounting, registry, validated dispatch, bounded stdio transport and `RubyMCP::Server` composition implemented with a runnable example server ([server-composition.md](docs/server-composition.md); evidence [results/2026-12-21-m2-g-composition.md](docs/results/2026-12-21-m2-g-composition.md)). Provisional API; full wire/real-client M2 gate (#47) pending. No HTTP/OAuth/client/resources/prompts/sampling/tasks |
 | Scaffold checks (`make check`) | Passing on CRuby 4.0.10 (development pin; supported series 3.4.x/4.0.x, out-of-series runtimes fail) — see [docs/results/2026-12-17-m1-runtime-migration.md](docs/results/2026-12-17-m1-runtime-migration.md) |
 | Native (Spinel) compilation | Verified on macOS arm64 — the pinned toolchain builds and runs the product tests (same results doc; see also [docs/results/2026-12-15-cross-platform.md](docs/results/2026-12-15-cross-platform.md)); Linux x86-64 covered by the required native CI leg, which runs on merge to main and manual `workflow_dispatch` — not per-PR (#21 cost gate) |
 | License | Undecided — proposal and open questions in [docs/licensing.md](docs/licensing.md) |
@@ -84,6 +88,38 @@ fork of it, and not endorsed by the MCP project.
 Details in [docs/roadmap.md](docs/roadmap.md); the M0 validation plan is
 [docs/feasibility-plan.md](docs/feasibility-plan.md).
 
+## Running the example server
+
+The bundled consumer entry point is
+[examples/stdio_server.rb](examples/stdio_server.rb) (three tools:
+`echo`, `status` with structured content, and `word_count` from its own
+file). `RubyMCP::Server` and the consumer API are **provisional until
+M4**; only the MCP 2025-11-25 server surface above is implemented — no
+HTTP transport, OAuth, client, resources, prompts, sampling or tasks.
+
+```sh
+# CRuby (pinned development runtime 4.0.10; supported series 3.4.x/4.0.x)
+ruby examples/stdio_server.rb
+
+# Exact pinned native compilation (docs/pins/toolchain.json)
+SPINEL=$(./tools/spinel_pin.sh --bin)
+mkdir -p .tmp/native
+"$SPINEL" examples/stdio_server.rb -I lib -o .tmp/native/stdio_server
+.tmp/native/stdio_server
+```
+
+Both commands read LF-delimited JSON-RPC from stdin and write only MCP
+messages to stdout, e.g.:
+
+```sh
+printf '%s\n' \
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"demo","version":"1"}}}' \
+  '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+  '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+  '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"echo","arguments":{"text":"hi"}}}' \
+  | ruby examples/stdio_server.rb
+```
+
 ## Development
 
 ```sh
@@ -91,6 +127,8 @@ ruby tools/check.rb      # or: make check — syntax, smoke, probes, product tes
 make native-probes       # M0 probes under the pinned Spinel (tools/spinel_pin.sh); reports NOT RUN when the pinned install is absent
 make native-smoke        # smoke test under the pinned Spinel — same, NOT RUN when the pinned install is absent
 make native-test         # product tests compiled+run under the pinned Spinel — same NOT RUN rule
+make transport-test      # M2-F transport pipe driver (CRuby + pinned Spinel; NOT RUN when absent)
+make server-test         # M2-G example server pipe driver (CRuby + pinned Spinel; NOT RUN when absent)
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and
