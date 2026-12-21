@@ -6,7 +6,7 @@ Spinel `22e95820`; Linux x86-64 **NOT RUN** locally.
 
 Issue: #45 — M2-F: Implement bounded LF stdio transport and wire
 isolation. Verified source revision:
-`9a72a63` (merged `origin/main` at `343fe8c`, including #51/#42/#43,
+`534f2ea` (merged `origin/main` at `d57affb`, including #51/#42/#43/#41/#44,
 with the M2-F library, fixture, observer and tests after closing the
 manifest-review and shadow-review findings, plus stale-binary removal
 before the native fixture compile); this results document and
@@ -23,8 +23,8 @@ its evidence files are committed after that revision (no
 - Contract: MCP 2025-11-25 at `f440e1ea`; M2-A
   [docs/server-contract.md](../server-contract.md) framing section
   (PR #50, base `0b20257`); M1 codec/envelope from merged PR #48; #49
-  merged at `567dd05`; branch later merged `origin/main` at `343fe8c`
-  (bringing #51/#42/#43 tests to 14 product test entries).
+  merged at `567dd05`; branch later merged `origin/main` at `d57affb`
+  (bringing #51/#42/#43/#41/#44 tests to 16 product test entries).
 - Fixtures: authored product test
   [test/transport/stdio_test.rb](../../test/transport/stdio_test.rb),
   standalone pipe fixture
@@ -59,10 +59,10 @@ RUBY=$HOME/.local/share/mise/installs/ruby/4.0.10/bin/ruby \
 
 | Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
-| `ruby tools/check.rb` (CRuby 4.0.10) | all green | all green; 14/14 product test entries PASS | PASS | [check-cruby-4.0.10.txt](2026-12-21-m2-f-stdio-transport/check-cruby-4.0.10.txt) |
-| `ruby tools/check.rb` (CRuby 3.4.13) | all green | all green; 14/14 product test entries PASS | PASS | [check-cruby-3.4.13.txt](2026-12-21-m2-f-stdio-transport/check-cruby-3.4.13.txt) |
-| Product tests, CRuby 4.0.10 frozen-string-literal oracle | 14/14 PASS | 14/14 PASS | PASS | [product-tests-cruby-4.0.10-frozen-oracle.txt](2026-12-21-m2-f-stdio-transport/product-tests-cruby-4.0.10-frozen-oracle.txt) |
-| Native product tests, pinned Spinel `22e95820`, macOS arm64 | 14/14 PASS | 14/14 PASS | PASS | [native-product-tests-macos-arm64.txt](2026-12-21-m2-f-stdio-transport/native-product-tests-macos-arm64.txt) |
+| `ruby tools/check.rb` (CRuby 4.0.10) | all green | all green; 16/16 product test entries PASS | PASS | [check-cruby-4.0.10.txt](2026-12-21-m2-f-stdio-transport/check-cruby-4.0.10.txt) |
+| `ruby tools/check.rb` (CRuby 3.4.13) | all green | all green; 16/16 product test entries PASS | PASS | [check-cruby-3.4.13.txt](2026-12-21-m2-f-stdio-transport/check-cruby-3.4.13.txt) |
+| Product tests, CRuby 4.0.10 frozen-string-literal oracle | 16/16 PASS | 16/16 PASS | PASS | [product-tests-cruby-4.0.10-frozen-oracle.txt](2026-12-21-m2-f-stdio-transport/product-tests-cruby-4.0.10-frozen-oracle.txt) |
+| Native product tests, pinned Spinel `22e95820`, macOS arm64 | 16/16 PASS | 16/16 PASS | PASS | [native-product-tests-macos-arm64.txt](2026-12-21-m2-f-stdio-transport/native-product-tests-macos-arm64.txt) |
 | Unit `stdio_test` (CRuby) | PASS | `stdio: PASS` | PASS | [stdio_test.cruby.log](2026-12-21-m2-f-stdio-transport/stdio_test.cruby.log) |
 | Unit `stdio_test` (native) | PASS | `stdio: PASS` | PASS | [stdio_test.run.log](2026-12-21-m2-f-stdio-transport/stdio_test.run.log), [compile log](2026-12-21-m2-f-stdio-transport/stdio_test.compile.log) |
 | External pipe driver, CRuby fixture | 19/19 PASS | 19 PASS / 0 FAIL | PASS | [transport-driver-macos-arm64.txt](2026-12-21-m2-f-stdio-transport/transport-driver-macos-arm64.txt), [summary](2026-12-21-m2-f-stdio-transport/summary-cruby.json), [transcript](2026-12-21-m2-f-stdio-transport/transcript-cruby.jsonl) |
