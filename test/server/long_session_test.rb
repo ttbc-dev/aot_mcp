@@ -292,15 +292,20 @@ assert_equal(true, valid_id_bytes > FORMER_HISTORY_BYTES,
 
 # Completed-ID reuse inside the same uninterrupted connection: the
 # server keeps no completed-ID set, so these are fresh requests.
+assert_equal(true, valid_ids[0], "reused integer 0 was used in the session")
+assert_equal(true, valid_ids["#{LARGE_ID_PREFIX}-0"], "reused large string id was used in the session")
 reused_ids << 0
 frames << ping_frame(0)
 expected << [:result, 0]
 reused_ids << "#{LARGE_ID_PREFIX}-0"
 frames << ping_frame("#{LARGE_ID_PREFIX}-0")
 expected << [:result, "#{LARGE_ID_PREFIX}-0"]
-reused_ids << 10_002
-frames << ping_frame(10_002)
-expected << [:result, 10_002]
+# index 2006 is an even index >= 1106, so id_for(2006) is integer 12_006.
+assert_equal(12_006, id_for(2_006), "reused integer id matches a generated id")
+assert_equal(true, valid_ids[12_006], "reused integer id was used in the session")
+reused_ids << 12_006
+frames << ping_frame(12_006)
+expected << [:result, 12_006]
 
 # Final valid tool call with a fresh ID, then clean EOF.
 frames << call_frame("final-call", "done")

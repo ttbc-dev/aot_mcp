@@ -246,6 +246,27 @@ assert_rejected(tracker_bad.record(over_request), -32_600, nil, "over-bound id r
 assert_clear(tracker_bad, "over-bound id rejected")
 assert_equal(false, tracker_bad.closed?, "over-bound id never closes the tracker")
 
+# The same per-ID bound applies to a direct-seam start: an over-bound ID
+# is rejected -32600 with no id echoed and no state change, never an
+# oversized-id echo.
+assert_rejected(tracker_bad.start(over_request), -32_600, nil,
+                "over-bound id rejected at start")
+assert_clear(tracker_bad, "over-bound start leaves no state")
+# A pending ID is not consumed by an over-bound stale start.
+pending_keep = make_request(67)
+assert_equal(Tracker::Recorded, tracker_bad.record(pending_keep).class,
+             "record pending 67 before over-bound start")
+assert_rejected(tracker_bad.start(over_request), -32_600, nil,
+                "over-bound start rejected while 67 pending")
+assert_equal(67, tracker_bad.pending_id, "over-bound start leaves pending 67 intact")
+tracker_bad.discard(pending_keep)
+assert_clear(tracker_bad, "discard pending 67")
+# discard/finish with an over-bound ID are silent no-ops with no state.
+assert_ignored(tracker_bad.discard(over_request), "over-bound discard is a no-op")
+assert_equal(Tracker::NotActive, tracker_bad.finish(over_id).class,
+             "over-bound finish is a no-op")
+assert_clear(tracker_bad, "over-bound discard/finish leave no state")
+
 # Envelope-invalid frames are not classified requests: tracker refuses them
 # and creates no state.
 invalid_frame = Envelope.process("{not json")

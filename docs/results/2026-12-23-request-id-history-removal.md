@@ -145,9 +145,12 @@ outstanding-state bounds asserted by the product tests.
 - **Negative coverage**: duplicate pending/active IDs, second pending
   request while the slot is occupied, wrong/stale start and discard,
   double finish/start/discard, rejected start/bad-token/method-guard
-  pending consumption, invalid request or handler exception, failed
-  write/flush, unknown/stale/duplicate cancellation, EOF cleanup, and
-  no history accumulation from rejected requests.
+  pending consumption, unreadable and over-bound IDs at `record` and
+  `start` (no id echoed, no state, pending ID not consumed by an
+  over-bound stale start; over-bound `discard`/`finish` no-ops),
+  invalid request or handler exception, failed write/flush,
+  unknown/stale/duplicate cancellation, EOF cleanup, and no history
+  accumulation from rejected requests.
 
 ## Compatibility and maintenance cost
 

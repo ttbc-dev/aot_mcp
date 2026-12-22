@@ -306,6 +306,14 @@ module RubyMCP
           )
         end
 
+        if id_bytes(owned) > MAX_ID_BYTES
+          return Rejected.new(
+            code: Protocol::Envelope::INVALID_REQUEST,
+            id: nil,
+            reason: "request id exceeds the per-id byte bound"
+          )
+        end
+
         if @pending_id.nil? || !same_id?(@pending_id, owned)
           return Rejected.new(
             code: Protocol::Envelope::INVALID_REQUEST,
