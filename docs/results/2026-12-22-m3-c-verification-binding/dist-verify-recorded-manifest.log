@@ -1,12 +1,12 @@
-dist-candidate-check: PASS (pre: tarball 30b2a296638a… bound to candidate manifest)
+dist-candidate-check: PASS (pre: tarball d2280281221c… bound to candidate manifest)
 dist-verify: artifact
   tarball: build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz
-  tarball sha256: 30b2a296638aa71576886b72761b598aa1c6b3dab9afddff88d95b0f99161ad5 (1154496 bytes)
+  tarball sha256: d2280281221c29424276696dd2158aa861d9778880dacdb7787e109c6ec0e53b (1154523 bytes)
   binary sha256:  a23a53d85c1c0f98551a8ed89c621d45d6b047ab61537b7d73c4dc822885fba1 (2758096 bytes)
   source tree sha256: 9fa9352fa32df48bfe416c17ecc3feabf6a4b148a1ca17c5184dd47d4b917b58
-  candidate manifest: docs/results/2026-12-22-m3-c-verification-binding/verification-manifest.json sha256 78b03d1d11a2c0ab31414c5f540ed4a88fcd76ec357defe9cc078c47ffa5b1a7
+  candidate manifest: docs/results/2026-12-22-m3-c-verification-binding/verification-manifest.json sha256 7a1d29317a83e4595929d5ba9b379c19f2197a8ef1078ce144e2750ebe59c83a
 == build-manifest ==
-dist-manifest-check: PASS (artifact mcp-example-server-0.0.0-darwin-arm64, binary a23a53d85c1c…, commit 292539382423, spinel 22e958201836)
+dist-manifest-check: PASS (artifact mcp-example-server-0.0.0-darwin-arm64, binary a23a53d85c1c…, commit 052aa5c456ec, spinel 22e958201836)
 -- build-manifest: PASS
 == inspect ==
 == contents (tar -tzf) ==
@@ -51,7 +51,7 @@ mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server
 == contents whitelist (anchored at mcp-example-server-0.0.0-darwin-arm64/) ==
 whitelist: ok
 == sizes ==
-tarball_bytes=1154496
+tarball_bytes=1154523
 binary_bytes=2758096
 extracted_tree_bytes=3010468
 == file type ==

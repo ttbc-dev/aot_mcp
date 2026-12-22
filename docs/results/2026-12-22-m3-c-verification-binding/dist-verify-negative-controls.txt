@@ -9,24 +9,32 @@
   ok   dist_evidence rejects incomplete evidence (missing expected case) — dist-evidence: FAIL - missing required case "wire" (incomplete evidence)
   ok   composable --check hook runs isolated, bounded, bound and PASSes
   ok   dist_evidence joins the external gate report to the same candidate identity
+  ok   stale gate report/log from an earlier check name is removed on the next run
+  ok   DIST_VERIFY_REQUIRE=1 enables required mode (NOT RUN fails)
+  ok   invalid DIST_VERIFY_CHECK_DEADLINE fails before side effects
   ok   fake PASS text + nonzero exit is FAIL, stale manifest/gate report replaced/removed
   ok   NOT RUN check recorded independently without failing non-required mode — 0
   ok   required mode fails on NOT RUN / missing evidence
   ok   timed-out check recorded TIMEOUT and its spawned descendant is killed (no orphan) — 1
   ok   binary mutated during verification fails integrity (before/after hash differ)
   ok   tarball mutated during verification fails integrity (before/after hash differ)
-  ok   missing artifact fails explicitly and removes stale --out evidence — dist-verify: FAIL - artifact /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/dist-verify-bindings20261222-85049-n7dg8g/absent.tar.gz absent
-  ok   modified tarball rejected against recorded manifest digest before extraction — dist-candidate-check: FAIL - tarball sha256 ffd31df53a9a1d9c46912d37a717efb150292abcce99cdc41fce1f54336ecaa2 differs from manifest artifact.tarball_sha256 453fbfcd8a1e4e0f6940fad58fe3451c544c0d88c9bb803c51026dbeeb653509 — modified or substituted artifact
+  ok   per-run extraction/scratch tree under TMPDIR is removed on exit — 
+  ok   missing artifact fails explicitly and removes stale --out evidence — dist-verify: FAIL - artifact /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/dist-verify-bindings20261222-23140-sz5eir/absent.tar.gz absent
+  ok   modified tarball rejected against recorded manifest digest before extraction — dist-candidate-check: FAIL - tarball sha256 f21636785a3a1d54e53b790c70f1ccd4f539eca5af689120be701edb5a4b7858 differs from manifest artifact.tarball_sha256 0e507e5c8c2e63ddfbf81c7306e3d2cd17a50fadf718bb6e3152612b19760c66 — modified or substituted artifact
   ok   swapped binary binding fails build-manifest and skips all execution checks
+  ok   candidate manifest source commit (not current HEAD) is the authority with --manifest
+  ok   without --manifest the #61 HEAD == package source commit gate is preserved
+  ok   candidate manifest source commit differing from package manifest is rejected
+  ok   candidate manifest checks[] missing binding fields rejected — dist-candidate-check: FAIL - candidate manifest check x missing binding field verified_tarball_sha256
   ok   wrong architecture candidate manifest rejected before extraction — dist-candidate-check: FAIL - candidate manifest platform.machine "x86_64" != host "arm64"
   ok   wrong version candidate manifest rejected — dist-candidate-check: FAIL - candidate manifest version "9.9.9" != artifact version "0.0.0"
-  ok   malformed candidate manifest JSON rejected — dist-candidate-check: FAIL - candidate manifest /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/dist-verify-bindings20261222-85049-n7dg8g/bad.json is not valid JSON: expected object key, got 'not' at line 1 column 2
+  ok   malformed candidate manifest JSON rejected — dist-candidate-check: FAIL - candidate manifest /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/dist-verify-bindings20261222-23140-sz5eir/bad.json is not valid JSON: expected object key, got 'not' at line 1 column 2
   ok   incomplete candidate manifest rejected — dist-candidate-check: FAIL - candidate manifest artifact_source_tree_sha256 is missing or not a 64-hex SHA256
   ok   candidate manifest with unexpected field rejected — dist-candidate-check: FAIL - candidate manifest has unexpected field(s): unexpected
   ok   candidate manifest wrong schema rejected — dist-candidate-check: FAIL - candidate manifest schema "other/1" is not ruby-mcp-dist-manifest/1
-  ok   absent candidate manifest rejected — dist-verify: FAIL - candidate manifest /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/dist-verify-bindings20261222-85049-n7dg8g/no-such.json absent
+  ok   absent candidate manifest rejected — dist-verify: FAIL - candidate manifest /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/dist-verify-bindings20261222-23140-sz5eir/no-such.json absent
   ok   malformed package manifest (missing pins) fails build-manifest and skips execution
-  ok   missing packaged binary rejected (never falls back to source-tree/build binary) — dist-verify: FAIL - /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/tmp.RGMNGIFJPx/extracted/mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server missing or not executable in tarball
+  ok   missing packaged binary rejected (never falls back to source-tree/build binary) — dist-verify: FAIL - /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/ruby-mcp-dist-verify.YVIDYL/extracted/mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server missing or not executable in tarball
   ok   zero-exit packaged binary with empty stdout fails clean-smoke (not PASS)
   ok   packaged binary printing fake PASS/invalid stdout fails the semantic oracle
   ok   cruby-source consumer exiting 0 with fake PASS/invalid stdout fails the product oracle
