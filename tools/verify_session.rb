@@ -7,8 +7,13 @@
 # equivalent renderings — cannot cause false negatives. Per ADR 0004 the
 # oracle is protocol meaning, never the byte representation.
 #
-#   verify_session.rb REQUESTS_JSONL RESPONSES_TXT
+#   verify_session.rb [--profile slice|product] REQUESTS_JSONL RESPONSES_TXT
 #   verify_session.rb --self-test
+#
+# Profiles (issue #61): --slice (default) pins the M0-E slice contract;
+# --product pins the M2-G reference server contract
+# (examples/stdio_server.rb: three tools, structured status result,
+# serverInfo.version == RubyMCP::VERSION).
 #
 # Checked semantics:
 #   - every stdout line parses to a JSON object (no non-protocol output
@@ -39,11 +44,50 @@ require "rbconfig"
 
 ROOT = File.expand_path("..", __dir__)
 
-# Pinned protocol expectations for the M0-E slice — the same constants
-# the old grep assertions pinned; now compared semantically on parsed
-# JSON instead of matched against byte renderings.
+# Pinned protocol expectations — the same constants the old grep
+# assertions pinned; now compared semantically on parsed JSON instead of
+# matched against byte renderings. The profile picks the server
+# identity and tool surface the transcript must satisfy.
 PROTOCOL_VERSION = "2025-11-25"
-SERVER_NAME = "ruby-mcp-m0e-slice"
+
+require_relative "../lib/ruby_mcp/version"
+
+SLICE_PROFILE = {
+  "server_name" => "ruby-mcp-m0e-slice",
+  "server_version" => nil, # any String — the slice pins its own constant
+  "instructions" => nil,
+  "tool_names" => %w[echo],
+  "word_count" => false,
+  "status" => false,
+  # The slice always emits isError:false explicitly; an omitted isError
+  # must FAIL the slice oracle (preserved M0 contract).
+  "strict_is_error" => true
+}.freeze
+
+PRODUCT_PROFILE = {
+  "server_name" => "ruby-mcp-example",
+  "server_version" => RubyMCP::VERSION,
+  "instructions" => "Provisional ruby-mcp example server",
+  "tool_names" => %w[echo status word_count],
+  "word_count" => true,
+  "status" => true,
+  # The product result omits isError when false (M1 emits only set
+  # fields); both omitted and explicit false are the same semantic.
+  "strict_is_error" => false
+}.freeze
+
+def select_profile(argv)
+  if argv.first == "--profile"
+    name = argv[1]
+    unless %w[slice product].include?(name)
+      warn "verify_session: unknown profile #{name.inspect} (slice|product)"
+      exit 2
+    end
+    argv.shift(2)
+  end
+  name ||= "slice"
+  name == "product" ? PRODUCT_PROFILE : SLICE_PROFILE
+end
 
 # verify(requests, response_lines) -> Array of [label, ok] check rows.
 # `requests` are the parsed request frames actually fed to the server;
@@ -137,8 +181,12 @@ def check_body(req, res, pos, check)
     when "tools/call"
       params = req["params"]
       name = params.is_a?(Hash) ? params["name"] : nil
-      if name == "echo"
-        check.call("response #{pos} tools/call produced a result object", false)
+      if $profile["tool_names"].include?(name)
+        # Every tool the profile declares as known (echo/word_count/
+        # status on the product, echo on the slice) must produce a
+        # result OBJECT — an error frame for a known tool is a FAIL, not
+        # the sanctioned unknown-tool shape (INV-15).
+        check.call("response #{pos} tools/call #{name} produced a result object", false)
       else
         check.call(
           "response #{pos} tools/call unknown tool produced -32602",
@@ -158,20 +206,31 @@ def check_body(req, res, pos, check)
       result["protocolVersion"] == PROTOCOL_VERSION
     )
     info = result["serverInfo"]
+    version_label = $profile["server_version"] || "String"
     check.call(
-      "response #{pos} serverInfo {name:\"#{SERVER_NAME}\", version:String}",
-      info.is_a?(Hash) && info["name"] == SERVER_NAME && info["version"].is_a?(String)
+      "response #{pos} serverInfo {name:\"#{$profile['server_name']}\", version:#{version_label}}",
+      info.is_a?(Hash) && info["name"] == $profile["server_name"] &&
+        ($profile["server_version"] ? info["version"] == $profile["server_version"] : info["version"].is_a?(String))
     )
     caps = result["capabilities"]
     check.call(
       "response #{pos} capabilities advertises tools",
       caps.is_a?(Hash) && caps.key?("tools")
     )
+    if $profile["instructions"]
+      check.call(
+        "response #{pos} instructions == \"#{$profile['instructions']}\"",
+        result["instructions"] == $profile["instructions"]
+      )
+    end
   when "tools/list"
     tools = result["tools"]
-    check.call("response #{pos} tools/list returns exactly one tool", tools.is_a?(Array) && tools.size == 1)
+    names = tools.is_a?(Array) ? tools.map { |t| t.is_a?(Hash) ? t["name"] : nil } : nil
+    check.call(
+      "response #{pos} tools/list returns #{$profile['tool_names'].size} tool(s) #{$profile['tool_names'].inspect}",
+      names == $profile["tool_names"]
+    )
     tool = tools.is_a?(Array) ? tools[0] : nil
-    check.call("response #{pos} tools[0].name == \"echo\"", tool.is_a?(Hash) && tool["name"] == "echo")
     check.call(
       "response #{pos} echo tool has a description",
       tool.is_a?(Hash) && tool["description"].is_a?(String)
@@ -181,22 +240,67 @@ def check_body(req, res, pos, check)
       "response #{pos} echo inputSchema is object-typed",
       schema.is_a?(Hash) && schema["type"] == "object"
     )
+    if $profile["status"]
+      status = tools[1]
+      check.call(
+        "response #{pos} status tool advertises an outputSchema",
+        status.is_a?(Hash) && status["outputSchema"].is_a?(Hash)
+      )
+    end
   when "tools/call"
     params = req["params"]
     name = params.is_a?(Hash) ? params["name"] : nil
     if name == "echo"
       args = params.is_a?(Hash) ? params["arguments"] : nil
       text = args.is_a?(Hash) ? args["text"] : nil
-      check.call("response #{pos} tools/call isError == false", result["isError"] == false)
+      if $profile["strict_is_error"]
+        check.call("response #{pos} tools/call isError == false", result["isError"] == false)
+      else
+        # A present isError:true is the only failure shape for the
+        # product profile; omitted (nil) is the emitted-when-false
+        # omission the M1 boundary produces.
+        check.call("response #{pos} tools/call isError not set to true",
+                   result["isError"].nil? || result["isError"] == false)
+      end
       check.call(
         "response #{pos} tools/call content == [text \"echo:#{text}\"]",
         result["content"] == [{ "type" => "text", "text" => "echo:#{text}" }]
       )
-    else
+    elsif name == "word_count" && $profile["word_count"]
+      args = params.is_a?(Hash) ? params["arguments"] : nil
+      text = args.is_a?(Hash) ? args["text"] : nil
+      expected = "words:#{text.is_a?(String) ? text.split.size : text.inspect}"
+      check.call("response #{pos} tools/call isError not set to true",
+                 result["isError"].nil? || result["isError"] == false)
       check.call(
-        "response #{pos} tools/call unknown tool produced an error or isError",
-        result["isError"] == true
+        "response #{pos} tools/call content == [text \"#{expected}\"]",
+        result["content"] == [{ "type" => "text", "text" => expected }]
       )
+    elsif name == "status" && $profile["status"]
+      check.call("response #{pos} tools/call isError not set to true",
+                 result["isError"].nil? || result["isError"] == false)
+      check.call(
+        "response #{pos} tools/call content == [text \"status:ok\"]",
+        result["content"] == [{ "type" => "text", "text" => "status:ok" }]
+      )
+      check.call(
+        "response #{pos} tools/call structuredContent == {\"status\"=>\"ok\", \"server\"=>\"#{$profile['server_name']}\"}",
+        result["structuredContent"] == { "status" => "ok", "server" => $profile["server_name"] }
+      )
+    else
+      if $profile["tool_names"].include?(name)
+        # A known profile tool fell through every contracted branch:
+        # never bless it via the unknown-tool shape (INV-15).
+        check.call(
+          "response #{pos} tools/call known tool #{name} is contracted by the profile",
+          false
+        )
+      else
+        check.call(
+          "response #{pos} tools/call unknown tool produced an error or isError",
+          result["isError"] == true
+        )
+      end
     end
   end
 end
@@ -213,7 +317,8 @@ end
 # Feeds the verifier a real server transcript plus corrupted variants.
 # Every negative case must be rejected — an oracle that passes broken
 # output is worse than no oracle.
-def self_test
+def self_test(profile)
+  $profile = profile
   session = File.join(ROOT, "experiments/vertical-slice/clean_session.jsonl")
   server = File.join(ROOT, "experiments/vertical-slice/mcp_slice_server.rb")
   requests = File.readlines(session, chomp: true).map { |l| JSON.parse(l) }
@@ -260,6 +365,10 @@ def self_test
      mutate.call { |m| m[2]["result"]["isError"] = true }, false],
     ["negative: tools/call echo text wrong",
      mutate.call { |m| m[2]["result"]["content"][0]["text"] = "echo:nope" }, false],
+    ["negative: tools/call isError omitted (slice contract: explicit false)",
+     mutate.call { |m| m[2]["result"].delete("isError") }, false],
+    ["negative: known tool echo answered -32602 error frame",
+     mutate.call { |m| m[2].delete("result"); m[2]["error"] = { "code" => -32_602, "message" => "Invalid params: unknown tool: echo" } }, false],
     ["negative: scalar frame on stdout", good + ["42"], false],
     ["negative: initialize result is a scalar (non-object result must not skip body checks)",
      mutate.call { |m| m[0]["result"] = "not-an-object" }, false],
@@ -312,10 +421,74 @@ def self_test
   failures.zero? ? 0 : 1
 end
 
-def main
-  return self_test if ARGV == ["--self-test"]
+# Product-profile self-test: a real transcript from the reference
+# server under CRuby plus semantic negative mutations of the product
+# contract (issue #61).
+def product_self_test
+  $profile = PRODUCT_PROFILE
+  session = File.join(ROOT, "examples/stdio_server/session.jsonl")
+  server = File.join(ROOT, "examples/stdio_server.rb")
+  requests = File.readlines(session, chomp: true).map { |l| JSON.parse(l) }
 
-  req_path, res_path = ARGV
+  out, _err, status = Open3.capture3(
+    RbConfig.ruby, server,
+    stdin_data: File.binread(session), chdir: ROOT
+  )
+  unless status.success?
+    puts "self-test: harness error - product server exited #{status.exitstatus} under #{RbConfig.ruby}"
+    return 1
+  end
+  good = out.lines.map(&:chomp)
+
+  mutate = lambda do |&blk|
+    msgs = good.map { |l| JSON.parse(l) }
+    blk.call(msgs)
+    msgs.map { |m| JSON.generate(m) }
+  end
+
+  cases = [
+    ["positive: real product transcript accepted", good, true],
+    ["negative: serverInfo.name renamed", mutate.call { |m| m[0]["result"]["serverInfo"]["name"] = "other" }, false],
+    ["negative: serverInfo.version not RubyMCP::VERSION", mutate.call { |m| m[0]["result"]["serverInfo"]["version"] = "9.9.9" }, false],
+    ["negative: instructions changed", mutate.call { |m| m[0]["result"]["instructions"] = "other" }, false],
+    ["negative: tools/list reordered", mutate.call { |m| m[1]["result"]["tools"][0], m[1]["result"]["tools"][1] = m[1]["result"]["tools"][1], m[1]["result"]["tools"][0] }, false],
+    ["negative: word_count text wrong", mutate.call { |m| m[3]["result"]["content"][0]["text"] = "words:99" }, false],
+    ["negative: known tool word_count answered -32602 error frame",
+     mutate.call { |m| m[3].delete("result"); m[3]["error"] = { "code" => -32_602, "message" => "Invalid params: unknown tool: word_count" } }, false],
+    ["negative: known tool status answered -32602 error frame",
+     mutate.call { |m| m[4].delete("result"); m[4]["error"] = { "code" => -32_602, "message" => "Invalid params: unknown tool: status" } }, false],
+    ["negative: known tool word_count answered a result-less non-object (scalar)",
+     mutate.call { |m| m[3]["result"] = "not-an-object" }, false],
+    ["negative: status structuredContent wrong", mutate.call { |m| m[4]["result"]["structuredContent"]["status"] = "bad" }, false],
+    ["negative: scalar frame on stdout", good + ["ready"], false]
+  ]
+
+  failures = 0
+  cases.each do |name, lines, should_pass|
+    got = verify(requests, lines)
+    passed = got.all? { |_l, ok| ok }
+    ok = passed == should_pass
+    failures += 1 unless ok
+    puts format("  %s %s (verifier: %s, expected %s)",
+                ok ? "ok  " : "FAIL", name,
+                passed ? "PASS" : "FAIL",
+                should_pass ? "PASS" : "FAIL")
+  end
+  puts failures.zero? ? "verify_session product self-test: PASS (#{cases.size} cases)" :
+                        "verify_session product self-test: FAIL (#{failures} case(s))"
+  failures.zero? ? 0 : 1
+end
+
+def main
+  if ARGV == ["--self-test"]
+    return self_test(SLICE_PROFILE)
+  elsif ARGV == %w[--profile product --self-test]
+    return product_self_test
+  end
+  argv = ARGV.dup
+  $profile = select_profile(argv)
+
+  req_path, res_path = argv
   unless req_path && res_path && File.file?(req_path) && File.file?(res_path)
     warn "usage: verify_session.rb REQUESTS_JSONL RESPONSES_TXT | --self-test"
     return 2

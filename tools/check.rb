@@ -169,6 +169,26 @@ rescue JSON::ParserError => e
   report(false, "pins structure", e.message)
 end
 
+# The dist-tarball name resolver (M3-B, issue #61) must read the one
+# authoritative version source: RubyMCP::VERSION in lib/ruby_mcp/version.rb.
+# Cross-validate the sed-based resolver against the constant, so a
+# format drift in either file fails loudly instead of silently naming a
+# tarball with a version the server does not report.
+def check_dist_name
+  out, status = Open3.capture2e(File.join(ROOT, "tools/dist_name.sh"))
+  unless status.success?
+    report(false, "dist_name.sh resolves", out.lines.first&.strip)
+    return
+  end
+  constant, resolver = nil
+  _o, s = Open3.capture2e(RUBY, "-I", File.join(ROOT, "lib"), "-e", "require 'ruby_mcp/version'; print RubyMCP::VERSION")
+  constant = s.success? ? _o.strip : nil
+  name = File.basename(out.strip)
+  resolver = name[/\Amcp-example-server-(.*)-[a-z0-9]+-[a-z0-9_]+\.tar\.gz\z/, 1]
+  report(constant && resolver == constant,
+         "dist_name.sh version == RubyMCP::VERSION", "resolver=#{resolver.inspect} constant=#{constant.inspect}")
+end
+
 def check_doc_links
   docs = Dir.glob(File.join(ROOT, "{README,AGENTS,CONTRIBUTING,THIRD_PARTY}.md")) +
          Dir.glob(File.join(ROOT, "docs/**/*.md")) +
@@ -190,19 +210,25 @@ end
 # deliberately broken inputs and demands rejection.
 def check_tool_selftests
   tools = [
-    [{}, RUBY, "tools/verify_session.rb"],
-    [{}, "bash", "tools/inspect_package.sh"],
-    # The smoke self-test runs the slice and the wire oracle under the
-    # same interpreter this check runs under.
-    [{ "RUBY" => RUBY }, "bash", "tools/clean_runtime_smoke.sh"],
+    [{}, RUBY, "tools/verify_session.rb", "--self-test"],
+    [{ "RUBY" => RUBY }, RUBY, "tools/verify_session.rb", "--profile", "product", "--self-test"],
+    [{}, "bash", "tools/inspect_package.sh", "--self-test"],
+    # The smoke self-tests run the slice server / reference server and
+    # their wire oracles under the same interpreter this check runs under.
+    [{ "RUBY" => RUBY }, "bash", "tools/clean_runtime_smoke.sh", "--self-test"],
+    [{ "RUBY" => RUBY }, "bash", "tools/product_clean_smoke.sh", "--self-test"],
     # The product-test runners' self-tests fabricate their own entries
     # and compiler — they need no real toolchain (issue #24).
-    [{}, RUBY, "tools/product_test.rb"],
-    [{}, RUBY, "tools/native_test.rb"]
+    [{}, RUBY, "tools/product_test.rb", "--self-test"],
+    [{}, RUBY, "tools/native_test.rb", "--self-test"],
+    # Dist packaging negative controls (M3-B, issue #61): fabricated
+    # compilers and scratch repos, no real toolchain needed.
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/dist_packaging_test.rb"]
   ]
-  tools.each do |env, cmd, script|
-    out, status = Open3.capture2e(env, cmd, File.join(ROOT, script), "--self-test", chdir: ROOT)
-    report(status.success?, "self-test #{script}", status.success? ? nil : out.lines.last&.strip)
+  tools.each do |entry|
+    env, cmd, script, *args = entry
+    out, status = Open3.capture2e(env, cmd, File.join(ROOT, script), *args, chdir: ROOT)
+    report(status.success?, ["self-test", script, *args].join(" "), status.success? ? nil : out.lines.last&.strip)
   end
 end
 
@@ -214,6 +240,7 @@ check_smoke
 check_probes
 check_product_tests
 check_pins
+check_dist_name
 check_tool_selftests
 check_doc_links
 

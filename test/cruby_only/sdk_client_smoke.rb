@@ -94,7 +94,7 @@ def main
 
       info = client.server_info
       checks["server_info"] =
-        info.is_a?(Hash) && info["serverInfo"] == { "name" => "ruby-mcp-example", "version" => "0.1.0" }
+        info.is_a?(Hash) && info["serverInfo"] == { "name" => "ruby-mcp-example", "version" => "0.0.0" }
       caps = client.server_capabilities
       checks["capabilities_tools_only"] =
         caps.is_a?(Hash) && caps.keys == ["tools"]

@@ -1,4 +1,4 @@
-.PHONY: check native-probes native-smoke native-test spinel-compat spinel-compat-cruby stdio-probes slice-probes transport-test server-test wire-test sdk-smoke dist dist-inspect dist-smoke dist-measure dist-verify toolchain-repros clean
+.PHONY: check native-probes native-smoke native-test spinel-compat spinel-compat-cruby stdio-probes slice-probes transport-test server-test wire-test sdk-smoke dist dist-inspect dist-smoke dist-verify slice-dist slice-dist-inspect slice-dist-smoke slice-dist-measure slice-dist-verify toolchain-repros clean
 
 RUBY ?= ruby
 # The default compiler is the pin resolved from docs/pins/toolchain.json —
@@ -285,28 +285,29 @@ sdk-smoke:
 	fi; \
 	exit $$status
 
-# M0-F distribution targets (issue #7), build-once-verify-many per the
-# PR #20 review: the tarball is a real FILE target, so it is rebuilt
-# only when a real input drifts (slice source, canned session, packaging
-# machinery, or the pinned compiler binary itself). Repeated
-# inspect/smoke/measure/verify invocations therefore consume the SAME
-# artifact — make's mtime graph replaces the old phony-`dist` rebuilds
-# that could hand each check a different binary. The stale-artifact
-# guard fires when package.sh RUNS: an absent toolchain makes it remove
-# stale artifacts and report NOT RUN (never a fake pass), and
+# M3-B product distribution (issue #61), build-once-verify-many per the
+# frozen contract (docs/m3-distribution-contract.md): the tarball is a
+# real FILE target, so it is rebuilt only when a real product input
+# drifts — every lib/ source file (the full transitive set, no hardcoded
+# module list), the reference consumer source and its tools, the
+# authored session, the packaging machinery, the pins file, or the
+# pinned compiler binary itself. Repeated inspect/smoke/verify
+# invocations consume the SAME artifact. The stale-artifact guard fires
+# when package.sh RUNS: an absent toolchain makes it remove stale
+# artifacts and report NOT RUN (never a fake pass), a dirty tree or a
+# compiler that exits 0 without output fails the build, and
 # tools/dist_require.sh distinguishes that NOT RUN from a real
 # missing-artifact FAIL (toolchain present but no tarball). When inputs
-# are unchanged the recipe never runs — an up-to-date tarball is verified
-# as-is regardless of the current toolchain's presence; that recorded
-# divergence is documented in the results doc.
+# are unchanged the recipe never runs — an up-to-date tarball is
+# verified as-is regardless of the current toolchain's presence; that
+# recorded divergence is documented in the results doc.
 DIST_TARBALL := $(shell ./tools/dist_name.sh)
 # The pins file is a real input: a pin `ref` bump must force a rebuild —
 # otherwise the old-pin artifact stays newer than every other input and
 # verify targets would bless a stale binary.
-DIST_INPUTS := docs/pins/toolchain.json \
-	experiments/vertical-slice/mcp_slice_server.rb \
-	experiments/vertical-slice/clean_session.jsonl \
-	tools/package.sh tools/dist_name.sh tools/spinel_pin.sh
+PRODUCT_INPUTS := docs/pins/toolchain.json \
+	$(shell find lib examples -type f 2>/dev/null) \
+	tools/package.sh tools/dist_name.sh tools/spinel_pin.sh tools/dist_layout.sh
 # The compiler as an mtime input. package.sh resolves $SPINEL (an env or
 # command-line override — both reach the recipe environment) or falls
 # back to the pinned install from tools/spinel_pin.sh, so the union of
@@ -323,7 +324,8 @@ DIST_SPINEL := $(wildcard $(PINNED_SPINEL) $(shell command -v $(SPINEL) 2>/dev/n
 # dist` — the prerequisite set re-resolves to the pin while the
 # foreign-built artifact still looks fresh. This stamp rewrites only
 # when the resolved compiler path changes, so the tarball rebuilds on
-# every identity switch in either direction.
+# every identity switch in either direction. Shared by the product and
+# slice dist graphs (same resolved compiler either way).
 DIST_COMPILER_STAMP := build/dist/.compiler
 $(DIST_COMPILER_STAMP): FORCE
 	@resolved=$$( \
@@ -341,7 +343,7 @@ dist: $(DIST_TARBALL)
 	if [ -f "$(DIST_TARBALL)" ]; then echo "dist: $(DIST_TARBALL) ready"; \
 	else echo "dist: NOT RUN - $(DIST_TARBALL) absent"; fi
 
-$(DIST_TARBALL): $(DIST_INPUTS) $(DIST_SPINEL) $(DIST_COMPILER_STAMP)
+$(DIST_TARBALL): $(PRODUCT_INPUTS) $(DIST_SPINEL) $(DIST_COMPILER_STAMP)
 	./tools/package.sh
 
 dist-inspect: dist
@@ -352,24 +354,57 @@ dist-inspect: dist
 dist-smoke: dist
 	@./tools/dist_require.sh "$(DIST_TARBALL)" dist-smoke || exit 1; \
 	[ -f "$(DIST_TARBALL)" ] || exit 0; \
-	RUBY="$(RUBY)" ./tools/clean_runtime_smoke.sh "$(DIST_TARBALL)"
-
-dist-measure: dist
-	@./tools/dist_require.sh "$(DIST_TARBALL)" dist-measure || exit 1; \
-	[ -f "$(DIST_TARBALL)" ] || exit 0; \
-	$(PYTHON) tools/measure.py --binary build/bin/mcp-slice-server \
-		--session experiments/vertical-slice/clean_session.jsonl \
-		--tarball "$(DIST_TARBALL)" \
-		--out .tmp/measure/measure-$$(uname -s | tr '[:upper:]' '[:lower:]')-$$(uname -m).json
+	RUBY="$(RUBY)" ./tools/product_clean_smoke.sh "$(DIST_TARBALL)"
 
 # The verify-many entry used by CI and for curated local evidence: all
-# checks against ONE tarball, each bound to its SHA256 in manifest.json.
-# A missing artifact is an explicit FAIL here — NOT RUN semantics live
-# in the per-tool targets above. MCP_SDK_LIB=<ruby-sdk>/lib adds the
-# real-client check; without it the sdk check records SKIPPED.
+# checks against ONE tarball, each bound to its SHA256 in the
+# verification manifest. A missing artifact is an explicit FAIL here —
+# NOT RUN semantics live in the per-tool targets above. The packaged
+# wire-matrix/real-client legs arrive with #63; measurement with #65.
 dist-verify: dist
-	RUBY="$(RUBY)" ./tools/dist_verify.sh "$(DIST_TARBALL)" \
-		--out .tmp/dist-verify --samples $(or $(MEASURE_SAMPLES),30) \
+	RUBY="$(RUBY)" ./tools/dist_verify.sh "$(DIST_TARBALL)" --out .tmp/dist-verify
+
+# Historical M0-F slice distribution (issue #7), preserved for
+# experiment reproducibility (issue #61): the slice artifact and its
+# verify chain are untouched under the slice-* names. The product
+# dist* targets above replaced them as the distribution gate.
+SLICE_TARBALL := $(shell ./tools/slice_dist_name.sh)
+SLICE_INPUTS := docs/pins/toolchain.json \
+	experiments/vertical-slice/mcp_slice_server.rb \
+	experiments/vertical-slice/clean_session.jsonl \
+	tools/package_slice.sh tools/slice_dist_name.sh tools/spinel_pin.sh tools/dist_layout.sh
+
+slice-dist: $(SLICE_TARBALL)
+	@if [ -z "$(SLICE_TARBALL)" ]; then \
+		echo "slice-dist: FAIL - tools/slice_dist_name.sh could not resolve the tarball name" >&2; exit 1; \
+	fi; \
+	if [ -f "$(SLICE_TARBALL)" ]; then echo "slice-dist: $(SLICE_TARBALL) ready"; \
+	else echo "slice-dist: NOT RUN - $(SLICE_TARBALL) absent"; fi
+
+$(SLICE_TARBALL): $(SLICE_INPUTS) $(DIST_SPINEL) $(DIST_COMPILER_STAMP)
+	./tools/package_slice.sh
+
+slice-dist-inspect: slice-dist
+	@./tools/dist_require.sh "$(SLICE_TARBALL)" slice-dist-inspect || exit 1; \
+	[ -f "$(SLICE_TARBALL)" ] || exit 0; \
+	./tools/inspect_package.sh --slice "$(SLICE_TARBALL)"
+
+slice-dist-smoke: slice-dist
+	@./tools/dist_require.sh "$(SLICE_TARBALL)" slice-dist-smoke || exit 1; \
+	[ -f "$(SLICE_TARBALL)" ] || exit 0; \
+	RUBY="$(RUBY)" ./tools/clean_runtime_smoke.sh "$(SLICE_TARBALL)"
+
+slice-dist-measure: slice-dist
+	@./tools/dist_require.sh "$(SLICE_TARBALL)" slice-dist-measure || exit 1; \
+	[ -f "$(SLICE_TARBALL)" ] || exit 0; \
+	$(PYTHON) tools/measure.py --binary build/bin/mcp-slice-server \
+		--session experiments/vertical-slice/clean_session.jsonl \
+		--tarball "$(SLICE_TARBALL)" \
+		--out .tmp/measure/measure-$$(uname -s | tr '[:upper:]' '[:lower:]')-$$(uname -m).json
+
+slice-dist-verify: slice-dist
+	RUBY="$(RUBY)" ./tools/slice_dist_verify.sh "$(SLICE_TARBALL)" \
+		--out .tmp/slice-dist-verify --samples $(or $(MEASURE_SAMPLES),30) \
 		$(if $(MCP_SDK_LIB),--sdk-lib "$(MCP_SDK_LIB)",)
 
 # M0-F divergence check (issue #7): compile+run the toolchain repros

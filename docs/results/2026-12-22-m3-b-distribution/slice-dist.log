@@ -1,0 +1,59 @@
+./tools/package_slice.sh
+experiments/vertical-slice/mcp_slice_server.rb -> build/bin/mcp-slice-server
+dist: build/dist/mcp-slice-server-0.0.0-darwin-arm64.tar.gz
+slice-dist: build/dist/mcp-slice-server-0.0.0-darwin-arm64.tar.gz ready
+slice-dist: build/dist/mcp-slice-server-0.0.0-darwin-arm64.tar.gz ready
+== contents (tar -tzf) ==
+mcp-slice-server-0.0.0-darwin-arm64/
+mcp-slice-server-0.0.0-darwin-arm64/bin/
+mcp-slice-server-0.0.0-darwin-arm64/examples/
+mcp-slice-server-0.0.0-darwin-arm64/README.txt
+mcp-slice-server-0.0.0-darwin-arm64/examples/session.jsonl
+mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server
+== contents whitelist (anchored at mcp-slice-server-0.0.0-darwin-arm64/) ==
+whitelist: ok
+== sizes ==
+tarball_bytes=522398
+binary_bytes=1075312
+extracted_tree_bytes=1076589
+== file type ==
+mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server: Mach-O 64-bit executable arm64
+host ABI gate (darwin-arm64): PASS
+== shared libraries + dependency gate ==
+mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server:
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
+dependency gate (otool): PASS - all deps within allowlist
+slice-dist: build/dist/mcp-slice-server-0.0.0-darwin-arm64.tar.gz ready
+== env contract: child sees the stripped env only ==
+  env -i vars: PATH=<empty dir> only (no leaked variables)
+== run cwd: outside the checkout (issue #7 requirement) ==
+  checkout root: ~/.herdr/worktrees/ruby-mcp/issue-61-agent
+  run cwd:       <tmp>/run
+  env -i pwd:    <tmp>/run
+  binary:        <tmp>/mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server (extracted package, outside checkout)
+  session input: <tmp>/mcp-slice-server-0.0.0-darwin-arm64/examples/session.jsonl (bundled, outside checkout)
+== MCP session under env -i, cwd outside checkout (bundled session.jsonl) ==
+  stdout lines: 3
+== semantic wire oracle (tools/verify_session.rb) ==
+  ok   response count 3 == 3 (one reply per id-carrying request; the notification produced none)
+  ok   response 1 id 1 echoes request id 1 (order preserved)
+  ok   response 1 jsonrpc == "2.0"
+  ok   response 1 carries result XOR error
+  ok   response 1 initialize result protocolVersion == "2025-11-25"
+  ok   response 1 serverInfo {name:"ruby-mcp-m0e-slice", version:String}
+  ok   response 1 capabilities advertises tools
+  ok   response 2 id 2 echoes request id 2 (order preserved)
+  ok   response 2 jsonrpc == "2.0"
+  ok   response 2 carries result XOR error
+  ok   response 2 tools/list returns 1 tool(s) ["echo"]
+  ok   response 2 echo tool has a description
+  ok   response 2 echo inputSchema is object-typed
+  ok   response 3 id 3 echoes request id 3 (order preserved)
+  ok   response 3 jsonrpc == "2.0"
+  ok   response 3 carries result XOR error
+  ok   response 3 tools/call isError == false
+  ok   response 3 tools/call content == [text "echo:clean-smoke"]
+verify_session: PASS
+== stderr diagnostics (stdout stays a pure MCP stream) ==
+  ready + eof: ok
+smoke: PASS (packaged binary served initialize + tools/list + tools/call from cwd outside the checkout, no ruby/python/spinel/gh on PATH)

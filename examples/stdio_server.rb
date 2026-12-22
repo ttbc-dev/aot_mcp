@@ -17,7 +17,7 @@ require_relative "stdio_server/tools/status_tool"
 require_relative "stdio_server/tools/word_count_tool"
 
 server = RubyMCP::Server.new(
-  server_info: { "name" => "ruby-mcp-example", "version" => "0.1.0" },
+  server_info: { "name" => "ruby-mcp-example", "version" => RubyMCP::VERSION },
   instructions: "Provisional ruby-mcp example server"
 )
 server.register(EchoTool::METADATA, EchoTool.new)

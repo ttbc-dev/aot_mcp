@@ -37,18 +37,26 @@ Both runners share one discovery rule, bound compile/run waits, and
 require each entry's `"<name>: PASS"` sentinel **and** a zero exit
 status; `--self-test` on each runner exercises its own failure modes.
 
-Distribution checks (M0-F; report NOT RUN when the pinned Spinel is
-absent — the install resolved by `tools/spinel_pin.sh` from
-docs/pins/toolchain.json, or a `$SPINEL` override):
+Distribution checks (M3-B product artifact, issue #61; report NOT RUN
+when the pinned Spinel is absent — the install resolved by
+`tools/spinel_pin.sh` from docs/pins/toolchain.json, or a `$SPINEL`
+override). `package.sh` requires a clean git tree: the build manifest
+inside the package must name the commit the source was built from.
+The artifact is `build/dist/mcp-example-server-<RubyMCP::VERSION>-<os>-<arch>.tar.gz`:
 
 ```sh
-make dist            # compile the slice + build/dist/mcp-slice-server-<ver>-<os>-<arch>.tar.gz
+make dist            # compile examples/stdio_server.rb + the product tarball (lib/** + binary + session + manifest)
 make dist-inspect    # contents whitelist, sizes, otool -L / ldd shared libs
 make dist-smoke      # env -i clean-runtime MCP session against the packaged binary
-make dist-measure    # size/startup/RSS observations -> .tmp/measure/measure-*.json
-make dist-verify     # all of the above + battery + SDK client against ONE tarball (what CI runs)
+make dist-verify     # inspect + clean smoke + build-manifest binding + CRuby source-layout run, ONE tarball (what CI runs)
 make toolchain-repros # per-platform divergence repros (R01, yield-ensure, I02)
 ```
+
+The historical M0-F slice machinery is preserved separately for
+experiment reproducibility (issue #61): `make slice-dist`,
+`slice-dist-inspect`, `slice-dist-smoke`, `slice-dist-measure`,
+`slice-dist-verify` — same targets and artifact
+(`mcp-slice-server-<ver>-<os>-<arch>.tar.gz`) as before, untouched.
 
 CRuby compatibility checks run on **both** supported series (exact
 patches recorded in [docs/pins/toolchain.json](docs/pins/toolchain.json)):

@@ -94,22 +94,22 @@ jobs:
         # pin); the slice itself has no gem dependencies. Name+version
         # come from the pins file.
         run: gem install "$(./tools/sdk_pin.sh --gem-name)" -v "$(./tools/sdk_pin.sh --gem-version)"
-      - name: Build dist once (M0-F)
+      - name: Build dist once (M3-B product artifact)
         run: |
           make dist
           # Gating-hole guard: a NOT RUN exit-0 from `dist` must not
           # leave this step green with zero evidence — require the
           # deterministically named tarball to exist before continuing.
           test -f "$(tools/dist_name.sh)"
-      - name: Verify the one artifact (inspect + clean smoke + measure + battery + SDK client)
+      - name: Verify the one artifact (inspect + clean smoke + manifest binding + CRuby source layout)
         run: |
           mkdir -p .tmp/evidence
           # Build-once-verify-many: every check runs against the SAME
-          # tarball and is bound to its SHA256 in manifest.json.
+          # tarball and is bound to its SHA256 in the verification
+          # manifest (issue #61). The packaged wire-matrix/real-client
+          # legs arrive with #63; measurement with #65.
           ./tools/dist_verify.sh "$(tools/dist_name.sh)" \
-            --out .tmp/evidence \
-            --sdk-lib "$HOME/.local/src/ruby-sdk/lib" \
-            --samples 20 2>&1 | tee .tmp/evidence/dist-verify.log
+            --out .tmp/evidence 2>&1 | tee .tmp/evidence/dist-verify.log
       - name: Toolchain divergence check (R01 / yield-ensure / I02)
         run: |
           # --require: a missing toolchain must fail the step, never
