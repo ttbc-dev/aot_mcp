@@ -20,7 +20,7 @@ API freeze).
   frozen contract)
 - Toolchain pins: [docs/pins/toolchain.json](../pins/toolchain.json) —
   Spinel `master-22e95820` (commit `22e9582018369e9156ac36a2ccf599dede7916c3`,
-  resolved binary SHA256 `0be86c3a…9490fa`), CRuby 4.0.10 / 3.4.13
+  resolved binary SHA256 `0be86c3a…3c9490fa`), CRuby 4.0.10 / 3.4.13
 - Commands:
 
   ```sh
@@ -42,7 +42,7 @@ API freeze).
 
 | Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
-| Product artifact build | versioned name, product-lib binary, manifest.json inside package (incl. source_tree_sha256), atomic write, stale removal | `mcp-example-server-0.0.0-darwin-arm64.tar.gz`, tarball sha256 `bb156b68…175685`, binary sha256 `25ac3158…b5cb2f2`, build manifest committed | PASS | [dist-build-inspect.log](2026-12-22-m3-b-distribution/dist-build-inspect.log), [package-manifest.json](2026-12-22-m3-b-distribution/package-manifest.json) |
+| Product artifact build | versioned name, product-lib binary, manifest.json inside package (incl. source_tree_sha256), atomic write, stale removal | `mcp-example-server-0.0.0-darwin-arm64.tar.gz`, tarball sha256 `bb156b68…ee175685`, binary sha256 `25ac3158…4b5cb2f2`, build manifest committed | PASS | [dist-build-inspect.log](2026-12-22-m3-b-distribution/dist-build-inspect.log), [package-manifest.json](2026-12-22-m3-b-distribution/package-manifest.json) |
 | Contents inspection + dependency gate | product whitelist + host ABI gate + otool allowlist (libSystem only) | whitelist ok; host ABI gate PASS; `/usr/lib/libSystem.B.dylib` only; binary Mach-O arm64 | PASS | [dist-build-inspect.log](2026-12-22-m3-b-distribution/dist-build-inspect.log) |
 | Clean-runtime smoke | env -i, empty PATH, cwd outside checkout, product oracle | initialize + tools/list + 3× tools/call verified semantically | PASS | [dist-smoke.log](2026-12-22-m3-b-distribution/dist-smoke.log) |
 | dist-verify (build once, verify many) | all checks against ONE tarball, SHA256-bound manifest; identity binding runs before any packaged code is inspected or executed | build-manifest → inspect → clean-smoke → cruby-source all PASS, bound to tarball `bb156b68…` | PASS | [dist-verify.log](2026-12-22-m3-b-distribution/dist-verify.log), [verification-manifest.json](2026-12-22-m3-b-distribution/verification-manifest.json) |
@@ -58,7 +58,7 @@ API freeze).
 
 | Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
-| Product artifact build | versioned name + manifest, clean tree | `mcp-example-server-0.0.0-linux-x86_64.tar.gz`, tarball sha256 `14352f88…41809c`, binary sha256 `ade1d819…b45cee41`, source commit `9d021c6` | PASS | [linux-dist-build.log](2026-12-22-m3-b-distribution/linux-dist-build.log), [linux-verification-manifest.json](2026-12-22-m3-b-distribution/linux-verification-manifest.json) |
+| Product artifact build | versioned name + manifest, clean tree | `mcp-example-server-0.0.0-linux-x86_64.tar.gz`, tarball sha256 `24f4de82…24ce4d6d`, binary sha256 `ade1d819…b45cee41`, source commit `9d021c6` | PASS | [linux-dist-build.log](2026-12-22-m3-b-distribution/linux-dist-build.log), [linux-verification-manifest.json](2026-12-22-m3-b-distribution/linux-verification-manifest.json) |
 | dist-verify | build-manifest → inspect → clean-smoke → cruby-source PASS, SHA256-bound | all four checks PASS, bound to tarball `24f4de82…` | PASS | [linux-dist-verify.log](2026-12-22-m3-b-distribution/linux-dist-verify.log), [linux-verification-manifest.json](2026-12-22-m3-b-distribution/linux-verification-manifest.json) |
 | Contents inspection + dependency gate | whitelist + host ABI gate + ldd allowlist (vdso/libm/libc/ld-linux) | whitelist ok; host ABI gate PASS; `ELF 64-bit LSB pie executable, x86-64`; allowlist deps only | PASS | [linux-dist-build.log](2026-12-22-m3-b-distribution/linux-dist-build.log) |
 | CRuby source-layout consumer | extracted package runs under CRuby | PASS | PASS | [linux-dist-verify.log](2026-12-22-m3-b-distribution/linux-dist-verify.log) |

@@ -580,6 +580,27 @@ Dir.mktmpdir do |dir|
          !File.exist?(File.join(out_dir, "inspect.log")) &&
          !File.exist?(File.join(out_dir, "clean-smoke.log")) &&
          !File.exist?(File.join(out_dir, "cruby-source-run")))
+  # INV-19: the verification manifest carries the frozen contract's
+  # identity fields AND the values match docs/pins/toolchain.json / HEAD
+  # (key existence alone would let empty or wrong values pass).
+  pins_meta = vmanifest["pins"].is_a?(Hash) ? vmanifest["pins"] : {}
+  pins_json = JSON.parse(File.read(File.join(ROOT, "docs/pins/toolchain.json")))
+  expected_min = pins_json.dig("cruby", "supported_series")
+                        .map { |s| s["latest_patch"] }
+                        .min_by { |v| v.split(".").map(&:to_i) }
+  head_commit = Open3.capture3("git", "-C", ROOT, "rev-parse", "HEAD")[0].strip
+  report("verification manifest pins/build_command values match pins file and HEAD",
+         pins_meta.keys.sort == %w[cruby_development cruby_minimum_series protocol_revision spinel_commit spinel_ref] &&
+         pins_meta["cruby_development"] == pins_json.dig("cruby", "development", "version") &&
+         pins_meta["cruby_minimum_series"] == expected_min &&
+         pins_meta["protocol_revision"] == pins_json["protocol_revision"] &&
+         pins_meta["spinel_ref"] == pins_json.dig("spinel", "ref") &&
+         pins_meta["spinel_commit"] == pins_json.dig("spinel", "commit") &&
+         vmanifest["build_command"].is_a?(String) && !vmanifest["build_command"].empty? &&
+         vmanifest["platform"].is_a?(Hash) &&
+         vmanifest.dig("artifact", "tarball_sha256").to_s.length == 64 &&
+         vmanifest.dig("artifact", "binary_sha256").to_s.length == 64 &&
+         vmanifest["source_git_commit"] == head_commit)
 end
 
 # 13. Tampered packaged Ruby source while binary and manifest are left

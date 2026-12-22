@@ -35,6 +35,10 @@ ROOT=$(pwd)
 source tools/dist_layout.sh
 
 RUBY=${RUBY:-ruby}
+"$RUBY" -e 'exit 0' >/dev/null 2>&1 || {
+    echo "dist-verify: FAIL - harness RUBY ($RUBY) is unusable; cannot verify" >&2
+    exit 1
+}
 
 tarball=""
 out=".tmp/dist-verify"
@@ -220,21 +224,57 @@ else
 fi
 
 # Verification manifest: every check bound to the artifact it ran
-# against, plus the identity the contract requires.
+# against, plus the identity the frozen contract requires (INV-19):
+# tarball/binary SHA256, source git commit (clean tree at build), Spinel
+# AND CRuby pins from docs/pins/toolchain.json, platform, build command.
+# Client identities (SDK commit/version, Inspector version/integrity,
+# negotiated protocol version) belong to the packaged-binary client
+# checks in #63 and are not claimed here.
+pins_file="$ROOT/docs/pins/toolchain.json"
+# Pins come from the parsed pins file (never sed range scraping): the
+# minimum CRuby series is the lowest supported_series version by semver,
+# and every value must be non-empty or verification fails fast (FIND-044).
+pins_meta=$("$RUBY" -rjson -e '
+  pins = JSON.parse(File.read(ARGV[0]))
+  series = (pins.dig("cruby", "supported_series") || []).map { |s| s["latest_patch"].to_s }
+  min = series.min_by { |v| v.split(".").map(&:to_i) }.to_s
+  puts [pins.dig("cruby", "development", "version").to_s, min,
+        pins["protocol_revision"].to_s, pins.dig("spinel", "ref").to_s,
+        pins.dig("spinel", "commit").to_s].join("\t")
+' "$pins_file") || { echo "dist-verify: FAIL - cannot read pins from $pins_file" >&2; exit 1; }
+IFS=$'\t' read -r cruby_dev cruby_min protocol_rev spinel_ref spinel_commit <<<"$pins_meta"
+for pin_val in "$cruby_dev" "$cruby_min" "$protocol_rev" "$spinel_ref" "$spinel_commit"; do
+    [ -n "$pin_val" ] || { echo "dist-verify: FAIL - empty pin value from $pins_file" >&2; exit 1; }
+done
+version=$(sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' lib/ruby_mcp/version.rb | head -1)
+# Package-internal identity fields: a non-JSON manifest is a binding
+# failure (recorded by run_check below), not a crash here.
+pkg_meta=$("$RUBY" -rjson -e '
+  m = JSON.parse(File.read(ARGV[0]))
+  puts [m.dig("toolchain", "compile_command").to_s, m.dig("source", "git_commit").to_s].join("\t")
+' "$pkg_manifest" 2>/dev/null) || pkg_meta=$'\t'
+IFS=$'\t' read -r build_command pkg_commit <<<"$pkg_meta"
+# JSON-escape every interpolated string (the build command can contain
+# quotes/backslashes; the harness CRuby's JSON generator is authoritative).
+jstr() { "$RUBY" -rjson -e 'print JSON.generate(ARGV[0])' "$1"; }
+if [ "${CHECK_STATUS[0]}" = "PASS" ] && [ -z "$build_command" ]; then
+    echo "dist-verify: FAIL - bound package manifest has no build command" >&2
+    exit 1
+fi
 {
     printf '{\n'
     printf '  "schema": "ruby-mcp-dist-manifest/1",\n'
     printf '  "kind": "verification",\n'
-    printf '  "recorded_at": "%s",\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-    printf '  "platform": {"system": "%s", "machine": "%s"},\n' "$(uname -s)" "$(uname -m)"
-    printf '  "version": "%s",\n' "$(sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' lib/ruby_mcp/version.rb | head -1)"
-    printf '  "pins": {"spinel_commit": "%s", "protocol_revision": "%s"},\n' \
-        "$(tools/spinel_pin.sh --commit)" \
-        "$(sed -n 's/.*"protocol_revision": "\([^"]*\)".*/\1/p' docs/pins/toolchain.json | head -1)"
-    printf '  "source_git_commit": "%s",\n' "$(git rev-parse HEAD)"
-    printf '  "artifact_source_git_commit": "%s",\n' "$(sed -n 's/.*"git_commit": "\([0-9a-f]*\)".*/\1/p' "$pkg_manifest" | head -1)"
+    printf '  "recorded_at": %s,\n' "$(jstr "$(date -u +%Y-%m-%dT%H:%M:%SZ)")"
+    printf '  "platform": {"system": %s, "machine": %s},\n' "$(jstr "$(uname -s)")" "$(jstr "$(uname -m)")"
+    printf '  "version": %s,\n' "$(jstr "$version")"
+    printf '  "pins": {"spinel_ref": %s, "spinel_commit": %s, "cruby_development": %s, "cruby_minimum_series": %s, "protocol_revision": %s},\n' \
+        "$(jstr "$spinel_ref")" "$(jstr "$spinel_commit")" "$(jstr "$cruby_dev")" "$(jstr "$cruby_min")" "$(jstr "$protocol_rev")"
+    printf '  "build_command": %s,\n' "$(jstr "$build_command")"
+    printf '  "source_git_commit": %s,\n' "$(jstr "$(git rev-parse HEAD)")"
+    printf '  "artifact_source_git_commit": %s,\n' "$(jstr "$pkg_commit")"
     printf '  "artifact": {\n'
-    printf '    "tarball": "%s",\n' "${tarball#"$ROOT"/}"
+    printf '    "tarball": %s,\n' "$(jstr "${tarball#"$ROOT"/}")"
     printf '    "tarball_sha256": "%s",\n' "$tar_sha"
     printf '    "tarball_bytes": %s,\n' "$tar_bytes"
     printf '    "binary_sha256": "%s",\n' "$bin_sha"
@@ -256,6 +296,16 @@ fi
     printf '  ]\n'
     printf '}\n'
 } > "$out/manifest.json"
+# Self-validate the written manifest: invalid JSON or a missing build
+# command must fail the run, never pass silently (FIND-047).
+"$RUBY" -rjson -e '
+  m = JSON.parse(File.read(ARGV[0]))
+  raise "pins missing" unless m["pins"].is_a?(Hash) && m["pins"].size == 5
+  raise "build_command missing" unless m["build_command"].is_a?(String)
+' "$out/manifest.json" 2>/dev/null || {
+    echo "dist-verify: FAIL - verification manifest is invalid or incomplete" >&2
+    exit 1
+}
 overall=PASS
 for s in "${CHECK_STATUS[@]}"; do
     [ "$s" = "FAIL" ] && overall=FAIL

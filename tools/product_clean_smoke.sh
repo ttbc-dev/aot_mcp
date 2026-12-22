@@ -85,6 +85,11 @@ self_test() {
     ok=1
     [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -q "smoke: PASS" && ok=0
     report "conformant packaged server -> smoke PASS (exit 0)" "$ok"
+    # The env contract must show the throwaway HOME (not the harness
+    # HOME, not an unset HOME) alongside the empty PATH (INV-20).
+    ok=1
+    printf '%s\n' "$out" | grep -q "PATH=<empty dir>, HOME=<throwaway dir> only" && ok=0
+    report "env contract probe reports throwaway HOME (not harness HOME)" "$ok"
 
     # Hung server: the watchdog fires, the failure is reported with the
     # reason (not a silent abort), and the packaged binary itself is
@@ -145,14 +150,18 @@ session="$top/examples/session.jsonl"
 [ -x "$bin" ] || { echo "smoke: FAIL - $bin missing or not executable" >&2; exit 1; }
 empty="$tmp/empty-path"
 mkdir "$empty"
+# Throwaway HOME (frozen contract §Clean runtime): the packaged binary
+# gets a fresh HOME under the mktemp root, never the build host's HOME.
+home="$tmp/home"
+mkdir "$home"
 rundir="$tmp/run"
 mkdir "$rundir"
 
-stripped() { env -i PATH="$empty" /bin/sh -c "$1"; }
+stripped() { env -i PATH="$empty" HOME="$home" /bin/sh -c "$1"; }
 
-echo "== env contract: child sees the stripped env only =="
+echo "== env contract: child sees the stripped env + throwaway HOME only =="
 child_env=$(stripped "/usr/bin/env")
-leaked=$(printf '%s\n' "$child_env" | grep -vE "^(PATH|PWD|OLDPWD|SHLVL|_)=" || true)
+leaked=$(printf '%s\n' "$child_env" | grep -vE "^(PATH|HOME|PWD|OLDPWD|SHLVL|_)=" || true)
 [ -z "$leaked" ] || {
     echo "smoke: FAIL - leaked variables under env -i:" >&2
     printf '%s\n' "$leaked" | sed 's/^/smoke:   /' >&2
@@ -160,7 +169,9 @@ leaked=$(printf '%s\n' "$child_env" | grep -vE "^(PATH|PWD|OLDPWD|SHLVL|_)=" || 
 }
 printf '%s\n' "$child_env" | grep -qF "PATH=$empty" || {
     echo "smoke: FAIL - child PATH is not the empty dir" >&2; exit 1; }
-echo "  env -i vars: PATH=<empty dir> only (no leaked variables)"
+printf '%s\n' "$child_env" | grep -qF "HOME=$home" || {
+    echo "smoke: FAIL - child HOME is not the throwaway dir" >&2; exit 1; }
+echo "  env -i vars: PATH=<empty dir>, HOME=<throwaway dir> only (no leaked variables)"
 
 display_path() {
     case "${HOME:+x}" in
@@ -178,7 +189,7 @@ echo "  run cwd:       $(display_path "$rundir")"
 case "$rundir" in
     "$ROOT"|"$ROOT"/*) echo "smoke: FAIL - run cwd is inside the checkout" >&2; exit 1 ;;
 esac
-observed_pwd=$(cd "$rundir" && env -i PATH="$empty" /bin/sh -c 'pwd')
+observed_pwd=$(cd "$rundir" && env -i PATH="$empty" HOME="$home" /bin/sh -c 'pwd')
 echo "  env -i pwd:    $(display_path "$observed_pwd")"
 [ "$observed_pwd" = "$rundir" ] || {
     echo "smoke: FAIL - env -i cwd $observed_pwd != $rundir" >&2; exit 1; }
@@ -187,7 +198,7 @@ case "$session" in "$ROOT"|"$ROOT"/*) echo "smoke: FAIL - session input inside c
 echo "  binary:        $(display_path "$bin") (extracted package, outside checkout)"
 echo "  session input: $(display_path "$session") (bundled, outside checkout)"
 
-run() { cd "$rundir" && exec env -i PATH="$empty" "$bin" "$@"; }
+run() { cd "$rundir" && exec env -i PATH="$empty" HOME="$home" "$bin" "$@"; }
 
 echo "== MCP session under env -i, cwd outside checkout (bundled session.jsonl) =="
 out="$tmp/stdout.txt"
@@ -209,4 +220,4 @@ echo "== semantic wire oracle (tools/verify_session.rb --profile product) =="
 "$RUBY" "$ROOT/tools/verify_session.rb" --profile product "$session" "$out" || {
     echo "smoke: FAIL - semantic wire verification failed" >&2; exit 1; }
 
-echo "smoke: PASS (packaged product binary served initialize + tools/list + tools/call from cwd outside the checkout, no ruby/python/spinel/gh on PATH)"
+echo "smoke: PASS (packaged product binary served initialize + tools/list + tools/call from cwd outside the checkout, throwaway HOME, no ruby/python/spinel/gh on PATH)"

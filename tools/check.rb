@@ -150,7 +150,8 @@ def check_pins
   end
   out, status = Open3.capture2e(File.join(ROOT, "tools/spinel_pin.sh"), "--bin")
   want_bin = File.join(Dir.home, ".local", "spinel-#{pins.dig('spinel', 'ref')}", "bin", "spinel")
-  report(status.success? && out.strip == want_bin, "spinel_pin.sh --bin == $HOME/.local/spinel-<ref>/bin/spinel", out.strip)  # The SDK pin resolver gets the same cross-validation — CI resolves the
+  report(status.success? && out.strip == want_bin, "spinel_pin.sh --bin == $HOME/.local/spinel-<ref>/bin/spinel", out.strip)
+  # The SDK pin resolver gets the same cross-validation — CI resolves the
   # ruby-sdk commit and harness gem through it, so a sed-vs-JSON drift
   # must fail loudly here.
   {
