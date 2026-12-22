@@ -501,6 +501,50 @@ Dir.mktmpdir("dist-verify-hooks") do |dir|
          vm_mt.dig("integrity", "unchanged") == false &&
          vm_mt.dig("integrity", "source_tree_sha256_before") != vm_mt.dig("integrity", "source_tree_sha256_after"))
 
+  # Candidate-manifest snapshot semantics (INV-S2): a hook mutating the
+  # snapshot fails integrity with the validated digest recorded; mutating
+  # the ORIGINAL manifest file after the snapshot is ignored.
+  out_mutmanifest = File.join(dir, "out-mutmanifest")
+  cand_sha = sha256_file(cand)
+  _o, err, st = run_verify(pkg[:tarball], "--manifest", cand, "--out", out_mutmanifest,
+                           "--check", "mutatemanifest=printf x >> \"$DIST_CANDIDATE_MANIFEST\"")
+  vm_mm = vmanifest(out_mutmanifest)
+  report("candidate manifest snapshot mutated during verification fails integrity",
+         !st.success? && err.include?("candidate manifest changed during verification") &&
+         vm_mm.dig("integrity", "unchanged") == false &&
+         vm_mm.dig("candidate_manifest", "sha256") == cand_sha,
+         err.lines.first&.strip)
+
+  orig_manifest = File.join(dir, "candidate-toctou.json")
+  FileUtils.cp(cand, orig_manifest)
+  orig_sha = sha256_file(orig_manifest)
+  out_toctou = File.join(dir, "out-toctou")
+  _o, err, st = run_verify(pkg[:tarball], "--manifest", orig_manifest, "--out", out_toctou,
+                           "--check", "mutateorig=printf x >> #{orig_manifest.shellescape}")
+  vm_to = vmanifest(out_toctou)
+  report("original candidate manifest mutated after the snapshot is ignored (snapshot is authority)",
+         st.success? && vm_to.dig("candidate_manifest", "sha256") == orig_sha &&
+         sha256_file(orig_manifest) != orig_sha,
+         err.lines.first&.strip)
+
+  # Default no-check invocation (empty EXTRA_NAMES) must complete under
+  # the stock bash without an unbound-variable abort, and the script must
+  # contain no unguarded EXTRA_NAMES/EXTRA_CMDS array expansion at all —
+  # the structural half is host-independent, so a regression is caught on
+  # bash >= 4.4 too (INV-S1).
+  out_noflag = File.join(dir, "out-noflag")
+  stock_bash = File.executable?("/bin/bash") ? "/bin/bash" : "bash"
+  _o, err, st = run_cmd({ "RUBY" => RUBY_BIN }, stock_bash,
+                        File.join(ROOT, "tools/dist_verify.sh"),
+                        pkg[:tarball], "--manifest", cand, "--out", out_noflag)
+  report("default no-check invocation under stock bash completes without unbound-variable abort",
+         st.success? && !err.include?("unbound variable"), err.lines.first&.strip)
+  script_src = File.read(File.join(ROOT, "tools/dist_verify.sh"))
+  bare_expansions = script_src.scan(/\$\{(?:EXTRA_NAMES|EXTRA_CMDS)\[@\]\}/)
+  report("no unguarded EXTRA_NAMES/EXTRA_CMDS array expansions in dist_verify.sh (structural)",
+         bare_expansions.empty? && !script_src.include?("${!EXTRA_NAMES[@]}"),
+         bare_expansions.join(" ").to_s)
+
   mut_dir = File.join(dir, "mut-tar")
   FileUtils.mkdir_p(mut_dir)
   mut_pkg = fabricate_package(mut_dir, GOOD_BIN)

@@ -51,9 +51,11 @@
 #
 # Identity gates run before any check: the artifact name must match
 # RubyMCP::VERSION and the host os/arch, an explicit candidate manifest
-# must match the tarball digest/bytes, and the package's build
-# manifest.json must bind the extracted binary/source-tree SHA256, host
-# platform, version and pinned toolchain. Unbound package content is
+# (snapshotted once into the isolated per-run tree — every later stage
+# binds and hashes the snapshot, never the mutable original file) must
+# match the tarball digest/bytes, and the package's build manifest.json
+# must bind the extracted binary/source-tree SHA256, host platform,
+# version and pinned toolchain. Unbound package content is
 # never inspected or executed. Tarball, extracted binary and extracted
 # source tree are rehashed after all checks; any mutation during
 # verification is an integrity FAIL. Every check subprocess is deadline-bounded (default 300s,
@@ -195,7 +197,17 @@ tar_bytes=$(wc -c < "$tarball" | tr -d ' ')
 if [ -n "$manifest_in" ]; then
     [ -f "$manifest_in" ] || { echo "dist-verify: FAIL - candidate manifest $manifest_in absent" >&2; exit 1; }
     manifest_abs=$(cd "$(dirname "$manifest_in")" && pwd)/$(basename "$manifest_in")
-    manifest_in=$manifest_abs
+    manifest_display=$manifest_abs
+    # Snapshot the exact validated bytes into the isolated per-run tree
+    # (INV-S2): pre-extraction validation, the build-manifest binding,
+    # external hooks (DIST_CANDIDATE_MANIFEST) and the recorded digest
+    # all consume this copy, so a manifest rewritten on disk during the
+    # run can never change what was verified. cp failure aborts the run
+    # (set -e) — a truncated manifest is never validated.
+    manifest_snapshot="$work_tmp/candidate-manifest.json"
+    cp "$manifest_abs" "$manifest_snapshot"
+    manifest_in=$manifest_snapshot
+    manifest_sha=$(sha256 "$manifest_in")
     if ! "$RUBY" "$ROOT/tools/dist_candidate_check.rb" \
         --phase pre --candidate "$manifest_in" \
         --pins "$ROOT/docs/pins/toolchain.json" \
@@ -252,7 +264,9 @@ echo "  tarball sha256: $tar_sha ($tar_bytes bytes)"
 echo "  binary sha256:  $bin_sha ($bin_bytes bytes)"
 echo "  source tree sha256: $source_tree_sha"
 if [ -n "$manifest_in" ]; then
-    echo "  candidate manifest: $(rel "$manifest_in") sha256 $(sha256 "$manifest_in")"
+    # Human-facing log keeps the ORIGINAL manifest path; the digest is the
+    # validated snapshot's (the per-run temp path never appears in logs).
+    echo "  candidate manifest: $(rel "$manifest_display") sha256 $manifest_sha"
 fi
 
 # Package-internal identity fields (a malformed manifest is a binding
@@ -405,8 +419,15 @@ if [ "$binding_ok" -eq 1 ] && [ "$inspect_ok" -eq 1 ]; then
     run_check cruby-source "$out/cruby-source.log" \
         bash "$ROOT/tools/dist_cruby_source_check.sh" \
         "$RUBY" "$top" "$work_tmp/cruby-source-run" "$ROOT/tools/verify_session.rb"
-    for i in "${!EXTRA_NAMES[@]}"; do
-        run_external_check "${EXTRA_NAMES[$i]}" "${EXTRA_CMDS[$i]}"
+    # Guarded iteration: EXTRA_NAMES/EXTRA_CMDS are optional and may be
+    # empty, and ${!ARR[@]} on an empty array is not nounset-safe on every
+    # supported bash — the default no-check invocation must never abort
+    # with an unbound-variable error (INV-S1).
+    extra_i=0
+    for cname in "${EXTRA_NAMES[@]:-}"; do
+        [ -n "$cname" ] || continue
+        run_external_check "$cname" "${EXTRA_CMDS[$extra_i]}"
+        extra_i=$((extra_i+1))
     done
 else
     reason="build-manifest binding failed; unbound package never inspected or executed"
@@ -440,6 +461,13 @@ fi
 if [ -z "$source_tree_sha_after" ] || [ "$source_tree_sha_after" != "$source_tree_sha" ]; then
     echo "dist-verify: FAIL - extracted source tree changed during verification: before $source_tree_sha after ${source_tree_sha_after:-<missing>}" >&2
     integrity_unchanged=0
+fi
+if [ -n "$manifest_in" ]; then
+    if [ -f "$manifest_in" ]; then manifest_sha_after=$(sha256 "$manifest_in"); else manifest_sha_after=""; fi
+    if [ -z "$manifest_sha_after" ] || [ "$manifest_sha_after" != "$manifest_sha" ]; then
+        echo "dist-verify: FAIL - candidate manifest changed during verification: before $manifest_sha after ${manifest_sha_after:-<missing>}" >&2
+        integrity_unchanged=0
+    fi
 fi
 
 # Verification manifest: every check bound to the candidate it ran
@@ -484,7 +512,7 @@ manifest_tmp="$out/manifest.json.tmp"
     printf '  },\n'
     if [ -n "$manifest_in" ]; then
         printf '  "candidate_manifest": {"path": %s, "sha256": "%s"},\n' \
-            "$(jstr "$(rel "$manifest_in")")" "$(sha256 "$manifest_in")"
+            "$(jstr "$(rel "$manifest_display")")" "$manifest_sha"
     else
         printf '  "candidate_manifest": null,\n'
     fi
