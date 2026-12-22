@@ -1,0 +1,81 @@
+{
+  "schema": "ruby-mcp-evidence-report/1",
+  "kind": "aggregate",
+  "recorded_at": "2026-12-22T09:15:30Z",
+  "candidate": {
+    "tarball_sha256": "30b2a296638aa71576886b72761b598aa1c6b3dab9afddff88d95b0f99161ad5",
+    "binary_sha256": "a23a53d85c1c0f98551a8ed89c621d45d6b047ab61537b7d73c4dc822885fba1",
+    "source_tree_sha256": "9fa9352fa32df48bfe416c17ecc3feabf6a4b148a1ca17c5184dd47d4b917b58",
+    "artifact_source_git_commit": "2925393824235e6fc00b3edfc2b6366e01b17dbe",
+    "version": "0.0.0",
+    "platform_system": "Darwin",
+    "platform_machine": "arm64",
+    "pins": {
+      "spinel_ref": "master-22e95820",
+      "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+      "cruby_development": "4.0.10",
+      "cruby_minimum_series": "3.4.13",
+      "protocol_revision": "2025-11-25"
+    }
+  },
+  "inventory": {
+    "path": "docs/results/2026-12-22-m3-c-verification-binding/evidence-inventory.json",
+    "sha256": "85d847a556f98001efb1ec7084bcc431e3b1304269c835997b90a0d5222346ed",
+    "required": [
+      "build-manifest",
+      "inspect",
+      "clean-smoke",
+      "cruby-source"
+    ],
+    "optional": []
+  },
+  "reports": [
+    {
+      "path": "docs/results/2026-12-22-m3-c-verification-binding/verification-manifest.json",
+      "gate": "verification"
+    }
+  ],
+  "checks": [
+    {
+      "name": "build-manifest",
+      "gate": "verification",
+      "status": "PASS",
+      "report": "docs/results/2026-12-22-m3-c-verification-binding/verification-manifest.json",
+      "verified_tarball_sha256": "30b2a296638aa71576886b72761b598aa1c6b3dab9afddff88d95b0f99161ad5",
+      "verified_binary_sha256": "a23a53d85c1c0f98551a8ed89c621d45d6b047ab61537b7d73c4dc822885fba1",
+      "verified_source_tree_sha256": "9fa9352fa32df48bfe416c17ecc3feabf6a4b148a1ca17c5184dd47d4b917b58",
+      "verified_source_git_commit": "2925393824235e6fc00b3edfc2b6366e01b17dbe"
+    },
+    {
+      "name": "inspect",
+      "gate": "verification",
+      "status": "PASS",
+      "report": "docs/results/2026-12-22-m3-c-verification-binding/verification-manifest.json",
+      "verified_tarball_sha256": "30b2a296638aa71576886b72761b598aa1c6b3dab9afddff88d95b0f99161ad5",
+      "verified_binary_sha256": "a23a53d85c1c0f98551a8ed89c621d45d6b047ab61537b7d73c4dc822885fba1",
+      "verified_source_tree_sha256": "9fa9352fa32df48bfe416c17ecc3feabf6a4b148a1ca17c5184dd47d4b917b58",
+      "verified_source_git_commit": "2925393824235e6fc00b3edfc2b6366e01b17dbe"
+    },
+    {
+      "name": "clean-smoke",
+      "gate": "verification",
+      "status": "PASS",
+      "report": "docs/results/2026-12-22-m3-c-verification-binding/verification-manifest.json",
+      "verified_tarball_sha256": "30b2a296638aa71576886b72761b598aa1c6b3dab9afddff88d95b0f99161ad5",
+      "verified_binary_sha256": "a23a53d85c1c0f98551a8ed89c621d45d6b047ab61537b7d73c4dc822885fba1",
+      "verified_source_tree_sha256": "9fa9352fa32df48bfe416c17ecc3feabf6a4b148a1ca17c5184dd47d4b917b58",
+      "verified_source_git_commit": "2925393824235e6fc00b3edfc2b6366e01b17dbe"
+    },
+    {
+      "name": "cruby-source",
+      "gate": "verification",
+      "status": "PASS",
+      "report": "docs/results/2026-12-22-m3-c-verification-binding/verification-manifest.json",
+      "verified_tarball_sha256": "30b2a296638aa71576886b72761b598aa1c6b3dab9afddff88d95b0f99161ad5",
+      "verified_binary_sha256": "a23a53d85c1c0f98551a8ed89c621d45d6b047ab61537b7d73c4dc822885fba1",
+      "verified_source_tree_sha256": "9fa9352fa32df48bfe416c17ecc3feabf6a4b148a1ca17c5184dd47d4b917b58",
+      "verified_source_git_commit": "2925393824235e6fc00b3edfc2b6366e01b17dbe"
+    }
+  ],
+  "verdict": "PASS"
+}
