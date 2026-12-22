@@ -1,0 +1,23 @@
+{
+  "schema": "ruby-mcp-dist-manifest/1",
+  "kind": "verification",
+  "recorded_at": "2026-12-22T04:54:21Z",
+  "platform": {"system": "Linux", "machine": "x86_64"},
+  "version": "0.0.0",
+  "pins": {"spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3", "protocol_revision": "2025-11-25"},
+  "source_git_commit": "f2e52db9a3418e5eeb025519e3a13326b0f49769",
+  "artifact_source_git_commit": "f2e52db9a3418e5eeb025519e3a13326b0f49769",
+  "artifact": {
+    "tarball": "build/dist/mcp-example-server-0.0.0-linux-x86_64.tar.gz",
+    "tarball_sha256": "443e287de6e925631ae3384f1f71547b02f042c208e0856eada9feaeb0e84b3e",
+    "tarball_bytes": 1504728,
+    "binary_sha256": "ade1d8190372f19a7f5ec2cc60db45b290dde9a1424f4502f2505bc8b45cee41",
+    "binary_bytes": 3774184
+  },
+  "checks": [
+    {"name": "inspect", "status": "PASS", "verified_tarball_sha256": "443e287de6e925631ae3384f1f71547b02f042c208e0856eada9feaeb0e84b3e", "verified_binary_sha256": "ade1d8190372f19a7f5ec2cc60db45b290dde9a1424f4502f2505bc8b45cee41"},
+    {"name": "clean-smoke", "status": "PASS", "verified_tarball_sha256": "443e287de6e925631ae3384f1f71547b02f042c208e0856eada9feaeb0e84b3e", "verified_binary_sha256": "ade1d8190372f19a7f5ec2cc60db45b290dde9a1424f4502f2505bc8b45cee41"},
+    {"name": "build-manifest", "status": "PASS", "verified_tarball_sha256": "443e287de6e925631ae3384f1f71547b02f042c208e0856eada9feaeb0e84b3e", "verified_binary_sha256": "ade1d8190372f19a7f5ec2cc60db45b290dde9a1424f4502f2505bc8b45cee41"},
+    {"name": "cruby-source", "status": "PASS", "verified_tarball_sha256": "443e287de6e925631ae3384f1f71547b02f042c208e0856eada9feaeb0e84b3e", "verified_binary_sha256": "ade1d8190372f19a7f5ec2cc60db45b290dde9a1424f4502f2505bc8b45cee41"}
+  ]
+}
