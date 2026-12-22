@@ -163,9 +163,12 @@ cruby_source_check() {
 
 run_check inspect "$out/inspect.log" \
     tools/inspect_package.sh "$tarball"
+# Identity binding runs BEFORE any check that executes packaged code:
+# clean-smoke must never run a binary whose SHA256 is not yet bound to
+# the build manifest.
+run_check build-manifest "$out/build-manifest.log" manifest_check
 run_check clean-smoke "$out/clean-smoke.log" \
     env "RUBY=$RUBY" tools/product_clean_smoke.sh "$tarball"
-run_check build-manifest "$out/build-manifest.log" manifest_check
 run_check cruby-source "$out/cruby-source.log" cruby_source_check
 
 # Verification manifest: every check bound to the artifact it ran

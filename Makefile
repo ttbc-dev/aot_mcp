@@ -307,7 +307,7 @@ DIST_TARBALL := $(shell ./tools/dist_name.sh)
 # verify targets would bless a stale binary.
 PRODUCT_INPUTS := docs/pins/toolchain.json \
 	$(shell find lib examples -type f 2>/dev/null) \
-	tools/package.sh tools/dist_name.sh tools/spinel_pin.sh
+	tools/package.sh tools/dist_name.sh tools/spinel_pin.sh tools/dist_layout.sh
 # The compiler as an mtime input. package.sh resolves $SPINEL (an env or
 # command-line override — both reach the recipe environment) or falls
 # back to the pinned install from tools/spinel_pin.sh, so the union of
@@ -372,7 +372,7 @@ SLICE_TARBALL := $(shell ./tools/slice_dist_name.sh)
 SLICE_INPUTS := docs/pins/toolchain.json \
 	experiments/vertical-slice/mcp_slice_server.rb \
 	experiments/vertical-slice/clean_session.jsonl \
-	tools/package_slice.sh tools/slice_dist_name.sh tools/spinel_pin.sh
+	tools/package_slice.sh tools/slice_dist_name.sh tools/spinel_pin.sh tools/dist_layout.sh
 
 slice-dist: $(SLICE_TARBALL)
 	@if [ -z "$(SLICE_TARBALL)" ]; then \

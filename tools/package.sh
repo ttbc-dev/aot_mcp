@@ -71,6 +71,24 @@ if [ -n "$(git status --porcelain)" ]; then
     exit 1
 fi
 
+# Compiler identity gate: the resolved compiler must be the pinned one.
+# The pins file's ref carries the short commit id (master-22e95820), and
+# the pinned compiler reports it in --version output
+# ("spinel unreleased (22e95820) [apple clang ...]"). An old/unpinned
+# compiler (e.g. an explicit SPINEL= override) is refused here — the
+# manifest can then truthfully record the pin.
+spinel_commit=$(tools/spinel_pin.sh --commit)
+pin_short=${spinel_commit:0:8}
+spinel_version_output=$("$SPINEL_BIN" --version 2>/dev/null | head -1 || true)
+case "$spinel_version_output" in
+    *"$pin_short"*) ;;
+    *)
+        rm -f build/dist/mcp-example-server-*.tar.gz build/bin/mcp-example-server
+        rm -rf "build/dist/$name"
+        echo "dist: FAIL - compiler identity does not match pin $pin_short: $SPINEL_BIN reports: ${spinel_version_output:-<no --version output>}" >&2
+        exit 1 ;;
+esac
+
 # Stale-artifact invalidation before any build step.
 rm -f build/dist/mcp-example-server-*.tar.gz build/bin/mcp-example-server
 rm -rf "build/dist/$name"
@@ -214,8 +232,6 @@ EOF
 # platform and refuses a mismatched artifact.
 git_commit=$(git rev-parse HEAD)
 spinel_ref=$(tools/spinel_pin.sh --ref)
-spinel_commit=$(tools/spinel_pin.sh --commit)
-spinel_version_output=$("$SPINEL_BIN" --version 2>/dev/null | head -1 || true)
 spinel_bin_resolved=$(command -v "$SPINEL_BIN" 2>/dev/null || true)
 [ -n "$spinel_bin_resolved" ] || spinel_bin_resolved=$SPINEL_BIN
 spinel_bin_name=$(basename "$spinel_bin_resolved")

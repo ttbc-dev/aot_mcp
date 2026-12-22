@@ -71,7 +71,14 @@ def scratch_repo
   repo
 end
 
-def fake_compiler(dir, name, behavior)
+# The pinned short commit id the fake compiler reports in --version (the
+# same identity witness package.sh checks against the pins file).
+PIN_SHORT = begin
+  out, _err, st = Open3.capture3("bash", "-c", "\"#{ROOT}/tools/spinel_pin.sh\" --commit")
+  st.success? ? out.strip[0, 8] : "00000000"
+end
+
+def fake_compiler(dir, name, behavior, version_short = PIN_SHORT)
   path = File.join(dir, name)
   body =
     case behavior
@@ -83,14 +90,18 @@ def fake_compiler(dir, name, behavior)
     end
   File.write(path, <<~SH)
     #!/bin/sh
+    if [ "$1" = "--version" ]; then
+      echo "spinel unreleased (#{version_short}) [fake cc]"
+      exit 0
+    fi
     OUT=""
     prev=""
     for arg in "$@"; do
       if [ "$prev" = "-o" ]; then OUT="$arg"; fi
       prev="$arg"
     done
-    # Non-compile invocations (e.g. --version) have no -o: no-op. An
-    # empty cp destination would copy into the cwd (BSD cp).
+    # Non-compile invocations have no -o: no-op. An empty cp destination
+    # would copy into the cwd (BSD cp).
     [ -n "$OUT" ] || exit 0
     #{body}
   SH
@@ -154,6 +165,16 @@ Dir.mktmpdir do |dir|
   _out, err, status = run_cmd({ "SPINEL" => fake }, "#{repo}/tools/package.sh")
   report("compile failure -> nonzero with reason, stale tarball removed",
          !status.success? && err.include?("compile failed") && !File.exist?(tarball))
+end
+
+# 2b. Old/unpinned compiler (wrong --version identity): refused before
+#     any compile, stale artifacts removed.
+seed_stale_artifacts(repo, tarball)
+Dir.mktmpdir do |dir|
+  fake = fake_compiler(dir, "spinel-old", :real_binary, "deadbeef")
+  _out, err, status = run_cmd({ "SPINEL" => fake }, "#{repo}/tools/package.sh")
+  report("old/unpinned compiler identity -> nonzero with reason, stale tarball removed",
+         !status.success? && err.include?("compiler identity does not match pin") && !File.exist?(tarball))
 end
 
 # 3. Compiler exits 0 without output: nonzero, stale tarball removed

@@ -63,9 +63,26 @@ fail_with("target arch #{target&.[]('arch').inspect} != #{arch.inspect}") unless
 
 pins = JSON.parse(File.read(pins_path))
 pin_commit = pins.dig("spinel", "commit")
+pin_ref = pins.dig("spinel", "ref")
 fail_with("toolchain.pin_commit missing") unless pkg.dig("toolchain", "pin_commit").is_a?(String)
 unless pkg.dig("toolchain", "pin_commit") == pin_commit
   fail_with("toolchain.pin_commit #{pkg.dig('toolchain', 'pin_commit').inspect} != pins spinel.commit #{pin_commit.inspect} — stale or unpinned compiler")
+end
+fail_with("toolchain.pin_ref #{pkg.dig('toolchain', 'pin_ref').inspect} != pins spinel.ref #{pin_ref.inspect}") unless pkg.dig("toolchain", "pin_ref") == pin_ref
+# The compiler's actual --version output must carry the pinned short
+# commit id (the cross-platform identity witness: the compiled binary's
+# SHA differs per platform build of the same commit, so the version
+# string, not a single hash, is the identity). package.sh refuses a
+# compiler whose version does not carry it; re-checked here so a
+# hand-edited manifest cannot claim the pin with a foreign compiler.
+version_output = pkg.dig("toolchain", "version_output").to_s
+pin_short = pin_commit.to_s[0, 8]
+unless version_output.include?(pin_short)
+  fail_with("toolchain.version_output #{version_output.inspect} does not carry pinned commit #{pin_short} — unpinned or old compiler")
+end
+resolved_sha = pkg.dig("toolchain", "resolved_bin_sha256").to_s
+unless resolved_sha.match?(/\A[0-9a-f]{64}\z/)
+  fail_with("toolchain.resolved_bin_sha256 missing or malformed")
 end
 
 source = pkg["source"]
