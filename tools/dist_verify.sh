@@ -54,9 +54,9 @@
 # must match the tarball digest/bytes, and the package's build
 # manifest.json must bind the extracted binary/source-tree SHA256, host
 # platform, version and pinned toolchain. Unbound package content is
-# never inspected or executed. Tarball and extracted binary are rehashed
-# after all checks; any mutation during verification is an integrity
-# FAIL. Every check subprocess is deadline-bounded (default 300s,
+# never inspected or executed. Tarball, extracted binary and extracted
+# source tree are rehashed after all checks; any mutation during
+# verification is an integrity FAIL. Every check subprocess is deadline-bounded (default 300s,
 # DIST_VERIFY_CHECK_DEADLINE overrides) and its process group is killed
 # on timeout so no orphaned observer survives.
 #
@@ -302,14 +302,17 @@ else
 fi
 
 declare -a CHECK_NAMES CHECK_STATUS
-# classify_status <name> <log> <rc> — shared status mapping for internal
-# and external checks. Exit 124 + timeout marker => TIMEOUT; exit 125 =>
-# NOT RUN; 0 => PASS; anything else => FAIL.
+# record_status <name> <log> <rc> [allow_not_run] — shared status
+# mapping for internal and external checks. Exit 124 + timeout marker =>
+# TIMEOUT; 0 => PASS; anything else => FAIL. Exit 125 maps to NOT RUN
+# ONLY for composable external hooks (allow_not_run=1) — a built-in
+# check's raw exit status (e.g. the packaged source server exiting 125)
+# must stay FAIL, never masquerade as missing evidence.
 record_status() {
-    local name=$1 log=$2 rc=$3 status
+    local name=$1 log=$2 rc=$3 allow_not_run=${4:-0} status
     if [ "$rc" -eq 124 ] && [ -f "$log.timeout" ]; then
         status=TIMEOUT
-    elif [ "$rc" -eq 125 ]; then
+    elif [ "$rc" -eq 125 ] && [ "$allow_not_run" -eq 1 ]; then
         status="NOT RUN"
     elif [ "$rc" -eq 0 ]; then
         status=PASS
@@ -337,7 +340,7 @@ run_check() {
         --stdout "$log" --stderr "$log.err" -- "$@" || rc=$?
     cat "$log"
     [ -s "$log.err" ] && { echo "-- $name stderr:"; cat "$log.err"; }
-    record_status "$name" "$log" "$rc"
+    record_status "$name" "$log" "$rc" 0
     return 0
 }
 
@@ -377,7 +380,7 @@ run_external_check() {
             bash -c "$cmd" || rc=$?
     cat "$log"
     [ -s "$log.err" ] && { echo "-- $name stderr:"; cat "$log.err"; }
-    record_status "$name" "$log" "$rc"
+    record_status "$name" "$log" "$rc" 1
     return 0
 }
 
@@ -424,6 +427,7 @@ fi
 # (INV-004).
 if [ -f "$tarball" ]; then tar_sha_after=$(sha256 "$tarball"); else tar_sha_after=""; fi
 if [ -f "$bin" ]; then bin_sha_after=$(sha256 "$bin"); else bin_sha_after=""; fi
+if [ -d "$top" ]; then source_tree_sha_after=$(tree_digest "$top"); else source_tree_sha_after=""; fi
 integrity_unchanged=1
 if [ -z "$tar_sha_after" ] || [ "$tar_sha_after" != "$tar_sha" ]; then
     echo "dist-verify: FAIL - tarball changed during verification: before $tar_sha after ${tar_sha_after:-<missing>}" >&2
@@ -431,6 +435,10 @@ if [ -z "$tar_sha_after" ] || [ "$tar_sha_after" != "$tar_sha" ]; then
 fi
 if [ -z "$bin_sha_after" ] || [ "$bin_sha_after" != "$bin_sha" ]; then
     echo "dist-verify: FAIL - extracted binary changed during verification: before $bin_sha after ${bin_sha_after:-<missing>}" >&2
+    integrity_unchanged=0
+fi
+if [ -z "$source_tree_sha_after" ] || [ "$source_tree_sha_after" != "$source_tree_sha" ]; then
+    echo "dist-verify: FAIL - extracted source tree changed during verification: before $source_tree_sha after ${source_tree_sha_after:-<missing>}" >&2
     integrity_unchanged=0
 fi
 
@@ -470,6 +478,8 @@ manifest_tmp="$out/manifest.json.tmp"
     printf '    "tarball_sha256_after": %s,\n' "$(jstr_or_null "$tar_sha_after")"
     printf '    "binary_sha256_before": "%s",\n' "$bin_sha"
     printf '    "binary_sha256_after": %s,\n' "$(jstr_or_null "$bin_sha_after")"
+    printf '    "source_tree_sha256_before": "%s",\n' "$source_tree_sha"
+    printf '    "source_tree_sha256_after": %s,\n' "$(jstr_or_null "$source_tree_sha_after")"
     printf '    "unchanged": %s\n' "$([ "$integrity_unchanged" -eq 1 ] && echo true || echo false)"
     printf '  },\n'
     if [ -n "$manifest_in" ]; then
@@ -537,6 +547,19 @@ manifest_tmp="$out/manifest.json.tmp"
   end
   integ = m["integrity"]
   raise "integrity missing" unless integ.is_a?(Hash) && [true, false].include?(integ["unchanged"])
+  before = {"tarball_sha256_before" => a["tarball_sha256"],
+            "binary_sha256_before" => a["binary_sha256"],
+            "source_tree_sha256_before" => m["artifact_source_tree_sha256"]}
+  before.each { |k, want| raise "integrity #{k}" unless integ[k] == want }
+  %w[tarball_sha256_after binary_sha256_after source_tree_sha256_after].each do |k|
+    raise "integrity #{k} missing" unless integ.key?(k)
+  end
+  if integ["unchanged"]
+    raise "integrity unchanged mismatch" unless
+      integ["tarball_sha256_after"] == a["tarball_sha256"] &&
+      integ["binary_sha256_after"] == a["binary_sha256"] &&
+      integ["source_tree_sha256_after"] == m["artifact_source_tree_sha256"]
+  end
 ' "$manifest_tmp" 2>/dev/null || {
     rm -f "$manifest_tmp"
     echo "dist-verify: FAIL - verification manifest is invalid or incomplete" >&2

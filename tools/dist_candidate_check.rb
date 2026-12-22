@@ -180,15 +180,18 @@ module DistCandidate
       fail!("#{label} pins.#{key} must be a non-empty string") unless pins[key].is_a?(String) && !pins[key].empty?
     end
 
-    if doc.key?("integrity")
+    if doc.key?("integrity") || doc["kind"] == "verification"
       integ = doc["integrity"]
+      fail!("#{label} integrity block missing — verification manifest requires before/after hashes") if integ.nil?
       fail!("#{label} integrity must be an object") unless integ.is_a?(Hash)
       fail!("#{label} integrity.unchanged is false or missing — artifact changed during verification") unless integ["unchanged"] == true
       {
         "tarball_sha256_before" => artifact["tarball_sha256"],
         "tarball_sha256_after" => artifact["tarball_sha256"],
         "binary_sha256_before" => artifact["binary_sha256"],
-        "binary_sha256_after" => artifact["binary_sha256"]
+        "binary_sha256_after" => artifact["binary_sha256"],
+        "source_tree_sha256_before" => doc["artifact_source_tree_sha256"],
+        "source_tree_sha256_after" => doc["artifact_source_tree_sha256"]
       }.each do |key, want|
         fail!("#{label} integrity missing #{key}") unless integ.key?(key)
         fail!("#{label} integrity.#{key} does not match artifact identity") unless integ[key] == want

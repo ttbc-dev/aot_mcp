@@ -208,6 +208,15 @@ def candidate_doc(pkg, tarball)
       "tarball_bytes" => File.size(tarball),
       "binary_sha256" => pkg[:bin_sha],
       "binary_bytes" => pkg[:bin_bytes]
+    },
+    "integrity" => {
+      "tarball_sha256_before" => sha256_file(tarball),
+      "tarball_sha256_after" => sha256_file(tarball),
+      "binary_sha256_before" => pkg[:bin_sha],
+      "binary_sha256_after" => pkg[:bin_sha],
+      "source_tree_sha256_before" => pkg[:tree_sha],
+      "source_tree_sha256_after" => pkg[:tree_sha],
+      "unchanged" => true
     }
   }
 end
@@ -263,7 +272,8 @@ Dir.mktmpdir("dist-verify-positive") do |dir|
          vm["artifact_source_git_commit"] == HEAD_COMMIT &&
          vm.dig("integrity", "unchanged") == true &&
          vm.dig("integrity", "tarball_sha256_before") == vm.dig("integrity", "tarball_sha256_after") &&
-         vm.dig("integrity", "binary_sha256_before") == vm.dig("integrity", "binary_sha256_after"))
+         vm.dig("integrity", "binary_sha256_before") == vm.dig("integrity", "binary_sha256_after") &&
+         vm.dig("integrity", "source_tree_sha256_before") == vm.dig("integrity", "source_tree_sha256_after"))
   all_bound = vm && vm["checks"].all? do |c|
     c["verified_tarball_sha256"] == vm.dig("artifact", "tarball_sha256") &&
       c["verified_binary_sha256"] == vm.dig("artifact", "binary_sha256") &&
@@ -477,6 +487,14 @@ Dir.mktmpdir("dist-verify-hooks") do |dir|
   report("dist_evidence rejects a verification manifest whose integrity.unchanged is false",
          !st.success? && err.include?("integrity"), err.lines.first&.strip)
 
+  _o, err, st = run_verify(pkg[:tarball], "--manifest", cand, "--out", File.join(dir, "out-muttree"),
+                           "--check", "mutatetree=printf '\\n# x\\n' >> \"$(dirname \"$(dirname \"$DIST_BINARY\")\")\/lib\/ruby_mcp.rb\"")
+  vm_mt = vmanifest(File.join(dir, "out-muttree"))
+  report("extracted source tree mutated during verification fails integrity (before/after hash differ)",
+         !st.success? && err.include?("extracted source tree changed during verification") &&
+         vm_mt.dig("integrity", "unchanged") == false &&
+         vm_mt.dig("integrity", "source_tree_sha256_before") != vm_mt.dig("integrity", "source_tree_sha256_after"))
+
   mut_dir = File.join(dir, "mut-tar")
   FileUtils.mkdir_p(mut_dir)
   mut_pkg = fabricate_package(mut_dir, GOOD_BIN)
@@ -534,6 +552,8 @@ Dir.mktmpdir("dist-verify-bindings") do |dir|
   # Swapped binary (candidate manifest binary digest differs).
   swapped = write_candidate(dir, pkg, pkg[:tarball], name: "candidate-swapped.json") do |d|
     d["artifact"]["binary_sha256"] = "f" * 64
+    d["integrity"]["binary_sha256_before"] = "f" * 64
+    d["integrity"]["binary_sha256_after"] = "f" * 64
   end
   out_sw = File.join(dir, "out-swapped")
   FileUtils.mkdir_p(out_sw)
@@ -593,6 +613,14 @@ Dir.mktmpdir("dist-verify-bindings") do |dir|
   report("candidate manifest checks[] missing binding fields rejected",
          !st.success? && err.include?("binding field"),
          err.lines.first&.strip)
+
+  bad_integrity_cand = write_candidate(dir, pkg, pkg[:tarball], name: "candidate-bad-integrity.json") do |d|
+    d["integrity"]["unchanged"] = false
+  end
+  _o, err, st = run_verify(pkg[:tarball], "--manifest", bad_integrity_cand,
+                           "--out", File.join(dir, "out-bad-integrity"))
+  report("candidate manifest with integrity.unchanged=false rejected before extraction",
+         !st.success? && err.include?("integrity"), err.lines.first&.strip)
 
   # Wrong architecture.
   wrong_machine = run_cmd({}, "uname", "-m")[0].strip == "x86_64" ? "arm64" : "x86_64"
@@ -694,6 +722,16 @@ Dir.mktmpdir("dist-verify-stdout") do |dir|
   vm_b = vmanifest(out_b)
   report("cruby-source consumer exiting 0 with fake PASS/invalid stdout fails the product oracle",
          !st.success? && statuses(vm_b)["cruby-source"] == "FAIL",
+         _e.lines.last&.strip)
+
+  exit125_source = fabricate_package(File.join(dir, "exit125").tap { |d| FileUtils.mkdir_p(d) }, GOOD_BIN,
+                                     cruby_body: "STDOUT.write(#{TRANSCRIPT.inspect})\nSTDOUT.flush\nexit 125\n")
+  out_125 = File.join(dir, "out-exit125")
+  _o, _e, st = run_verify(exit125_source[:tarball], "--out", out_125)
+  vm_125 = vmanifest(out_125)
+  report("built-in check exiting 125 is FAIL, not NOT RUN (only external hooks map 125)",
+         !st.success? && statuses(vm_125)["cruby-source"] == "FAIL" &&
+         !statuses(vm_125).values.include?("NOT RUN"),
          _e.lines.last&.strip)
 end
 

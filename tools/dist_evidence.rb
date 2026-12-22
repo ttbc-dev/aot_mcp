@@ -126,7 +126,7 @@ module DistEvidence
   end
 
   def validate_integrity(doc, identity, label)
-    return unless doc.key?("integrity")
+    fail!("#{label} integrity block missing — verification evidence requires before/after hashes") unless doc.key?("integrity")
 
     integ = doc["integrity"]
     fail!("#{label} integrity must be an object") unless integ.is_a?(Hash)
@@ -135,7 +135,9 @@ module DistEvidence
       "tarball_sha256_before" => identity["tarball_sha256"],
       "tarball_sha256_after" => identity["tarball_sha256"],
       "binary_sha256_before" => identity["binary_sha256"],
-      "binary_sha256_after" => identity["binary_sha256"]
+      "binary_sha256_after" => identity["binary_sha256"],
+      "source_tree_sha256_before" => identity["source_tree_sha256"],
+      "source_tree_sha256_after" => identity["source_tree_sha256"]
     }
     expected.each do |key, want|
       fail!("#{label} integrity missing #{key}") unless integ.key?(key)
@@ -381,6 +383,15 @@ module DistEvidence
         "platform" => { "system" => "Darwin", "machine" => "arm64" },
         "pins" => pins
       }
+      integrity = {
+        "tarball_sha256_before" => identity["tarball_sha256"],
+        "tarball_sha256_after" => identity["tarball_sha256"],
+        "binary_sha256_before" => identity["binary_sha256"],
+        "binary_sha256_after" => identity["binary_sha256"],
+        "source_tree_sha256_before" => identity["source_tree_sha256"],
+        "source_tree_sha256_after" => identity["source_tree_sha256"],
+        "unchanged" => true
+      }
       candidate = {
         "schema" => MANIFEST_SCHEMA, "kind" => "verification",
         "recorded_at" => "2026-12-22T00:00:00Z",
@@ -394,6 +405,7 @@ module DistEvidence
           "tarball_sha256" => identity["tarball_sha256"], "tarball_bytes" => 1,
           "binary_sha256" => identity["binary_sha256"], "binary_bytes" => 1
         },
+        "integrity" => integrity,
         "checks" => []
       }
       check = lambda do |name, status, bound: true|
@@ -422,13 +434,6 @@ module DistEvidence
       }
       manifest_path = write_json.call("candidate.json", candidate)
       inventory_path = write_json.call("inventory.json", inventory)
-      integrity = {
-        "tarball_sha256_before" => identity["tarball_sha256"],
-        "tarball_sha256_after" => identity["tarball_sha256"],
-        "binary_sha256_before" => identity["binary_sha256"],
-        "binary_sha256_after" => identity["binary_sha256"],
-        "unchanged" => true
-      }
       report1_doc = candidate.merge(
         "checks" => [check.call("build-manifest", "PASS"), check.call("inspect", "PASS")],
         "integrity" => integrity
@@ -496,6 +501,8 @@ module DistEvidence
         "tarball_sha256_after" => identity["tarball_sha256"],
         "binary_sha256_before" => identity["binary_sha256"],
         "binary_sha256_after" => identity["binary_sha256"],
+        "source_tree_sha256_before" => identity["source_tree_sha256"],
+        "source_tree_sha256_after" => identity["source_tree_sha256"],
         "unchanged" => false
       }
       fail_case.call("candidate manifest with integrity.unchanged=false rejected", "integrity",
@@ -580,6 +587,10 @@ module DistEvidence
       tampered_integrity["integrity"]["binary_sha256_after"] = "f" * 64
       fail_case.call("verification manifest with mismatched integrity hash rejected", "integrity.binary_sha256_after",
                      report_paths: [write_json.call("tampered-integrity.json", tampered_integrity)])
+      no_integrity = JSON.parse(JSON.generate(report1_doc))
+      no_integrity.delete("integrity")
+      fail_case.call("verification manifest omitting integrity block rejected", "integrity",
+                     report_paths: [write_json.call("no-integrity.json", no_integrity)])
 
       # Expected case inventory completeness/statuses.
       fail_case.call("missing required case rejected", "missing required case",
