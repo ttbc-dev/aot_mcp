@@ -1,0 +1,17 @@
+== dist packaging negative controls (issue #61) ==
+  ok   toolchain absent -> exit 0 NOT RUN, stale tarball removed
+  ok   compile failure -> nonzero with reason, stale tarball removed
+  ok   compiler exit 0 without output -> nonzero with reason, stale tarball removed
+  ok   empty output file -> nonzero with reason
+  ok   wrong binary format -> nonzero with reason
+  ok   positive fake-binary packaging -> tarball built
+  ok   safe archive members (all under mcp-example-server-0.0.0-darwin-arm64/, no traversal)
+  ok   staged binary is 0755 executable — 755
+  ok   build manifest: schema/version/commit/pin
+  ok   attribution material staged
+  ok   stale differently-named artifact removed before build
+  ok   manifest binding accepts the true artifact
+  ok   manifest binding refuses a tampered binary SHA256
+  ok   dirty tree -> nonzero with reason, stale artifacts removed
+  ok   dist-verify refuses wrong version/architecture artifact
+dist_packaging: PASS

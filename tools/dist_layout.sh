@@ -38,3 +38,58 @@ plain_entries_gate() {
         return 1
     fi
 }
+
+# unsafe_member PATH — return 0 when a tar member path is unsafe:
+# absolute, empty, or carrying an empty / "." / ".." component. A prefix
+# match alone (`"$name/"*`) would accept `$name/lib/../../evil`, so every
+# consumer that lists or extracts an archive runs this check.
+unsafe_member() {
+    case "$1" in
+        ""|/*|//*) return 0 ;;
+    esac
+    local rest="$1" comp
+    while [ -n "$rest" ]; do
+        comp="${rest%%/*}"
+        case "$comp" in
+            ""|"."|"..") return 0 ;;
+        esac
+        case "$rest" in
+            */*) rest="${rest#*/}" ;;
+            *) rest="" ;;
+        esac
+    done
+    return 1
+}
+
+# unsafe_members_gate TARBALL LABEL — read `tar -tzf` and FAIL on the
+# first unsafe member. Run BEFORE any extraction so a traversal member
+# cannot write outside the extract dir.
+unsafe_members_gate() {
+    local tarball=$1 label=${2:-dist} entry
+    while IFS= read -r entry; do
+        if unsafe_member "$entry"; then
+            echo "$label: FAIL - unsafe archive member: $entry" >&2
+            return 1
+        fi
+    done < <(tar -tzf "$tarball")
+    return 0
+}
+
+# abi_gate OS ARCH FILE_TYPE — the host-ABI gate shared by package.sh
+# and the inspect self-test. FILE_TYPE is `file -b` output. Only the
+# exact host format/arch pairs are accepted: Mach-O arm64 on darwin-arm64,
+# ELF x86-64 on linux-x86_64 (a PE32+ "x86-64" string is NOT ELF and is
+# refused). Any other host/format is a FAIL — never a silent pass.
+abi_gate() {
+    local os=$1 arch=$2 file_type=$3
+    case "$os-$arch" in
+        darwin-arm64)
+            printf '%s' "$file_type" | grep -q "Mach-O" &&
+                printf '%s' "$file_type" | grep -qw "arm64" ;;
+        linux-x86_64)
+            printf '%s' "$file_type" | grep -q "ELF" &&
+                printf '%s' "$file_type" | grep -qw "x86-64" ;;
+        *)
+            return 1 ;;
+    esac
+}

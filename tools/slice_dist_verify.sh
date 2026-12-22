@@ -79,6 +79,7 @@ tar_bytes=$(wc -c < "$tarball" | tr -d ' ')
 # against THIS copy; inspect and clean-smoke re-extract their own copy
 # from the SAME tarball. Either way every check is bound to both
 # tarball_sha256 and binary_sha256 in the manifest below.
+unsafe_members_gate "$tarball" dist-verify || exit 1
 extract="$out/extracted"
 rm -rf "$extract"
 mkdir -p "$extract"

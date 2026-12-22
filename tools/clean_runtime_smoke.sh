@@ -173,6 +173,7 @@ tmp=$(mktemp -d)
 # logical-vs-physical would falsely flag the cwd check.
 tmp=$(cd "$tmp" && pwd -P)
 trap 'rm -rf "$tmp"' EXIT
+unsafe_members_gate "$tarball" smoke || exit 1
 tar -xzf "$tarball" -C "$tmp"
 top=$(dist_resolve_top "$tmp" smoke) || exit 1
 # Same plain-entries gate inspect applies before hashing: this consumer

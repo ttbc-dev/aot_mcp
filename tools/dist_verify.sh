@@ -45,6 +45,18 @@ while [ $# -gt 0 ]; do
     esac
 done
 [ -n "$tarball" ] || { echo "usage: dist_verify.sh <tarball> [--out DIR]" >&2; exit 2; }
+
+# --out starts clean BEFORE any gate runs: a stale per-check artifact
+# from an earlier run (e.g. a previous PASS manifest.json) must never
+# survive a failed verification as if it were fresh evidence (FIND-002).
+# Only this tool's own outputs are removed — foreign files in --out are
+# left alone.
+mkdir -p "$out"
+rm -rf "$out/extracted" "$out/cruby-source-run"
+rm -f "$out/inspect.log" "$out/clean-smoke.log" "$out/cruby-source.log" \
+      "$out/build-manifest.log" "$out"/*.log.err "$out/manifest.json"
+out=$(cd "$out" && pwd)
+
 [ -f "$tarball" ] || {
     echo "dist-verify: FAIL - artifact $tarball absent" >&2
     echo "dist-verify: run 'make dist' first; if the pinned toolchain is" >&2
@@ -69,17 +81,10 @@ sha256() { "$RUBY" -rdigest -e 'puts Digest::SHA256.file(ARGV[0]).hexdigest' "$1
 tar_sha=$(sha256 "$tarball")
 tar_bytes=$(wc -c < "$tarball" | tr -d ' ')
 
-# --out starts clean: a stale per-check artifact from an earlier run
-# must not be mistakable for fresh evidence. Only this tool's own
-# outputs are removed — foreign files in --out are left alone.
-mkdir -p "$out"
-rm -rf "$out/extracted"
-rm -f "$out/inspect.log" "$out/clean-smoke.log" "$out/cruby-source.log" \
-      "$out"/*.log.err "$out/manifest.json"
-out=$(cd "$out" && pwd)
-
 # Extract once: the source-layout check runs against THIS copy; inspect
 # and clean-smoke re-extract their own copy from the SAME tarball.
+# Safe-member gate BEFORE extraction (traversal members must fail).
+unsafe_members_gate "$tarball" dist-verify || exit 1
 extract="$out/extracted"
 mkdir -p "$extract"
 tar -xzf "$tarball" -C "$extract"
@@ -114,7 +119,8 @@ manifest_check() {
         --binary-sha256 "$bin_sha" \
         --os "$(uname -s | tr '[:upper:]' '[:lower:]')" \
         --arch "$(uname -m)" \
-        --pins "$ROOT/docs/pins/toolchain.json"
+        --pins "$ROOT/docs/pins/toolchain.json" \
+        --expected-commit "$(git rev-parse HEAD)"
 }
 
 # run_check <name> <logfile> <cmd...> — log stdout to <logfile>, stderr
@@ -141,9 +147,17 @@ run_check() {
 # documented entry point (require_relative lib layout, no gem install)
 # and validate the transcript with the product oracle.
 cruby_source_check() {
-    local run_dir="$out/cruby-source-run"
+    local run_dir="$out/cruby-source-run" rc=0
     rm -rf "$run_dir"; mkdir -p "$run_dir"
-    "$RUBY" "$top/examples/stdio_server.rb" < "$session" > "$run_dir/stdout.txt" 2> "$run_dir/stderr.txt"
+    # The server's exit status is part of the contract (0 clean EOF, 1
+    # fatal I/O failure) — captured explicitly because this function is
+    # invoked from run_check's ||-list, where set -e is suppressed
+    # (FIND-006).
+    "$RUBY" "$top/examples/stdio_server.rb" < "$session" > "$run_dir/stdout.txt" 2> "$run_dir/stderr.txt" || rc=$?
+    if [ "$rc" -ne 0 ]; then
+        echo "cruby-source: FAIL - extracted source server exited $rc" >&2
+        return "$rc"
+    fi
     "$RUBY" "$ROOT/tools/verify_session.rb" --profile product "$session" "$run_dir/stdout.txt"
 }
 
@@ -167,6 +181,7 @@ run_check cruby-source "$out/cruby-source.log" cruby_source_check
         "$(tools/spinel_pin.sh --commit)" \
         "$(sed -n 's/.*"protocol_revision": "\([^"]*\)".*/\1/p' docs/pins/toolchain.json | head -1)"
     printf '  "source_git_commit": "%s",\n' "$(git rev-parse HEAD)"
+    printf '  "artifact_source_git_commit": "%s",\n' "$(sed -n 's/.*"git_commit": "\([0-9a-f]*\)".*/\1/p' "$pkg_manifest" | head -1)"
     printf '  "artifact": {\n'
     printf '    "tarball": "%s",\n' "${tarball#"$ROOT"/}"
     printf '    "tarball_sha256": "%s",\n' "$tar_sha"

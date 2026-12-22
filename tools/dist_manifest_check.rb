@@ -20,6 +20,10 @@
 #   - toolchain.pin_commit == spinel.commit in docs/pins/toolchain.json
 #     (an artifact built by an unpinned or old compiler cannot pass)
 #   - source.git_commit is a full 40-hex SHA and source.tree_clean is true
+#   - with --expected-commit given: source.git_commit equals it (an
+#     artifact built from a different commit of the same version/pin is
+#     refused; cross-checkout verification of a past candidate is #62's
+#     explicit policy decision)
 
 require "json"
 
@@ -43,6 +47,7 @@ binary_sha = opt(argv, "--binary-sha256")
 os = opt(argv, "--os")
 arch = opt(argv, "--arch")
 pins_path = opt(argv, "--pins")
+expected_commit = opt(argv, "--expected-commit")
 fail_with("missing required options") unless pkg_path && artifact_name && binary_sha && os && arch && pins_path
 
 pkg = JSON.parse(File.read(pkg_path))
@@ -67,5 +72,8 @@ source = pkg["source"]
 commit = source&.[]("git_commit")
 fail_with("source.git_commit missing") unless commit.is_a?(String) && commit.match?(/\A[0-9a-f]{40}\z/)
 fail_with("source.tree_clean is not true") unless source["tree_clean"] == true
+if expected_commit
+  fail_with("source.git_commit #{commit} != expected commit #{expected_commit} — artifact built from a different source revision") unless commit == expected_commit
+end
 
 puts "dist-manifest-check: PASS (artifact #{artifact_name}, binary #{binary_sha[0, 12]}…, commit #{commit[0, 12]}, spinel #{pin_commit[0, 12]})"

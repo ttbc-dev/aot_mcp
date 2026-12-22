@@ -35,8 +35,10 @@
 require "fileutils"
 require "json"
 require "open3"
+require "rubygems/package"
 require "shellwords"
 require "tmpdir"
+require "zlib"
 
 ROOT = File.expand_path("../..", __dir__)
 BIN_SRC = "/bin/echo".freeze
@@ -223,13 +225,15 @@ if have_fake_bin
       abort "dist_packaging: cannot hash staged binary (#{_e})" unless s.success?
       bin_sha = bin_sha.strip
       manifest_path = File.join(staging, "manifest.json")
+      build_commit = manifest.dig("source", "git_commit")
       _out, _err, status = run_cmd({}, "ruby", "#{repo}/tools/dist_manifest_check.rb",
                                    "--package-manifest", manifest_path,
                                    "--artifact-name", name,
                                    "--binary-sha256", bin_sha,
                                    "--os", manifest.dig("target", "os"),
                                    "--arch", manifest.dig("target", "arch"),
-                                   "--pins", "#{repo}/docs/pins/toolchain.json")
+                                   "--pins", "#{repo}/docs/pins/toolchain.json",
+                                   "--expected-commit", build_commit)
       report("manifest binding accepts the true artifact", status.success?)
 
       tampered = File.join(dir, "manifest.json")
@@ -245,6 +249,21 @@ if have_fake_bin
                                   "--pins", "#{repo}/docs/pins/toolchain.json")
       report("manifest binding refuses a tampered binary SHA256",
              !status.success? && err.include?("binary_sha256"))
+
+      other_commit = File.join(dir, "manifest-other-commit.json")
+      other_pkg = JSON.parse(File.read(manifest_path))
+      other_pkg["source"]["git_commit"] = "0" * 40
+      File.write(other_commit, JSON.pretty_generate(other_pkg))
+      _out, err, status = run_cmd({}, "ruby", "#{repo}/tools/dist_manifest_check.rb",
+                                  "--package-manifest", other_commit,
+                                  "--artifact-name", name,
+                                  "--binary-sha256", bin_sha,
+                                  "--os", other_pkg.dig("target", "os"),
+                                  "--arch", other_pkg.dig("target", "arch"),
+                                  "--pins", "#{repo}/docs/pins/toolchain.json",
+                                  "--expected-commit", build_commit)
+      report("manifest binding refuses a different source commit",
+             !status.success? && err.include?("expected commit"))
     end
   end
 else
@@ -257,23 +276,87 @@ Dir.mktmpdir do |dir|
   seed_stale_artifacts(repo, tarball)
   File.write(File.join(repo, "lib/ruby_mcp/version.rb"),
              File.read(File.join(repo, "lib/ruby_mcp/version.rb")) + "# dirty\n")
-  fake = fake_compiler(dir, "spinel-dirty", :real_binary)
+  # :no_output needs no compiled binary — the dirty-tree refusal fires
+  # before any compile, so this control works without cc (FIND-004).
+  fake = fake_compiler(dir, "spinel-dirty", :no_output)
   _out, err, status = run_cmd({ "SPINEL" => fake }, "#{repo}/tools/package.sh")
   report("dirty tree -> nonzero with reason, stale artifacts removed",
          !status.success? && err.include?("dirty git tree") && !File.exist?(tarball))
 end
 
 # 9. dist-verify refuses an artifact whose name encodes the wrong
-#    version/architecture (before any check runs).
+#    version/architecture (before any check runs) and leaves no stale
+#    PASS evidence in --out (FIND-002).
 Dir.mktmpdir do |dir|
   wrong = File.join(dir, "mcp-example-server-9.9.9-wrongos-wrongarch.tar.gz")
   FileUtils.mkdir_p(File.join(dir, "pkg"))
   _o, _e, t = run_cmd({}, "tar", "-czf", wrong, "-C", dir, "pkg")
   abort "dist_packaging: cannot fabricate wrong-name tarball" unless t.success?
   out_dir = File.join(dir, "out")
+  FileUtils.mkdir_p(out_dir)
+  stale_manifest = File.join(out_dir, "manifest.json")
+  File.write(stale_manifest, "{\"stale\": true}")
   _out, err, status = run_cmd({ "RUBY" => RbConfig.ruby }, "#{ROOT}/tools/dist_verify.sh", wrong, "--out", out_dir)
   report("dist-verify refuses wrong version/architecture artifact",
          !status.success? && err.include?("name mismatch"))
+  report("dist-verify removes stale --out evidence before failing gates",
+         !File.exist?(stale_manifest))
+end
+
+# 10. Unsafe archive member: a traversal entry fails before extraction
+#     in both inspect and dist-verify (FIND-001), and never lands
+#     outside the extract dir.
+Dir.mktmpdir do |dir|
+  evil = File.join(dir, "mcp-example-server-0.0.0-traversal.tar.gz")
+  Zlib::GzipWriter.open(evil) do |gz|
+    Gem::Package::TarWriter.new(gz) do |tar|
+      tar.add_file_simple("pkg/../../evil-outside", 0o644, 4) { |io| io.write("evil") }
+    end
+  end
+  out, err, status = run_cmd({}, "#{ROOT}/tools/inspect_package.sh", evil)
+  report("inspect refuses traversal archive member before extraction",
+         !status.success? && err.include?("unsafe archive member"))
+  out_dir = File.join(dir, "out")
+  _out, err, status = run_cmd({ "RUBY" => RbConfig.ruby }, "#{ROOT}/tools/dist_verify.sh", evil, "--out", out_dir)
+  report("dist-verify refuses traversal archive member",
+         !status.success? && (err.include?("unsafe archive member") || err.include?("name mismatch")))
+  report("traversal member never extracted outside the extract dir",
+         !File.exist?(File.join(dir, "evil-outside")) &&
+         !File.exist?(File.join(dir, "out", "evil-outside")))
+end
+
+# 11. CRuby source-layout check: a packaged source entry that emits the
+#     full transcript then exits 1 must FAIL cruby-source (FIND-006).
+Dir.mktmpdir do |dir|
+  name = File.basename(tarball, ".tar.gz")
+  pkg = File.join(dir, name)
+  FileUtils.mkdir_p(File.join(pkg, "bin"))
+  FileUtils.mkdir_p(File.join(pkg, "lib/ruby_mcp"))
+  FileUtils.mkdir_p(File.join(pkg, "examples"))
+  responses = Open3.capture3(RbConfig.ruby, "#{ROOT}/examples/stdio_server.rb",
+                             stdin_data: File.binread("#{ROOT}/examples/stdio_server/session.jsonl"),
+                             chdir: ROOT)[0]
+  File.write(File.join(pkg, "bin/mcp-example-server"), "#!/bin/sh\ncat <<'R'\n#{responses}R\n")
+  FileUtils.chmod(0o755, File.join(pkg, "bin/mcp-example-server"))
+  File.write(File.join(pkg, "lib/ruby_mcp.rb"), "# stub\n")
+  File.write(File.join(pkg, "lib/ruby_mcp/version.rb"), "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
+  File.write(File.join(pkg, "examples/stdio_server.rb"), "puts File.read(ARGV[0]) if false\n")
+  File.write(File.join(pkg, "examples/session.jsonl"),
+             File.read("#{ROOT}/examples/stdio_server/session.jsonl"))
+  File.write(File.join(pkg, "README.txt"), "readme\n")
+  File.write(File.join(pkg, "NOTICE.txt"), "ALL RIGHTS RESERVED\n")
+  File.write(File.join(pkg, "manifest.json"), "{\"schema\":\"ruby-mcp-dist-manifest/1\",\"kind\":\"build\"}\n")
+  # examples/stdio_server.rb: emit the valid transcript, then exit 1.
+  File.write(File.join(pkg, "examples/stdio_server.rb"),
+             "STDOUT.write(#{responses.inspect})\nSTDOUT.flush\nexit 1\n")
+  bad = File.join(dir, "#{name}.tar.gz")
+  _o, _e, t = run_cmd({}, "tar", "-czf", bad, "-C", dir, name)
+  abort "dist_packaging: cannot fabricate exit-1 package" unless t.success?
+  out_dir = File.join(dir, "out")
+  _out, err, status = run_cmd({ "RUBY" => RbConfig.ruby }, "#{ROOT}/tools/dist_verify.sh", bad, "--out", out_dir)
+  cruby_log = File.read(File.join(out_dir, "cruby-source.log.err")) rescue ""
+  report("cruby-source FAILs when the extracted source server exits 1",
+         !status.success? && cruby_log.include?("exited 1"))
 end
 
 FileUtils.rm_rf(repo)

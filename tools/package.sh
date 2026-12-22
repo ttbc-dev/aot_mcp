@@ -38,6 +38,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+source tools/dist_layout.sh
 
 # Re-derive the identity exactly as dist_name.sh does so every guard
 # below works on explicit values (never on a re-resolved name).
@@ -101,22 +102,16 @@ if [ ! -x "$bin" ]; then
 fi
 
 # Target-ABI gate: the produced binary must be for THIS host. `file`
-# output is the cross-platform witness: Mach-O arm64 on macOS arm64,
-# ELF x86-64 on Linux x86-64. An unrecognizable host or mismatched
-# format is a FAIL — never a silent pass.
+# output is the cross-platform witness; the shared abi_gate requires
+# Mach-O arm64 / ELF x86-64 exactly (a PE32+ "x86-64" string is
+# refused). An unrecognizable host or mismatched format is a FAIL —
+# never a silent pass.
 command -v file >/dev/null 2>&1 || { echo "dist: FAIL - file(1) unavailable; cannot verify target ABI" >&2; exit 1; }
 file_type=$(file -b "$bin")
-case "$os-$arch" in
-    darwin-arm64)
-        printf '%s' "$file_type" | grep -q "Mach-O" && printf '%s' "$file_type" | grep -qw "arm64" || {
-            echo "dist: FAIL - wrong binary format for darwin-arm64: $file_type" >&2; exit 1; } ;;
-    linux-x86_64)
-        printf '%s' "$file_type" | grep -qw "x86-64" || {
-            echo "dist: FAIL - wrong binary format for linux-x86_64: $file_type" >&2; exit 1; } ;;
-    *)
-        echo "dist: FAIL - unsupported host $os-$arch; no ABI gate is defined" >&2
-        exit 1 ;;
-esac
+if ! abi_gate "$os" "$arch" "$file_type"; then
+    echo "dist: FAIL - wrong binary format for $os-$arch: $file_type" >&2
+    exit 1
+fi
 
 # Stage the minimal archive: product library source, the reference
 # server consumer source, the compiled binary, the authored session
@@ -273,6 +268,10 @@ while IFS= read -r entry; do
         "$name"|"$name"/*) ;;
         *) echo "dist: FAIL - unsafe archive member: $entry" >&2; exit 1 ;;
     esac
+    if unsafe_member "$entry"; then
+        echo "dist: FAIL - unsafe archive member: $entry" >&2
+        exit 1
+    fi
 done < <(COPYFILE_DISABLE=1 tar -tzf "$tmp_tarball")
 # The staging tree is plain files only by construction; verify it so a
 # future staging regression (e.g. a copied symlink) cannot archive.

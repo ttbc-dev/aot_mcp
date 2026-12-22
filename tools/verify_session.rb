@@ -58,7 +58,10 @@ SLICE_PROFILE = {
   "instructions" => nil,
   "tool_names" => %w[echo],
   "word_count" => false,
-  "status" => false
+  "status" => false,
+  # The slice always emits isError:false explicitly; an omitted isError
+  # must FAIL the slice oracle (preserved M0 contract).
+  "strict_is_error" => true
 }.freeze
 
 PRODUCT_PROFILE = {
@@ -67,7 +70,10 @@ PRODUCT_PROFILE = {
   "instructions" => "Provisional ruby-mcp example server",
   "tool_names" => %w[echo status word_count],
   "word_count" => true,
-  "status" => true
+  "status" => true,
+  # The product result omits isError when false (M1 emits only set
+  # fields); both omitted and explicit false are the same semantic.
+  "strict_is_error" => false
 }.freeze
 
 def select_profile(argv)
@@ -243,11 +249,15 @@ def check_body(req, res, pos, check)
     if name == "echo"
       args = params.is_a?(Hash) ? params["arguments"] : nil
       text = args.is_a?(Hash) ? args["text"] : nil
-      # The product result omits isError when false (M1 emits only set
-      # fields); the slice emits it explicitly. Both are the same
-      # semantic — a present isError:true is the only failure shape.
-      check.call("response #{pos} tools/call isError not set to true",
-                 result["isError"].nil? || result["isError"] == false)
+      if $profile["strict_is_error"]
+        check.call("response #{pos} tools/call isError == false", result["isError"] == false)
+      else
+        # A present isError:true is the only failure shape for the
+        # product profile; omitted (nil) is the emitted-when-false
+        # omission the M1 boundary produces.
+        check.call("response #{pos} tools/call isError not set to true",
+                   result["isError"].nil? || result["isError"] == false)
+      end
       check.call(
         "response #{pos} tools/call content == [text \"echo:#{text}\"]",
         result["content"] == [{ "type" => "text", "text" => "echo:#{text}" }]
@@ -342,6 +352,8 @@ def self_test(profile)
      mutate.call { |m| m[2]["result"]["isError"] = true }, false],
     ["negative: tools/call echo text wrong",
      mutate.call { |m| m[2]["result"]["content"][0]["text"] = "echo:nope" }, false],
+    ["negative: tools/call isError omitted (slice contract: explicit false)",
+     mutate.call { |m| m[2]["result"].delete("isError") }, false],
     ["negative: scalar frame on stdout", good + ["42"], false],
     ["negative: initialize result is a scalar (non-object result must not skip body checks)",
      mutate.call { |m| m[0]["result"] = "not-an-object" }, false],

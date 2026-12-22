@@ -118,6 +118,9 @@ whitelist_gate() {
     local have_bin=0 have_readme=0 have_notice=0 have_manifest=0 have_lib=0 have_version=0
     local have_example=0 have_session=0
     while IFS= read -r entry; do
+        if unsafe_member "$entry"; then
+            echo "inspect: UNEXPECTED entry: $entry" >&2; fail=1; continue
+        fi
         case "$mode" in
         product)
             case "$entry" in
@@ -360,6 +363,39 @@ pkg/manifest.json
 evil/
 evil/bin/mcp-example-server
 EOF
+    # Path traversal members must FAIL even when a prefix matches
+    # (FIND-001: "$name/lib/"* alone accepts pkg/lib/../../evil).
+    expect_wl product fail pkg "product whitelist: traversal under lib rejected" <<'EOF'
+pkg/
+pkg/bin/mcp-example-server
+pkg/lib/ruby_mcp.rb
+pkg/lib/ruby_mcp/version.rb
+pkg/examples/stdio_server.rb
+pkg/examples/session.jsonl
+pkg/README.txt
+pkg/NOTICE.txt
+pkg/manifest.json
+pkg/lib/../../evil
+EOF
+    expect_wl product fail pkg "product whitelist: traversal under tools rejected" <<'EOF'
+pkg/
+pkg/bin/mcp-example-server
+pkg/lib/ruby_mcp.rb
+pkg/lib/ruby_mcp/version.rb
+pkg/examples/stdio_server.rb
+pkg/examples/session.jsonl
+pkg/README.txt
+pkg/NOTICE.txt
+pkg/manifest.json
+pkg/examples/stdio_server/tools/../../../evil
+EOF
+    expect_wl slice fail pkg "slice whitelist: traversal member rejected" <<'EOF'
+pkg/
+pkg/bin/mcp-slice-server
+pkg/README.txt
+pkg/examples/session.jsonl
+pkg/examples/../../evil
+EOF
     # Layout resolution — exactly one top-level directory.
     expect_top pass "mkdir pkg" "layout: single top dir"
     expect_top fail "mkdir pkg other" "layout: two top dirs rejected"
@@ -368,6 +404,24 @@ EOF
     # Plain-entries — links/fifos must not pass as package content.
     expect_plain pass "touch pkg/bin/mcp-slice-server" "entries: plain binary"
     expect_plain fail "ln -s /bin/sh pkg/bin/mcp-slice-server" "entries: symlink binary rejected"
+
+    # Host-ABI gate — exact format/arch pairs only (FIND-005).
+    expect_abi() { # expect_abi <want:pass|fail> <os> <arch> <file_type> <label>
+        local want=$1 os=$2 arch=$3 ft=$4 label=$5
+        if [ "$want" = pass ]; then
+            if abi_gate "$os" "$arch" "$ft" >/dev/null 2>&1; then echo "  ok   $label"; pass=$((pass+1));
+            else echo "  FAIL $label (abi_gate rejected a host-format binary)"; fail=$((fail+1)); fi
+        else
+            if abi_gate "$os" "$arch" "$ft" >/dev/null 2>&1; then echo "  FAIL $label (abi_gate accepted a foreign-format binary)"; fail=$((fail+1));
+            else echo "  ok   $label"; pass=$((pass+1)); fi
+        fi
+    }
+    expect_abi pass darwin arm64 "Mach-O 64-bit executable arm64" "abi: Mach-O arm64 accepted"
+    expect_abi fail linux x86_64 "PE32+ executable (console) x86-64, for MS Windows" "abi: PE32+ x86-64 rejected (not ELF)"
+    expect_abi pass linux x86_64 "ELF 64-bit LSB executable, x86-64, version 1 (SYSV)" "abi: ELF x86-64 accepted"
+    expect_abi fail linux x86_64 "ELF 64-bit LSB executable, aarch64, version 1 (SYSV)" "abi: ELF aarch64 rejected"
+    expect_abi fail darwin arm64 "ELF 64-bit LSB executable, x86-64" "abi: ELF on darwin rejected"
+    expect_abi fail freebsd amd64 "ELF 64-bit LSB executable, x86-64" "abi: unsupported host rejected"
     echo "inspect self-test: $pass ok / $fail bad"
     [ "$fail" -eq 0 ]
 }
@@ -388,6 +442,10 @@ case "$mode" in
     product) bin_name=mcp-example-server ;;
     slice) bin_name=mcp-slice-server ;;
 esac
+
+# Safe-member gate BEFORE extraction: a traversal member would write
+# outside the extract dir (the whitelist runs too late to prevent it).
+unsafe_members_gate "$tarball" inspect || exit 1
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

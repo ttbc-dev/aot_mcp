@@ -136,6 +136,7 @@ fi
 tmp=$(mktemp -d)
 tmp=$(cd "$tmp" && pwd -P)
 trap 'rm -rf "$tmp"' EXIT
+unsafe_members_gate "$tarball" smoke || exit 1
 tar -xzf "$tarball" -C "$tmp"
 top=$(dist_resolve_top "$tmp" smoke) || exit 1
 plain_entries_gate "$top" smoke || exit 1
