@@ -1,53 +1,50 @@
 #!/usr/bin/env bash
-# Build-once-verify-many orchestrator (issue #7, PR #20 hardening).
-# Verifies ONE dist tarball across every M0-F check and writes a
-# manifest.json binding each result to the artifact's SHA256 — the
-# "same artifact" proof the review requires. A missing artifact is an
-# explicit FAIL here (CI contract); the local NOT RUN semantics live in
-# `make dist` / tools/dist_require.sh.
+# Product build-once-verify-many orchestrator (M3-B, issue #61; frozen
+# contract docs/m3-distribution-contract.md). Verifies ONE product dist
+# tarball across the M3-B checks and writes a verification manifest.json
+# binding each result to the artifact's SHA256 — the "same artifact"
+# proof the contract requires. A missing artifact is an explicit FAIL
+# here (CI contract); the local NOT RUN semantics live in `make dist` /
+# tools/dist_require.sh.
 #
-#   dist_verify.sh <tarball> [--out DIR] [--sdk-lib DIR] [--samples N]
+#   dist_verify.sh <tarball> [--out DIR]
 #
-# Checks (all against the same tarball / its extracted binary):
-#   inspect      contents whitelist + dependency gate + sizes
-#   clean-smoke  env -i session from a cwd outside the checkout,
-#                semantic wire oracle
-#   measure      startup/session/bulk wall+RSS observations (sha-checked)
-#   battery      24-case protocol battery at the extracted binary;
-#                summary JSON is parsed — a case FAIL fails the check
-#   sdk          real ruby-sdk client smoke (only with --sdk-lib;
-#                recorded SKIPPED otherwise — never counted as PASS)
+# Checks (all against the same tarball / its extracted tree):
+#   inspect       product contents whitelist + dependency gate + sizes
+#   clean-smoke   env -i session from a cwd outside the checkout,
+#                 semantic product oracle (tools/product_clean_smoke.sh)
+#   cruby-source  the extracted package's documented source layout runs
+#                 under CRuby: ruby examples/stdio_server.rb with the
+#                 bundled session, validated by the product oracle
 #
-# Harness-side env: RUBY (driver + oracle + manifest) and PYTHON
-# (measure) may be overridden; they never enter the clean-env child.
+# Identity gates run before any check (issue #61 negative tests): the
+# artifact name must match RubyMCP::VERSION and the host os/arch, and
+# the package's build manifest.json must bind the extracted binary
+# SHA256, the host platform and the pinned toolchain — a stale, swapped
+# or foreign artifact fails the gate instead of being verified.
+#
+# Harness-side env: RUBY (oracle + manifest) may be overridden; it never
+# enters the clean-env child.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)
 source tools/dist_layout.sh
 
 RUBY=${RUBY:-ruby}
-PYTHON=${PYTHON:-python3}
 
 tarball=""
 out=".tmp/dist-verify"
-sdk_lib=""
-samples=${MEASURE_SAMPLES:-30}
 while [ $# -gt 0 ]; do
     case "$1" in
-        --out|--sdk-lib|--samples)
+        --out)
             [ -n "${2:-}" ] || { echo "dist-verify: flag $1 requires a value" >&2; exit 2; }
-            case "$1" in
-                --out) out=$2 ;;
-                --sdk-lib) sdk_lib=$2 ;;
-                --samples) samples=$2 ;;
-            esac
-            shift 2 ;;
+            out=$2; shift 2 ;;
         -*) echo "dist-verify: unknown flag $1" >&2; exit 2 ;;
         *) [ -z "$tarball" ] || { echo "dist-verify: unexpected extra argument: $1" >&2; exit 2; }
            tarball=$1; shift ;;
     esac
 done
-[ -n "$tarball" ] || { echo "usage: dist_verify.sh <tarball> [--out DIR] [--sdk-lib DIR] [--samples N]" >&2; exit 2; }
+[ -n "$tarball" ] || { echo "usage: dist_verify.sh <tarball> [--out DIR]" >&2; exit 2; }
 [ -f "$tarball" ] || {
     echo "dist-verify: FAIL - artifact $tarball absent" >&2
     echo "dist-verify: run 'make dist' first; if the pinned toolchain is" >&2
@@ -56,54 +53,69 @@ done
 }
 tarball=$(cd "$(dirname "$tarball")" && pwd)/$(basename "$tarball")
 
-# --out starts clean: a stale per-check artifact from an earlier run
-# (e.g. an old sdk-smoke-packaged.json surviving a later SKIPPED sdk
-# check) must not be mistakable for fresh evidence. Only this tool's own
-# outputs are removed — foreign files in --out are left alone.
-mkdir -p "$out"
-rm -rf "$out/extracted" "$out/battery"
-rm -f "$out/inspect.log" "$out/clean-smoke.log" "$out/measure.log" "$out/battery.log" \
-      "$out"/*.log.err "$out/manifest.json" "$out/measure.json" \
-      "$out/bulk-session.jsonl" "$out/sdk-smoke-packaged.json" "$out/sdk-smoke-packaged.json.err"
-out=$(cd "$out" && pwd)
+# Identity gate: exactly the name the authoritative resolvers produce
+# for THIS host and THIS RubyMCP::VERSION. A stale or foreign artifact
+# (wrong version, wrong os/arch) can never be verified.
+expected_name=$(basename "$(tools/dist_name.sh)")
+actual_name=$(basename "$tarball")
+if [ "$actual_name" != "$expected_name" ]; then
+    echo "dist-verify: FAIL - artifact name mismatch: $actual_name (expected $expected_name)" >&2
+    echo "dist-verify: wrong version or wrong host architecture — rebuild with 'make dist'" >&2
+    exit 1
+fi
 
 sha256() { "$RUBY" -rdigest -e 'puts Digest::SHA256.file(ARGV[0]).hexdigest' "$1"; }
 
 tar_sha=$(sha256 "$tarball")
 tar_bytes=$(wc -c < "$tarball" | tr -d ' ')
 
-# Extract once: the binary-level checks (measure, battery, sdk) run
-# against THIS copy; inspect and clean-smoke re-extract their own copy
-# from the SAME tarball. Either way every check is bound to both
-# tarball_sha256 and binary_sha256 in the manifest below.
+# --out starts clean: a stale per-check artifact from an earlier run
+# must not be mistakable for fresh evidence. Only this tool's own
+# outputs are removed — foreign files in --out are left alone.
+mkdir -p "$out"
+rm -rf "$out/extracted"
+rm -f "$out/inspect.log" "$out/clean-smoke.log" "$out/cruby-source.log" \
+      "$out"/*.log.err "$out/manifest.json"
+out=$(cd "$out" && pwd)
+
+# Extract once: the source-layout check runs against THIS copy; inspect
+# and clean-smoke re-extract their own copy from the SAME tarball.
 extract="$out/extracted"
-rm -rf "$extract"
 mkdir -p "$extract"
 tar -xzf "$tarball" -C "$extract"
 top=$(dist_resolve_top "$extract" dist-verify) || exit 1
-# Same plain-entries gate inspect applies: this consumer hashes and
-# later execs the extracted binary, so symlink/fifo/device entries must
-# FAIL here too — resolve_top's [ -d ] follows links.
 plain_entries_gate "$top" dist-verify || exit 1
-bin="$top/bin/mcp-slice-server"
+bin="$top/bin/mcp-example-server"
 session="$top/examples/session.jsonl"
-[ -x "$bin" ] || { echo "dist-verify: FAIL - $bin missing in tarball" >&2; exit 1; }
+pkg_manifest="$top/manifest.json"
+[ -x "$bin" ] || { echo "dist-verify: FAIL - $bin missing or not executable in tarball" >&2; exit 1; }
+[ -f "$session" ] || { echo "dist-verify: FAIL - $session missing in tarball" >&2; exit 1; }
+[ -f "$pkg_manifest" ] || { echo "dist-verify: FAIL - $pkg_manifest missing in tarball" >&2; exit 1; }
 bin_sha=$(sha256 "$bin")
 bin_bytes=$(wc -c < "$bin" | tr -d ' ')
 
-# The path recorded in battery transcripts / the sdk smoke cmd is the
-# repo-relative one when under the checkout — committed evidence must
-# not carry host-absolute worktree paths.
+# The path recorded in committed evidence must not carry host-absolute
+# worktree paths.
 bin_rel=$bin; case "$bin" in "$ROOT"/*) bin_rel=${bin#"$ROOT"/} ;; esac
-
-# Same rule for paths this script itself prints into committed logs:
-# strip the checkout prefix when the path lives under it.
 rel() { case "$1" in "$ROOT"/*) echo "${1#"$ROOT"/}" ;; *) echo "$1" ;; esac; }
 
 echo "dist-verify: artifact"
 echo "  tarball: $(rel "$tarball")"
 echo "  tarball sha256: $tar_sha ($tar_bytes bytes)"
 echo "  binary sha256:  $bin_sha ($bin_bytes bytes)"
+
+# Build-manifest binding: re-derive the identity from the extracted
+# package and refuse a mismatch. Parsed with the harness CRuby's JSON —
+# never with text matching.
+manifest_check() {
+    "$RUBY" "$ROOT/tools/dist_manifest_check.rb" \
+        --package-manifest "$pkg_manifest" \
+        --artifact-name "${actual_name%.tar.gz}" \
+        --binary-sha256 "$bin_sha" \
+        --os "$(uname -s | tr '[:upper:]' '[:lower:]')" \
+        --arch "$(uname -m)" \
+        --pins "$ROOT/docs/pins/toolchain.json"
+}
 
 # run_check <name> <logfile> <cmd...> — log stdout to <logfile>, stderr
 # to <logfile>.err, record exit status.
@@ -125,48 +137,36 @@ run_check() {
     return 0
 }
 
-# Battery wrapper: slice_driver exits 0 even with case FAILs (a recorded
-# divergence is a deliverable) — parse the summary so a case FAIL or a
-# missing summary fails the check.
-battery_check() {
-    "$RUBY" experiments/vertical-slice/slice_driver.rb --runtime native \
-        --bin "$bin_rel" --out "$out/battery" || return $?
-    "$RUBY" -rjson -e '
-        s = JSON.parse(File.read(ARGV[0]))
-        bad = s["cases"].reject { |_k, v| v == "PASS" }
-        if bad.empty?
-          puts "battery: all #{s["cases"].size} cases PASS"
-        else
-          warn "battery: case FAILs: #{bad.map { |k, v| "#{k} (#{v})" }.join("; ")}"
-          exit 1
-        end
-    ' "$out/battery/summary-native.json"
+# CRuby source-layout consumer: from the extracted package, run the
+# documented entry point (require_relative lib layout, no gem install)
+# and validate the transcript with the product oracle.
+cruby_source_check() {
+    local run_dir="$out/cruby-source-run"
+    rm -rf "$run_dir"; mkdir -p "$run_dir"
+    "$RUBY" "$top/examples/stdio_server.rb" < "$session" > "$run_dir/stdout.txt" 2> "$run_dir/stderr.txt"
+    "$RUBY" "$ROOT/tools/verify_session.rb" --profile product "$session" "$run_dir/stdout.txt"
 }
 
 run_check inspect "$out/inspect.log" \
     tools/inspect_package.sh "$tarball"
 run_check clean-smoke "$out/clean-smoke.log" \
-    env "RUBY=$RUBY" tools/clean_runtime_smoke.sh "$tarball"
-run_check measure "$out/measure.log" \
-    "$PYTHON" tools/measure.py --binary "$bin" --session "$session" \
-        --tarball "$tarball" --samples "$samples" --out "$out/measure.json"
-run_check battery "$out/battery.log" battery_check
+    env "RUBY=$RUBY" tools/product_clean_smoke.sh "$tarball"
+run_check build-manifest "$out/build-manifest.log" manifest_check
+run_check cruby-source "$out/cruby-source.log" cruby_source_check
 
-if [ -n "$sdk_lib" ]; then
-    run_check sdk "$out/sdk-smoke-packaged.json" \
-        "$RUBY" -I "$sdk_lib" experiments/vertical-slice/sdk_client_smoke.rb \
-            --runtime native --bin "$bin_rel"
-else
-    CHECK_NAMES+=("sdk"); CHECK_STATUS+=("SKIPPED")
-    echo "== sdk == SKIPPED (no --sdk-lib; never counted as PASS)"
-fi
-
-# Manifest: every check bound to the artifact it ran against.
-manifest="$out/manifest.json"
+# Verification manifest: every check bound to the artifact it ran
+# against, plus the identity the contract requires.
 {
     printf '{\n'
+    printf '  "schema": "ruby-mcp-dist-manifest/1",\n'
+    printf '  "kind": "verification",\n'
     printf '  "recorded_at": "%s",\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     printf '  "platform": {"system": "%s", "machine": "%s"},\n' "$(uname -s)" "$(uname -m)"
+    printf '  "version": "%s",\n' "$(sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' lib/ruby_mcp/version.rb | head -1)"
+    printf '  "pins": {"spinel_commit": "%s", "protocol_revision": "%s"},\n' \
+        "$(tools/spinel_pin.sh --commit)" \
+        "$(sed -n 's/.*"protocol_revision": "\([^"]*\)".*/\1/p' docs/pins/toolchain.json | head -1)"
+    printf '  "source_git_commit": "%s",\n' "$(git rev-parse HEAD)"
     printf '  "artifact": {\n'
     printf '    "tarball": "%s",\n' "${tarball#"$ROOT"/}"
     printf '    "tarball_sha256": "%s",\n' "$tar_sha"
@@ -177,23 +177,15 @@ manifest="$out/manifest.json"
     printf '  "checks": [\n'
     for i in "${!CHECK_NAMES[@]}"; do
         sep=","; [ "$i" -eq $((${#CHECK_NAMES[@]} - 1)) ] && sep=""
-        # A SKIPPED check verified nothing — null shas, never a binding it
-        # did not run against.
-        if [ "${CHECK_STATUS[$i]}" = "SKIPPED" ]; then
-            printf '    {"name": "%s", "status": "SKIPPED", "verified_tarball_sha256": null, "verified_binary_sha256": null}%s\n' \
-                "${CHECK_NAMES[$i]}" "$sep"
-        else
-            printf '    {"name": "%s", "status": "%s", "verified_tarball_sha256": "%s", "verified_binary_sha256": "%s"}%s\n' \
-                "${CHECK_NAMES[$i]}" "${CHECK_STATUS[$i]}" "$tar_sha" "$bin_sha" "$sep"
-        fi
+        printf '    {"name": "%s", "status": "%s", "verified_tarball_sha256": "%s", "verified_binary_sha256": "%s"}%s\n' \
+            "${CHECK_NAMES[$i]}" "${CHECK_STATUS[$i]}" "$tar_sha" "$bin_sha" "$sep"
     done
     printf '  ]\n'
     printf '}\n'
-} > "$manifest"
-
+} > "$out/manifest.json"
 overall=PASS
 for s in "${CHECK_STATUS[@]}"; do
     [ "$s" = "FAIL" ] && overall=FAIL
 done
-echo "dist-verify: $overall (manifest: $(rel "$manifest"))"
+echo "dist-verify: $overall (manifest: $(rel "$out/manifest.json"))"
 [ "$overall" = PASS ]

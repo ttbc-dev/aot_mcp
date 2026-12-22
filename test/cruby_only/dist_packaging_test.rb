@@ -1,0 +1,286 @@
+# frozen_string_literal: true
+
+# Distribution packaging negative controls (M3-B, issue #61). Runs the
+# REAL tools/package.sh / tools/dist_verify.sh machinery against
+# fabricated compilers and fabricated artifacts — no Spinel toolchain
+# required — so the failure modes the frozen contract demands are
+# exercised on every platform's CRuby:
+#
+#   - toolchain absent: stale artifacts removed, honest NOT RUN (exit 0),
+#     never a fake pass
+#   - compiler failure: nonzero exit, no artifact left
+#   - compiler exits 0 without output (missing or empty binary):
+#     nonzero exit, stale archive removed
+#   - wrong binary format/architecture: refused
+#   - dirty git tree: refused (the manifest commit must identify the
+#     packaged source), stale artifacts removed
+#   - positive control: a format-correct fake binary packages cleanly
+#     with a safe archive listing, executable permissions and a
+#     well-formed build manifest
+#   - dist-verify refuses an artifact whose name encodes the wrong
+#     version/architecture; the manifest binding check refuses a
+#     tampered binary SHA256
+#
+# package.sh requires a clean git tree, so every packaging case runs in
+# a scratch copy of the WORKING tree (files as they are right now,
+# committed into a throwaway git repo) — never in the real checkout.
+# This is a CRuby-only observer: it drives shell tooling and fabricates
+# executables with subprocesses (test/cruby_only/ contract). The real
+# toolchain build/evidence path is exercised by the make dist* targets
+# and recorded under docs/results/.
+#
+# Prints "dist_packaging: PASS" and exits 0 only when every control
+# holds; any control failure exits nonzero with the case name.
+
+require "fileutils"
+require "json"
+require "open3"
+require "shellwords"
+require "tmpdir"
+
+ROOT = File.expand_path("../..", __dir__)
+BIN_SRC = "/bin/echo".freeze
+FAILED = []
+
+def report(name, ok, detail = nil)
+  puts format("  %s %s%s", ok ? "ok  " : "FAIL", name, detail ? " — #{detail}" : "")
+  FAILED << name unless ok
+end
+
+def run_cmd(env, *cmd)
+  out, err, status = Open3.capture3(env, *cmd)
+  [out, err, status]
+end
+
+# Copy the CURRENT working tree into a scratch dir and commit it, so
+# package.sh's clean-tree gate sees a well-defined, clean tree whose
+# commit names the files actually packaged. Excludes the real checkout's
+# .git, build/ and .tmp/ scratch.
+def scratch_repo
+  repo = File.join(Dir.mktmpdir, "repo")
+  FileUtils.mkdir_p(repo)
+  Open3.capture3("bash", "-c",
+                 "tar -C \"#{ROOT.shellescape}\" --exclude .git --exclude build --exclude .tmp -cf - . " \
+                 "| tar -C \"#{repo.shellescape}\" -xf -")[2].success? or return nil
+  git = ->(*args) { Open3.capture3("git", "-C", repo, "-c", "user.email=t@e", "-c", "user.name=t", *args) }
+  return nil unless git.call("init", "-q")[2].success? &&
+                    git.call("add", "-A")[2].success? &&
+                    git.call("commit", "-qm", "scratch")[2].success?
+  repo
+end
+
+def fake_compiler(dir, name, behavior)
+  path = File.join(dir, name)
+  body =
+    case behavior
+    when :exit1 then "exit 1"
+    when :no_output then "exit 0"
+    when :empty_file then "touch \"$OUT\"\nexit 0"
+    when :text_file then "echo 'not a binary' > \"$OUT\"\nchmod +x \"$OUT\"\nexit 0"
+    when :real_binary then "cp #{FAKE_BIN.shellescape} \"$OUT\"\nexit 0"
+    end
+  File.write(path, <<~SH)
+    #!/bin/sh
+    OUT=""
+    prev=""
+    for arg in "$@"; do
+      if [ "$prev" = "-o" ]; then OUT="$arg"; fi
+      prev="$arg"
+    done
+    # Non-compile invocations (e.g. --version) have no -o: no-op. An
+    # empty cp destination would copy into the cwd (BSD cp).
+    [ -n "$OUT" ] || exit 0
+    #{body}
+  SH
+  FileUtils.chmod(0o755, path)
+  path
+end
+
+def dist_name(repo)
+  out, _err, status = run_cmd({}, "#{repo}/tools/dist_name.sh")
+  abort "dist_packaging: cannot resolve dist name" unless status.success?
+  # Absolute: package.sh resolves names relative to its repo root, and
+  # every File.exist? below must look inside the SCRATCH repo, not the
+  # real checkout.
+  File.expand_path(out.strip, repo)
+end
+
+def seed_stale_artifacts(repo, tarball)
+  FileUtils.mkdir_p(File.dirname(tarball))
+  File.write(tarball, "stale-bytes")
+end
+
+have_file_tool = Open3.capture3("file", "--version")[2].success?
+
+# A format-correct fake binary for the positive/binding controls:
+# compile a trivial C program with the host toolchain so the file type
+# always matches the host gate (an /bin/echo fallback would be rejected
+# on macOS arm64 — system binaries are universal arm64e slices). No cc
+# on PATH: those controls are recorded NOT RUN.
+def build_fake_binary
+  cc = Open3.capture3("sh", "-c", "command -v cc")[0].strip
+  return nil if cc.empty?
+  bin = File.join(Dir.mktmpdir, "fakebin")
+  _out, _err, status = Open3.capture3(cc, "-x", "c", "-o", bin, "-", stdin_data: "int main(void) { return 0; }")
+  return nil unless status.success? && File.file?(bin)
+  # The host gate must accept it before the controls rely on it.
+  file_type = Open3.capture3("file", "-b", bin)[0]
+  host = "#{RbConfig::CONFIG["host_os"]}"
+  return nil unless file_type.include?("Mach-O") || file_type.include?("ELF")
+  bin
+end
+
+FAKE_BIN = build_fake_binary
+have_fake_bin = !FAKE_BIN.nil? && have_file_tool
+
+puts "== dist packaging negative controls (issue #61) =="
+
+repo = scratch_repo
+abort "dist_packaging: scratch repo preparation failed" unless repo
+tarball = dist_name(repo)
+
+# 1. Toolchain absent: NOT RUN, stale artifacts removed, exit 0.
+seed_stale_artifacts(repo, tarball)
+out, err, status = run_cmd({ "SPINEL" => "/nonexistent/spinel" }, "#{repo}/tools/package.sh")
+report("toolchain absent -> exit 0 NOT RUN, stale tarball removed",
+       status.success? && err.include?("NOT RUN") && !File.exist?(tarball))
+
+# 2. Compiler failure: nonzero, stale tarball removed.
+seed_stale_artifacts(repo, tarball)
+Dir.mktmpdir do |dir|
+  fake = fake_compiler(dir, "spinel-fail", :exit1)
+  _out, err, status = run_cmd({ "SPINEL" => fake }, "#{repo}/tools/package.sh")
+  report("compile failure -> nonzero with reason, stale tarball removed",
+         !status.success? && err.include?("compile failed") && !File.exist?(tarball))
+end
+
+# 3. Compiler exits 0 without output: nonzero, stale tarball removed
+#    (the stale artifact must never survive as "fresh").
+seed_stale_artifacts(repo, tarball)
+Dir.mktmpdir do |dir|
+  fake = fake_compiler(dir, "spinel-noout", :no_output)
+  _out, err, status = run_cmd({ "SPINEL" => fake }, "#{repo}/tools/package.sh")
+  report("compiler exit 0 without output -> nonzero with reason, stale tarball removed",
+         !status.success? && err.include?("is missing") && !File.exist?(tarball))
+end
+
+if have_fake_bin
+  # 4. Compiler exits 0 with an empty output file: nonzero.
+  Dir.mktmpdir do |dir|
+    fake = fake_compiler(dir, "spinel-empty", :empty_file)
+    _out, err, status = run_cmd({ "SPINEL" => fake }, "#{repo}/tools/package.sh")
+    report("empty output file -> nonzero with reason", !status.success? && err.include?("is empty"))
+  end
+
+  # 5. Wrong binary format: refused.
+  Dir.mktmpdir do |dir|
+    fake = fake_compiler(dir, "spinel-text", :text_file)
+    _out, err, status = run_cmd({ "SPINEL" => fake }, "#{repo}/tools/package.sh")
+    report("wrong binary format -> nonzero with reason",
+           !status.success? && err.include?("wrong binary format"))
+  end
+
+  # 6. Positive control: a format-correct fake binary packages cleanly.
+  Dir.mktmpdir do |dir|
+    fake = fake_compiler(dir, "spinel-real", :real_binary)
+    out, err, status = run_cmd({ "SPINEL" => fake }, "#{repo}/tools/package.sh")
+    packaged = status.success? && File.exist?(tarball)
+    report("positive fake-binary packaging -> tarball built", packaged, err.lines.first&.strip)
+    if packaged
+      name = File.basename(tarball, ".tar.gz")
+      listing, _e, ls = run_cmd({}, "tar", "-tzf", tarball)
+      members = listing.lines.map(&:chomp)
+      safe = ls.success? && members.all? { |m| m == name || m.start_with?("#{name}/") } &&
+             members.none? { |m| m.include?("/..") || File.expand_path(m) == m }
+      report("safe archive members (all under #{name}/, no traversal)", safe)
+      staging = File.join(repo, "build/dist/#{name}")
+      bin_mode = File.stat(File.join(staging, "bin/mcp-example-server")).mode & 0o777
+      report("staged binary is 0755 executable", bin_mode == 0o755, format("%o", bin_mode))
+      manifest = JSON.parse(File.read(File.join(staging, "manifest.json")))
+      report("build manifest: schema/version/commit/pin",
+             manifest["schema"] == "ruby-mcp-dist-manifest/1" &&
+             manifest.dig("artifact", "version") == "0.0.0" &&
+             manifest.dig("artifact", "name") == name &&
+             manifest.dig("source", "git_commit").to_s.match?(/\A[0-9a-f]{40}\z/) &&
+             manifest.dig("toolchain", "pin_commit").to_s.match?(/\A[0-9a-f]{40}\z/) &&
+             manifest["binary_sha256"].is_a?(String) && manifest["binary_sha256"].length == 64)
+      report("attribution material staged",
+             File.exist?(File.join(staging, "README.txt")) && File.exist?(File.join(staging, "NOTICE.txt")) &&
+             File.read(File.join(staging, "NOTICE.txt")).include?("ALL RIGHTS RESERVED"))
+      # Stale-artifact invalidation across identities: a differently-named
+      # stale product tarball must not survive a build.
+      stale_old = File.join(repo, "build/dist/mcp-example-server-0.0.0-oldos-oldarch.tar.gz")
+      File.write(stale_old, "stale")
+      _o2, _e2, st2 = run_cmd({ "SPINEL" => fake }, "#{repo}/tools/package.sh")
+      report("stale differently-named artifact removed before build",
+             !File.exist?(stale_old) && st2.success?, _e2.lines.first&.strip)
+
+      # 7. Manifest binding check: accepts the true binding, refuses a
+      #    tampered binary SHA256 (the gate #62 builds on).
+      bin_sha, _e, s = run_cmd({}, "ruby", "-rdigest", "-e",
+                               "puts Digest::SHA256.file(ARGV[0]).hexdigest",
+                               File.join(staging, "bin/mcp-example-server"))
+      abort "dist_packaging: cannot hash staged binary (#{_e})" unless s.success?
+      bin_sha = bin_sha.strip
+      manifest_path = File.join(staging, "manifest.json")
+      _out, _err, status = run_cmd({}, "ruby", "#{repo}/tools/dist_manifest_check.rb",
+                                   "--package-manifest", manifest_path,
+                                   "--artifact-name", name,
+                                   "--binary-sha256", bin_sha,
+                                   "--os", manifest.dig("target", "os"),
+                                   "--arch", manifest.dig("target", "arch"),
+                                   "--pins", "#{repo}/docs/pins/toolchain.json")
+      report("manifest binding accepts the true artifact", status.success?)
+
+      tampered = File.join(dir, "manifest.json")
+      tampered_pkg = JSON.parse(File.read(manifest_path))
+      tampered_pkg["binary_sha256"] = "0" * 64
+      File.write(tampered, JSON.pretty_generate(tampered_pkg))
+      _out, err, status = run_cmd({}, "ruby", "#{repo}/tools/dist_manifest_check.rb",
+                                  "--package-manifest", tampered,
+                                  "--artifact-name", name,
+                                  "--binary-sha256", bin_sha,
+                                  "--os", tampered_pkg.dig("target", "os"),
+                                  "--arch", tampered_pkg.dig("target", "arch"),
+                                  "--pins", "#{repo}/docs/pins/toolchain.json")
+      report("manifest binding refuses a tampered binary SHA256",
+             !status.success? && err.include?("binary_sha256"))
+    end
+  end
+else
+  report("file(1) or #{BIN_SRC} unavailable — format/positive controls skipped", true, "NOT RUN")
+end
+
+# 8. Dirty tree: refused, stale artifacts removed (a tracked-file change
+#    in the scratch repo makes the manifest commit unidentifiable).
+Dir.mktmpdir do |dir|
+  seed_stale_artifacts(repo, tarball)
+  File.write(File.join(repo, "lib/ruby_mcp/version.rb"),
+             File.read(File.join(repo, "lib/ruby_mcp/version.rb")) + "# dirty\n")
+  fake = fake_compiler(dir, "spinel-dirty", :real_binary)
+  _out, err, status = run_cmd({ "SPINEL" => fake }, "#{repo}/tools/package.sh")
+  report("dirty tree -> nonzero with reason, stale artifacts removed",
+         !status.success? && err.include?("dirty git tree") && !File.exist?(tarball))
+end
+
+# 9. dist-verify refuses an artifact whose name encodes the wrong
+#    version/architecture (before any check runs).
+Dir.mktmpdir do |dir|
+  wrong = File.join(dir, "mcp-example-server-9.9.9-wrongos-wrongarch.tar.gz")
+  FileUtils.mkdir_p(File.join(dir, "pkg"))
+  _o, _e, t = run_cmd({}, "tar", "-czf", wrong, "-C", dir, "pkg")
+  abort "dist_packaging: cannot fabricate wrong-name tarball" unless t.success?
+  out_dir = File.join(dir, "out")
+  _out, err, status = run_cmd({ "RUBY" => RbConfig.ruby }, "#{ROOT}/tools/dist_verify.sh", wrong, "--out", out_dir)
+  report("dist-verify refuses wrong version/architecture artifact",
+         !status.success? && err.include?("name mismatch"))
+end
+
+FileUtils.rm_rf(repo)
+
+if FAILED.empty?
+  puts "dist_packaging: PASS"
+else
+  puts "dist_packaging: #{FAILED.size} failure(s)"
+  exit 1
+end

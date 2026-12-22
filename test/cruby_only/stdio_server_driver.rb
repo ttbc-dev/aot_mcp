@@ -249,7 +249,7 @@ CASES = {
     c.check(init.is_a?(Hash) && init["result"]["capabilities"] == { "tools" => {} },
             "initialize capabilities exactly tools")
     c.check(init.is_a?(Hash) &&
-            init["result"]["serverInfo"] == { "name" => "ruby-mcp-example", "version" => "0.1.0" },
+            init["result"]["serverInfo"] == { "name" => "ruby-mcp-example", "version" => "0.0.0" },
             "initialize serverInfo")
     c.check(init.is_a?(Hash) && init["result"]["instructions"] == "Provisional ruby-mcp example server",
             "initialize instructions")

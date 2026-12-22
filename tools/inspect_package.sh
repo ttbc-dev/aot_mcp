@@ -1,8 +1,17 @@
 #!/usr/bin/env bash
-# Inspect an mcp-slice-server dist tarball: contents whitelist, sizes, and
-# a shared-library dependency GATE — not just a listing. Never equates
+# Inspect a distribution tarball: contents whitelist, sizes, and a
+# shared-library dependency GATE — not just a listing. Never equates
 # native compilation with static linking: the otool/ldd evidence plus the
 # allowlist verdict together are the claim.
+#
+# Two layouts are recognized (issue #61):
+#   default / --product : the M3 product artifact
+#       mcp-example-server-<ver>-<os>-<arch> (bin/mcp-example-server,
+#       lib/**, examples/**, README.txt, NOTICE.txt, manifest.json)
+#   --slice             : the historical M0-F slice artifact
+#       mcp-slice-server-<ver>-<os>-<arch> (bin/mcp-slice-server,
+#       README.txt, examples/session.jsonl) — kept for experiment
+#       reproducibility.
 #
 # Ported from devflow-spike tools/inspect_package.sh @ 0b14801f —
 # provenance in THIRD_PARTY.md. The dependency gate (allowlist + FAIL on
@@ -24,8 +33,9 @@
 #   Unsupported platform, or the inspection tool absent -> FAIL:
 #   "cannot inspect" is never a PASS.
 #
-#   inspect_package.sh <tarball>     — inspect and gate
-#   inspect_package.sh --self-test   — feed the gates corrupted listings
+#   inspect_package.sh <tarball>            — inspect and gate (product)
+#   inspect_package.sh --slice <tarball>    — inspect and gate (M0 slice)
+#   inspect_package.sh --self-test          — feed the gates corrupted listings
 set -euo pipefail
 
 source "$(dirname "$0")/dist_layout.sh"
@@ -91,29 +101,64 @@ dep_gate() {
     return "$fail"
 }
 
-# whitelist_gate TOP-NAME — read `tar -tzf` entries on stdin, require
-# every entry to be part of the canonical layout anchored at TOP-NAME:
-# the top dir itself, its bin/ and examples/ subdirs, the three shipped
-# files, nothing else. A match at any other depth or under any other
-# top component FAILs (the old `*/...` globs let a nested binary slip
-# through while the dep gate inspected a different tree). Membership is
-# also required: the three shipped files must all be present (explicit
-# dir entries stay optional — tarballs may omit them), so an incomplete
-# package cannot pass the gate on a subset.
+# whitelist_gate MODE TOP-NAME — read `tar -tzf` entries on stdin,
+# require every entry to be part of the canonical layout anchored at
+# TOP-NAME, and require the required files to be present. A match at any
+# other depth or under any other top component FAILs.
+#
+# Product layout (default): the top dir itself, bin/, lib/** (product
+# source tree), examples/ (reference consumer source + authored session),
+# and the four top-level files. Required: bin/mcp-example-server,
+# lib/ruby_mcp.rb, lib/ruby_mcp/version.rb, examples/stdio_server.rb,
+# examples/session.jsonl, README.txt, NOTICE.txt, manifest.json.
+#
+# Slice layout (--slice): the historical M0-F layout.
 whitelist_gate() {
-    local name=$1 entry fail=0 have_bin=0 have_readme=0 have_session=0
+    local mode=$1 name=$2 entry fail=0
+    local have_bin=0 have_readme=0 have_notice=0 have_manifest=0 have_lib=0 have_version=0
+    local have_example=0 have_session=0
     while IFS= read -r entry; do
-        case "$entry" in
-            "$name/"|"$name/bin/"|"$name/examples/") ;;
-            "$name/bin/mcp-slice-server") have_bin=1 ;;
-            "$name/README.txt") have_readme=1 ;;
-            "$name/examples/session.jsonl") have_session=1 ;;
-            *) echo "inspect: UNEXPECTED entry: $entry" >&2; fail=1 ;;
+        case "$mode" in
+        product)
+            case "$entry" in
+                "$name/"|"$name/bin/"|"$name/lib/"|"$name/examples/"|"$name/examples/stdio_server/"|"$name/examples/stdio_server/tools/") ;;
+                "$name/bin/mcp-example-server") have_bin=1 ;;
+                "$name/README.txt") have_readme=1 ;;
+                "$name/NOTICE.txt") have_notice=1 ;;
+                "$name/manifest.json") have_manifest=1 ;;
+                "$name/lib/ruby_mcp.rb") have_lib=1 ;;
+                "$name/lib/ruby_mcp/version.rb") have_version=1 ;;
+                "$name/examples/stdio_server.rb") have_example=1 ;;
+                "$name/examples/session.jsonl") have_session=1 ;;
+                "$name/examples/stdio_server/tools/"*) ;;
+                "$name/lib/"*) ;;
+                *) echo "inspect: UNEXPECTED entry: $entry" >&2; fail=1 ;;
+            esac ;;
+        slice)
+            case "$entry" in
+                "$name/"|"$name/bin/"|"$name/examples/") ;;
+                "$name/bin/mcp-slice-server") have_bin=1 ;;
+                "$name/README.txt") have_readme=1 ;;
+                "$name/examples/session.jsonl") have_session=1 ;;
+                *) echo "inspect: UNEXPECTED entry: $entry" >&2; fail=1 ;;
+            esac ;;
         esac
     done
-    [ "$have_bin" -eq 1 ] || { echo "inspect: FAIL - missing $name/bin/mcp-slice-server" >&2; fail=1; }
-    [ "$have_readme" -eq 1 ] || { echo "inspect: FAIL - missing $name/README.txt" >&2; fail=1; }
-    [ "$have_session" -eq 1 ] || { echo "inspect: FAIL - missing $name/examples/session.jsonl" >&2; fail=1; }
+    case "$mode" in
+    product)
+        [ "$have_bin" -eq 1 ] || { echo "inspect: FAIL - missing $name/bin/mcp-example-server" >&2; fail=1; }
+        [ "$have_readme" -eq 1 ] || { echo "inspect: FAIL - missing $name/README.txt" >&2; fail=1; }
+        [ "$have_notice" -eq 1 ] || { echo "inspect: FAIL - missing $name/NOTICE.txt" >&2; fail=1; }
+        [ "$have_manifest" -eq 1 ] || { echo "inspect: FAIL - missing $name/manifest.json" >&2; fail=1; }
+        [ "$have_lib" -eq 1 ] || { echo "inspect: FAIL - missing $name/lib/ruby_mcp.rb" >&2; fail=1; }
+        [ "$have_version" -eq 1 ] || { echo "inspect: FAIL - missing $name/lib/ruby_mcp/version.rb" >&2; fail=1; }
+        [ "$have_example" -eq 1 ] || { echo "inspect: FAIL - missing $name/examples/stdio_server.rb" >&2; fail=1; }
+        [ "$have_session" -eq 1 ] || { echo "inspect: FAIL - missing $name/examples/session.jsonl" >&2; fail=1; } ;;
+    slice)
+        [ "$have_bin" -eq 1 ] || { echo "inspect: FAIL - missing $name/bin/mcp-slice-server" >&2; fail=1; }
+        [ "$have_readme" -eq 1 ] || { echo "inspect: FAIL - missing $name/README.txt" >&2; fail=1; }
+        [ "$have_session" -eq 1 ] || { echo "inspect: FAIL - missing $name/examples/session.jsonl" >&2; fail=1; } ;;
+    esac
     return "$fail"
 }
 
@@ -129,13 +174,13 @@ self_test() {
             else echo "  ok   $label"; pass=$((pass+1)); fi
         fi
     }
-    expect_wl() { # expect_wl <want:pass|fail> <top-name> <label> <<< entries
-        local want=$1 name=$2 label=$3
+    expect_wl() { # expect_wl <mode> <want:pass|fail> <top-name> <label> <<< entries
+        local mode=$1 want=$2 name=$3 label=$4
         if [ "$want" = pass ]; then
-            if whitelist_gate "$name" >/dev/null 2>&1; then echo "  ok   $label"; pass=$((pass+1));
+            if whitelist_gate "$mode" "$name" >/dev/null 2>&1; then echo "  ok   $label"; pass=$((pass+1));
             else echo "  FAIL $label (whitelist rejected a canonical listing)"; fail=$((fail+1)); fi
         else
-            if whitelist_gate "$name" >/dev/null 2>&1; then echo "  FAIL $label (whitelist accepted a bad listing)"; fail=$((fail+1));
+            if whitelist_gate "$mode" "$name" >/dev/null 2>&1; then echo "  FAIL $label (whitelist accepted a bad listing)"; fail=$((fail+1));
             else echo "  ok   $label"; pass=$((pass+1)); fi
         fi
     }
@@ -198,7 +243,8 @@ libm.so.6
 libssl.so.3
 EOF
     # Contents whitelist — anchored at the resolved top-dir name.
-    expect_wl pass pkg "whitelist: canonical listing" <<'EOF'
+    # Slice layout (historical M0-F artifact).
+    expect_wl slice pass pkg "slice whitelist: canonical listing" <<'EOF'
 pkg/
 pkg/bin/
 pkg/bin/mcp-slice-server
@@ -206,19 +252,19 @@ pkg/README.txt
 pkg/examples/
 pkg/examples/session.jsonl
 EOF
-    expect_wl pass pkg "whitelist: dir entries optional" <<'EOF'
+    expect_wl slice pass pkg "slice whitelist: dir entries optional" <<'EOF'
 pkg/bin/mcp-slice-server
 pkg/README.txt
 pkg/examples/session.jsonl
 EOF
-    expect_wl fail pkg "whitelist: nested binary rejected" <<'EOF'
+    expect_wl slice fail pkg "slice whitelist: nested binary rejected" <<'EOF'
 pkg/
 pkg/bin/mcp-slice-server
 pkg/README.txt
 pkg/examples/session.jsonl
 pkg/nested/bin/mcp-slice-server
 EOF
-    expect_wl fail pkg "whitelist: second top component rejected" <<'EOF'
+    expect_wl slice fail pkg "slice whitelist: second top component rejected" <<'EOF'
 pkg/
 pkg/bin/mcp-slice-server
 pkg/README.txt
@@ -226,16 +272,93 @@ pkg/examples/session.jsonl
 evil/
 evil/bin/mcp-slice-server
 EOF
-    expect_wl fail pkg "whitelist: extra file rejected" <<'EOF'
+    expect_wl slice fail pkg "slice whitelist: extra file rejected" <<'EOF'
 pkg/
 pkg/bin/mcp-slice-server
 pkg/README.txt
 pkg/examples/session.jsonl
 pkg/bin/extra-tool
 EOF
-    expect_wl fail pkg "whitelist: missing README/session rejected" <<'EOF'
+    expect_wl slice fail pkg "slice whitelist: missing README/session rejected" <<'EOF'
 pkg/
 pkg/bin/mcp-slice-server
+EOF
+    # Product layout (M3-B artifact).
+    expect_wl product pass pkg "product whitelist: canonical listing" <<'EOF'
+pkg/
+pkg/bin/
+pkg/bin/mcp-example-server
+pkg/lib/
+pkg/lib/ruby_mcp.rb
+pkg/lib/ruby_mcp/
+pkg/lib/ruby_mcp/version.rb
+pkg/lib/ruby_mcp/server.rb
+pkg/examples/
+pkg/examples/stdio_server.rb
+pkg/examples/stdio_server/
+pkg/examples/stdio_server/tools/
+pkg/examples/stdio_server/tools/echo_tool.rb
+pkg/examples/session.jsonl
+pkg/README.txt
+pkg/NOTICE.txt
+pkg/manifest.json
+EOF
+    expect_wl product fail pkg "product whitelist: slice binary rejected" <<'EOF'
+pkg/
+pkg/bin/mcp-example-server
+pkg/lib/ruby_mcp.rb
+pkg/lib/ruby_mcp/version.rb
+pkg/examples/stdio_server.rb
+pkg/examples/session.jsonl
+pkg/README.txt
+pkg/NOTICE.txt
+pkg/manifest.json
+pkg/bin/mcp-slice-server
+EOF
+    expect_wl product fail pkg "product whitelist: missing manifest rejected" <<'EOF'
+pkg/
+pkg/bin/mcp-example-server
+pkg/lib/ruby_mcp.rb
+pkg/lib/ruby_mcp/version.rb
+pkg/examples/stdio_server.rb
+pkg/examples/session.jsonl
+pkg/README.txt
+pkg/NOTICE.txt
+EOF
+    expect_wl product fail pkg "product whitelist: missing NOTICE rejected" <<'EOF'
+pkg/
+pkg/bin/mcp-example-server
+pkg/lib/ruby_mcp.rb
+pkg/lib/ruby_mcp/version.rb
+pkg/examples/stdio_server.rb
+pkg/examples/session.jsonl
+pkg/README.txt
+pkg/manifest.json
+EOF
+    expect_wl product fail pkg "product whitelist: path traversal member rejected" <<'EOF'
+pkg/
+pkg/bin/mcp-example-server
+pkg/lib/ruby_mcp.rb
+pkg/lib/ruby_mcp/version.rb
+pkg/examples/stdio_server.rb
+pkg/examples/session.jsonl
+pkg/README.txt
+pkg/NOTICE.txt
+pkg/manifest.json
+pkg/../evil
+EOF
+    expect_wl product fail pkg "product whitelist: second top component rejected" <<'EOF'
+pkg/
+pkg/bin/mcp-example-server
+pkg/lib/ruby_mcp.rb
+pkg/lib/ruby_mcp/version.rb
+pkg/examples/stdio_server.rb
+pkg/examples/session.jsonl
+pkg/README.txt
+pkg/NOTICE.txt
+pkg/manifest.json
+evil/
+evil/bin/mcp-example-server
 EOF
     # Layout resolution — exactly one top-level directory.
     expect_top pass "mkdir pkg" "layout: single top dir"
@@ -254,8 +377,17 @@ if [ "${1:-}" = "--self-test" ]; then
     exit $?
 fi
 
-tarball=${1:?usage: inspect_package.sh <tarball> | --self-test}
+mode=product
+case "${1:-}" in
+    --slice) mode=slice; shift ;;
+    --product) mode=product; shift ;;
+esac
+tarball=${1:?usage: inspect_package.sh [--slice|--product] <tarball> | --self-test}
 [ -f "$tarball" ] || { echo "inspect: no such tarball: $tarball" >&2; exit 1; }
+case "$mode" in
+    product) bin_name=mcp-example-server ;;
+    slice) bin_name=mcp-slice-server ;;
+esac
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -264,14 +396,14 @@ top=$(dist_resolve_top "$tmp" inspect) || exit 1
 name=${top##*/}
 # Inspect via the path relative to the extract dir so committed evidence
 # carries no host-absolute mktemp paths.
-rel="$name/bin/mcp-slice-server"
-bin="$top/bin/mcp-slice-server"
+rel="$name/bin/$bin_name"
+bin="$top/bin/$bin_name"
 
 echo "== contents (tar -tzf) =="
 tar -tzf "$tarball"
 
 echo "== contents whitelist (anchored at $name/) =="
-whitelist_gate "$name" < <(tar -tzf "$tarball") || exit 1
+whitelist_gate "$mode" "$name" < <(tar -tzf "$tarball") || exit 1
 plain_entries_gate "$top" inspect || exit 1
 echo "whitelist: ok"
 
