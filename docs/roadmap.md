@@ -76,8 +76,45 @@ CRuby↔Spinel behavior parity, real-client interoperability, and
 packaging/distribution on macOS arm64 and Linux x86-64 (clean-runtime
 execution of the native binary).
 
-Done when: packaged binaries serve a real client in a clean environment
-on both platforms, with measured startup/size evidence.
+The frozen contract is
+[m3-distribution-contract.md](m3-distribution-contract.md) (#60,
+2026-12-21). It reconciles the M2-H hand-off (actual API, 18/18 product
+tests, 13-case wire matrix, pinned ruby-sdk interop, pins), defines the
+target matrix and oracles (CRuby 3.4.13/4.0.10, 4.0.10
+frozen-string-literal oracle, pinned Spinel `22e95820` macOS arm64 and
+Linux x86-64, pinned ruby-sdk `87cb94cc` plus MCP Inspector 2.13.0),
+the candidate artifact shape and SHA256-bound identity, clean-runtime
+isolation, dependency allowlist, embed/license inventory, measurement
+workloads and the negative-control matrix. M2's scoped conditions
+(synchronous ping limit, completed-ID reuse/history cap, consumer
+security responsibilities) are carried forward as classified limits, not
+silently upgraded.
+
+Execution graph: `#60 → #61 → #62 → {#63, #64, #65} → #66`.
+
+- #61 M3-B: build versioned candidate distribution artifacts from the
+  product server (product-lib reference binary, deterministic name and
+  version source, manifest.json, stale-artifact removal).
+- #62 M3-C: bind distribution verification to immutable candidate
+  artifacts (SHA256 manifest, mismatched/stale artifact negative
+  controls).
+- #63 M3-D: verify cross-runtime wire parity and independent MCP client
+  interoperability on the packaged binary (wire matrix + ruby-sdk +
+  Inspector 2.13.0, negotiated revision recorded).
+- #64 M3-E: prove clean-runtime execution and audit native dependency
+  provenance (`env -i`, outside checkout, dependency allowlist,
+  embed/license inventory).
+- #65 M3-F: measure package size, startup and runtime resource usage
+  (the contract's five workloads, both platforms).
+- #66 M3-G: gate M3 distribution readiness and hand off verified
+  candidates to M4 (required legs PASS or explicit maintainer
+  acceptance; support matrix and limitations; M2 conditions escalated).
+
+Done when: the SHA256-bound candidate artifacts serve the authored wire
+matrix and both real clients in a clean environment on both platforms,
+with measured startup/size evidence and the M4 hand-off recorded.
+Candidate distribution only — no public release, tag, license adoption
+or API freeze in M3 (those are M4).
 
 ## M4 — Initial OSS Release
 

@@ -96,6 +96,17 @@ are marked accordingly.
   M1 delivers the protocol core against
   [docs/protocol-core.md](docs/protocol-core.md); the public API is
   still not frozen (M4 owns the v0.x API freeze).
+- M3 work follows the frozen
+  [docs/m3-distribution-contract.md](docs/m3-distribution-contract.md)
+  (#60): candidate distribution artifacts are SHA256-bound, verified
+  build-once-verify-many on CRuby 3.4.13/4.0.10 (plus the separate
+  4.0.10 frozen-string-literal oracle) and pinned Spinel `22e95820`
+  native binaries on macOS arm64 and Linux x86-64, with the pinned
+  ruby-sdk and MCP Inspector 2.13.0 as harness-only real clients. M2's
+  carried conditions (synchronous ping limit, completed-ID
+  reuse/history cap, consumer security responsibilities) stay named
+  limits and are never silently upgraded. M3 produces candidates only —
+  no tag, release, license adoption or API freeze before M4.
 - Do not expand scope: no HTTP transports, OAuth, MCP client,
   Resources/Prompts/sampling support, or multi-protocol-generation
   support unless an issue explicitly says so.
