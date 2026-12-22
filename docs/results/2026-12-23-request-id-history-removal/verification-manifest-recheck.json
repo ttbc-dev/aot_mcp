@@ -1,0 +1,36 @@
+{
+  "schema": "ruby-mcp-dist-manifest/1",
+  "kind": "verification",
+  "recorded_at": "2026-12-22T23:13:39Z",
+  "platform": {"system": "Darwin", "machine": "arm64"},
+  "version": "0.0.0",
+  "pins": {"spinel_ref": "master-22e95820", "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3", "cruby_development": "4.0.10", "cruby_minimum_series": "3.4.13", "protocol_revision": "2025-11-25"},
+  "build_command": "/Users/shin/.local/spinel-master-22e95820/bin/spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+  "source_git_commit": "8afa0276ecd5b862187a96af6c5b4c289cdaf3aa",
+  "artifact_source_git_commit": "8afa0276ecd5b862187a96af6c5b4c289cdaf3aa",
+  "artifact_source_tree_sha256": "9c4391efecd66ded35b16f03bec7c370377b213aa03a8160881cd6fb12ed10a8",
+  "artifact": {
+    "tarball": "build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz",
+    "tarball_sha256": "8672542ea796be3039a72fb47845d3ee24d6e5154887b5f19ca8ee2744d1d12e",
+    "tarball_bytes": 1149868,
+    "binary_sha256": "4a0511c8ef4e8943623d6e517defc929b168c143cc6c6069a731b569aaa0d3fa",
+    "binary_bytes": 2741184
+  },
+  "integrity": {
+    "tarball_sha256_before": "8672542ea796be3039a72fb47845d3ee24d6e5154887b5f19ca8ee2744d1d12e",
+    "tarball_sha256_after": "8672542ea796be3039a72fb47845d3ee24d6e5154887b5f19ca8ee2744d1d12e",
+    "binary_sha256_before": "4a0511c8ef4e8943623d6e517defc929b168c143cc6c6069a731b569aaa0d3fa",
+    "binary_sha256_after": "4a0511c8ef4e8943623d6e517defc929b168c143cc6c6069a731b569aaa0d3fa",
+    "source_tree_sha256_before": "9c4391efecd66ded35b16f03bec7c370377b213aa03a8160881cd6fb12ed10a8",
+    "source_tree_sha256_after": "9c4391efecd66ded35b16f03bec7c370377b213aa03a8160881cd6fb12ed10a8",
+    "unchanged": true
+  },
+  "candidate_manifest": {"path": "docs/results/2026-12-23-request-id-history-removal/verification-manifest.json", "sha256": "527ddc789838bb6db4234cd13188d8819c50c4d68e8dafd79c32e54cf76e1df9"},
+  "required": true,
+  "checks": [
+    {"name": "build-manifest", "status": "PASS", "verified_tarball_sha256": "8672542ea796be3039a72fb47845d3ee24d6e5154887b5f19ca8ee2744d1d12e", "verified_binary_sha256": "4a0511c8ef4e8943623d6e517defc929b168c143cc6c6069a731b569aaa0d3fa", "verified_source_tree_sha256": "9c4391efecd66ded35b16f03bec7c370377b213aa03a8160881cd6fb12ed10a8", "verified_source_git_commit": "8afa0276ecd5b862187a96af6c5b4c289cdaf3aa"},
+    {"name": "inspect", "status": "PASS", "verified_tarball_sha256": "8672542ea796be3039a72fb47845d3ee24d6e5154887b5f19ca8ee2744d1d12e", "verified_binary_sha256": "4a0511c8ef4e8943623d6e517defc929b168c143cc6c6069a731b569aaa0d3fa", "verified_source_tree_sha256": "9c4391efecd66ded35b16f03bec7c370377b213aa03a8160881cd6fb12ed10a8", "verified_source_git_commit": "8afa0276ecd5b862187a96af6c5b4c289cdaf3aa"},
+    {"name": "clean-smoke", "status": "PASS", "verified_tarball_sha256": "8672542ea796be3039a72fb47845d3ee24d6e5154887b5f19ca8ee2744d1d12e", "verified_binary_sha256": "4a0511c8ef4e8943623d6e517defc929b168c143cc6c6069a731b569aaa0d3fa", "verified_source_tree_sha256": "9c4391efecd66ded35b16f03bec7c370377b213aa03a8160881cd6fb12ed10a8", "verified_source_git_commit": "8afa0276ecd5b862187a96af6c5b4c289cdaf3aa"},
+    {"name": "cruby-source", "status": "PASS", "verified_tarball_sha256": "8672542ea796be3039a72fb47845d3ee24d6e5154887b5f19ca8ee2744d1d12e", "verified_binary_sha256": "4a0511c8ef4e8943623d6e517defc929b168c143cc6c6069a731b569aaa0d3fa", "verified_source_tree_sha256": "9c4391efecd66ded35b16f03bec7c370377b213aa03a8160881cd6fb12ed10a8", "verified_source_git_commit": "8afa0276ecd5b862187a96af6c5b4c289cdaf3aa"}
+  ]
+}

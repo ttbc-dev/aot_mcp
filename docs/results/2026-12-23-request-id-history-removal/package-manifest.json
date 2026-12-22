@@ -1,0 +1,11 @@
+{
+  "schema": "ruby-mcp-dist-manifest/1",
+  "kind": "build",
+  "recorded_at": "2026-12-22T23:13:22Z",
+  "artifact": {"name": "mcp-example-server-0.0.0-darwin-arm64", "version": "0.0.0", "version_source": "lib/ruby_mcp/version.rb RubyMCP::VERSION"},
+  "source": {"git_commit": "8afa0276ecd5b862187a96af6c5b4c289cdaf3aa", "tree_clean": true, "server_source": "examples/stdio_server.rb", "library_sources": "lib/**/*.rb", "source_tree_sha256": "9c4391efecd66ded35b16f03bec7c370377b213aa03a8160881cd6fb12ed10a8"},
+  "toolchain": {"pin_ref": "master-22e95820", "pin_commit": "22e9582018369e9156ac36a2ccf599dede7916c3", "resolved_bin": "~/.local/spinel-master-22e95820/bin/spinel", "resolved_bin_sha256": "0be86c3ac1f719f941fcbafe3465c2a911301c72084d62d2755140d13c9490fa", "version_output": "spinel unreleased (22e95820) [apple clang 21.0.0 (cc)]", "compile_command": "/Users/shin/.local/spinel-master-22e95820/bin/spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server"},
+  "target": {"os": "darwin", "arch": "arm64", "file_type": "Mach-O 64-bit executable arm64"},
+  "pins": {"protocol_revision": "2025-11-25", "cruby_development": "4.0.10", "cruby_minimum_series": "3.4.13", "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3"},
+  "binary_sha256": "4a0511c8ef4e8943623d6e517defc929b168c143cc6c6069a731b569aaa0d3fa"
+}
