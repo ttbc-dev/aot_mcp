@@ -18,7 +18,10 @@
   ok   dist-verify refuses wrong version/architecture artifact
   ok   dist-verify removes stale --out evidence before failing gates
   ok   inspect refuses traversal archive member before extraction
-  ok   dist-verify refuses traversal archive member
+  ok   dist-verify refuses traversal archive member via unsafe_members_gate
   ok   traversal member never extracted outside the extract dir
-  ok   cruby-source FAILs when the extracted source server exits 1
+  ok   inspect refuses symlink archive member before extraction
+  ok   dist-verify refuses symlink archive member via unsafe_members_gate
+  ok   binding gate passes for a valid manifest and cruby-source FAILs on server exit 1
+  ok   failed binding gate stops packaged-code execution (clean-smoke/cruby-source SKIPPED, nothing executed)
 dist_packaging: PASS

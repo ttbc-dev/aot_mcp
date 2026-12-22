@@ -45,11 +45,12 @@ mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server
 == contents whitelist (anchored at mcp-example-server-0.0.0-darwin-arm64/) ==
 whitelist: ok
 == sizes ==
-tarball_bytes=1154458
+tarball_bytes=1154443
 binary_bytes=2758096
 extracted_tree_bytes=3010378
 == file type ==
 mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server: Mach-O 64-bit executable arm64
+host ABI gate (darwin-arm64): PASS
 == shared libraries + dependency gate ==
 mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server:
 	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
