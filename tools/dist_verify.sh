@@ -10,12 +10,16 @@
 #   dist_verify.sh <tarball> [--out DIR]
 #
 # Checks (all against the same tarball / its extracted tree):
-#   inspect       product contents whitelist + dependency gate + sizes
-#   clean-smoke   env -i session from a cwd outside the checkout,
-#                 semantic product oracle (tools/product_clean_smoke.sh)
-#   cruby-source  the extracted package's documented source layout runs
-#                 under CRuby: ruby examples/stdio_server.rb with the
-#                 bundled session, validated by the product oracle
+#   build-manifest  package manifest.json binding (binary SHA256,
+#                   platform, pin, compiler identity, source commit) —
+#                   runs FIRST; a failed binding skips everything below
+#   inspect         product contents whitelist + host ABI gate +
+#                   dependency gate + sizes
+#   clean-smoke     env -i session from a cwd outside the checkout,
+#                   semantic product oracle (tools/product_clean_smoke.sh)
+#   cruby-source    the extracted package's documented source layout runs
+#                   under CRuby: ruby examples/stdio_server.rb with the
+#                   bundled session, validated by the product oracle
 #
 # Identity gates run before any check (issue #61 negative tests): the
 # artifact name must match RubyMCP::VERSION and the host os/arch, and
@@ -161,22 +165,28 @@ cruby_source_check() {
     "$RUBY" "$ROOT/tools/verify_session.rb" --profile product "$session" "$run_dir/stdout.txt"
 }
 
-run_check inspect "$out/inspect.log" \
-    tools/inspect_package.sh "$tarball"
-# Identity binding runs BEFORE any check that executes packaged code: a
-# binary whose SHA256 is not bound to the build manifest must NEVER run.
-# A failed binding is a hard gate — clean-smoke and cruby-source are
-# recorded SKIPPED and never executed.
+# Identity binding runs FIRST, before any check that inspects or
+# executes packaged code: inspect runs ldd/otool on the extracted binary
+# (ldd is not guaranteed safe on untrusted binaries) and clean-smoke
+# executes it. A binary whose SHA256 is not bound to the build manifest
+# must never be probed or run. A failed binding is a hard gate —
+# inspect/clean-smoke/cruby-source are recorded SKIPPED and never run.
 run_check build-manifest "$out/build-manifest.log" manifest_check
+if [ "${CHECK_STATUS[0]}" = "PASS" ]; then
+    run_check inspect "$out/inspect.log" \
+        tools/inspect_package.sh "$tarball"
+fi
 if [ "${CHECK_STATUS[0]}" = "PASS" ] && [ "${CHECK_STATUS[1]}" = "PASS" ]; then
     run_check clean-smoke "$out/clean-smoke.log" \
         env "RUBY=$RUBY" tools/product_clean_smoke.sh "$tarball"
     run_check cruby-source "$out/cruby-source.log" cruby_source_check
 else
-    echo "== clean-smoke == SKIPPED (inspect/build-manifest gate failed; unbound binary never executed)"
-    echo "== cruby-source == SKIPPED (inspect/build-manifest gate failed; unbound package never executed)"
-    CHECK_NAMES+=("clean-smoke"); CHECK_STATUS+=("SKIPPED")
-    CHECK_NAMES+=("cruby-source"); CHECK_STATUS+=("SKIPPED")
+    for skipped in inspect clean-smoke cruby-source; do
+        if ! printf '%s\n' "${CHECK_NAMES[@]}" | grep -qx "$skipped"; then
+            echo "== $skipped == SKIPPED (build-manifest binding failed; unbound package never inspected or executed)"
+            CHECK_NAMES+=("$skipped"); CHECK_STATUS+=("SKIPPED")
+        fi
+    done
 fi
 
 # Verification manifest: every check bound to the artifact it ran

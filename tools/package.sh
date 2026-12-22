@@ -97,9 +97,13 @@ mkdir -p build/bin build/dist
 # Remove any prior binary first: a compiler that exits 0 without writing
 # output must not let a stale artifact be packaged as fresh.
 rm -f build/bin/mcp-example-server
-compile_cmd="$SPINEL_BIN examples/stdio_server.rb -I lib -o build/bin/mcp-example-server"
-if ! $compile_cmd; then
-    echo "dist: FAIL - compile failed: $compile_cmd" >&2
+# Invoke via an array so a compiler path containing spaces (e.g. a
+# $HOME with spaces on macOS) is never word-split; the manifest records
+# the readable command line.
+compile_cmd=("$SPINEL_BIN" examples/stdio_server.rb -I lib -o build/bin/mcp-example-server)
+compile_cmd_display="$SPINEL_BIN examples/stdio_server.rb -I lib -o build/bin/mcp-example-server"
+if ! "${compile_cmd[@]}"; then
+    echo "dist: FAIL - compile failed: $compile_cmd_display" >&2
     exit 1
 fi
 
@@ -262,7 +266,7 @@ case "$spinel_bin_resolved" in "$HOME"|"$HOME"/*) bin_rel_display="~${spinel_bin
     printf '  "source": {"git_commit": "%s", "tree_clean": true, "server_source": "examples/stdio_server.rb", "library_sources": "lib/**/*.rb"},\n' \
         "$git_commit"
     printf '  "toolchain": {"pin_ref": "%s", "pin_commit": "%s", "resolved_bin": "%s", "resolved_bin_sha256": "%s", "version_output": "%s", "compile_command": "%s"},\n' \
-        "$spinel_ref" "$spinel_commit" "$bin_rel_display" "$spinel_bin_sha" "$spinel_version_output" "$compile_cmd"
+        "$spinel_ref" "$spinel_commit" "$bin_rel_display" "$spinel_bin_sha" "$spinel_version_output" "$compile_cmd_display"
     printf '  "target": {"os": "%s", "arch": "%s", "file_type": "%s"},\n' \
         "$os" "$arch" "$(printf '%s' "$file_type" | sed 's/"/\\"/g')"
     printf '  "pins": {"protocol_revision": "%s", "cruby_development": "%s", "cruby_minimum_series": "%s", "spinel_commit": "%s"},\n' \

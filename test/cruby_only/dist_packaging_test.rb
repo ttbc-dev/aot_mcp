@@ -194,6 +194,17 @@ Dir.mktmpdir do |dir|
 end
 
 if have_fake_bin
+  # 3b. Compiler path containing spaces: the compile invocation must not
+  #     word-split the resolved compiler path.
+  Dir.mktmpdir do |dir|
+    spaced_dir = File.join(dir, "dir with spaces")
+    FileUtils.mkdir_p(spaced_dir)
+    fake = fake_compiler(spaced_dir, "spinel path", :real_binary)
+    _out, err, status = run_cmd({ "SPINEL" => fake }, "#{repo}/tools/package.sh")
+    report("compiler path with spaces -> packaging succeeds",
+           status.success? && File.exist?(tarball), err.lines.first&.strip)
+  end
+
   # 4. Compiler exits 0 with an empty output file: nonzero.
   Dir.mktmpdir do |dir|
     fake = fake_compiler(dir, "spinel-empty", :empty_file)
@@ -481,10 +492,11 @@ if have_fake_bin
     _out, _err, status = run_cmd({ "RUBY" => RbConfig.ruby }, "#{ROOT}/tools/dist_verify.sh", bad, "--out", out_dir)
     vmanifest = JSON.parse(File.read(File.join(out_dir, "manifest.json"))) rescue {}
     statuses = (vmanifest["checks"] || []).to_h { |c| [c["name"], c["status"]] }
-    report("failed binding gate stops packaged-code execution (clean-smoke/cruby-source SKIPPED, nothing executed)",
+    report("failed binding gate stops inspection/execution (inspect/clean-smoke/cruby-source SKIPPED, nothing probed or run)",
            !status.success? &&
-           statuses["inspect"] == "PASS" && statuses["build-manifest"] == "FAIL" &&
+           statuses["build-manifest"] == "FAIL" && statuses["inspect"] == "SKIPPED" &&
            statuses["clean-smoke"] == "SKIPPED" && statuses["cruby-source"] == "SKIPPED" &&
+           !File.exist?(File.join(out_dir, "inspect.log")) &&
            !File.exist?(File.join(out_dir, "clean-smoke.log")) &&
            !File.exist?(File.join(out_dir, "cruby-source-run")))
   end

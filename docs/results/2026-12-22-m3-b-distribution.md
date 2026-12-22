@@ -45,7 +45,7 @@ API freeze).
 | Product artifact build | versioned name, product-lib binary, manifest.json inside package, atomic write, stale removal | `mcp-example-server-0.0.0-darwin-arm64.tar.gz`, tarball sha256 `3026770c…f3646df`, binary sha256 `25ac3158…b5cb2f2`, build manifest committed | PASS | [dist-build-inspect.log](2026-12-22-m3-b-distribution/dist-build-inspect.log), [package-manifest.json](2026-12-22-m3-b-distribution/package-manifest.json) |
 | Contents inspection + dependency gate | product whitelist + host ABI gate + otool allowlist (libSystem only) | whitelist ok; host ABI gate PASS; `/usr/lib/libSystem.B.dylib` only; binary Mach-O arm64 | PASS | [dist-build-inspect.log](2026-12-22-m3-b-distribution/dist-build-inspect.log) |
 | Clean-runtime smoke | env -i, empty PATH, cwd outside checkout, product oracle | initialize + tools/list + 3× tools/call verified semantically | PASS | [dist-smoke.log](2026-12-22-m3-b-distribution/dist-smoke.log) |
-| dist-verify (build once, verify many) | all checks against ONE tarball, SHA256-bound manifest; identity binding runs before any packaged code executes | inspect → build-manifest → clean-smoke → cruby-source all PASS, bound to tarball `3026770c…` | PASS | [dist-verify.log](2026-12-22-m3-b-distribution/dist-verify.log), [verification-manifest.json](2026-12-22-m3-b-distribution/verification-manifest.json) |
+| dist-verify (build once, verify many) | all checks against ONE tarball, SHA256-bound manifest; identity binding runs before any packaged code is inspected or executed | build-manifest → inspect → clean-smoke → cruby-source all PASS, bound to tarball `3026770c…` | PASS | [dist-verify.log](2026-12-22-m3-b-distribution/dist-verify.log), [verification-manifest.json](2026-12-22-m3-b-distribution/verification-manifest.json) |
 | CRuby source-layout consumer | extracted package runs `ruby examples/stdio_server.rb` (require_relative lib) | product oracle PASS on the extracted tree | PASS | [dist-verify.log](2026-12-22-m3-b-distribution/dist-verify.log) (cruby-source) |
 | Build once per identity | repeated `make dist` no-op; any transitive input / pin / compiler change rebuilds | no-op on repeat; rebuild on `touch` of a tool source and of `tools/dist_layout.sh` (shared gate) | PASS | [dist-build-once.log](2026-12-22-m3-b-distribution/dist-build-once.log) |
 | M0 slice preservation | historical slice artifact + verify chain unchanged under `slice-dist*` | `mcp-slice-server-0.0.0-darwin-arm64.tar.gz` built, inspected, smoked | PASS | [slice-dist.log](2026-12-22-m3-b-distribution/slice-dist.log) |
@@ -75,7 +75,11 @@ claim.
 - `RubyMCP::VERSION` is now the single authoritative version source:
   the tarball name and the example server's `serverInfo.version` both
   derive from it, and `tools/check.rb` cross-validates the resolver
-  against the constant. A version bump is one edit plus a rebuild.
+  against the constant. A version bump is one edit to the constant plus
+  a rebuild, and it also requires updating the authored literal test
+  pins that assert `serverInfo.version` (`stdio_server_driver.rb`,
+  `sdk_client_smoke.rb`, `dist_packaging_test.rb` — deliberate literal
+  expectations per the project convention).
 - `package.sh` refuses a dirty git tree — dist builds must run from a
   committed state (the manifest's commit names the packaged source).
 - The example server's wire-visible version changed 0.1.0 → 0.0.0
