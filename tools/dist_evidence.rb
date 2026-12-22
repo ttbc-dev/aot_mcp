@@ -34,6 +34,7 @@
 require "json"
 require "digest"
 require "fileutils"
+require_relative "dist_candidate_check"
 
 module DistEvidence
   MANIFEST_SCHEMA = "ruby-mcp-dist-manifest/1"
@@ -226,11 +227,10 @@ module DistEvidence
 
   def validate(manifest_path:, inventory_path:, report_paths:, require_mode: false)
     candidate_doc = parse_json(manifest_path, "candidate manifest")
-    unless candidate_doc["schema"] == MANIFEST_SCHEMA
-      fail!("candidate manifest schema #{candidate_doc['schema'].inspect} is not #{MANIFEST_SCHEMA}")
-    end
-    unless %w[verification candidate].include?(candidate_doc["kind"])
-      fail!("candidate manifest kind #{candidate_doc['kind'].inspect} is not verification or candidate")
+    begin
+      DistCandidate.validate_structure(candidate_doc, "candidate manifest")
+    rescue DistCandidate::Error => e
+      fail!(e.message)
     end
     candidate = parse_identity(candidate_doc, "candidate manifest")
     expected = parse_inventory(inventory_path)
@@ -490,6 +490,24 @@ module DistEvidence
       fail_case.call("candidate manifest missing source tree rejected", "artifact_source_tree_sha256",
                      manifest_path: write_json.call("incomplete.json",
                        candidate.reject { |k, _v| k == "artifact_source_tree_sha256" }))
+      cand_integrity = JSON.parse(JSON.generate(candidate))
+      cand_integrity["integrity"] = {
+        "tarball_sha256_before" => identity["tarball_sha256"],
+        "tarball_sha256_after" => identity["tarball_sha256"],
+        "binary_sha256_before" => identity["binary_sha256"],
+        "binary_sha256_after" => identity["binary_sha256"],
+        "unchanged" => false
+      }
+      fail_case.call("candidate manifest with integrity.unchanged=false rejected", "integrity",
+                     manifest_path: write_json.call("cand-bad-integrity.json", cand_integrity))
+      cand_unknown = JSON.parse(JSON.generate(candidate))
+      cand_unknown["unexpected"] = true
+      fail_case.call("candidate manifest with unknown field rejected", "unexpected field",
+                     manifest_path: write_json.call("cand-unknown.json", cand_unknown))
+      cand_bytes = JSON.parse(JSON.generate(candidate))
+      cand_bytes["artifact"].delete("binary_bytes")
+      fail_case.call("candidate manifest missing artifact bytes rejected", "binary_bytes",
+                     manifest_path: write_json.call("cand-bytes.json", cand_bytes))
       fail_case.call("inventory missing schema rejected", "inventory schema",
                      inventory_path: write_json.call("bad-inv.json", { "cases" => [] }))
 

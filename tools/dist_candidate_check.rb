@@ -127,6 +127,80 @@ module DistCandidate
     end
   end
 
+  # Validate the manifest document structure, schema, inputs, integrity
+  # block and checks[] binding format (no host/pins-file comparison yet).
+  def validate_structure(doc, label)
+    unknown = doc.keys - TOP_KEYS
+    fail!("#{label} has unexpected field(s): #{unknown.sort.join(', ')}") unless unknown.empty?
+
+    fail!("#{label} schema #{doc['schema'].inspect} is not #{SCHEMA}") unless doc["schema"] == SCHEMA
+    unless KIND_ALLOWED.include?(doc["kind"])
+      fail!("#{label} kind #{doc['kind'].inspect} is not one of #{KIND_ALLOWED.inspect}")
+    end
+    if doc.key?("recorded_at") && !doc["recorded_at"].is_a?(String)
+      fail!("#{label} recorded_at must be a string")
+    end
+
+    artifact = doc["artifact"]
+    fail!("#{label} artifact must be an object") unless artifact.is_a?(Hash)
+    missing_artifact = ARTIFACT_KEYS - artifact.keys
+    fail!("#{label} artifact missing field(s): #{missing_artifact.join(', ')}") unless missing_artifact.empty?
+    extra_artifact = artifact.keys - ARTIFACT_KEYS
+    fail!("#{label} artifact has unexpected field(s): #{extra_artifact.sort.join(', ')}") unless extra_artifact.empty?
+    fail!("#{label} artifact.tarball must be a non-empty string") unless artifact["tarball"].is_a?(String) && !artifact["tarball"].empty?
+    fail!("#{label} artifact.tarball_sha256 is not a 64-hex SHA256") unless sha256?(artifact["tarball_sha256"])
+    fail!("#{label} artifact.tarball_bytes must be a non-negative integer") unless artifact["tarball_bytes"].is_a?(Integer) && artifact["tarball_bytes"] >= 0
+    fail!("#{label} artifact.binary_sha256 is not a 64-hex SHA256") unless sha256?(artifact["binary_sha256"])
+    fail!("#{label} artifact.binary_bytes must be a non-negative integer") unless artifact["binary_bytes"].is_a?(Integer) && artifact["binary_bytes"] >= 0
+
+    unless commit_sha?(doc["artifact_source_git_commit"])
+      fail!("#{label} artifact_source_git_commit is missing or not a 40-hex commit")
+    end
+    unless sha256?(doc["artifact_source_tree_sha256"])
+      fail!("#{label} artifact_source_tree_sha256 is missing or not a 64-hex SHA256")
+    end
+    if doc.key?("source_git_commit") && !commit_sha?(doc["source_git_commit"])
+      fail!("#{label} source_git_commit is not a 40-hex commit")
+    end
+
+    fail!("#{label} version must be a non-empty string") unless doc["version"].is_a?(String) && !doc["version"].empty?
+
+    platform = doc["platform"]
+    fail!("#{label} platform must be an object") unless platform.is_a?(Hash)
+    %w[system machine].each do |key|
+      unless platform[key].is_a?(String) && !platform[key].empty?
+        fail!("#{label} platform.#{key} must be a non-empty string")
+      end
+    end
+
+    pins = doc["pins"]
+    fail!("#{label} pins must be an object") unless pins.is_a?(Hash)
+    fail!("#{label} pins keys #{pins.keys.sort.inspect} != #{PIN_KEYS.sort.inspect}") unless pins.keys.sort == PIN_KEYS.sort
+    PIN_KEYS.each do |key|
+      fail!("#{label} pins.#{key} must be a non-empty string") unless pins[key].is_a?(String) && !pins[key].empty?
+    end
+
+    if doc.key?("integrity")
+      integ = doc["integrity"]
+      fail!("#{label} integrity must be an object") unless integ.is_a?(Hash)
+      fail!("#{label} integrity.unchanged is false or missing — artifact changed during verification") unless integ["unchanged"] == true
+      {
+        "tarball_sha256_before" => artifact["tarball_sha256"],
+        "tarball_sha256_after" => artifact["tarball_sha256"],
+        "binary_sha256_before" => artifact["binary_sha256"],
+        "binary_sha256_after" => artifact["binary_sha256"]
+      }.each do |key, want|
+        fail!("#{label} integrity missing #{key}") unless integ.key?(key)
+        fail!("#{label} integrity.#{key} does not match artifact identity") unless integ[key] == want
+      end
+    end
+
+    if doc.key?("checks")
+      validate_checks_format(doc)
+    end
+    doc
+  end
+
   # Validate a candidate manifest and compare it against the actual
   # artifact/host identity supplied by the caller. Returns the parsed
   # document. Raises Error with a named reason on any mismatch.
@@ -135,75 +209,21 @@ module DistCandidate
                         binary_sha256: nil, source_tree_sha256: nil,
                         source_git_commit: nil)
     doc = parse_json(path, "candidate manifest")
-
-    unknown = doc.keys - TOP_KEYS
-    fail!("candidate manifest has unexpected field(s): #{unknown.sort.join(', ')}") unless unknown.empty?
-
-    fail!("candidate manifest schema #{doc['schema'].inspect} is not #{SCHEMA}") unless doc["schema"] == SCHEMA
-    unless KIND_ALLOWED.include?(doc["kind"])
-      fail!("candidate manifest kind #{doc['kind'].inspect} is not one of #{KIND_ALLOWED.inspect}")
-    end
-    if doc.key?("recorded_at") && !doc["recorded_at"].is_a?(String)
-      fail!("candidate manifest recorded_at must be a string")
-    end
+    validate_structure(doc, "candidate manifest")
 
     artifact = doc["artifact"]
-    fail!("candidate manifest artifact must be an object") unless artifact.is_a?(Hash)
-    missing_artifact = ARTIFACT_KEYS - artifact.keys
-    fail!("candidate manifest artifact missing field(s): #{missing_artifact.join(', ')}") unless missing_artifact.empty?
-    extra_artifact = artifact.keys - ARTIFACT_KEYS
-    fail!("candidate manifest artifact has unexpected field(s): #{extra_artifact.sort.join(', ')}") unless extra_artifact.empty?
-    fail!("candidate manifest artifact.tarball must be a non-empty string") unless artifact["tarball"].is_a?(String) && !artifact["tarball"].empty?
-    fail!("candidate manifest artifact.tarball_sha256 is not a 64-hex SHA256") unless sha256?(artifact["tarball_sha256"])
-    fail!("candidate manifest artifact.tarball_bytes must be a non-negative integer") unless artifact["tarball_bytes"].is_a?(Integer) && artifact["tarball_bytes"] >= 0
-    fail!("candidate manifest artifact.binary_sha256 is not a 64-hex SHA256") unless sha256?(artifact["binary_sha256"])
-    fail!("candidate manifest artifact.binary_bytes must be a non-negative integer") unless artifact["binary_bytes"].is_a?(Integer) && artifact["binary_bytes"] >= 0
-
-    unless commit_sha?(doc["artifact_source_git_commit"])
-      fail!("candidate manifest artifact_source_git_commit is missing or not a 40-hex commit")
-    end
-    unless sha256?(doc["artifact_source_tree_sha256"])
-      fail!("candidate manifest artifact_source_tree_sha256 is missing or not a 64-hex SHA256")
-    end
-    if doc.key?("source_git_commit") && !commit_sha?(doc["source_git_commit"])
-      fail!("candidate manifest source_git_commit is not a 40-hex commit")
-    end
-
-    fail!("candidate manifest version must be a non-empty string") unless doc["version"].is_a?(String) && !doc["version"].empty?
     if version && doc["version"] != version
       fail!("candidate manifest version #{doc['version'].inspect} != artifact version #{version.inspect}")
     end
 
     platform = doc["platform"]
-    fail!("candidate manifest platform must be an object") unless platform.is_a?(Hash)
     fail!("candidate manifest platform.system #{platform['system'].inspect} != host #{system.inspect}") unless platform["system"] == system
     fail!("candidate manifest platform.machine #{platform['machine'].inspect} != host #{machine.inspect}") unless platform["machine"] == machine
 
     expected_pin_values = expected_pins(pins_path)
     pins = doc["pins"]
-    fail!("candidate manifest pins must be an object") unless pins.is_a?(Hash)
-    fail!("candidate manifest pins keys #{pins.keys.sort.inspect} != #{PIN_KEYS.sort.inspect}") unless pins.keys.sort == PIN_KEYS.sort
     expected_pin_values.each do |key, want|
       fail!("candidate manifest pins.#{key} #{pins[key].inspect} != pins file #{want.inspect}") unless pins[key] == want
-    end
-
-    if doc.key?("integrity")
-      integ = doc["integrity"]
-      fail!("candidate manifest integrity must be an object") unless integ.is_a?(Hash)
-      fail!("candidate manifest integrity.unchanged is false or missing — artifact changed during verification") unless integ["unchanged"] == true
-      {
-        "tarball_sha256_before" => artifact["tarball_sha256"],
-        "tarball_sha256_after" => artifact["tarball_sha256"],
-        "binary_sha256_before" => artifact["binary_sha256"],
-        "binary_sha256_after" => artifact["binary_sha256"]
-      }.each do |key, want|
-        fail!("candidate manifest integrity missing #{key}") unless integ.key?(key)
-        fail!("candidate manifest integrity.#{key} does not match artifact identity") unless integ[key] == want
-      end
-    end
-
-    if doc.key?("checks")
-      validate_checks_format(doc)
     end
 
     if tarball_sha256 && artifact["tarball_sha256"] != tarball_sha256
