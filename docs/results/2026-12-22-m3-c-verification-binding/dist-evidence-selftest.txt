@@ -1,0 +1,39 @@
+  ok   positive: verification manifest + gate report join to one candidate
+  ok   aggregate carries joined candidate identity and expected cases
+  ok   missing report file rejected
+  ok   no reports rejected
+  ok   malformed JSON report rejected
+  ok   malformed JSON manifest rejected
+  ok   candidate manifest missing source tree rejected
+  ok   candidate manifest with integrity.unchanged=false rejected
+  ok   candidate manifest with unknown field rejected
+  ok   candidate manifest missing artifact bytes rejected
+  ok   inventory missing schema rejected
+  ok   report wrong schema rejected
+  ok   gate report wrong kind rejected
+  ok   cross-candidate tarball_sha256 rejected
+  ok   cross-candidate binary_sha256 rejected
+  ok   cross-candidate source_tree_sha256 rejected
+  ok   cross-candidate artifact_source_git_commit rejected
+  ok   cross-candidate version rejected
+  ok   cross-candidate platform_system rejected
+  ok   cross-candidate platform_machine rejected
+  ok   cross-candidate pins rejected
+  ok   check binding to another binary rejected
+  ok   check missing binding field rejected
+  ok   SKIPPED check with fake binding rejected
+  ok   verification manifest with integrity.unchanged=false rejected
+  ok   verification manifest with mismatched integrity hash rejected
+  ok   verification manifest omitting integrity block rejected
+  ok   missing required case rejected
+  ok   unexpected case rejected
+  ok   duplicate case rejected
+  ok   required FAIL case rejected
+  ok   required NOT RUN case rejected
+  ok   optional SKIPPED allowed without --require
+  ok   optional SKIPPED rejected with --require
+  ok   missing optional rejected with --require
+  ok   required SKIPPED case rejected
+  ok   missing inventory rejected
+  ok   report with empty checks rejected
+dist-evidence self-test: 38 ok / 0 bad

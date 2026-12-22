@@ -357,12 +357,19 @@ dist-smoke: dist
 	RUBY="$(RUBY)" ./tools/product_clean_smoke.sh "$(DIST_TARBALL)"
 
 # The verify-many entry used by CI and for curated local evidence: all
-# checks against ONE tarball, each bound to its SHA256 in the
-# verification manifest. A missing artifact is an explicit FAIL here —
-# NOT RUN semantics live in the per-tool targets above. The packaged
-# wire-matrix/real-client legs arrive with #63; measurement with #65.
+# checks against ONE tarball, each bound to its source tree, tarball and
+# extracted binary SHA256 in the verification manifest. A missing
+# artifact is an explicit FAIL here — NOT RUN semantics live in the
+# per-tool targets above. DIST_MANIFEST=<recorded manifest> binds the
+# archive explicitly against an existing candidate manifest (issue #62);
+# REQUIRE=1 makes SKIPPED/NOT RUN evidence nonzero. The packaged
+# wire-matrix/real-client legs arrive with #63; measurement with #65
+# (both plug in via --check NAME=COMMAND without rebuilding).
 dist-verify: dist
-	RUBY="$(RUBY)" ./tools/dist_verify.sh "$(DIST_TARBALL)" --out .tmp/dist-verify
+	RUBY="$(RUBY)" ./tools/dist_verify.sh "$(DIST_TARBALL)" \
+		$(if $(DIST_MANIFEST),--manifest "$(DIST_MANIFEST)",) \
+		$(if $(filter 1 yes true,$(REQUIRE)),--require,) \
+		--out .tmp/dist-verify
 
 # Historical M0-F slice distribution (issue #7), preserved for
 # experiment reproducibility (issue #61): the slice artifact and its

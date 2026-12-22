@@ -1,0 +1,4 @@
+./tools/package.sh
+examples/stdio_server.rb -> build/bin/mcp-example-server
+dist: build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz
+dist: build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz ready

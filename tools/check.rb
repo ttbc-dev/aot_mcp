@@ -223,7 +223,12 @@ def check_tool_selftests
     [{}, RUBY, "tools/native_test.rb", "--self-test"],
     # Dist packaging negative controls (M3-B, issue #61): fabricated
     # compilers and scratch repos, no real toolchain needed.
-    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/dist_packaging_test.rb"]
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/dist_packaging_test.rb"],
+    # Immutable candidate binding, composable gate hooks and evidence
+    # join negative controls (M3-C, issue #62): fabricated packages and
+    # binaries, no real toolchain needed.
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/dist_verify_test.rb"],
+    [{}, RUBY, "tools/dist_evidence.rb", "--self-test"]
   ]
   tools.each do |entry|
     env, cmd, script, *args = entry

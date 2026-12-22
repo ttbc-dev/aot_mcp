@@ -525,11 +525,19 @@ def fabricate_valid_package(dir, tarball_base, fake_bin_src)
   abort "dist_packaging: cannot resolve pin/head for fabricated manifest" unless st1.success? && st2.success? && !head_commit.empty?
   os = Open3.capture3("uname", "-s")[0].strip.downcase
   arch = Open3.capture3("uname", "-m")[0].strip
+  pins_json = JSON.parse(File.read(File.join(ROOT, "docs/pins/toolchain.json")))
+  min_series = pins_json.dig("cruby", "supported_series")
+                        .map { |s| s["latest_patch"] }
+                        .min_by { |v| v.split(".").map(&:to_i) }
   manifest = {
     "schema" => "ruby-mcp-dist-manifest/1",
     "kind" => "build",
-    "artifact" => {"name" => name, "version" => "0.0.0"},
+    "recorded_at" => "2026-12-22T00:00:00Z",
+    "artifact" => {"name" => name, "version" => "0.0.0",
+                   "version_source" => "lib/ruby_mcp/version.rb RubyMCP::VERSION"},
     "source" => {"git_commit" => head_commit, "tree_clean" => true,
+                 "server_source" => "examples/stdio_server.rb",
+                 "library_sources" => "lib/**/*.rb",
                  "source_tree_sha256" => source_tree_sha(pkg)},
     "toolchain" => {
       "pin_ref" => pin_ref.strip, "pin_commit" => pin_commit.strip,
@@ -538,6 +546,12 @@ def fabricate_valid_package(dir, tarball_base, fake_bin_src)
       "compile_command" => "fake"
     },
     "target" => {"os" => os, "arch" => arch, "file_type" => "fake"},
+    "pins" => {
+      "protocol_revision" => pins_json["protocol_revision"],
+      "cruby_development" => pins_json.dig("cruby", "development", "version"),
+      "cruby_minimum_series" => min_series,
+      "spinel_commit" => pin_commit.strip
+    },
     "binary_sha256" => sha256_file(fake_bin)
   }
   [pkg, manifest, name]

@@ -25,26 +25,31 @@ module BoundedRun
   # and the race can only mislabel a child that died by signal anyway.
   # A descendant that detaches into its own session/group escapes the
   # sweep — a documented limit of POSIX process-group cleanup.
-  def self.run(argv, log:, deadline:, chdir:)
+  def self.run(argv, log:, deadline:, chdir:, err_log: nil)
     File.open(log, "w") do |io|
-      pid = Process.spawn(*argv, chdir: chdir, out: io, err: io, pgroup: true)
-      timed_out = false
-      watcher = Thread.new do
-        sleep deadline
-        timed_out = true
+      err_io = err_log ? File.open(err_log, "w") : io
+      begin
+        pid = Process.spawn(*argv, chdir: chdir, out: io, err: err_io, pgroup: true)
+        timed_out = false
+        watcher = Thread.new do
+          sleep deadline
+          timed_out = true
+          begin
+            Process.kill("KILL", -pid)
+          rescue Errno::ESRCH, Errno::EPERM
+          end
+        end
+        _, status = Process.wait2(pid)
+        watcher.kill
+        watcher.join
         begin
           Process.kill("KILL", -pid)
         rescue Errno::ESRCH, Errno::EPERM
         end
+        Result.new(status, timed_out)
+      ensure
+        err_io.close if err_log && !err_io.closed?
       end
-      _, status = Process.wait2(pid)
-      watcher.kill
-      watcher.join
-      begin
-        Process.kill("KILL", -pid)
-      rescue Errno::ESRCH, Errno::EPERM
-      end
-      Result.new(status, timed_out)
     end
   end
 
