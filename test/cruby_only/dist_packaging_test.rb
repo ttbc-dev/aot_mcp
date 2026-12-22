@@ -78,8 +78,9 @@ PIN_SHORT = begin
   st.success? ? out.strip[0, 8] : "00000000"
 end
 
-def fake_compiler(dir, name, behavior, version_short = PIN_SHORT)
+def fake_compiler(dir, name, behavior, version_short = PIN_SHORT, version_template: nil)
   path = File.join(dir, name)
+  version_line = version_template || "spinel unreleased (#{version_short}) [fake cc]"
   body =
     case behavior
     when :exit1 then "exit 1"
@@ -91,7 +92,7 @@ def fake_compiler(dir, name, behavior, version_short = PIN_SHORT)
   File.write(path, <<~SH)
     #!/bin/sh
     if [ "$1" = "--version" ]; then
-      echo "spinel unreleased (#{version_short}) [fake cc]"
+      printf '%s\\n' #{version_line.shellescape}
       exit 0
     fi
     OUT=""
@@ -123,11 +124,17 @@ def seed_stale_artifacts(repo, tarball)
   File.write(tarball, "stale-bytes")
 end
 
+# Self-test hook (FIND-R4-02): simulate a missing required tool so the
+# required-tools gate itself is exercised by the suite (the child
+# process exits at the gate before running any control).
+FORCE_MISSING = ENV.fetch("DIST_PACKAGING_FORCE_MISSING", "").split(",").map(&:strip)
+
 have_file_tool = begin
   Open3.capture3("file", "--version")[2].success?
 rescue Errno::ENOENT
   false
 end
+have_file_tool = false if FORCE_MISSING.include?("file")
 
 # A format-correct fake binary for the positive/binding controls:
 # compile a trivial C program with the host toolchain so the file type
@@ -147,10 +154,61 @@ def build_fake_binary
   bin
 end
 
-FAKE_BIN = build_fake_binary
+FAKE_BIN = FORCE_MISSING.include?("cc") ? nil : build_fake_binary
 have_fake_bin = !FAKE_BIN.nil? && have_file_tool
 
+# Deterministic SHA256 over a package's Ruby source tree (lib/** +
+# examples/**, sorted "sha256  path" lines) — mirrors package.sh /
+# dist_verify.sh so controls can assert the binding (INV-16).
+def source_tree_sha(dir)
+  # Mirror `find lib examples -type f` exactly: dotfiles included,
+  # symlinks excluded (File.lstat, not File.file?).
+  files = Dir.chdir(dir) do
+    (Dir.glob("lib/**/*", File::FNM_DOTMATCH) + Dir.glob("examples/**/*", File::FNM_DOTMATCH))
+      .select { |f| (File.lstat(f).file? rescue false) }
+      .sort
+  end
+  lines = files.map do |rel|
+    sha = Open3.capture3("ruby", "-rdigest", "-e",
+                         "puts Digest::SHA256.file(ARGV[0]).hexdigest",
+                         File.join(dir, rel))[0].strip
+    "#{sha}  #{rel}\n"
+  end.join
+  Open3.capture3("ruby", "-rdigest", "-e",
+                 "print Digest::SHA256.hexdigest(STDIN.read)",
+                 stdin_data: lines)[0]
+end
+
+def sha256_file(path)
+  Open3.capture3("ruby", "-rdigest", "-e",
+                 "puts Digest::SHA256.file(ARGV[0]).hexdigest", path)[0].strip
+end
+
 puts "== dist packaging negative controls (issue #61) =="
+
+# INV-18: this suite is a required check in `make check`. Missing
+# file(1) or cc must FAIL loudly — skipped controls reported as ok with
+# an overall PASS would let the gate go green unexercised.
+missing_tools = []
+missing_tools << "file(1)" unless have_file_tool
+missing_tools << "cc" if FAKE_BIN.nil?
+unless missing_tools.empty?
+  report("required tools for packaging controls present (file(1), cc)", false,
+         "missing: #{missing_tools.join(", ")} — required mode must fail, never skip")
+  puts "dist_packaging: FAIL"
+  exit 1
+end
+
+# Self-test of the required-tools gate itself (FIND-R4-02): a child
+# process with a forced-missing tool must exit nonzero, print the FAIL
+# row, and never print the PASS sentinel.
+%w[file cc].each do |tool|
+  out, _err, st = Open3.capture3({ "DIST_PACKAGING_FORCE_MISSING" => tool, "RUBY" => RbConfig.ruby },
+                                 RbConfig.ruby, __FILE__, chdir: ROOT)
+  report("required-tools gate fails loudly when #{tool} is missing (self-test)",
+         !st.success? && out.include?("required tools for packaging controls present") &&
+         !out.include?("dist_packaging: PASS"))
+end
 
 repo = scratch_repo
 abort "dist_packaging: scratch repo preparation failed" unless repo
@@ -237,11 +295,12 @@ if have_fake_bin
       bin_mode = File.stat(File.join(staging, "bin/mcp-example-server")).mode & 0o777
       report("staged binary is 0755 executable", bin_mode == 0o755, format("%o", bin_mode))
       manifest = JSON.parse(File.read(File.join(staging, "manifest.json")))
-      report("build manifest: schema/version/commit/pin",
+      report("build manifest: schema/version/commit/pin/source-tree",
              manifest["schema"] == "ruby-mcp-dist-manifest/1" &&
              manifest.dig("artifact", "version") == "0.0.0" &&
              manifest.dig("artifact", "name") == name &&
              manifest.dig("source", "git_commit").to_s.match?(/\A[0-9a-f]{40}\z/) &&
+             manifest.dig("source", "source_tree_sha256") == source_tree_sha(staging) &&
              manifest.dig("toolchain", "pin_commit").to_s.match?(/\A[0-9a-f]{40}\z/) &&
              manifest["binary_sha256"].is_a?(String) && manifest["binary_sha256"].length == 64)
       report("attribution material staged",
@@ -264,10 +323,12 @@ if have_fake_bin
       bin_sha = bin_sha.strip
       manifest_path = File.join(staging, "manifest.json")
       build_commit = manifest.dig("source", "git_commit")
+      tree_sha = source_tree_sha(staging)
       _out, _err, status = run_cmd({}, "ruby", "#{repo}/tools/dist_manifest_check.rb",
                                    "--package-manifest", manifest_path,
                                    "--artifact-name", name,
                                    "--binary-sha256", bin_sha,
+                                   "--source-tree-sha256", tree_sha,
                                    "--os", manifest.dig("target", "os"),
                                    "--arch", manifest.dig("target", "arch"),
                                    "--pins", "#{repo}/docs/pins/toolchain.json",
@@ -282,11 +343,27 @@ if have_fake_bin
                                   "--package-manifest", tampered,
                                   "--artifact-name", name,
                                   "--binary-sha256", bin_sha,
+                                  "--source-tree-sha256", tree_sha,
                                   "--os", tampered_pkg.dig("target", "os"),
                                   "--arch", tampered_pkg.dig("target", "arch"),
                                   "--pins", "#{repo}/docs/pins/toolchain.json")
       report("manifest binding refuses a tampered binary SHA256",
              !status.success? && err.include?("binary_sha256"))
+
+      tampered_tree = File.join(dir, "manifest-tree.json")
+      tree_pkg = JSON.parse(File.read(manifest_path))
+      tree_pkg["source"]["source_tree_sha256"] = "0" * 64
+      File.write(tampered_tree, JSON.pretty_generate(tree_pkg))
+      _out, err, status = run_cmd({}, "ruby", "#{repo}/tools/dist_manifest_check.rb",
+                                  "--package-manifest", tampered_tree,
+                                  "--artifact-name", name,
+                                  "--binary-sha256", bin_sha,
+                                  "--source-tree-sha256", tree_sha,
+                                  "--os", tree_pkg.dig("target", "os"),
+                                  "--arch", tree_pkg.dig("target", "arch"),
+                                  "--pins", "#{repo}/docs/pins/toolchain.json")
+      report("manifest binding refuses a tampered source_tree_sha256",
+             !status.success? && err.include?("source_tree_sha256"))
 
       other_commit = File.join(dir, "manifest-other-commit.json")
       other_pkg = JSON.parse(File.read(manifest_path))
@@ -296,16 +373,49 @@ if have_fake_bin
                                   "--package-manifest", other_commit,
                                   "--artifact-name", name,
                                   "--binary-sha256", bin_sha,
+                                  "--source-tree-sha256", tree_sha,
                                   "--os", other_pkg.dig("target", "os"),
                                   "--arch", other_pkg.dig("target", "arch"),
                                   "--pins", "#{repo}/docs/pins/toolchain.json",
                                   "--expected-commit", build_commit)
       report("manifest binding refuses a different source commit",
              !status.success? && err.include?("expected commit"))
+
+      # 7b. Manifest JSON escaping (INV-17): a compiler --version string
+      #     containing quotes and backslashes must still yield parseable
+      #     JSON with the exact recorded identity.
+      tricky_version = %Q{spinel unreleased (#{PIN_SHORT}) [fake "cc" \\ 1.0]}
+      tricky_fake = fake_compiler(dir, "spinel-tricky", :real_binary, PIN_SHORT,
+                                  version_template: tricky_version)
+      _o3, err3, st3 = run_cmd({ "SPINEL" => tricky_fake }, "#{repo}/tools/package.sh")
+      tricky_manifest = begin
+        JSON.parse(File.read(File.join(staging, "manifest.json")))
+      rescue JSON::ParserError => e
+        { "parse_error" => e.message }
+      end
+      report("manifest JSON escapes quotes/backslashes in compiler identity",
+             st3.success? &&
+             tricky_manifest.dig("toolchain", "version_output") == tricky_version,
+             err3.lines.first&.strip || tricky_manifest["parse_error"])
+
+      # 7c. A multi-line --version records exactly the first line (the
+      #     documented head -1 identity), and JSON never carries a raw
+      #     control character.
+      first_line = "spinel unreleased (#{PIN_SHORT}) [fake cc]"
+      multiline_fake = fake_compiler(dir, "spinel-multiline", :real_binary, PIN_SHORT,
+                                     version_template: "#{first_line}\nsecond line")
+      _o4, err4, st4 = run_cmd({ "SPINEL" => multiline_fake }, "#{repo}/tools/package.sh")
+      multi_manifest = begin
+        JSON.parse(File.read(File.join(staging, "manifest.json")))
+      rescue JSON::ParserError => e
+        { "parse_error" => e.message }
+      end
+      report("multi-line compiler --version records the first line only (valid JSON)",
+             st4.success? &&
+             multi_manifest.dig("toolchain", "version_output") == first_line,
+             err4.lines.first&.strip || multi_manifest["parse_error"])
     end
   end
-else
-  report("file(1) or #{BIN_SRC} unavailable — format/positive controls skipped", true, "NOT RUN")
 end
 
 # 8. Dirty tree: refused, stale artifacts removed (a tracked-file change
@@ -385,123 +495,114 @@ Dir.mktmpdir do |dir|
          !status.success? && err.include?("unsafe archive member type"))
 end
 
+# Fabricate a minimal valid package with a host-ABI binary and a VALID
+# build manifest (binary sha, source-tree sha, platform, pin, version
+# output, source commit == HEAD) so inspect and the binding gate pass.
+def fabricate_valid_package(dir, tarball_base, fake_bin_src)
+  name = File.basename(tarball_base, ".tar.gz")
+  pkg = File.join(dir, name)
+  FileUtils.mkdir_p(File.join(pkg, "bin"))
+  FileUtils.mkdir_p(File.join(pkg, "lib/ruby_mcp"))
+  FileUtils.mkdir_p(File.join(pkg, "examples"))
+  responses = Open3.capture3(RbConfig.ruby, "#{ROOT}/examples/stdio_server.rb",
+                             stdin_data: File.binread("#{ROOT}/examples/stdio_server/session.jsonl"),
+                             chdir: ROOT)[0]
+  fake_bin = File.join(pkg, "bin/mcp-example-server")
+  FileUtils.cp(fake_bin_src, fake_bin)
+  FileUtils.chmod(0o755, fake_bin)
+  File.write(File.join(pkg, "lib/ruby_mcp.rb"), "# stub\n")
+  File.write(File.join(pkg, "lib/ruby_mcp/version.rb"), "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
+  File.write(File.join(pkg, "examples/session.jsonl"),
+             File.read("#{ROOT}/examples/stdio_server/session.jsonl"))
+  File.write(File.join(pkg, "README.txt"), "readme\n")
+  File.write(File.join(pkg, "NOTICE.txt"), "ALL RIGHTS RESERVED\n")
+  # examples/stdio_server.rb: emit the valid transcript, then exit 1.
+  File.write(File.join(pkg, "examples/stdio_server.rb"),
+             "STDOUT.write(#{responses.inspect})\nSTDOUT.flush\nexit 1\n")
+  pin_commit, _e1, st1 = Open3.capture3("bash", "-c", "\"#{ROOT}/tools/spinel_pin.sh\" --commit")
+  pin_ref, _e2, st2 = Open3.capture3("bash", "-c", "\"#{ROOT}/tools/spinel_pin.sh\" --ref")
+  head_commit = Open3.capture3("git", "-C", ROOT, "rev-parse", "HEAD")[0].strip
+  abort "dist_packaging: cannot resolve pin/head for fabricated manifest" unless st1.success? && st2.success? && !head_commit.empty?
+  os = Open3.capture3("uname", "-s")[0].strip.downcase
+  arch = Open3.capture3("uname", "-m")[0].strip
+  manifest = {
+    "schema" => "ruby-mcp-dist-manifest/1",
+    "kind" => "build",
+    "artifact" => {"name" => name, "version" => "0.0.0"},
+    "source" => {"git_commit" => head_commit, "tree_clean" => true,
+                 "source_tree_sha256" => source_tree_sha(pkg)},
+    "toolchain" => {
+      "pin_ref" => pin_ref.strip, "pin_commit" => pin_commit.strip,
+      "resolved_bin" => "fake", "resolved_bin_sha256" => "0" * 64,
+      "version_output" => "spinel unreleased (#{pin_commit.strip[0, 8]}) [fake cc]",
+      "compile_command" => "fake"
+    },
+    "target" => {"os" => os, "arch" => arch, "file_type" => "fake"},
+    "binary_sha256" => sha256_file(fake_bin)
+  }
+  [pkg, manifest, name]
+end
+
 # 11. CRuby source-layout check: a packaged source entry that emits the
 #     full transcript then exits 1 must FAIL cruby-source (FIND-006).
-#     The fabricated package carries a host-ABI binary (compiled stub) and
-#     a VALID build manifest (binary sha, platform, pin, version output,
-#     source commit == HEAD) so inspect and the binding gate pass and
-#     cruby-source actually executes; an unbound package is never
-#     executed (shadow-review gate finding).
-if have_fake_bin
-  Dir.mktmpdir do |dir|
-    name = File.basename(tarball, ".tar.gz")
-    pkg = File.join(dir, name)
-    FileUtils.mkdir_p(File.join(pkg, "bin"))
-    FileUtils.mkdir_p(File.join(pkg, "lib/ruby_mcp"))
-    FileUtils.mkdir_p(File.join(pkg, "examples"))
-    responses = Open3.capture3(RbConfig.ruby, "#{ROOT}/examples/stdio_server.rb",
-                               stdin_data: File.binread("#{ROOT}/examples/stdio_server/session.jsonl"),
-                               chdir: ROOT)[0]
-    fake_bin = File.join(pkg, "bin/mcp-example-server")
-    FileUtils.cp(FAKE_BIN, fake_bin)
-    FileUtils.chmod(0o755, fake_bin)
-    File.write(File.join(pkg, "lib/ruby_mcp.rb"), "# stub\n")
-    File.write(File.join(pkg, "lib/ruby_mcp/version.rb"), "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
-    File.write(File.join(pkg, "examples/session.jsonl"),
-               File.read("#{ROOT}/examples/stdio_server/session.jsonl"))
-    File.write(File.join(pkg, "README.txt"), "readme\n")
-    File.write(File.join(pkg, "NOTICE.txt"), "ALL RIGHTS RESERVED\n")
-    # examples/stdio_server.rb: emit the valid transcript, then exit 1.
-    File.write(File.join(pkg, "examples/stdio_server.rb"),
-               "STDOUT.write(#{responses.inspect})\nSTDOUT.flush\nexit 1\n")
-    bin_sha = Open3.capture3("ruby", "-rdigest", "-e",
-                             "puts Digest::SHA256.file(ARGV[0]).hexdigest", fake_bin)[0].strip
-    pin_commit, _e1, st1 = Open3.capture3("bash", "-c", "\"#{ROOT}/tools/spinel_pin.sh\" --commit")
-    pin_ref, _e2, st2 = Open3.capture3("bash", "-c", "\"#{ROOT}/tools/spinel_pin.sh\" --ref")
-    head_commit = Open3.capture3("git", "-C", ROOT, "rev-parse", "HEAD")[0].strip
-    abort "dist_packaging: cannot resolve pin/head for fabricated manifest" unless st1.success? && st2.success? && !head_commit.empty?
-    os = Open3.capture3("uname", "-s")[0].strip.downcase
-    arch = Open3.capture3("uname", "-m")[0].strip
-    fake_manifest = {
-      "schema" => "ruby-mcp-dist-manifest/1",
-      "kind" => "build",
-      "artifact" => {"name" => name, "version" => "0.0.0"},
-      "source" => {"git_commit" => head_commit, "tree_clean" => true},
-      "toolchain" => {
-        "pin_ref" => pin_ref.strip, "pin_commit" => pin_commit.strip,
-        "resolved_bin" => "fake", "resolved_bin_sha256" => "0" * 64,
-        "version_output" => "spinel unreleased (#{pin_commit.strip[0, 8]}) [fake cc]",
-        "compile_command" => "fake"
-      },
-      "target" => {"os" => os, "arch" => arch, "file_type" => "fake"},
-      "binary_sha256" => bin_sha
-    }
-    File.write(File.join(pkg, "manifest.json"), JSON.pretty_generate(fake_manifest))
-    bad = File.join(dir, "#{name}.tar.gz")
-    _o, _e, t = run_cmd({}, "tar", "-czf", bad, "-C", dir, name)
-    abort "dist_packaging: cannot fabricate exit-1 package" unless t.success?
-    out_dir = File.join(dir, "out")
-    _out, err, status = run_cmd({ "RUBY" => RbConfig.ruby }, "#{ROOT}/tools/dist_verify.sh", bad, "--out", out_dir)
-    cruby_log = File.read(File.join(out_dir, "cruby-source.log.err")) rescue ""
-    report("binding gate passes for a valid manifest and cruby-source FAILs on server exit 1",
-           !status.success? && cruby_log.include?("exited 1"))
-  end
+Dir.mktmpdir do |dir|
+  pkg, manifest, name = fabricate_valid_package(dir, tarball, FAKE_BIN)
+  File.write(File.join(pkg, "manifest.json"), JSON.pretty_generate(manifest))
+  bad = File.join(dir, "#{name}.tar.gz")
+  _o, _e, t = run_cmd({}, "tar", "-czf", bad, "-C", dir, name)
+  abort "dist_packaging: cannot fabricate exit-1 package" unless t.success?
+  out_dir = File.join(dir, "out")
+  _out, err, status = run_cmd({ "RUBY" => RbConfig.ruby }, "#{ROOT}/tools/dist_verify.sh", bad, "--out", out_dir)
+  cruby_log = File.read(File.join(out_dir, "cruby-source.log.err")) rescue ""
+  report("binding gate passes for a valid manifest and cruby-source FAILs on server exit 1",
+         !status.success? && cruby_log.include?("exited 1"))
+end
 
-  # 12. An unbound/tampered binary must NEVER execute: a package whose
-  #     manifest binary_sha256 is wrong fails build-manifest and records
-  #     clean-smoke / cruby-source as SKIPPED (no execution attempted).
-  Dir.mktmpdir do |dir|
-    name = File.basename(tarball, ".tar.gz")
-    pkg = File.join(dir, name)
-    FileUtils.mkdir_p(File.join(pkg, "bin"))
-    FileUtils.mkdir_p(File.join(pkg, "lib/ruby_mcp"))
-    FileUtils.mkdir_p(File.join(pkg, "examples"))
-    fake_bin = File.join(pkg, "bin/mcp-example-server")
-    FileUtils.cp(FAKE_BIN, fake_bin)
-    FileUtils.chmod(0o755, fake_bin)
-    File.write(File.join(pkg, "lib/ruby_mcp.rb"), "# stub\n")
-    File.write(File.join(pkg, "lib/ruby_mcp/version.rb"), "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
-    File.write(File.join(pkg, "examples/stdio_server.rb"), "exit 0\n")
-    File.write(File.join(pkg, "examples/session.jsonl"),
-               File.read("#{ROOT}/examples/stdio_server/session.jsonl"))
-    File.write(File.join(pkg, "README.txt"), "readme\n")
-    File.write(File.join(pkg, "NOTICE.txt"), "ALL RIGHTS RESERVED\n")
-    pin_commit, _e1, _st1 = Open3.capture3("bash", "-c", "\"#{ROOT}/tools/spinel_pin.sh\" --commit")
-    pin_ref, _e2, _st2 = Open3.capture3("bash", "-c", "\"#{ROOT}/tools/spinel_pin.sh\" --ref")
-    head_commit = Open3.capture3("git", "-C", ROOT, "rev-parse", "HEAD")[0].strip
-    os = Open3.capture3("uname", "-s")[0].strip.downcase
-    arch = Open3.capture3("uname", "-m")[0].strip
-    File.write(File.join(pkg, "manifest.json"),
-               JSON.pretty_generate({
-                 "schema" => "ruby-mcp-dist-manifest/1", "kind" => "build",
-                 "artifact" => {"name" => name, "version" => "0.0.0"},
-                 "source" => {"git_commit" => head_commit, "tree_clean" => true},
-                 "toolchain" => {
-                   "pin_ref" => pin_ref.strip, "pin_commit" => pin_commit.strip,
-                   "resolved_bin" => "fake", "resolved_bin_sha256" => "0" * 64,
-                   "version_output" => "spinel unreleased (#{pin_commit.strip[0, 8]}) [fake cc]",
-                   "compile_command" => "fake"
-                 },
-                 "target" => {"os" => os, "arch" => arch, "file_type" => "fake"},
-                 "binary_sha256" => "f" * 64
-               }))
-    bad = File.join(dir, "#{name}.tar.gz")
-    _o, _e, t = run_cmd({}, "tar", "-czf", bad, "-C", dir, name)
-    abort "dist_packaging: cannot fabricate unbound package" unless t.success?
-    out_dir = File.join(dir, "out")
-    _out, _err, status = run_cmd({ "RUBY" => RbConfig.ruby }, "#{ROOT}/tools/dist_verify.sh", bad, "--out", out_dir)
-    vmanifest = JSON.parse(File.read(File.join(out_dir, "manifest.json"))) rescue {}
-    statuses = (vmanifest["checks"] || []).to_h { |c| [c["name"], c["status"]] }
-    report("failed binding gate stops inspection/execution (inspect/clean-smoke/cruby-source SKIPPED, nothing probed or run)",
-           !status.success? &&
-           statuses["build-manifest"] == "FAIL" && statuses["inspect"] == "SKIPPED" &&
-           statuses["clean-smoke"] == "SKIPPED" && statuses["cruby-source"] == "SKIPPED" &&
-           !File.exist?(File.join(out_dir, "inspect.log")) &&
-           !File.exist?(File.join(out_dir, "clean-smoke.log")) &&
-           !File.exist?(File.join(out_dir, "cruby-source-run")))
-  end
-else
-  report("inspect-ABI/binding execution controls skipped (no cc/file)", true, "NOT RUN")
+# 12. An unbound/tampered binary must NEVER be inspected or executed:
+#     a package whose manifest binary_sha256 is wrong fails
+#     build-manifest and records inspect/clean-smoke/cruby-source as
+#     SKIPPED (no probing, no execution).
+Dir.mktmpdir do |dir|
+  pkg, manifest, name = fabricate_valid_package(dir, tarball, FAKE_BIN)
+  manifest["binary_sha256"] = "f" * 64
+  File.write(File.join(pkg, "manifest.json"), JSON.pretty_generate(manifest))
+  bad = File.join(dir, "#{name}.tar.gz")
+  _o, _e, t = run_cmd({}, "tar", "-czf", bad, "-C", dir, name)
+  abort "dist_packaging: cannot fabricate unbound package" unless t.success?
+  out_dir = File.join(dir, "out")
+  _out, _err, status = run_cmd({ "RUBY" => RbConfig.ruby }, "#{ROOT}/tools/dist_verify.sh", bad, "--out", out_dir)
+  vmanifest = JSON.parse(File.read(File.join(out_dir, "manifest.json"))) rescue {}
+  statuses = (vmanifest["checks"] || []).to_h { |c| [c["name"], c["status"]] }
+  report("failed binding gate stops inspection/execution (inspect/clean-smoke/cruby-source SKIPPED, nothing probed or run)",
+         !status.success? &&
+         statuses["build-manifest"] == "FAIL" && statuses["inspect"] == "SKIPPED" &&
+         statuses["clean-smoke"] == "SKIPPED" && statuses["cruby-source"] == "SKIPPED" &&
+         !File.exist?(File.join(out_dir, "inspect.log")) &&
+         !File.exist?(File.join(out_dir, "clean-smoke.log")) &&
+         !File.exist?(File.join(out_dir, "cruby-source-run")))
+end
+
+# 13. Tampered packaged Ruby source while binary and manifest are left
+#     intact (INV-16): the source_tree_sha256 binding must FAIL and the
+#     cruby-source check (which executes that source under CRuby) must
+#     be SKIPPED — never run unverified packaged source.
+Dir.mktmpdir do |dir|
+  pkg, manifest, name = fabricate_valid_package(dir, tarball, FAKE_BIN)
+  File.write(File.join(pkg, "manifest.json"), JSON.pretty_generate(manifest))
+  # Tamper AFTER the manifest recorded the tree hash.
+  File.write(File.join(pkg, "examples/stdio_server.rb"), "exit 0\n")
+  tampered = File.join(dir, "#{name}.tar.gz")
+  _o, _e, t = run_cmd({}, "tar", "-czf", tampered, "-C", dir, name)
+  abort "dist_packaging: cannot fabricate tampered-source package" unless t.success?
+  out_dir = File.join(dir, "out")
+  _out, _err, status = run_cmd({ "RUBY" => RbConfig.ruby }, "#{ROOT}/tools/dist_verify.sh", tampered, "--out", out_dir)
+  log_err = File.read(File.join(out_dir, "build-manifest.log.err")) rescue ""
+  vmanifest = JSON.parse(File.read(File.join(out_dir, "manifest.json"))) rescue {}
+  statuses = (vmanifest["checks"] || []).to_h { |c| [c["name"], c["status"]] }
+  report("tampered packaged source fails source_tree_sha256 binding and cruby-source is never executed",
+         !status.success? && log_err.include?("source_tree_sha256") &&
+         statuses["build-manifest"] == "FAIL" && statuses["cruby-source"] == "SKIPPED" &&
+         !File.exist?(File.join(out_dir, "cruby-source-run")))
 end
 
 FileUtils.rm_rf(repo)

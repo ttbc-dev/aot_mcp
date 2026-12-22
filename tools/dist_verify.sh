@@ -103,6 +103,28 @@ pkg_manifest="$top/manifest.json"
 bin_sha=$(sha256 "$bin")
 bin_bytes=$(wc -c < "$bin" | tr -d ' ')
 
+# Deterministic SHA256 over the extracted Ruby source tree (lib/** +
+# examples/**, sorted "sha256  path" lines) — same algorithm package.sh
+# records as source.source_tree_sha256. The packaged source cruby-source
+# executes is bound to the manifest before any check runs (INV-16).
+tree_digest() {
+    local dir=$1 listing f
+    # A package missing lib/ or examples/ yields an empty listing -> a
+    # digest that cannot match the manifest -> structured binding FAIL
+    # (never an abrupt set -e abort before manifest.json is written).
+    listing=$(cd "$dir" && { find lib examples -type f 2>/dev/null || true; } | LC_ALL=C sort)
+    if command -v sha256sum >/dev/null 2>&1; then
+        (cd "$dir" && printf '%s\n' "$listing" | while IFS= read -r f; do
+            [ -n "$f" ] && printf '%s  %s\n' "$(sha256 "$f")" "$f"
+        done) | sha256sum | cut -d' ' -f1
+    else
+        (cd "$dir" && printf '%s\n' "$listing" | while IFS= read -r f; do
+            [ -n "$f" ] && printf '%s  %s\n' "$(sha256 "$f")" "$f"
+        done) | shasum -a 256 | cut -d' ' -f1
+    fi
+}
+source_tree_sha=$(tree_digest "$top")
+
 # The path recorded in committed evidence must not carry host-absolute
 # worktree paths.
 bin_rel=$bin; case "$bin" in "$ROOT"/*) bin_rel=${bin#"$ROOT"/} ;; esac
@@ -112,15 +134,23 @@ echo "dist-verify: artifact"
 echo "  tarball: $(rel "$tarball")"
 echo "  tarball sha256: $tar_sha ($tar_bytes bytes)"
 echo "  binary sha256:  $bin_sha ($bin_bytes bytes)"
+echo "  source tree sha256: $source_tree_sha"
 
 # Build-manifest binding: re-derive the identity from the extracted
 # package and refuse a mismatch. Parsed with the harness CRuby's JSON —
 # never with text matching.
+#
+# Known boundary (INV-16): the build manifest is self-contained inside
+# the package, so it binds an intact package against a tampered binary /
+# source tree / compiler identity, but an attacker who rewrites both the
+# package content and its internal manifest is caught only by the
+# EXTERNAL tarball SHA256 binding — issue #62's authority, not this gate.
 manifest_check() {
     "$RUBY" "$ROOT/tools/dist_manifest_check.rb" \
         --package-manifest "$pkg_manifest" \
         --artifact-name "${actual_name%.tar.gz}" \
         --binary-sha256 "$bin_sha" \
+        --source-tree-sha256 "$source_tree_sha" \
         --os "$(uname -s | tr '[:upper:]' '[:lower:]')" \
         --arch "$(uname -m)" \
         --pins "$ROOT/docs/pins/toolchain.json" \

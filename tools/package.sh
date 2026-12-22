@@ -250,28 +250,66 @@ sha256() {
 }
 spinel_bin_sha=$(sha256 "$spinel_bin_resolved")
 bin_sha=$(sha256 "$bin")
+
+# JSON-escape a shell value for the hand-assembled manifest.json: a
+# compiler path or --version string containing quotes, backslashes or
+# control characters must still yield parseable JSON with the exact
+# recorded identity (INV-17). Backslash, double quote, tab, CR and LF
+# are mapped to their JSON escapes — never silently dropped (the
+# version field is already first-line by contract, so LF can only come
+# from a malformed identity and is preserved as \n).
+json_escape() {
+    printf '%s' "$1" | awk 'BEGIN{ORS=""} {
+        gsub(/\\/,"\\\\"); gsub(/"/,"\\\""); gsub(/\t/,"\\t"); gsub(/\r/,"\\r")
+        if (NR > 1) printf "\\n"
+        printf "%s", $0
+    }'
+}
+
+# Deterministic SHA256 over the packaged Ruby source tree (lib/** +
+# examples/**, sorted "sha256  path" lines) — the identity the binding
+# gate checks before cruby-source executes that source (INV-16).
+source_tree_sha() {
+    (cd "$1" && find lib examples -type f | LC_ALL=C sort | while IFS= read -r f; do
+        printf '%s  %s\n' "$(sha256 "$f")" "$f"
+    done) | sha256sum 2>/dev/null | cut -d' ' -f1 || true
+}
+if ! command -v sha256sum >/dev/null 2>&1; then
+    source_tree_sha() {
+        (cd "$1" && find lib examples -type f | LC_ALL=C sort | while IFS= read -r f; do
+            printf '%s  %s\n' "$(sha256 "$f")" "$f"
+        done) | shasum -a 256 | cut -d' ' -f1
+    }
+fi
 cruby_dev=$(sed -n '/"development": {/,/},/s/.*"version": "\([^"]*\)".*/\1/p' docs/pins/toolchain.json | head -1)
 cruby_min=$(sed -n '/"supported_series"/,/^    ]/s/.*"latest_patch": "\([^"]*\)".*/\1/p' docs/pins/toolchain.json | head -1)
 protocol_rev=$(sed -n 's/.*"protocol_revision": "\([^"]*\)".*/\1/p' docs/pins/toolchain.json | head -1)
 bin_rel_display=$spinel_bin_resolved
 case "$spinel_bin_resolved" in "$HOME"|"$HOME"/*) bin_rel_display="~${spinel_bin_resolved#"$HOME"}" ;; esac
 
+source_tree_sha256=$(source_tree_sha "$staging")
+# Never record an empty digest: an environment without sha256sum/shasum
+# must fail the build, not emit a manifest with a blank binding.
+[ -n "$source_tree_sha256" ] || {
+    echo "dist: FAIL - could not compute source_tree_sha256 (sha256sum/shasum unavailable?)" >&2
+    exit 1
+}
 {
     printf '{\n'
     printf '  "schema": "ruby-mcp-dist-manifest/1",\n'
     printf '  "kind": "build",\n'
-    printf '  "recorded_at": "%s",\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    printf '  "recorded_at": "%s",\n' "$(json_escape "$(date -u +%Y-%m-%dT%H:%M:%SZ)")"
     printf '  "artifact": {"name": "%s", "version": "%s", "version_source": "lib/ruby_mcp/version.rb RubyMCP::VERSION"},\n' \
-        "$name" "$version"
-    printf '  "source": {"git_commit": "%s", "tree_clean": true, "server_source": "examples/stdio_server.rb", "library_sources": "lib/**/*.rb"},\n' \
-        "$git_commit"
+        "$(json_escape "$name")" "$(json_escape "$version")"
+    printf '  "source": {"git_commit": "%s", "tree_clean": true, "server_source": "examples/stdio_server.rb", "library_sources": "lib/**/*.rb", "source_tree_sha256": "%s"},\n' \
+        "$(json_escape "$git_commit")" "$(json_escape "$source_tree_sha256")"
     printf '  "toolchain": {"pin_ref": "%s", "pin_commit": "%s", "resolved_bin": "%s", "resolved_bin_sha256": "%s", "version_output": "%s", "compile_command": "%s"},\n' \
-        "$spinel_ref" "$spinel_commit" "$bin_rel_display" "$spinel_bin_sha" "$spinel_version_output" "$compile_cmd_display"
+        "$(json_escape "$spinel_ref")" "$(json_escape "$spinel_commit")" "$(json_escape "$bin_rel_display")" "$(json_escape "$spinel_bin_sha")" "$(json_escape "$spinel_version_output")" "$(json_escape "$compile_cmd_display")"
     printf '  "target": {"os": "%s", "arch": "%s", "file_type": "%s"},\n' \
-        "$os" "$arch" "$(printf '%s' "$file_type" | sed 's/"/\\"/g')"
+        "$(json_escape "$os")" "$(json_escape "$arch")" "$(json_escape "$file_type")"
     printf '  "pins": {"protocol_revision": "%s", "cruby_development": "%s", "cruby_minimum_series": "%s", "spinel_commit": "%s"},\n' \
-        "$protocol_rev" "$cruby_dev" "$cruby_min" "$spinel_commit"
-    printf '  "binary_sha256": "%s"\n' "$bin_sha"
+        "$(json_escape "$protocol_rev")" "$(json_escape "$cruby_dev")" "$(json_escape "$cruby_min")" "$(json_escape "$spinel_commit")"
+    printf '  "binary_sha256": "%s"\n' "$(json_escape "$bin_sha")"
     printf '}\n'
 } > "$staging/manifest.json"
 

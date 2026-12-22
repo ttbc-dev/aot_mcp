@@ -9,13 +9,18 @@
 #
 #   ruby tools/dist_manifest_check.rb --package-manifest PATH \
 #     --artifact-name NAME --binary-sha256 SHA \
-#     --os OS --arch ARCH --pins docs/pins/toolchain.json
+#     --source-tree-sha256 SHA \
+#     --os OS --arch ARCH --pins docs/pins/toolchain.json \
+#     [--expected-commit SHA]
 #
 # Checks (each must hold, else exit 1 with a named reason):
 #   - manifest schema is ruby-mcp-dist-manifest/1, kind "build"
 #   - artifact.name == <tarball basename minus .tar.gz>
 #     (encodes RubyMCP::VERSION and the os/arch at build time)
 #   - binary_sha256 == SHA256 of the extracted binary
+#   - source.source_tree_sha256 == SHA256 of the extracted Ruby source
+#     tree (lib/** + examples/**, sorted "sha256  path" lines) — the
+#     packaged source cruby-source executes is bound to the manifest too
 #   - target os/arch == the verifying host (uname -s/-m, lowercase)
 #   - toolchain.pin_commit == spinel.commit in docs/pins/toolchain.json
 #     (an artifact built by an unpinned or old compiler cannot pass)
@@ -24,6 +29,11 @@
 #     artifact built from a different commit of the same version/pin is
 #     refused; cross-checkout verification of a past candidate is #62's
 #     explicit policy decision)
+#
+# Boundary: this manifest lives INSIDE the package. It detects a tampered
+# binary or source tree against an intact manifest, but not an attacker
+# who rewrites both content and manifest — that is the external tarball
+# SHA256 binding owned by #62.
 
 require "json"
 
@@ -44,11 +54,12 @@ argv = ARGV.dup
 pkg_path = opt(argv, "--package-manifest")
 artifact_name = opt(argv, "--artifact-name")
 binary_sha = opt(argv, "--binary-sha256")
+source_tree_sha = opt(argv, "--source-tree-sha256")
 os = opt(argv, "--os")
 arch = opt(argv, "--arch")
 pins_path = opt(argv, "--pins")
 expected_commit = opt(argv, "--expected-commit")
-fail_with("missing required options") unless pkg_path && artifact_name && binary_sha && os && arch && pins_path
+fail_with("missing required options") unless pkg_path && artifact_name && binary_sha && source_tree_sha && os && arch && pins_path
 
 pkg = JSON.parse(File.read(pkg_path))
 fail_with("schema #{pkg['schema'].inspect} is not ruby-mcp-dist-manifest/1") unless pkg["schema"] == "ruby-mcp-dist-manifest/1"
@@ -56,6 +67,9 @@ fail_with("kind #{pkg['kind'].inspect} is not \"build\"") unless pkg["kind"] == 
 
 fail_with("artifact.name #{pkg.dig('artifact', 'name').inspect} != #{artifact_name.inspect}") unless pkg.dig("artifact", "name") == artifact_name
 fail_with("binary_sha256 #{pkg['binary_sha256'].inspect} != extracted #{binary_sha}") unless pkg["binary_sha256"] == binary_sha
+unless pkg.dig("source", "source_tree_sha256") == source_tree_sha
+  fail_with("source_tree_sha256 #{pkg.dig('source', 'source_tree_sha256').inspect} != extracted #{source_tree_sha} — packaged Ruby source is not bound to the manifest")
+end
 
 target = pkg["target"]
 fail_with("target os #{target&.[]('os').inspect} != #{os.inspect}") unless target.is_a?(Hash) && target["os"] == os

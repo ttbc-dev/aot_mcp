@@ -181,8 +181,12 @@ def check_body(req, res, pos, check)
     when "tools/call"
       params = req["params"]
       name = params.is_a?(Hash) ? params["name"] : nil
-      if name == "echo"
-        check.call("response #{pos} tools/call produced a result object", false)
+      if $profile["tool_names"].include?(name)
+        # Every tool the profile declares as known (echo/word_count/
+        # status on the product, echo on the slice) must produce a
+        # result OBJECT — an error frame for a known tool is a FAIL, not
+        # the sanctioned unknown-tool shape (INV-15).
+        check.call("response #{pos} tools/call #{name} produced a result object", false)
       else
         check.call(
           "response #{pos} tools/call unknown tool produced -32602",
@@ -284,10 +288,19 @@ def check_body(req, res, pos, check)
         result["structuredContent"] == { "status" => "ok", "server" => $profile["server_name"] }
       )
     else
-      check.call(
-        "response #{pos} tools/call unknown tool produced an error or isError",
-        result["isError"] == true
-      )
+      if $profile["tool_names"].include?(name)
+        # A known profile tool fell through every contracted branch:
+        # never bless it via the unknown-tool shape (INV-15).
+        check.call(
+          "response #{pos} tools/call known tool #{name} is contracted by the profile",
+          false
+        )
+      else
+        check.call(
+          "response #{pos} tools/call unknown tool produced an error or isError",
+          result["isError"] == true
+        )
+      end
     end
   end
 end
@@ -354,6 +367,8 @@ def self_test(profile)
      mutate.call { |m| m[2]["result"]["content"][0]["text"] = "echo:nope" }, false],
     ["negative: tools/call isError omitted (slice contract: explicit false)",
      mutate.call { |m| m[2]["result"].delete("isError") }, false],
+    ["negative: known tool echo answered -32602 error frame",
+     mutate.call { |m| m[2].delete("result"); m[2]["error"] = { "code" => -32_602, "message" => "Invalid params: unknown tool: echo" } }, false],
     ["negative: scalar frame on stdout", good + ["42"], false],
     ["negative: initialize result is a scalar (non-object result must not skip body checks)",
      mutate.call { |m| m[0]["result"] = "not-an-object" }, false],
@@ -438,6 +453,12 @@ def product_self_test
     ["negative: instructions changed", mutate.call { |m| m[0]["result"]["instructions"] = "other" }, false],
     ["negative: tools/list reordered", mutate.call { |m| m[1]["result"]["tools"][0], m[1]["result"]["tools"][1] = m[1]["result"]["tools"][1], m[1]["result"]["tools"][0] }, false],
     ["negative: word_count text wrong", mutate.call { |m| m[3]["result"]["content"][0]["text"] = "words:99" }, false],
+    ["negative: known tool word_count answered -32602 error frame",
+     mutate.call { |m| m[3].delete("result"); m[3]["error"] = { "code" => -32_602, "message" => "Invalid params: unknown tool: word_count" } }, false],
+    ["negative: known tool status answered -32602 error frame",
+     mutate.call { |m| m[4].delete("result"); m[4]["error"] = { "code" => -32_602, "message" => "Invalid params: unknown tool: status" } }, false],
+    ["negative: known tool word_count answered a result-less non-object (scalar)",
+     mutate.call { |m| m[3]["result"] = "not-an-object" }, false],
     ["negative: status structuredContent wrong", mutate.call { |m| m[4]["result"]["structuredContent"]["status"] = "bad" }, false],
     ["negative: scalar frame on stdout", good + ["ready"], false]
   ]
