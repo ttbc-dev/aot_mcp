@@ -14,7 +14,7 @@ freeze).
 
 - Date: 2026-12-22
 - Host (local leg): macOS arm64 (Darwin 25.6.0, arm64-darwin25)
-- Source revision: `052aa5c456eca618d7d97b9128a88e523f93b0d0` (clean
+- Source revision: `fa665cb8492e3dca6c7d49d90f77c90d25b8a18f` (clean
   tree — `package.sh` refuses a dirty tree; the verification manifests
   record this as `artifact_source_git_commit` / `source_git_commit`)
 - Toolchain pins: [docs/pins/toolchain.json](../pins/toolchain.json) —
@@ -53,8 +53,8 @@ freeze).
 
 - Artifact: `build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz`
   (tarball sha256
-  `d2280281221c29424276696dd2158aa861d9778880dacdb7787e109c6ec0e53b`,
-  1,154,523 bytes; extracted binary sha256
+  `5bc11397da03d6e58d51841be0398e12d1214ec8e2ae84692b315c62e5e2f58b`,
+  1,154,544 bytes; extracted binary sha256
   `a23a53d85c1c0f98551a8ed89c621d45d6b047ab61537b7d73c4dc822885fba1`,
   2,758,096 bytes; packaged source tree sha256
   `9fa9352fa32df48bfe416c17ecc3feabf6a4b148a1ca17c5184dd47d4b917b58`).
@@ -62,18 +62,18 @@ freeze).
   is gitignored); its identity is recorded by the tracked manifests
   below and reproducible via `make dist` from the same commit.
 
-## Observations (macOS arm64, local, source `052aa5c`, tree clean)
+## Observations (macOS arm64, local, source `fa665cb`, tree clean)
 
 | Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
 | Product artifact build | versioned name, product-lib binary, strict package manifest.json (schema/pins/source tree), atomic write | `mcp-example-server-0.0.0-darwin-arm64.tar.gz`, build manifest committed | PASS | [dist-build.log](2026-12-22-m3-c-verification-binding/dist-build.log), [package-manifest.json](2026-12-22-m3-c-verification-binding/package-manifest.json) |
-| Explicit candidate manifest binding + required mode | `--manifest` binds tarball/binary/source-tree SHA256, source commit, version, platform and pins; `--require` fails on missing evidence | build-manifest → inspect → clean-smoke → cruby-source all PASS, bound to tarball `d2280281…` / binary `a23a53d8…` / source tree `9fa9352f…`; before/after hashes equal; integrity unchanged | PASS | [dist-verify.log](2026-12-22-m3-c-verification-binding/dist-verify.log), [verification-manifest.json](2026-12-22-m3-c-verification-binding/verification-manifest.json) |
+| Explicit candidate manifest binding + required mode | `--manifest` binds tarball/binary/source-tree SHA256, source commit, version, platform and pins; `--require` fails on missing evidence | build-manifest → inspect → clean-smoke → cruby-source all PASS, bound to tarball `5bc11397…` / binary `a23a53d8…` / source tree `9fa9352f…`; before/after hashes equal; integrity unchanged | PASS | [dist-verify.log](2026-12-22-m3-c-verification-binding/dist-verify.log), [verification-manifest.json](2026-12-22-m3-c-verification-binding/verification-manifest.json) |
 | Re-verification against recorded manifest | verification refuses any artifact whose identity differs from the recorded manifest; the produced manifest is reusable as an explicit candidate manifest | same archive re-verified against `verification-manifest.json` with `--require`, all checks PASS, `candidate_manifest` recorded with sha256 | PASS | [dist-verify-recorded-manifest.log](2026-12-22-m3-c-verification-binding/dist-verify-recorded-manifest.log), [verification-manifest-recheck.json](2026-12-22-m3-c-verification-binding/verification-manifest-recheck.json) |
-| Final evidence join | all expected cases joined to one candidate identity; missing/cross-candidate evidence rejected | 4 cases joined to tarball `d2280281…`, binary `a23a53d8…`, source `052aa5c…`; missing expected case rejected by self-test/controls | PASS | [dist-evidence.log](2026-12-22-m3-c-verification-binding/dist-evidence.log), [evidence-aggregate.json](2026-12-22-m3-c-verification-binding/evidence-aggregate.json), [evidence-inventory.json](2026-12-22-m3-c-verification-binding/evidence-inventory.json) |
+| Final evidence join | all expected cases joined to one candidate identity; missing/cross-candidate evidence rejected | 4 cases joined to tarball `5bc11397…`, binary `a23a53d8…`, source `fa665cb…`; missing expected case rejected by self-test/controls | PASS | [dist-evidence.log](2026-12-22-m3-c-verification-binding/dist-evidence.log), [evidence-aggregate.json](2026-12-22-m3-c-verification-binding/evidence-aggregate.json), [evidence-inventory.json](2026-12-22-m3-c-verification-binding/evidence-inventory.json) |
 | Contents inspection + dependency gate + clean smoke | whitelist, host ABI gate, dependency allowlist, env -i outside-checkout product session | whitelist ok; host ABI gate PASS; Mach-O arm64; libSystem only; product oracle PASS | PASS | [dist-inspect-smoke.log](2026-12-22-m3-c-verification-binding/dist-inspect-smoke.log) |
 | Product session oracle M2 semantics | exact ID echo, notification silence, result XOR error, -32601/-32602 channels, product tools/structuredContent; no M0 slice allowance for unknown-tool result | 21/21 product oracle cases PASS (includes unknown tool result `isError:true` rejected, -32602 error frame accepted) | PASS | [product-session-oracle-selftest.txt](2026-12-22-m3-c-verification-binding/product-session-oracle-selftest.txt) |
-| Verification negative controls (no toolchain needed) | missing artifact/candidate manifest/package manifest, altered digest, modified tarball, swapped binary, wrong architecture/version, malformed/incomplete/substituted manifests/reports, stale manifest/log/gate report (including cross-check-name leftovers), fake PASS/zero-exit/invalid stdout, NOT RUN vs required mode (flag and `DIST_VERIFY_REQUIRE`), invalid deadline, timeout + orphan cleanup, mutation during verification, composable hook + gate-report join, source-commit authority policy, candidate checks binding, missing packaged binary (no source-tree fallback), TMPDIR extraction cleanup | 39/39 controls behave as contracted | PASS | [dist-verify-negative-controls.txt](2026-12-22-m3-c-verification-binding/dist-verify-negative-controls.txt) |
-| Evidence-join self-test | expected case inventory completeness, duplicate/unexpected cases, cross-candidate identity fields, malformed/missing reports, per-check binding, required/optional statuses | 32/32 self-test cases PASS | PASS | [dist-evidence-selftest.txt](2026-12-22-m3-c-verification-binding/dist-evidence-selftest.txt) |
+| Verification negative controls (no toolchain needed) | missing artifact/candidate manifest/package manifest, altered digest, modified tarball, swapped binary, wrong architecture/version, malformed/incomplete/substituted manifests/reports, stale manifest/log/gate report (including cross-check-name leftovers), fake PASS/zero-exit/invalid stdout, NOT RUN vs required mode (flag and `DIST_VERIFY_REQUIRE`), invalid deadline, timeout + orphan cleanup, mutation during verification, composable hook + gate-report join, source-commit authority policy, candidate checks binding, missing packaged binary (no source-tree fallback), TMPDIR extraction cleanup | 40/40 controls behave as contracted | PASS | [dist-verify-negative-controls.txt](2026-12-22-m3-c-verification-binding/dist-verify-negative-controls.txt) |
+| Evidence-join self-test | expected case inventory completeness, duplicate/unexpected cases, cross-candidate identity fields, malformed/missing reports, per-check binding, failed/mismatched verification integrity, required/optional statuses | 34/34 self-test cases PASS | PASS | [dist-evidence-selftest.txt](2026-12-22-m3-c-verification-binding/dist-evidence-selftest.txt) |
 | `make check` CRuby 4.0.10 | all green (includes new `dist_verify_test` + `dist_evidence --self-test` wired in `tools/check.rb`) | all green | PASS | [check-cruby-4.0.10.txt](2026-12-22-m3-c-verification-binding/check-cruby-4.0.10.txt) |
 | `make check` CRuby 3.4.13 | all green | all green | PASS | [check-cruby-3.4.13.txt](2026-12-22-m3-c-verification-binding/check-cruby-3.4.13.txt) |
 | Product tests under frozen-string-literal oracle | 18/18 PASS (separate language oracle, ADR 0004) | 18/18 PASS | PASS | [check-cruby-4.0.10-frozen-string-literal.txt](2026-12-22-m3-c-verification-binding/check-cruby-4.0.10-frozen-string-literal.txt) |
@@ -123,7 +123,9 @@ native result is claimed from macOS execution.
   manifests and gate reports against one candidate manifest and a
   `ruby-mcp-evidence-inventory/1` expected case list; rejects
   cross-candidate, malformed, substituted, duplicate, unexpected,
-  missing or non-PASS required evidence (`--require` also rejects
+  missing or non-PASS required evidence, and verification manifests
+  whose `integrity.unchanged` is not true or whose before/after hashes do
+  not match the candidate identity (`--require` also rejects
   missing/non-PASS optional cases) and can write a
   `ruby-mcp-evidence-report/1` aggregate.
 - **Manifest schema extension**: verification manifests now also record

@@ -5,11 +5,11 @@ RUBY="/Users/shin/.local/share/mise/installs/ruby/4.0.10/bin/ruby" ./tools/dist_
 		--out .tmp/dist-verify
 dist-verify: artifact
   tarball: build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz
-  tarball sha256: d2280281221c29424276696dd2158aa861d9778880dacdb7787e109c6ec0e53b (1154523 bytes)
+  tarball sha256: 5bc11397da03d6e58d51841be0398e12d1214ec8e2ae84692b315c62e5e2f58b (1154544 bytes)
   binary sha256:  a23a53d85c1c0f98551a8ed89c621d45d6b047ab61537b7d73c4dc822885fba1 (2758096 bytes)
   source tree sha256: 9fa9352fa32df48bfe416c17ecc3feabf6a4b148a1ca17c5184dd47d4b917b58
 == build-manifest ==
-dist-manifest-check: PASS (artifact mcp-example-server-0.0.0-darwin-arm64, binary a23a53d85c1c…, commit 052aa5c456ec, spinel 22e958201836)
+dist-manifest-check: PASS (artifact mcp-example-server-0.0.0-darwin-arm64, binary a23a53d85c1c…, commit fa665cb8492e, spinel 22e958201836)
 -- build-manifest: PASS
 == inspect ==
 == contents (tar -tzf) ==
@@ -54,7 +54,7 @@ mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server
 == contents whitelist (anchored at mcp-example-server-0.0.0-darwin-arm64/) ==
 whitelist: ok
 == sizes ==
-tarball_bytes=1154523
+tarball_bytes=1154544
 binary_bytes=2758096
 extracted_tree_bytes=3010468
 == file type ==
