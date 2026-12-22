@@ -1,64 +1,65 @@
 dist-verify: artifact
   tarball: build/dist/mcp-example-server-0.0.0-linux-x86_64.tar.gz
-  tarball sha256: 14352f88c3443bdb0f88aab15901892bcc7278659a5c366658f628970741809c (1503348 bytes)
+  tarball sha256: 24f4de82dcd12b77f5915b4e5a6f2fcd8e513f192ab90fa83adb8ed624ce4d6d (1504400 bytes)
   binary sha256:  ade1d8190372f19a7f5ec2cc60db45b290dde9a1424f4502f2505bc8b45cee41 (3774184 bytes)
+  source tree sha256: 9fa9352fa32df48bfe416c17ecc3feabf6a4b148a1ca17c5184dd47d4b917b58
 == build-manifest ==
-dist-manifest-check: PASS (artifact mcp-example-server-0.0.0-linux-x86_64, binary ade1d8190372…, commit ade8fb1d8b9d, spinel 22e958201836)
+dist-manifest-check: PASS (artifact mcp-example-server-0.0.0-linux-x86_64, binary ade1d8190372…, commit 9d021c6898ad, spinel 22e958201836)
 -- build-manifest: PASS
 == inspect ==
 == contents (tar -tzf) ==
 mcp-example-server-0.0.0-linux-x86_64/
+mcp-example-server-0.0.0-linux-x86_64/lib/
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/tool_dispatch.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/transport/
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/transport/stdio.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/session/
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/session/request_tracker.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/session/lifecycle.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol/
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol/envelope.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol/boundary.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol/payload.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol/json_codec.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/schema.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/session.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/version.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/tool_registry.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/server.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/transport.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/schema/
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/schema/validator.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/schema/definition.rb
+mcp-example-server-0.0.0-linux-x86_64/manifest.json
+mcp-example-server-0.0.0-linux-x86_64/bin/
+mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server
 mcp-example-server-0.0.0-linux-x86_64/examples/
 mcp-example-server-0.0.0-linux-x86_64/examples/session.jsonl
 mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server.rb
 mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server/
 mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server/tools/
-mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server/tools/status_tool.rb
 mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server/tools/word_count_tool.rb
+mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server/tools/status_tool.rb
 mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server/tools/echo_tool.rb
-mcp-example-server-0.0.0-linux-x86_64/bin/
-mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server
-mcp-example-server-0.0.0-linux-x86_64/manifest.json
-mcp-example-server-0.0.0-linux-x86_64/lib/
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/version.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/transport/
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/transport/stdio.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/schema.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/server.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol/
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol/envelope.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol/payload.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol/boundary.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol/json_codec.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/tool_registry.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/session/
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/session/lifecycle.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/session/request_tracker.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/tool_dispatch.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/schema/
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/schema/validator.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/schema/definition.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/session.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/transport.rb
-mcp-example-server-0.0.0-linux-x86_64/NOTICE.txt
 mcp-example-server-0.0.0-linux-x86_64/README.txt
+mcp-example-server-0.0.0-linux-x86_64/NOTICE.txt
 == contents whitelist (anchored at mcp-example-server-0.0.0-linux-x86_64/) ==
 whitelist: ok
 == sizes ==
-tarball_bytes=1503348
+tarball_bytes=1504400
 binary_bytes=3774184
-extracted_tree_bytes=4026632
+extracted_tree_bytes=4026722
 == file type ==
 mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=c7f4bebf5f8df97a5368db5df57675f7529df4f9, for GNU/Linux 3.2.0, stripped
 host ABI gate (linux-x86_64): PASS
 == shared libraries + dependency gate ==
-	linux-vdso.so.1 (0x00007fffcf2fe000)
-	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f3ec5517000)
-	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f3ec5200000)
-	/lib64/ld-linux-x86-64.so.2 (0x00007f3ec5c0f000)
+	linux-vdso.so.1 (0x00007ffde879f000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007fd238a15000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fd238000000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007fd238b0a000)
 dependency gate (ldd): PASS - all deps within allowlist
 -- inspect: PASS
 == clean-smoke ==

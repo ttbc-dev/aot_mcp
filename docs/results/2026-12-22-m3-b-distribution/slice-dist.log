@@ -13,7 +13,7 @@ mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server
 == contents whitelist (anchored at mcp-slice-server-0.0.0-darwin-arm64/) ==
 whitelist: ok
 == sizes ==
-tarball_bytes=522407
+tarball_bytes=522398
 binary_bytes=1075312
 extracted_tree_bytes=1076589
 == file type ==
