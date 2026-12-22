@@ -30,6 +30,12 @@ def now
 end
 
 class Session
+  # Raised when the write deadline expires with bytes still
+  # undelivered. Deliberately outside the Errno::EPIPE/IOError rescue
+  # below so the deadline path logs a single write_timeout event and is
+  # not re-tagged as write_failed.
+  class WriteTimeout < StandardError; end
+
   attr_reader :stderr_lines
 
   def initialize(cmd, log, write_timeout: WRITE_TIMEOUT)
@@ -54,6 +60,14 @@ class Session
     @log.puts(JSON.generate(hash))
   end
 
+  # Deadline-bounded nonblocking write loop: a child that stops reading
+  # can never hang the observer past WRITE_TIMEOUT; partial writes are
+  # continued until the whole payload is sent or the deadline expires.
+  # An undelivered frame raises instead of returning a status: a case
+  # must never keep running against input the child never received,
+  # where silence- and EOF-expecting checks would pass vacuously. The
+  # case runner's rescue StandardError converts the raise into a check
+  # failure.
   def write(data)
     payload = data.b
     deadline = now + @write_timeout
@@ -66,7 +80,7 @@ class Session
         remaining = deadline - now
         if remaining <= 0 || IO.select(nil, [@stdin], nil, remaining).nil?
           log_event({ "event" => "write_timeout", "bytes_remaining" => payload.bytesize - offset })
-          return false
+          raise WriteTimeout, "stdin write deadline expired (#{payload.bytesize - offset} bytes undelivered)"
         end
       end
     end
@@ -74,7 +88,7 @@ class Session
     true
   rescue Errno::EPIPE, IOError => e
     log_event({ "event" => "write_failed", "error" => e.class.to_s })
-    false
+    raise
   end
 
   def close_stdin
@@ -666,6 +680,23 @@ def self_test
   probe = chatty_child.probe_quiet(0.3)
   chatty_child.finish
   report.call(probe == :data, "unexpected extra reply fails the silence expectation")
+
+  # Write-deadline control: a child that holds stdin open but never reads
+  # must turn an undelivered frame into a WriteTimeout raise (the case
+  # runner converts it into a check failure) within the bounded wait,
+  # never a dropped write the case can walk past.
+  blocking_child = Session.new([RbConfig.ruby, "-e", "sleep 5"], log, write_timeout: 0.5)
+  started = now
+  delivered = begin
+    blocking_child.write("x" * (2 * 1024 * 1024))
+    true
+  rescue Session::WriteTimeout
+    false
+  end
+  elapsed = now - started
+  blocking_child.finish
+  report.call(delivered == false && elapsed < 2.0,
+              "undelivered write raises WriteTimeout within the deadline")
 
   puts "wire driver self-test: #{pass} ok / #{fail_count} bad"
   exit(fail_count.zero? ? 0 : 1)

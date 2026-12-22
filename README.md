@@ -135,6 +135,8 @@ make native-smoke        # smoke test under the pinned Spinel — same, NOT RUN 
 make native-test         # product tests compiled+run under the pinned Spinel — same NOT RUN rule
 make transport-test      # M2-F transport pipe driver (CRuby + pinned Spinel; NOT RUN when absent)
 make server-test         # M2-G example server pipe driver (CRuby + pinned Spinel; NOT RUN when absent)
+make wire-test           # M2-H authored wire matrix + verifier self-test (CRuby + pinned Spinel; NOT RUN when absent)
+make sdk-smoke           # M2-H real pinned ruby-sdk client smoke (MCP_SDK_LIB or recorded checkout; NOT RUN if absent)
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and

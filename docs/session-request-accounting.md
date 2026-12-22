@@ -26,6 +26,7 @@ explicit transitions:
 | `RequestTracker.new` | Empty active record, empty seen-ID history, zero owned ID bytes, open. |
 | `record(request)` | Classified-Request seen-history transition. Validates the exact ID, rejects duplicate/seen IDs `-32600` and the history limits (see below), records a new ID in seen history and returns `Recorded(id:)`. Called for every classified Request before lifecycle/method/payload checks so a rejected request still consumes its ID budget. Envelope-invalid frames never reach this transition. |
 | `start(request, progress_token: nil)` | Active-work start for an admitted request. Requires the ID to have been recorded and not already started; consumes the pending ID even when rejected; rejects a second active request `-32600` without altering the first; starts the one frozen `ActiveRequest(id:, method_name:, progress_token:, cancellation_requested:)`. `progress_token` is the exact value from the M1 payload validator outcome (`meta["progressToken"]`, corrected by #49), or `nil`; M1 owns the wire token-type rule and the tracker does not re-check it (a non-String/Integer value passed directly is a programmer error `ArgumentError`, not a wire rejection, and starts no active work). `method_name` must be a plain UTF-8/US-ASCII String (the M1 `Envelope::Request` guarantee); a defensive guard rejects a subclass/non-encodable value `-32600` without active work after consuming the pending ID. |
+| `discard(request)` | Pending-ID consumption for a recorded request the serving loop answers without active work (a lifecycle rejection or a pre-dispatch payload rejection). Removes the ID from the pending tables — it stays in seen history — and returns `Ignored`, so a later `start` on the same request is rejected. A closed tracker, an unreadable ID or a non-pending ID (never recorded, already started, already discarded) is a silent no-op; the active record is never touched. |
 | `finish(id)` | Releases the active record exactly once when the exact ID matches, returning `Released(active:)`. No active record, a different/mismatched ID, or a repeated finish is a no-op returning `NotActive` and leaves state intact. Seen history is retained. |
 | `route_notification(notification)` | Always silent. `notifications/cancelled` is validated with `Payload.validate_cancelled_params` and its outcome is consumed directly (internal validator failures are not masked as a malformed-payload ignore); a matching active non-initialize request is marked cancellation-requested and returns `CancellationObserved(active:, execution_policy: "non-cancellable")` without releasing work. Malformed, absent-ID, unknown/stale, type-mismatched, duplicate and initialize cancellations return `Ignored` and change no state. `notifications/progress` and every other notification return `Ignored`; no notification manufactures a reply. |
 | `route_response(response)` | Consumes an inbound response-shaped frame (well-formed or malformed) silently as `Ignored`; no state changes and no server-side handler is dispatched (M2 sends no requests). |
@@ -35,7 +36,7 @@ Queries: `active`, `active?`, `seen_count`, `seen_bytes`, `seen?(id)`,
 `closed?`.
 
 Transitions accept only their classified `Envelope` outcome class
-(`Request` for `record`/`start`, `Notification` for
+(`Request` for `record`/`start`/`discard`, `Notification` for
 `route_notification`, `InboundResponse` for `route_response`). Any
 other object raises `ArgumentError` as a programmer error in every
 state, including closed; Envelope-invalid frames must be handled by the
@@ -125,6 +126,7 @@ string-vs-integer distinction, duplicate in-flight and second-active
 rejection with the original record intact, caller-mutation ownership,
 unreadable IDs and Envelope-invalid frames, count/byte limits with
 `close_after_flush`, burn-on-reject, repeated error-path cleanup,
+pending-ID discard on requests answered without active work,
 cancellation/progress routing, stale/duplicate cancellation, response
 consumption, close clearing and new-connection isolation. Evidence is
 recorded in [results/2026-12-21-m2-c-request-tracking.md](results/2026-12-21-m2-c-request-tracking.md).

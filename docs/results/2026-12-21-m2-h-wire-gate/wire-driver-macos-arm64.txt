@@ -22,7 +22,8 @@
   ok   tool_error_result? rejects isError false
   ok   missing reply fails every expectation within the deadline
   ok   unexpected extra reply fails the silence expectation
-wire driver self-test: 24 ok / 0 bad
+  ok   undelivered write raises WriteTimeout within the deadline
+wire driver self-test: 25 ok / 0 bad
 handshake_and_duplicate_init: PASS
 ping_idle_latency: PASS
 listing_and_calls: PASS
