@@ -379,6 +379,36 @@ Dir.mktmpdir("dist-verify-hooks") do |dir|
          st.success? && agg && agg["verdict"] == "PASS" && agg["checks"].size == 6,
          err.lines.first&.strip)
 
+  # Stale gate report/log from a previous run with a different check name
+  # must not survive a later run without that check.
+  out_stale = File.join(dir, "out-stale")
+  _o, _e, st = run_verify(pkg[:tarball], "--manifest", cand, "--out", out_stale,
+                          "--check", %Q{wire="$RUBY" #{helper.shellescape}})
+  stale_ok = st.success? && File.file?(File.join(out_stale, "gate-wire.json")) &&
+             File.file?(File.join(out_stale, "check-wire.log"))
+  _o, _e, st2 = run_verify(pkg[:tarball], "--manifest", cand, "--out", out_stale)
+  report("stale gate report/log from an earlier check name is removed on the next run",
+         stale_ok && st2.success? &&
+         !File.exist?(File.join(out_stale, "gate-wire.json")) &&
+         !File.exist?(File.join(out_stale, "check-wire.log")) &&
+         !statuses(vmanifest(out_stale)).key?("wire"))
+
+  # Required mode can also be enabled by environment; invalid deadlines
+  # fail before any side effect.
+  out_env_req = File.join(dir, "out-env-require")
+  _o, _e, st = run_verify(pkg[:tarball], "--manifest", cand, "--out", out_env_req,
+                          "--check", "missing=exit 125",
+                          env: { "DIST_VERIFY_REQUIRE" => "1" })
+  report("DIST_VERIFY_REQUIRE=1 enables required mode (NOT RUN fails)",
+         !st.success? && vmanifest(out_env_req)["required"] == true &&
+         statuses(vmanifest(out_env_req))["missing"] == "NOT RUN")
+  out_bad_deadline = File.join(dir, "out-bad-deadline")
+  _o, err, st = run_verify(pkg[:tarball], "--manifest", cand, "--out", out_bad_deadline,
+                           env: { "DIST_VERIFY_CHECK_DEADLINE" => "0" })
+  report("invalid DIST_VERIFY_CHECK_DEADLINE fails before side effects",
+         !st.success? && err.include?("DIST_VERIFY_CHECK_DEADLINE") &&
+         !File.exist?(File.join(out_bad_deadline, "manifest.json")))
+
   # Fake PASS text with nonzero exit must be FAIL, stale evidence removed.
   out_fail = File.join(dir, "out-fail")
   FileUtils.mkdir_p(out_fail)
@@ -412,17 +442,19 @@ Dir.mktmpdir("dist-verify-hooks") do |dir|
   report("required mode fails on NOT RUN / missing evidence",
          !st.success? && statuses(vm_nr2)["missing"] == "NOT RUN" && vm_nr2["required"] == true)
 
-  # Timeout + orphan cleanup.
+  # Timeout + orphan cleanup. The descendant would touch a test-owned
+  # marker outside the verifier's temp tree if it survived the kill.
+  orphan_marker = File.join(dir, "orphan-marker")
   out_to = File.join(dir, "out-timeout")
   _o, _e, st = run_verify(pkg[:tarball], "--manifest", cand, "--out", out_to,
-                          "--check", "hang=(sleep 2 && touch \"$DIST_CHECK_DIR/orphan-marker\") & sleep 30",
+                          "--check", "hang=(sleep 2 && touch #{orphan_marker.shellescape}) & sleep 30",
                           env: { "DIST_VERIFY_CHECK_DEADLINE" => "1" })
   vm_to = vmanifest(out_to)
   sleep 1.6
   report("timed-out check recorded TIMEOUT and its spawned descendant is killed (no orphan)",
          !st.success? && statuses(vm_to)["hang"] == "TIMEOUT" &&
          File.exist?(File.join(out_to, "check-hang.log.timeout")) &&
-         !File.exist?(File.join(dir, "orphan-marker")),
+         !File.exist?(orphan_marker),
          st.exitstatus.to_s)
 
   # Mutation during verification detected by before/after hashes.
@@ -451,6 +483,20 @@ Dir.mktmpdir("dist-verify-bindings") do |dir|
   pkg = fabricate_package(dir, GOOD_BIN)
   cand = write_candidate(dir, pkg, pkg[:tarball])
   out = File.join(dir, "out")
+
+  # Per-run extraction/scratch temp tree lives under TMPDIR and is removed
+  # on exit (failure and success paths); assert the test-owned TMPDIR is
+  # empty after a full verification run.
+  tmp_root = File.join(dir, "tmp-root")
+  FileUtils.mkdir_p(tmp_root)
+  out_tmp = File.join(dir, "out-tmpdir")
+  _o, _e, st = run_verify(pkg[:tarball], "--manifest", cand, "--out", out_tmp,
+                          env: { "TMPDIR" => tmp_root })
+  report("per-run extraction/scratch tree under TMPDIR is removed on exit",
+         st.success? && Dir.children(tmp_root).empty? &&
+         !Dir.exist?(File.join(out_tmp, "extracted")) &&
+         !Dir.exist?(File.join(out_tmp, "cruby-source-run")),
+         Dir.children(tmp_root).join(","))
 
   # Missing artifact (with stale evidence present).
   FileUtils.mkdir_p(out)
@@ -494,6 +540,47 @@ Dir.mktmpdir("dist-verify-bindings") do |dir|
          !File.exist?(File.join(out_sw, "clean-smoke.log")) &&
          checks_by_name(vm_sw)["inspect"]["verified_tarball_sha256"].nil? &&
          File.read(File.join(out_sw, "build-manifest.log.err")).include?("binary sha256"),
+         err.lines.first&.strip)
+
+  # Explicit candidate manifest is the source-commit authority (allows
+  # re-verifying a recorded candidate from a later checkout), while the
+  # no-manifest path keeps #61's HEAD == package commit gate.
+  other_commit = "a" * 40
+  old_dir = File.join(dir, "old-commit")
+  FileUtils.mkdir_p(old_dir)
+  old_pkg = fabricate_package(old_dir, GOOD_BIN) { |m| m["source"]["git_commit"] = other_commit }
+  old_cand = write_candidate(old_dir, old_pkg, old_pkg[:tarball]) do |d|
+    d["artifact_source_git_commit"] = other_commit
+    d["source_git_commit"] = other_commit
+  end
+  _o, err, st = run_verify(old_pkg[:tarball], "--manifest", old_cand,
+                           "--out", File.join(old_dir, "out"), "--require")
+  report("candidate manifest source commit (not current HEAD) is the authority with --manifest",
+         st.success? && vmanifest(File.join(old_dir, "out"))["artifact_source_git_commit"] == other_commit,
+         err.lines.last&.strip)
+  _o, err, st = run_verify(old_pkg[:tarball], "--out", File.join(old_dir, "out-no-manifest"))
+  report("without --manifest the #61 HEAD == package source commit gate is preserved",
+         !st.success? &&
+         File.read(File.join(old_dir, "out-no-manifest", "build-manifest.log.err")).include?("expected commit"),
+         err.lines.last&.strip)
+  mismatch_cand = write_candidate(dir, pkg, pkg[:tarball], name: "candidate-commit.json") do |d|
+    d["artifact_source_git_commit"] = "b" * 40
+  end
+  _o, err, st = run_verify(pkg[:tarball], "--manifest", mismatch_cand,
+                           "--out", File.join(dir, "out-commit-mismatch"))
+  report("candidate manifest source commit differing from package manifest is rejected",
+         !st.success? &&
+         File.read(File.join(dir, "out-commit-mismatch", "build-manifest.log.err")).include?("source git commit"),
+         err.lines.first&.strip)
+
+  # Candidate manifest checks[] must carry per-check identity bindings.
+  bad_checks = write_candidate(dir, pkg, pkg[:tarball], name: "candidate-bad-checks.json") do |d|
+    d["checks"] = [{"name" => "x", "status" => "PASS"}]
+  end
+  _o, err, st = run_verify(pkg[:tarball], "--manifest", bad_checks,
+                           "--out", File.join(dir, "out-bad-checks"))
+  report("candidate manifest checks[] missing binding fields rejected",
+         !st.success? && err.include?("binding field"),
          err.lines.first&.strip)
 
   # Wrong architecture.

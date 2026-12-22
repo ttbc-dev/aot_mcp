@@ -144,18 +144,17 @@ mkdir -p "$out"
 rm -rf "$out/extracted" "$out/cruby-source-run"
 rm -f "$out/inspect.log" "$out/clean-smoke.log" "$out/cruby-source.log" \
       "$out/build-manifest.log" "$out"/*.log.err "$out"/*.log.timeout \
-      "$out/manifest.json" "$out/manifest.json.tmp"
-for cname in "${EXTRA_NAMES[@]:-}"; do
-    [ -n "$cname" ] || continue
-    rm -f "$out/check-$cname.log" "$out/check-$cname.log.err" \
-          "$out/check-$cname.log.timeout" "$out/gate-$cname.json"
-done
+      "$out/manifest.json" "$out/manifest.json.tmp" \
+      "$out"/check-*.log "$out"/check-*.log.err "$out"/check-*.log.timeout \
+      "$out"/gate-*.json
 out=$(cd "$out" && pwd)
 
 # Per-run isolated working tree (extraction + check scratch) outside the
 # evidence directory, removed on every exit path (INV-002). Only logs
 # and the verification manifest remain in --out.
-work_tmp=$(mktemp -d)
+tmp_base=${TMPDIR:-/tmp}
+tmp_base=${tmp_base%/}
+work_tmp=$(mktemp -d "$tmp_base/ruby-mcp-dist-verify.XXXXXX")
 cleanup() { rm -rf "$work_tmp"; }
 trap cleanup EXIT
 

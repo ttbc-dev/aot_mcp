@@ -87,13 +87,42 @@ module DistCandidate
     out
   end
 
-  def validate_checks_format(checks)
+  BINDING_KEYS = %w[
+    verified_tarball_sha256 verified_binary_sha256
+    verified_source_tree_sha256 verified_source_git_commit
+  ].freeze
+
+  def validate_checks_format(doc)
+    checks = doc["checks"]
     fail!("candidate manifest checks must be an array") unless checks.is_a?(Array)
+    artifact = doc["artifact"]
     checks.each_with_index do |check, i|
       fail!("candidate manifest check #{i + 1} is not an object") unless check.is_a?(Hash)
       fail!("candidate manifest check #{i + 1} has no name") unless check["name"].is_a?(String) && !check["name"].empty?
       unless CHECK_STATUSES.include?(check["status"])
         fail!("candidate manifest check #{check['name']} has unknown status #{check['status'].inspect}")
+      end
+      BINDING_KEYS.each do |key|
+        fail!("candidate manifest check #{check['name']} missing binding field #{key}") unless check.key?(key)
+      end
+      if check["status"] == "SKIPPED" || check["status"] == "NOT RUN"
+        BINDING_KEYS.each do |key|
+          unless check[key].nil?
+            fail!("candidate manifest check #{check['name']} is #{check['status']} but carries a non-null #{key} binding")
+          end
+        end
+      else
+        expected = {
+          "verified_tarball_sha256" => artifact["tarball_sha256"],
+          "verified_binary_sha256" => artifact["binary_sha256"],
+          "verified_source_tree_sha256" => doc["artifact_source_tree_sha256"],
+          "verified_source_git_commit" => doc["artifact_source_git_commit"]
+        }
+        expected.each do |key, want|
+          unless check[key] == want
+            fail!("candidate manifest check #{check['name']} #{key} does not match candidate identity")
+          end
+        end
       end
     end
   end
@@ -159,7 +188,7 @@ module DistCandidate
     end
 
     if doc.key?("checks")
-      validate_checks_format(doc["checks"])
+      validate_checks_format(doc)
     end
 
     if tarball_sha256 && artifact["tarball_sha256"] != tarball_sha256
