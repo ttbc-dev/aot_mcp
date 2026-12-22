@@ -61,7 +61,10 @@ SLICE_PROFILE = {
   "status" => false,
   # The slice always emits isError:false explicitly; an omitted isError
   # must FAIL the slice oracle (preserved M0 contract).
-  "strict_is_error" => true
+  "strict_is_error" => true,
+  # M0 slice allowed an in-band isError result for an unknown tool;
+  # the M2 product contract requires the -32602 error frame.
+  "unknown_tool_requires_error_frame" => false
 }.freeze
 
 PRODUCT_PROFILE = {
@@ -73,7 +76,11 @@ PRODUCT_PROFILE = {
   "status" => true,
   # The product result omits isError when false (M1 emits only set
   # fields); both omitted and explicit false are the same semantic.
-  "strict_is_error" => false
+  "strict_is_error" => false,
+  # M2 contract pc-call-unknown: an unknown tool is a -32602 protocol
+  # error frame, never a result with isError:true (M0 slice allowance
+  # removed from the product oracle, issue #62).
+  "unknown_tool_requires_error_frame" => true
 }.freeze
 
 def select_profile(argv)
@@ -150,9 +157,9 @@ end
 # oracle contracts on must produce a result OBJECT — a scalar/absent
 # result or an error frame is a recorded FAIL, never a silent skip. The
 # single sanctioned error shape is tools/call against an unknown tool:
-# the error must be an object carrying code == -32602 (the slice's
-# contract for unknown tools); a result frame still requires
-# isError:true.
+# the error must be an object carrying code == -32602 (M2 pc-call-unknown);
+# the product profile rejects a result frame for an unknown tool (the
+# historical M0 slice allowance is not carried into the product oracle).
 #
 # The contract is closed-world: a request method outside
 # CONTRACTED_METHODS cannot be shape-checked. The only accepted frame
@@ -293,6 +300,11 @@ def check_body(req, res, pos, check)
         # never bless it via the unknown-tool shape (INV-15).
         check.call(
           "response #{pos} tools/call known tool #{name} is contracted by the profile",
+          false
+        )
+      elsif $profile["unknown_tool_requires_error_frame"]
+        check.call(
+          "response #{pos} tools/call unknown tool produced -32602 error frame (M2 pc-call-unknown), not a result",
           false
         )
       else
@@ -448,6 +460,37 @@ def product_self_test
 
   cases = [
     ["positive: real product transcript accepted", good, true],
+    ["negative: non-JSON line mixed into stdout", good + ["server ready"], false],
+    ["negative: reply to the notification appended",
+     good + [JSON.generate({ "jsonrpc" => "2.0", "id" => 99, "result" => {} })], false],
+    ["negative: initialize response id corrupted",
+     mutate.call { |m| m[0]["id"] = 99 }, false],
+    ["negative: result AND error present",
+     mutate.call { |m| m[1]["error"] = { "code" => -32_601, "message" => "x" } }, false],
+    ["negative: tools/list answered -32601 error frame",
+     mutate.call { |m| m[1].delete("result"); m[1]["error"] = { "code" => -32_601, "message" => "Method not found" } }, false],
+    ["positive: unknown tool answered -32602 (M2 pc-call-unknown)",
+     good + [JSON.generate({ "jsonrpc" => "2.0", "id" => 6,
+                             "error" => { "code" => -32_602, "message" => "Invalid params: unknown tool: shout" } })], true,
+     requests + [{ "jsonrpc" => "2.0", "id" => 6, "method" => "tools/call",
+                   "params" => { "name" => "shout" } }]],
+    ["negative: unknown tool answered with result isError true (slice allowance rejected)",
+     good + [JSON.generate({ "jsonrpc" => "2.0", "id" => 6,
+                             "result" => { "content" => [{ "type" => "text", "text" => "unknown" }], "isError" => true } })], false,
+     requests + [{ "jsonrpc" => "2.0", "id" => 6, "method" => "tools/call",
+                   "params" => { "name" => "shout" } }]],
+    ["negative: unknown tool answered with wrong error code",
+     good + [JSON.generate({ "jsonrpc" => "2.0", "id" => 6,
+                             "error" => { "code" => -32_601, "message" => "x" } })], false,
+     requests + [{ "jsonrpc" => "2.0", "id" => 6, "method" => "tools/call",
+                   "params" => { "name" => "shout" } }]],
+    ["positive: uncontracted method answered -32601 Method not found",
+     good + [JSON.generate({ "jsonrpc" => "2.0", "id" => 6,
+                             "error" => { "code" => -32_601, "message" => "Method not found" } })], true,
+     requests + [{ "jsonrpc" => "2.0", "id" => 6, "method" => "resources/list" }]],
+    ["negative: uncontracted method answered with a result frame",
+     good + [JSON.generate({ "jsonrpc" => "2.0", "id" => 6, "result" => {} })], false,
+     requests + [{ "jsonrpc" => "2.0", "id" => 6, "method" => "resources/list" }]],
     ["negative: serverInfo.name renamed", mutate.call { |m| m[0]["result"]["serverInfo"]["name"] = "other" }, false],
     ["negative: serverInfo.version not RubyMCP::VERSION", mutate.call { |m| m[0]["result"]["serverInfo"]["version"] = "9.9.9" }, false],
     ["negative: instructions changed", mutate.call { |m| m[0]["result"]["instructions"] = "other" }, false],
@@ -464,8 +507,8 @@ def product_self_test
   ]
 
   failures = 0
-  cases.each do |name, lines, should_pass|
-    got = verify(requests, lines)
+  cases.each do |name, lines, should_pass, reqs|
+    got = verify(reqs || requests, lines)
     passed = got.all? { |_l, ok| ok }
     ok = passed == should_pass
     failures += 1 unless ok
