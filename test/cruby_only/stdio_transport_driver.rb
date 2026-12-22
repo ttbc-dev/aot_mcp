@@ -59,14 +59,16 @@ class Session
   # Deadline-bounded nonblocking write loop: a child that stops reading
   # can never hang the observer past WRITE_TIMEOUT; partial writes are
   # continued until the whole payload is sent or the deadline expires.
+  # Callers that split one logical transfer over several write calls pass
+  # a shared absolute deadline so the aggregate stays bounded too.
   # An undelivered frame raises instead of returning a status: a case
   # must never keep running against input the child never received,
   # where silence- and EOF-expecting checks would pass vacuously. The
   # case runner's rescue StandardError converts the raise into a check
   # failure.
-  def write(data)
+  def write(data, deadline: nil)
     payload = data.b
-    deadline = now + @write_timeout
+    deadline ||= now + @write_timeout
     offset = 0
     while offset < payload.bytesize
       begin
@@ -267,6 +269,7 @@ CASES = {
     s.write("\n")
     frame = s.read_json_line
     c.check(reply_ok?(frame, 4), "reply after terminator")
+    quiet_ok?(s, c, "no extra output after terminator reply")
   end,
 
   "blank_lines" => lambda do |s, c|
@@ -292,6 +295,7 @@ CASES = {
     s.write(request(7) + "\n")
     ok = s.read_json_line
     c.check(reply_ok?(ok, 7), "valid frame served after CRLF error")
+    quiet_ok?(s, c, "no extra output after CRLF recovery")
   end,
 
   "invalid_utf8_recovery" => lambda do |s, c|
@@ -303,6 +307,7 @@ CASES = {
     s.write(request(9) + "\n")
     ok = s.read_json_line
     c.check(reply_ok?(ok, 9), "valid frame served after invalid UTF-8")
+    quiet_ok?(s, c, "no extra output after invalid UTF-8 recovery")
   end,
 
   "invalid_json_recovery" => lambda do |s, c|
@@ -312,6 +317,7 @@ CASES = {
     s.write(request(10) + "\n")
     ok = s.read_json_line
     c.check(reply_ok?(ok, 10), "valid frame served after invalid JSON")
+    quiet_ok?(s, c, "no extra output after invalid JSON recovery")
   end,
 
   "envelope_error_id" => lambda do |s, c|
@@ -327,6 +333,7 @@ CASES = {
     s.write(request(13) + "\n")
     ok = s.read_json_line
     c.check(reply_ok?(ok, 13), "valid frame served after envelope errors")
+    quiet_ok?(s, c, "no extra output after envelope error recovery")
   end,
 
   "silent_notification_and_response" => lambda do |s, c|
@@ -336,6 +343,7 @@ CASES = {
     s.write(request(13) + "\n")
     ok = s.read_json_line
     c.check(reply_ok?(ok, 13), "valid frame served after silent frames")
+    quiet_ok?(s, c, "no extra output after silent-frames recovery")
   end,
 
   "exact_limit_frame" => lambda do |s, c|
@@ -348,6 +356,7 @@ CASES = {
     s.write(request(15) + "\n")
     next_ok = s.read_json_line
     c.check(reply_ok?(next_ok, 15), "frame after exact 1 MiB frame served")
+    quiet_ok?(s, c, "no extra output after exact-limit frames")
   end,
 
   "oversize_with_lf_recovery" => lambda do |s, c|
@@ -359,20 +368,26 @@ CASES = {
     s.write(request(16) + "\n")
     ok = s.read_json_line
     c.check(reply_ok?(ok, 16), "valid frame served after overlimit line")
+    quiet_ok?(s, c, "no extra output after overlimit-line recovery")
   end,
 
   "oversize_without_lf_recovery" => lambda do |s, c|
     prefix = "b" * READ_CHUNK_BYTES
     sent = 0
+    # One shared deadline for the whole chunked transfer: a child that
+    # stalls mid-frame fails the case in bounded time instead of
+    # spending a fresh WRITE_TIMEOUT on every 4 KiB chunk.
+    deadline = now + WRITE_TIMEOUT
     while sent < MAX_FRAME_BYTES + 1
       size = [prefix.bytesize, MAX_FRAME_BYTES + 1 - sent].min
-      s.write(prefix.slice(0, size))
+      break unless s.write(prefix.slice(0, size), deadline: deadline)
       sent += size
     end
+    c.check(sent == MAX_FRAME_BYTES + 1, "oversize bytes sent within shared write deadline")
     err = s.read_json_line
     c.check(error_frame?(err, -32_600, false), "overlimit without LF -> -32600 before terminator")
-    s.write("\n")
-    s.write(request(17) + "\n")
+    c.check(s.write("\n", deadline: deadline), "resync LF write delivered")
+    c.check(s.write(request(17) + "\n", deadline: deadline), "resync frame write delivered")
     ok = s.read_json_line
     c.check(reply_ok?(ok, 17), "valid frame served after discard/resync")
     quiet_ok?(s, c, "no duplicate oversize outcome")
@@ -381,21 +396,26 @@ CASES = {
   "long_discard_recovery" => lambda do |s, c|
     prefix = "c" * READ_CHUNK_BYTES
     sent = 0
+    deadline = now + WRITE_TIMEOUT
     while sent < MAX_FRAME_BYTES + 1
       size = [prefix.bytesize, MAX_FRAME_BYTES + 1 - sent].min
-      s.write(prefix.slice(0, size))
+      break unless s.write(prefix.slice(0, size), deadline: deadline)
       sent += size
     end
+    c.check(sent == MAX_FRAME_BYTES + 1, "oversize bytes sent within shared write deadline")
     err = s.read_json_line
     c.check(error_frame?(err, -32_600, false), "oversize crossing emits one error")
-    # Discard 2 MiB without LF, then resync and serve a valid frame.
+    # Discard 2 MiB without LF, then resync and serve a valid frame —
+    # again under one shared deadline for the whole transfer.
     discarded = 0
+    discard_deadline = now + WRITE_TIMEOUT
     while discarded < 2 * 1024 * 1024
-      s.write(prefix)
+      break unless s.write(prefix, deadline: discard_deadline)
       discarded += prefix.bytesize
     end
-    s.write("\n")
-    s.write(request(18) + "\n")
+    c.check(discarded == 2 * 1024 * 1024, "2 MiB discard sent within shared write deadline")
+    c.check(s.write("\n", deadline: discard_deadline), "resync LF write delivered")
+    c.check(s.write(request(18) + "\n", deadline: discard_deadline), "resync frame write delivered")
     ok = s.read_json_line
     c.check(reply_ok?(ok, 18), "2 MiB discard resynchronizes and serves next frame")
     quiet_ok?(s, c, "no duplicate oversize after long discard")

@@ -39,6 +39,15 @@ class ChunkInput
     end
     chunk
   end
+
+  # True once every queued chunk has been handed to the transport. Lets a
+  # test pin which read_outcome branch ran: an oversize outcome returned
+  # with input still queued means the transport crossed the limit before
+  # seeing LF and entered discard mode; an oversize outcome with all
+  # chunks consumed means the complete-line branch classified the frame.
+  def consumed_all?
+    @index >= @chunks.length
+  end
 end
 
 class FailingInput
@@ -139,12 +148,15 @@ end
 
 json_utf8 = '{"jsonrpc":"2.0","id":2,"method":"probe/utf8","params":{"s":"日本語"}}'
 raw_utf8 = binary(json_utf8)
-# Split inside the multi-byte 日本語 bytes so no chunk boundary aligns
-# with a character boundary.
+# Split inside the multi-byte 日 bytes so no chunk boundary aligns with
+# a character boundary. The offset is computed from the actual byte
+# position — hardcoded offsets silently drift back into ASCII when the
+# JSON prefix changes length.
+multibyte = raw_utf8.index("日".b)
 parts = [
-  raw_utf8.slice(0, 40),
-  raw_utf8.slice(40, 9),
-  raw_utf8.slice(49, raw_utf8.bytesize - 49)
+  raw_utf8.slice(0, multibyte + 1),
+  raw_utf8.slice(multibyte + 1, 1),
+  raw_utf8.slice(multibyte + 2, raw_utf8.bytesize - multibyte - 2)
 ]
 input = ChunkInput.new(parts + [binary("\n")])
 transport = Stdio.new(input: input, output: RecordingOutput.new)
@@ -218,14 +230,19 @@ assert_frame(transport, '{"after":1}', "frame after exact-limit frame")
 assert(input.max_pending <= MAX_FRAME_BYTES + READ_CHUNK_BYTES,
        "retained pending bytes bounded by limit plus one read chunk")
 
-# Over limit with LF: one OversizeFrame, then the next frame is served.
-over = binary("y" * (MAX_FRAME_BYTES + 1))
-input = ChunkInput.new(chunks_of(over) + [binary("\n{\"next\":1}\n")])
+# Over limit complete line with LF: pending sits exactly at the limit
+# when the chunk carrying the crossing byte and the LF arrives, so the
+# line is classified through the complete-line oversize branch — not
+# discard mode, which would return before consuming later chunks.
+over_line = binary("y" * MAX_FRAME_BYTES)
+input = ChunkInput.new(chunks_of(over_line) + [binary("y\n{\"next\":1}\n")])
 transport = Stdio.new(input: input, output: RecordingOutput.new)
 input.transport = transport
 assert_equal(Stdio::OversizeFrame, transport.read_outcome.class,
-             "overlimit complete frame emits one oversize outcome")
-assert_frame(transport, '{"next":1}', "resync after overlimit frame with LF")
+             "overlimit complete line emits one oversize outcome")
+assert(input.consumed_all?,
+       "complete-line oversize branch: LF chunk consumed before outcome")
+assert_frame(transport, '{"next":1}', "resync after overlimit line")
 assert(input.max_pending <= MAX_FRAME_BYTES + READ_CHUNK_BYTES,
        "overlimit pending bounded")
 

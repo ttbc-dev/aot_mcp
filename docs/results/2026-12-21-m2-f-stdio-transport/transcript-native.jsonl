@@ -26,6 +26,7 @@
 {"event":"write","bytes":1}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":{\"ok\":true}}"}
 {"event":"check","label":"reply after terminator","ok":true}
+{"event":"check","label":"no extra output after terminator reply","ok":true}
 {"event":"case_end","case":"partial_silence","result":"PASS","failures":[]}
 {"event":"case_start","case":"blank_lines"}
 {"event":"write","bytes":2}
@@ -47,6 +48,7 @@
 {"event":"write","bytes":47}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{\"ok\":true}}"}
 {"event":"check","label":"valid frame served after CRLF error","ok":true}
+{"event":"check","label":"no extra output after CRLF recovery","ok":true}
 {"event":"case_end","case":"crlf_recovery","result":"PASS","failures":[]}
 {"event":"case_start","case":"invalid_utf8_recovery"}
 {"event":"write","bytes":57}
@@ -55,6 +57,7 @@
 {"event":"write","bytes":47}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":9,\"result\":{\"ok\":true}}"}
 {"event":"check","label":"valid frame served after invalid UTF-8","ok":true}
+{"event":"check","label":"no extra output after invalid UTF-8 recovery","ok":true}
 {"event":"case_end","case":"invalid_utf8_recovery","result":"PASS","failures":[]}
 {"event":"case_start","case":"invalid_json_recovery"}
 {"event":"write","bytes":9}
@@ -63,6 +66,7 @@
 {"event":"write","bytes":48}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":10,\"result\":{\"ok\":true}}"}
 {"event":"check","label":"valid frame served after invalid JSON","ok":true}
+{"event":"check","label":"no extra output after invalid JSON recovery","ok":true}
 {"event":"case_end","case":"invalid_json_recovery","result":"PASS","failures":[]}
 {"event":"case_start","case":"envelope_error_id"}
 {"event":"write","bytes":37}
@@ -77,6 +81,7 @@
 {"event":"write","bytes":48}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":13,\"result\":{\"ok\":true}}"}
 {"event":"check","label":"valid frame served after envelope errors","ok":true}
+{"event":"check","label":"no extra output after envelope error recovery","ok":true}
 {"event":"case_end","case":"envelope_error_id","result":"PASS","failures":[]}
 {"event":"case_start","case":"silent_notification_and_response"}
 {"event":"write","bytes":55}
@@ -85,6 +90,7 @@
 {"event":"write","bytes":48}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":13,\"result\":{\"ok\":true}}"}
 {"event":"check","label":"valid frame served after silent frames","ok":true}
+{"event":"check","label":"no extra output after silent-frames recovery","ok":true}
 {"event":"case_end","case":"silent_notification_and_response","result":"PASS","failures":[]}
 {"event":"case_start","case":"exact_limit_frame"}
 {"event":"write","bytes":1048576}
@@ -94,6 +100,7 @@
 {"event":"write","bytes":48}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":15,\"result\":{\"ok\":true}}"}
 {"event":"check","label":"frame after exact 1 MiB frame served","ok":true}
+{"event":"check","label":"no extra output after exact-limit frames","ok":true}
 {"event":"case_end","case":"exact_limit_frame","result":"PASS","failures":[]}
 {"event":"case_start","case":"oversize_with_lf_recovery"}
 {"event":"write","bytes":1048577}
@@ -103,6 +110,7 @@
 {"event":"write","bytes":48}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":16,\"result\":{\"ok\":true}}"}
 {"event":"check","label":"valid frame served after overlimit line","ok":true}
+{"event":"check","label":"no extra output after overlimit-line recovery","ok":true}
 {"event":"case_end","case":"oversize_with_lf_recovery","result":"PASS","failures":[]}
 {"event":"case_start","case":"oversize_without_lf_recovery"}
 {"event":"write","bytes":4096}
@@ -362,10 +370,13 @@
 {"event":"write","bytes":4096}
 {"event":"write","bytes":4096}
 {"event":"write","bytes":1}
+{"event":"check","label":"oversize bytes sent within shared write deadline","ok":true}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}"}
 {"event":"check","label":"overlimit without LF -> -32600 before terminator","ok":true}
 {"event":"write","bytes":1}
+{"event":"check","label":"resync LF write delivered","ok":true}
 {"event":"write","bytes":48}
+{"event":"check","label":"resync frame write delivered","ok":true}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":17,\"result\":{\"ok\":true}}"}
 {"event":"check","label":"valid frame served after discard/resync","ok":true}
 {"event":"check","label":"no duplicate oversize outcome","ok":true}
@@ -628,6 +639,7 @@
 {"event":"write","bytes":4096}
 {"event":"write","bytes":4096}
 {"event":"write","bytes":1}
+{"event":"check","label":"oversize bytes sent within shared write deadline","ok":true}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}"}
 {"event":"check","label":"oversize crossing emits one error","ok":true}
 {"event":"write","bytes":4096}
@@ -1142,8 +1154,11 @@
 {"event":"write","bytes":4096}
 {"event":"write","bytes":4096}
 {"event":"write","bytes":4096}
+{"event":"check","label":"2 MiB discard sent within shared write deadline","ok":true}
 {"event":"write","bytes":1}
+{"event":"check","label":"resync LF write delivered","ok":true}
 {"event":"write","bytes":48}
+{"event":"check","label":"resync frame write delivered","ok":true}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":18,\"result\":{\"ok\":true}}"}
 {"event":"check","label":"2 MiB discard resynchronizes and serves next frame","ok":true}
 {"event":"check","label":"no duplicate oversize after long discard","ok":true}
