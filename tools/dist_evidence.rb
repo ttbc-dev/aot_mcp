@@ -337,17 +337,27 @@ module DistEvidence
       return 2
     end
 
+    # A previous PASS aggregate must never survive a failed or rejected
+    # join as if it were fresh evidence (same rule as dist_verify --out).
+    if out
+      FileUtils.mkdir_p(File.dirname(out))
+      File.delete(out) if File.exist?(out)
+      tmp_out = "#{out}.tmp"
+      File.delete(tmp_out) if File.exist?(tmp_out)
+    end
+
     begin
       aggregate = validate(manifest_path: manifest, inventory_path: inventory,
                            report_paths: reports, require_mode: require_mode)
       if out
-        FileUtils.mkdir_p(File.dirname(out))
-        File.write(out, JSON.pretty_generate(aggregate) + "\n")
+        File.write(tmp_out, JSON.pretty_generate(aggregate) + "\n")
+        File.rename(tmp_out, out)
       end
       c = aggregate["candidate"]
       puts "dist-evidence: PASS (#{aggregate['checks'].size} case(s) joined to tarball #{c['tarball_sha256'][0, 12]}…, binary #{c['binary_sha256'][0, 12]}…, source #{c['artifact_source_git_commit'][0, 12]})"
       0
     rescue Error => e
+      File.delete(tmp_out) if out && File.exist?(tmp_out)
       warn "dist-evidence: FAIL - #{e.message}"
       1
     end

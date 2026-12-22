@@ -67,8 +67,8 @@ freeze).
 | Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
 | Product artifact build | versioned name, product-lib binary, strict package manifest.json (schema/pins/source tree), atomic write | `mcp-example-server-0.0.0-darwin-arm64.tar.gz`, build manifest committed | PASS | [dist-build.log](2026-12-22-m3-c-verification-binding/dist-build.log), [package-manifest.json](2026-12-22-m3-c-verification-binding/package-manifest.json) |
-| Explicit candidate manifest binding + required mode | `--manifest` binds tarball/binary/source-tree SHA256, source commit, version, platform and pins; `--require` fails on missing evidence | build-manifest → inspect → clean-smoke → cruby-source all PASS, bound to tarball `93637b66…` / binary `a23a53d8…` / source tree `9fa9352f…`; before/after hashes equal; integrity unchanged | PASS | [dist-verify.log](2026-12-22-m3-c-verification-binding/dist-verify.log), [verification-manifest.json](2026-12-22-m3-c-verification-binding/verification-manifest.json) |
-| Re-verification against recorded manifest | verification refuses any artifact whose identity differs from the recorded manifest; the produced manifest is reusable as an explicit candidate manifest | same archive re-verified against `verification-manifest.json` with `--require`, all checks PASS, `candidate_manifest` recorded with sha256 | PASS | [dist-verify-recorded-manifest.log](2026-12-22-m3-c-verification-binding/dist-verify-recorded-manifest.log), [verification-manifest-recheck.json](2026-12-22-m3-c-verification-binding/verification-manifest-recheck.json) |
+| Verification with required mode (`make dist-verify REQUIRE=1`) | package manifest binding (binary/source-tree/platform/version/pins) + before/after integrity; `--require` fails on missing evidence | build-manifest → inspect → clean-smoke → cruby-source all PASS, bound to tarball `93637b66…` / binary `a23a53d8…` / source tree `9fa9352f…`; before/after hashes equal; integrity unchanged; `candidate_manifest: null` (this run did not pass `--manifest`) | PASS | [dist-verify.log](2026-12-22-m3-c-verification-binding/dist-verify.log), [verification-manifest.json](2026-12-22-m3-c-verification-binding/verification-manifest.json) |
+| Explicit candidate manifest binding + re-verification | `--manifest` binds tarball/binary/source-tree SHA256, source commit, version, platform and pins and refuses any mismatch; the produced verification manifest is reusable as a candidate manifest | same archive re-verified against `verification-manifest.json` with `--manifest` + `--require`, all checks PASS, `candidate_manifest` recorded with path/sha256; negative controls reject modified tarball, swapped binary and wrong architecture before extraction | PASS | [dist-verify-recorded-manifest.log](2026-12-22-m3-c-verification-binding/dist-verify-recorded-manifest.log), [verification-manifest-recheck.json](2026-12-22-m3-c-verification-binding/verification-manifest-recheck.json), [dist-verify-negative-controls.txt](2026-12-22-m3-c-verification-binding/dist-verify-negative-controls.txt) |
 | Final evidence join | all expected cases joined to one candidate identity; missing/cross-candidate evidence rejected | 4 cases joined to tarball `93637b66…`, binary `a23a53d8…`, source `ad7fd14…`; missing expected case rejected by self-test/controls | PASS | [dist-evidence.log](2026-12-22-m3-c-verification-binding/dist-evidence.log), [evidence-aggregate.json](2026-12-22-m3-c-verification-binding/evidence-aggregate.json), [evidence-inventory.json](2026-12-22-m3-c-verification-binding/evidence-inventory.json) |
 | Contents inspection + dependency gate + clean smoke | whitelist, host ABI gate, dependency allowlist, env -i outside-checkout product session | whitelist ok; host ABI gate PASS; Mach-O arm64; libSystem only; product oracle PASS | PASS | [dist-inspect-smoke.log](2026-12-22-m3-c-verification-binding/dist-inspect-smoke.log) |
 | Product session oracle M2 semantics | exact ID echo, notification silence, result XOR error, -32601/-32602 channels, product tools/structuredContent; no M0 slice allowance for unknown-tool result | 21/21 product oracle cases PASS (includes unknown tool result `isError:true` rejected, -32602 error frame accepted) | PASS | [product-session-oracle-selftest.txt](2026-12-22-m3-c-verification-binding/product-session-oracle-selftest.txt) |
@@ -152,12 +152,13 @@ native result is claimed from macOS execution.
   (the Makefile forwards `DIST_MANIFEST=` and `REQUIRE=1`).
 - Package manifests are now validated strictly (required field set,
   exact pins match, internal version/name/target consistency); the
-  existing packaging fixture was updated to the full schema. As a
-  consequence, #61-era package manifests (which lack `pins`,
-  `recorded_at`, `version_source`, `server_source` and
-  `library_sources`) fail `build-manifest` and their tarballs are not
-  re-verifiable under the strict #62 schema — historical #61 evidence is
-  preserved unchanged, not retroactively rewritten.
+  existing packaging fixture was updated to the full schema. The
+  committed #61 package manifest already contains those fields; the
+  historical #61 verification manifest, however, lacks the new
+  `artifact_source_tree_sha256`, integrity block and per-check source
+  bindings, so it is not accepted as a complete #62 candidate manifest
+  (historical #61 evidence is preserved unchanged, not retroactively
+  rewritten).
 - `--out` cleanup now removes this tool's whole `check-*` / `gate-*`
   output namespace regardless of the current `--check` name set, and the
   per-run extraction/scratch tree is created under

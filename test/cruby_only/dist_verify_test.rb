@@ -317,6 +317,12 @@ Dir.mktmpdir("dist-verify-positive") do |dir|
                           "--inventory", inv_missing, "--report", File.join(out, "manifest.json"))
   report("dist_evidence rejects incomplete evidence (missing expected case)",
          !st4.success? && err4.include?("missing required case"), err4.lines.first&.strip)
+  _o, err5, st5 = run_cmd({}, RUBY_BIN, File.join(ROOT, "tools/dist_evidence.rb"),
+                          "--manifest", File.join(out, "manifest.json"),
+                          "--inventory", inv_missing, "--report", File.join(out, "manifest.json"),
+                          "--out", agg_path)
+  report("dist_evidence failed join removes stale --out aggregate",
+         !st5.success? && !File.exist?(agg_path), err5.lines.first&.strip)
 end
 
 Dir.mktmpdir("dist-verify-hooks") do |dir|
