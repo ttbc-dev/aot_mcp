@@ -1,15 +1,18 @@
 == first build ==
-dist: build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz ready
-== repeat (no rebuild expected) ==
-dist: build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz ready
-== touch examples/stdio_server/tools/echo_tool.rb (input newer than artifact) ==
 ./tools/package.sh
 examples/stdio_server.rb -> build/bin/mcp-example-server
 dist: build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz
 dist: build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz ready
 == repeat (no rebuild expected) ==
 dist: build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz ready
-== touch docs/pins/toolchain.json (pins input newer) ==
+== touch examples/stdio_server/tools/echo_tool.rb ==
+./tools/package.sh
+examples/stdio_server.rb -> build/bin/mcp-example-server
+dist: build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz
+dist: build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz ready
+== repeat (no rebuild expected) ==
+dist: build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz ready
+== touch tools/dist_layout.sh ==
 ./tools/package.sh
 examples/stdio_server.rb -> build/bin/mcp-example-server
 dist: build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz

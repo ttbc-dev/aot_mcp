@@ -14,8 +14,8 @@ API freeze).
 - Date: 2026-12-22
 - Hosts: macOS arm64 (Darwin 25.6.0, local) and Linux x86-64 (Ubuntu
   24.04, `blacksmith-2vcpu-ubuntu-2404`, CI run
-  [50974744630](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50974744630))
-- Source revision: `f2e52db9a3418e5eeb025519e3a13326b0f49769` (clean
+  [50981292910](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50981292910))
+- Source revision: `e69dd90ccde93da9aa71f5ab57af421773fded25` (clean
   tree — `package.sh` refuses a dirty tree, the policy named in the
   frozen contract)
 - Toolchain pins: [docs/pins/toolchain.json](../pins/toolchain.json) —
@@ -38,28 +38,28 @@ API freeze).
   is gitignored); its identity is recorded by the tracked manifests
   below and reproducible via `make dist` from the same commit.
 
-## Observations (macOS arm64, local, source `f2e52db`, tree clean)
+## Observations (macOS arm64, local, source `e69dd90`, tree clean)
 
 | Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
-| Product artifact build | versioned name, product-lib binary, manifest.json inside package, atomic write, stale removal | `mcp-example-server-0.0.0-darwin-arm64.tar.gz`, tarball sha256 `3a8026c7…b27515f`, binary sha256 `25ac3158…b5cb2f2`, build manifest committed | PASS | [dist-build-inspect.log](2026-12-22-m3-b-distribution/dist-build-inspect.log), [package-manifest.json](2026-12-22-m3-b-distribution/package-manifest.json) |
+| Product artifact build | versioned name, product-lib binary, manifest.json inside package, atomic write, stale removal | `mcp-example-server-0.0.0-darwin-arm64.tar.gz`, tarball sha256 `3ecb0e39…a9b5b`, binary sha256 `25ac3158…b5cb2f2`, build manifest committed | PASS | [dist-build-inspect.log](2026-12-22-m3-b-distribution/dist-build-inspect.log), [package-manifest.json](2026-12-22-m3-b-distribution/package-manifest.json) |
 | Contents inspection + dependency gate | product whitelist + otool allowlist (libSystem only) | whitelist ok; `/usr/lib/libSystem.B.dylib` only; binary Mach-O arm64 | PASS | [dist-build-inspect.log](2026-12-22-m3-b-distribution/dist-build-inspect.log) |
 | Clean-runtime smoke | env -i, empty PATH, cwd outside checkout, product oracle | initialize + tools/list + 3× tools/call verified semantically | PASS | [dist-smoke.log](2026-12-22-m3-b-distribution/dist-smoke.log) |
-| dist-verify (build once, verify many) | all checks against ONE tarball, SHA256-bound manifest | inspect + clean-smoke + build-manifest + cruby-source all PASS, bound to tarball `3a8026c7…` | PASS | [dist-verify.log](2026-12-22-m3-b-distribution/dist-verify.log), [verification-manifest.json](2026-12-22-m3-b-distribution/verification-manifest.json) |
+| dist-verify (build once, verify many) | all checks against ONE tarball, SHA256-bound manifest; identity binding runs before any packaged code executes | inspect → build-manifest → clean-smoke → cruby-source all PASS, bound to tarball `3ecb0e39…` | PASS | [dist-verify.log](2026-12-22-m3-b-distribution/dist-verify.log), [verification-manifest.json](2026-12-22-m3-b-distribution/verification-manifest.json) |
 | CRuby source-layout consumer | extracted package runs `ruby examples/stdio_server.rb` (require_relative lib) | product oracle PASS on the extracted tree | PASS | [dist-verify.log](2026-12-22-m3-b-distribution/dist-verify.log) (cruby-source) |
-| Build once per identity | repeated `make dist` no-op; any transitive input / pin / compiler change rebuilds | no-op on repeat; rebuild on `touch` of a tool source and of the pins file | PASS | [dist-build-once.log](2026-12-22-m3-b-distribution/dist-build-once.log) |
+| Build once per identity | repeated `make dist` no-op; any transitive input / pin / compiler change rebuilds | no-op on repeat; rebuild on `touch` of a tool source and of `tools/dist_layout.sh` (shared gate) | PASS | [dist-build-once.log](2026-12-22-m3-b-distribution/dist-build-once.log) |
 | M0 slice preservation | historical slice artifact + verify chain unchanged under `slice-dist*` | `mcp-slice-server-0.0.0-darwin-arm64.tar.gz` built, inspected, smoked | PASS | [slice-dist.log](2026-12-22-m3-b-distribution/slice-dist.log) |
-| Negative controls (no toolchain needed) | stale archive, compiler exit-0-without-output (missing/empty), old/unpinned compiler, wrong version/arch name, wrong binary format, dirty tree, invalid archive layout, tampered manifest binding | 15/15 controls behave as contracted | PASS | [dist-negative-controls.txt](2026-12-22-m3-b-distribution/dist-negative-controls.txt) |
+| Negative controls (no toolchain needed) | stale archive, compiler exit-0-without-output (missing/empty), old/unpinned compiler identity, wrong version/arch name, wrong binary format, dirty tree, traversal archive member, invalid archive layout, tampered manifest binding, different source commit, cruby-source exit 1 | 23/23 controls behave as contracted | PASS | [dist-negative-controls.txt](2026-12-22-m3-b-distribution/dist-negative-controls.txt) |
 | `make check` CRuby 4.0.10 | all green | all green | PASS | [check-cruby-4.0.10.txt](2026-12-22-m3-b-distribution/check-cruby-4.0.10.txt) |
 | `make check` CRuby 3.4.13 | all green | all green | PASS | [check-cruby-3.4.13.txt](2026-12-22-m3-b-distribution/check-cruby-3.4.13.txt) |
 | Product tests under frozen-string-literal oracle | 18/18 PASS (separate language oracle, ADR 0004) | 18/18 PASS | PASS | [check-cruby-4.0.10-frozen-string-literal.txt](2026-12-22-m3-b-distribution/check-cruby-4.0.10-frozen-string-literal.txt) |
 
-## Observations (Linux x86-64, CI leg, run 50974744630)
+## Observations (Linux x86-64, CI leg, run 50981292910)
 
 | Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
-| Product artifact build | versioned name + manifest, clean tree | `mcp-example-server-0.0.0-linux-x86_64.tar.gz`, tarball sha256 `443e287d…e84b3e`, binary sha256 `ade1d819…8b45cee41`, source commit `f2e52db` | PASS | [linux-dist-build.log](2026-12-22-m3-b-distribution/linux-dist-build.log), [linux-verification-manifest.json](2026-12-22-m3-b-distribution/linux-verification-manifest.json) |
-| dist-verify | inspect + clean smoke + build-manifest + cruby-source PASS, SHA256-bound | all four checks PASS, bound to tarball `443e287d…` | PASS | [linux-dist-verify.log](2026-12-22-m3-b-distribution/linux-dist-verify.log), [linux-verification-manifest.json](2026-12-22-m3-b-distribution/linux-verification-manifest.json) |
+| Product artifact build | versioned name + manifest, clean tree | `mcp-example-server-0.0.0-linux-x86_64.tar.gz`, tarball sha256 `a2bb2eb1…6da0254`, binary sha256 `ade1d819…8b45cee41`, source commit `e69dd90` | PASS | [linux-dist-build.log](2026-12-22-m3-b-distribution/linux-dist-build.log), [linux-verification-manifest.json](2026-12-22-m3-b-distribution/linux-verification-manifest.json) |
+| dist-verify | inspect + clean smoke + build-manifest + cruby-source PASS, SHA256-bound | all four checks PASS, bound to tarball `a2bb2eb1…` | PASS | [linux-dist-verify.log](2026-12-22-m3-b-distribution/linux-dist-verify.log), [linux-verification-manifest.json](2026-12-22-m3-b-distribution/linux-verification-manifest.json) |
 | Contents inspection + dependency gate | whitelist + ldd allowlist (vdso/libm/libc/ld-linux) | whitelist ok; `ELF 64-bit LSB pie executable, x86-64`; allowlist deps only | PASS | [linux-dist-build.log](2026-12-22-m3-b-distribution/linux-dist-build.log) |
 | CRuby source-layout consumer | extracted package runs under CRuby | PASS | PASS | [linux-dist-verify.log](2026-12-22-m3-b-distribution/linux-dist-verify.log) |
 

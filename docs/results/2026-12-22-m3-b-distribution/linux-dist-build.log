@@ -1,58 +1,58 @@
-# Linux x86-64 CI leg (run 50974744630, job native blacksmith-2vcpu-ubuntu-2404, source f2e52db)
+# Linux x86-64 CI leg (run 50981292910, job native blacksmith-2vcpu-ubuntu-2404, source e69dd90)
 # artifact: build/dist/mcp-example-server-0.0.0-linux-x86_64.tar.gz
-# tarball sha256: 443e287de6e925631ae3384f1f71547b02f042c208e0856eada9feaeb0e84b3e (1504728 bytes)
+# tarball sha256: a2bb2eb14c0089af1c26c45048643023638f4940f5dd4aac6f6e4f8116da0254 (1505689 bytes)
 # binary sha256:  ade1d8190372f19a7f5ec2cc60db45b290dde9a1424f4502f2505bc8b45cee41 (3774184 bytes)
 # -- inspect.log (product whitelist + file type + ldd dependency gate) --
 == contents (tar -tzf) ==
 mcp-example-server-0.0.0-linux-x86_64/
-mcp-example-server-0.0.0-linux-x86_64/bin/
-mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server
+mcp-example-server-0.0.0-linux-x86_64/NOTICE.txt
 mcp-example-server-0.0.0-linux-x86_64/README.txt
 mcp-example-server-0.0.0-linux-x86_64/manifest.json
 mcp-example-server-0.0.0-linux-x86_64/lib/
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp.rb
 mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/session.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/tool_registry.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/tool_dispatch.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/schema.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/schema/
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/schema/definition.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/schema/validator.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol.rb
 mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/session/
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/session/request_tracker.rb
 mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/session/lifecycle.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/server.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/transport.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol/
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol/payload.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol/envelope.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol/json_codec.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol/boundary.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/version.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/session/request_tracker.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/tool_dispatch.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/session.rb
 mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/transport/
 mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/transport/stdio.rb
-mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/version.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/schema/
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/schema/validator.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/schema/definition.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/tool_registry.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/server.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/transport.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/schema.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol/
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol/boundary.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol/json_codec.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol/payload.rb
+mcp-example-server-0.0.0-linux-x86_64/lib/ruby_mcp/protocol/envelope.rb
+mcp-example-server-0.0.0-linux-x86_64/bin/
+mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server
 mcp-example-server-0.0.0-linux-x86_64/examples/
+mcp-example-server-0.0.0-linux-x86_64/examples/session.jsonl
 mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server/
 mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server/tools/
+mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server/tools/status_tool.rb
 mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server/tools/echo_tool.rb
 mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server/tools/word_count_tool.rb
-mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server/tools/status_tool.rb
-mcp-example-server-0.0.0-linux-x86_64/examples/session.jsonl
 mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server.rb
-mcp-example-server-0.0.0-linux-x86_64/NOTICE.txt
 == contents whitelist (anchored at mcp-example-server-0.0.0-linux-x86_64/) ==
 whitelist: ok
 == sizes ==
-tarball_bytes=1504728
+tarball_bytes=1505689
 binary_bytes=3774184
 extracted_tree_bytes=4026632
 == file type ==
 mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=c7f4bebf5f8df97a5368db5df57675f7529df4f9, for GNU/Linux 3.2.0, stripped
 == shared libraries + dependency gate ==
-	linux-vdso.so.1 (0x00007f9de175d000)
-	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f9de1664000)
-	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f9de0c00000)
-	/lib64/ld-linux-x86-64.so.2 (0x00007f9de175f000)
+	linux-vdso.so.1 (0x00007ffcab940000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007fd5f5aaa000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fd5f5000000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007fd5f5b9f000)
 dependency gate (ldd): PASS - all deps within allowlist

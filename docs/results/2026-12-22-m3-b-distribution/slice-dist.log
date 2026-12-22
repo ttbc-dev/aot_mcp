@@ -13,7 +13,7 @@ mcp-slice-server-0.0.0-darwin-arm64/bin/mcp-slice-server
 == contents whitelist (anchored at mcp-slice-server-0.0.0-darwin-arm64/) ==
 whitelist: ok
 == sizes ==
-tarball_bytes=522406
+tarball_bytes=522403
 binary_bytes=1075312
 extracted_tree_bytes=1076589
 == file type ==
@@ -50,7 +50,7 @@ slice-dist: build/dist/mcp-slice-server-0.0.0-darwin-arm64.tar.gz ready
   ok   response 3 id 3 echoes request id 3 (order preserved)
   ok   response 3 jsonrpc == "2.0"
   ok   response 3 carries result XOR error
-  ok   response 3 tools/call isError not set to true
+  ok   response 3 tools/call isError == false
   ok   response 3 tools/call content == [text "echo:clean-smoke"]
 verify_session: PASS
 == stderr diagnostics (stdout stays a pure MCP stream) ==

@@ -1,6 +1,7 @@
 == dist packaging negative controls (issue #61) ==
   ok   toolchain absent -> exit 0 NOT RUN, stale tarball removed
   ok   compile failure -> nonzero with reason, stale tarball removed
+  ok   old/unpinned compiler identity -> nonzero with reason, stale tarball removed
   ok   compiler exit 0 without output -> nonzero with reason, stale tarball removed
   ok   empty output file -> nonzero with reason
   ok   wrong binary format -> nonzero with reason
@@ -12,6 +13,12 @@
   ok   stale differently-named artifact removed before build
   ok   manifest binding accepts the true artifact
   ok   manifest binding refuses a tampered binary SHA256
+  ok   manifest binding refuses a different source commit
   ok   dirty tree -> nonzero with reason, stale artifacts removed
   ok   dist-verify refuses wrong version/architecture artifact
+  ok   dist-verify removes stale --out evidence before failing gates
+  ok   inspect refuses traversal archive member before extraction
+  ok   dist-verify refuses traversal archive member
+  ok   traversal member never extracted outside the extract dir
+  ok   cruby-source FAILs when the extracted source server exits 1
 dist_packaging: PASS
