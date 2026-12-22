@@ -65,10 +65,15 @@ pinned ruby-sdk client interop on CRuby 3.4.13/4.0.10 and the compiled
 native binaries, and per-platform legs
 ([results/2026-12-21-m2-h-wire-gate.md](results/2026-12-21-m2-h-wire-gate.md)).
 Done when: the M2 product gates pass on both supported CRuby series and
-the pinned native binary on macOS arm64 and Linux x86-64, and the two
-scoped open conditions (the synchronous ping limit measured by #47 and
-the completed-ID reuse/history-cap policy) receive explicit maintainer
-acceptance before sign-off.
+the pinned native binary on macOS arm64 and Linux x86-64, and the scoped
+open conditions receive explicit maintainer disposition before sign-off.
+The maintainer direction of 2026-12-23 accepts the synchronous
+single-reader/single-writer execution model and its documented
+ping/cancellation/EOF limitations for v0.1.0, and rejects the completed-ID
+rejection and lifetime 4,096-ID / 4 MiB history cap as release
+limitations: issue #79 removes the lifetime history ceiling (bounded
+outstanding-request accounting only; completed-ID reuse documented as a
+sender violation with no server lifetime detection) before v0.1.0.
 
 ## M3 — Compatibility and Distribution
 
@@ -85,12 +90,18 @@ frozen-string-literal oracle, pinned Spinel `22e95820` macOS arm64 and
 Linux x86-64, pinned ruby-sdk `87cb94cc` plus MCP Inspector 2.13.0),
 the candidate artifact shape and SHA256-bound identity, clean-runtime
 isolation, dependency allowlist, embed/license inventory, measurement
-workloads and the negative-control matrix. M2's scoped conditions
-(synchronous ping limit, completed-ID reuse/history cap, consumer
-security responsibilities) are carried forward as classified limits, not
-silently upgraded.
+workloads and the negative-control matrix. M2's remaining scoped
+conditions (synchronous ping limit, consumer security responsibilities)
+stay classified limits and are never silently upgraded; the
+completed-ID history cap is removed by #79 (bounded outstanding
+accounting only; #63/#66 state the sender-side non-reuse rule and that
+the server promises no lifetime detection or replay protection).
 
-Execution graph: `#60 → #61 → #62 → {#63, #64, #65} → #66`.
+Execution graph: `#60 → #61 → #62 → {#63, #64, #65} → #66`, with #79 as
+the release-blocker correction before final #63/#64/#65 evidence:
+harness-only work may proceed against the existing interfaces, but final
+evidence must come from candidate artifacts rebuilt after #79 under #62's
+immutable binding.
 
 - #61 M3-B: build versioned candidate distribution artifacts from the
   product server (product-lib reference binary, deterministic name and

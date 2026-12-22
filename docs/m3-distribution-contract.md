@@ -24,7 +24,7 @@ freeze, license adoption and public release mechanics stay in M4.
 | Condition | M2 evidence | M3 classification |
 | --- | --- | --- |
 | Synchronous ping limit | Idle ping 0–1 ms; ping during 1.5 s handler work answers at ~1.51 s after the tool reply ([m2-h measurements](results/2026-12-21-m2-h-wire-gate.md)) | **Support claim limit**: M3 claims a synchronous single-reader/single-writer stdio server; no prompt-ping-during-work or concurrent-cancellation claim. Maintainer acceptance of the M2-A gate remains required for M2 sign-off and is escalated in #66, not waived here. |
-| Completed-ID reuse rejection and 4,096-ID / 4 MiB seen-history cap | Implemented proposed #40 policy (beyond the spec's sender-side rule) | **Documented product behavior** pending maintainer disposition; #63/#66 must state it in the support matrix and must not present it as a spec requirement. |
+| Completed-ID reuse rejection and 4,096-ID / 4 MiB seen-history cap | Superseded by #79 (maintainer direction 2026-12-23): the lifetime cap and completed-ID rejection are removed before v0.1.0; bounded outstanding-request accounting only (one pending ID, one active record), duplicate pending/active IDs still `-32600` | **Resolved by #79 — release blocker cleared in the product**: #63/#66 must state in the support matrix that a client MUST NOT reuse an ID in a session and the server promises no lifetime detection or replay protection (reuse is a sender violation, not compliant, no idempotence). Candidate artifacts and #63/#64/#65 evidence must be regenerated after #79 lands. |
 | Pinned tools security requirements | Wire outcomes are sanitized (P-1..P-9); consumers own access control, rate limits and result sizing | **Consumer responsibility**: artifacts ship the library and a fixed three-tool reference server; no arbitrary tool discovery. M3 security review (#64/#66) verifies sanitization and clean-runtime isolation only. |
 | Protocol subset | MCP 2025-11-25 stdio server surface only; text content; single-page list; no HTTP/OAuth/client/resources/prompts/sampling/tasks/new generation | **Scope boundary**: no M3 support claim outside the subset; unsupported features stay named. |
 
@@ -124,7 +124,13 @@ freeze, license adoption and public release mechanics stay in M4.
 
 **Execution graph** (mirrors the issue dependencies): `#60 → #61 → #62 →
 {#63, #64, #65} → #66`. #63/#64/#65 all depend on #62 (the immutable
-candidate artifact); #66 gates on all three.
+candidate artifact); #66 gates on all three. Issue #79 (remove the
+lifetime request-ID history cap before v0.1.0, maintainer direction
+2026-12-23) is a release-blocker correction that supersedes only the
+provisional completed-ID/history policy from #40/#42: harness-only work
+may proceed against the existing interfaces, but final #63/#64/#65
+evidence must be generated from candidate artifacts rebuilt after #79
+(under #62's immutable binding). No required gate is waived.
 
 ## Negative controls required in M3 evidence
 

@@ -21,7 +21,7 @@ M4.
 | `Server.new(server_info:, instructions: nil)` | Validates `server_info`/`instructions` eagerly through the M1 `InitializeResult` construction and 1 MiB bound (via `Session::Lifecycle`); invalid metadata raises `ArgumentError` before any MCP message is read or written. Creates an empty `ToolRegistry`. |
 | `Server#register(declaration, handler)` | Delegates atomically to `ToolRegistry#register` (validates metadata/schema/handler before mutation; explicit `ToolRegistry::*Error` failures). |
 | `Server#seal` / `#sealed?` | Delegates to `ToolRegistry#seal`; repeated seal is harmless, post-seal registration raises `ToolRegistry::SealedError`. |
-| `Server#serve_stdio(input: $stdin, output: $stdout)` | Serves exactly one connection until EOF or a fatal I/O failure. Requires a sealed registry (`ArgumentError` otherwise, before reading input). Each call builds a fresh `Session::Lifecycle` and `Session::RequestTracker`, so session state never crosses connections. Returns `0` on clean EOF (or a deliberate history-limit close after the final flush) and `1` on unrecoverable read failure, write/flush failure, short write or broken pipe. |
+| `Server#serve_stdio(input: $stdin, output: $stdout)` | Serves exactly one connection until EOF or a fatal I/O failure. Requires a sealed registry (`ArgumentError` otherwise, before reading input). Each call builds a fresh `Session::Lifecycle` and `Session::RequestTracker`, so session state never crosses connections. Returns `0` on clean EOF and `1` on unrecoverable read failure, write/flush failure, short write or broken pipe. |
 | `Server#registry` | Read-only reference to the owned `ToolRegistry`. |
 
 Consumer shape (provisional):
@@ -57,7 +57,7 @@ decision belongs to its existing owner:
 | JSON decode + envelope classification (`Envelope.process`) once per complete frame | M1 `Protocol::Envelope` |
 | Envelope error replies, result/error builders, serialization | M1 `Protocol::Envelope` |
 | `initialize`/`ping` admission, era state, duplicate initialize, `notifications/initialized` | `Session::Lifecycle` |
-| Seen-ID history, duplicate/limit rejection, active request + progress token, cancellation/progress observation | `Session::RequestTracker` |
+| Bounded pending/active request accounting (duplicate pending/active rejection, no lifetime completed-ID history), active request + progress token, cancellation/progress observation | `Session::RequestTracker` |
 | `tools/list`/`tools/call` params, schema, result validation and error channels | M1 `Protocol::Boundary` via `ToolDispatch` |
 | Sealed tool lookup and handler invocation | `ToolRegistry` / `ToolDispatch::HandlerAdapter` |
 | Outcome ordering, write/transition commit, output-bound replacement, cleanup | `Server` |
@@ -78,8 +78,8 @@ Frame routing:
    (`notifications/cancelled` / `progress` observation); always silent.
 4. **`Envelope::InboundResponse`** — consumed silently by both; M2 sends
    no server-initiated requests.
-5. **`Envelope::Request`** — `RequestTracker#record` (seen-ID history
-   before admission; burn-on-reject) → `Lifecycle#admit_request` →
+5. **`Envelope::Request`** — `RequestTracker#record` (occupy the one
+   pending ID slot before admission) → `Lifecycle#admit_request` →
    `RequestTracker#start` (with the M1-validated progress token; skipped
    for requests answered without active work, whose pending ID is
    instead consumed by `RequestTracker#discard`) → serve:
@@ -98,10 +98,11 @@ Frame routing:
      seam) → write the `Reply` envelope or nothing for `Silence`, then
      `finish`.
    - `Lifecycle::Error`: write the pinned error envelope with the exact
-     ID (`discard` consumes the pending ID, which stays in seen
-     history; no active record starts).
-   - History-limit rejection (`close_after_flush`): write the final
-     `-32600`, flush, close the session and stop reading.
+     ID (`discard` consumes the pending ID; no active record starts).
+   - `RequestTracker::Rejected` (unreadable/over-bound/duplicate
+     pending or active ID): write `-32600` with the exact ID (or no id
+     when unreadable/over-bound) and keep the loop open; no rejection
+     closes the session and no completed-ID history is retained.
 
 ## Output contract and bounds
 
@@ -124,8 +125,11 @@ that bounds generated results.
 - Product tests: [test/server/server_test.rb](../test/server/server_test.rb)
   (startup validation, clean three-tool session, pre-init serving,
   lifecycle commit ordering, error matrix + recovery, invocation counts
-  on invalid/duplicate/silent frames, history-limit close after flush,
-  session isolation, transport termination) and
+  on invalid/reused/silent frames, session isolation, transport
+  termination), [test/server/long_session_test.rb](../test/server/long_session_test.rb)
+  (one uninterrupted initialized session with >4,096 valid distinct
+  requests and >4 MiB cumulative ID bytes, exact outstanding-state
+  cleanup, no retained completed-ID set, clean EOF) and
   [test/server/output_bound_test.rb](../test/server/output_bound_test.rb)
   (8 MiB reply replacement with original ID, escaped-ID echo, recovery).
 - External pipe driver: [test/cruby_only/stdio_server_driver.rb](../test/cruby_only/stdio_server_driver.rb)
@@ -138,7 +142,9 @@ that bounds generated results.
 - Synchronous execution cannot answer `ping` during long/blocked handler
   work or observe EOF/cancellation until the handler returns; measured
   at #47.
-- Completed-ID reuse rejection and the hard history cap remain the
-  proposed #40 contract policy pending maintainer disposition.
+- Completed-ID reuse is not detected: a client MUST NOT reuse an ID in
+  a session (sender obligation), and the server promises no lifetime
+  detection or replay protection (issue #79 removed the provisional
+  lifetime cap and completed-ID rejection).
 - Linux x86-64 local legs are NOT RUN on this host; CI covers the
   Ubuntu CRuby legs and the native workflow covers native legs per #21.

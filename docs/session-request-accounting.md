@@ -1,7 +1,10 @@
 # Session request accounting and notification routing (M2-C)
 
 Status: implementation notes for
-[issue #42](https://github.com/ttbc-dev/ruby-mcp/issues/42), 2026-12-21.
+[issue #42](https://github.com/ttbc-dev/ruby-mcp/issues/42), 2026-12-21;
+amended 2026-12-23 by [issue #79](https://github.com/ttbc-dev/ruby-mcp/issues/79)
+to bounded outstanding-request accounting only (the lifetime
+4,096-ID / 4 MiB history cap and completed-ID rejection are removed).
 This document describes `RubyMCP::Session::RequestTracker`
 (`lib/ruby_mcp/session/request_tracker.rb`) — the transport- and
 registry-independent M2 request accounting layer implementing
@@ -11,10 +14,10 @@ accounting". The normative contract remains
 [server-contract.md](server-contract.md); the M1 boundary is described
 in [protocol-boundary.md](protocol-boundary.md).
 
-The tracker owns one connection's typed request IDs, bounded seen-ID
-history, one active request record and its optional progress token. It
-owns no transport, lifecycle state, registry, handler dispatch or
-server-initiated requests.
+The tracker owns one connection's typed request IDs for the one pending
+admission slot and the one active request record (with its optional
+progress token). It owns no transport, lifecycle state, registry,
+handler dispatch or server-initiated requests.
 
 ## Transitions
 
@@ -23,17 +26,16 @@ explicit transitions:
 
 | Transition | Behavior |
 | --- | --- |
-| `RequestTracker.new` | Empty active record, empty seen-ID history, zero owned ID bytes, open. |
-| `record(request)` | Classified-Request seen-history transition. Validates the exact ID, rejects duplicate/seen IDs `-32600` and the history limits (see below), records a new ID in seen history and returns `Recorded(id:)`. Called for every classified Request before lifecycle/method/payload checks so a rejected request still consumes its ID budget. Envelope-invalid frames never reach this transition. |
-| `start(request, progress_token: nil)` | Active-work start for an admitted request. Requires the ID to have been recorded and not already started; consumes the pending ID even when rejected; rejects a second active request `-32600` without altering the first; starts the one frozen `ActiveRequest(id:, method_name:, progress_token:, cancellation_requested:)`. `progress_token` is the exact value from the M1 payload validator outcome (`meta["progressToken"]`, corrected by #49), or `nil`; M1 owns the wire token-type rule and the tracker does not re-check it (a non-String/Integer value passed directly is a programmer error `ArgumentError`, not a wire rejection, and starts no active work). `method_name` must be a plain UTF-8/US-ASCII String (the M1 `Envelope::Request` guarantee); a defensive guard rejects a subclass/non-encodable value `-32600` without active work after consuming the pending ID. |
-| `discard(request)` | Pending-ID consumption for a recorded request the serving loop answers without active work (a lifecycle rejection or a pre-dispatch payload rejection). Removes the ID from the pending tables — it stays in seen history — and returns `Ignored`, so a later `start` on the same request is rejected. A closed tracker, an unreadable ID or a non-pending ID (never recorded, already started, already discarded) is a silent no-op; the active record is never touched. |
-| `finish(id)` | Releases the active record exactly once when the exact ID matches, returning `Released(active:)`. No active record, a different/mismatched ID, or a repeated finish is a no-op returning `NotActive` and leaves state intact. Seen history is retained. |
+| `RequestTracker.new` | No pending ID, no active record, open. |
+| `record(request)` | Classified-Request pending transition. Validates the exact ID (unreadable or over the 1 MiB per-ID bound → `-32600`, no id echoed, no state), rejects a duplicate pending ID, a request while the one pending slot is occupied, and a duplicate active ID `-32600` with the exact ID without mutating outstanding state, then occupies the pending slot and returns `Recorded(id:)`. Called for every classified Request before lifecycle/method/payload checks so a rejected request still needs its pending ID consumed. Envelope-invalid frames never reach this transition. Completed-ID reuse is not checked: an ID from an earlier resolved request is recorded as a fresh request. |
+| `start(request, progress_token: nil)` | Active-work start for an admitted request. Requires the ID to be the pending ID; a stale start for a different ID is rejected `-32600` and leaves the pending ID intact. Consumes the pending ID even when a later check rejects; rejects a second active request `-32600` without altering the first; starts the one frozen `ActiveRequest(id:, method_name:, progress_token:, cancellation_requested:)`. `progress_token` is the exact value from the M1 payload validator outcome (`meta["progressToken"]`, corrected by #49), or `nil`; M1 owns the wire token-type rule and the tracker does not re-check it (a non-String/Integer value passed directly is a programmer error `ArgumentError`, not a wire rejection, and starts no active work). `method_name` must be a plain UTF-8/US-ASCII String (the M1 `Envelope::Request` guarantee); a defensive guard rejects a subclass/non-encodable value `-32600` without active work after consuming the pending ID. |
+| `discard(request)` | Pending-ID consumption for a recorded request the serving loop answers without active work (a lifecycle rejection or a pre-dispatch payload rejection). Removes the pending ID only when it matches, returning `Ignored`, so a later `start` on the same request is rejected. A closed tracker, an unreadable ID or a non-pending ID (never recorded, already started, already discarded, or a different request) is a silent no-op; the pending and active records are never touched otherwise. |
+| `finish(id)` | Releases the active record exactly once when the exact ID matches, returning `Released(active:)`. No active record, a different/mismatched ID, or a repeated finish is a no-op returning `NotActive` and leaves state intact. No completed-ID state is retained. |
 | `route_notification(notification)` | Always silent. `notifications/cancelled` is validated with `Payload.validate_cancelled_params` and its outcome is consumed directly (internal validator failures are not masked as a malformed-payload ignore); a matching active non-initialize request is marked cancellation-requested and returns `CancellationObserved(active:, execution_policy: "non-cancellable")` without releasing work. Malformed, absent-ID, unknown/stale, type-mismatched, duplicate and initialize cancellations return `Ignored` and change no state. `notifications/progress` and every other notification return `Ignored`; no notification manufactures a reply. |
 | `route_response(response)` | Consumes an inbound response-shaped frame (well-formed or malformed) silently as `Ignored`; no state changes and no server-side handler is dispatched (M2 sends no requests). |
-| `close` | Clears active record, seen IDs, pending IDs and owned ID bytes, and marks the tracker closed. A closed tracker rejects `record`/`start` as `Closed` and ignores routing; a new connection uses a new tracker. |
+| `close` | Clears the pending ID and active record and marks the tracker closed. A closed tracker rejects `record`/`start` as `Closed` and ignores routing; a new connection uses a new tracker. |
 
-Queries: `active`, `active?`, `seen_count`, `seen_bytes`, `seen?(id)`,
-`closed?`.
+Queries: `active`, `active?`, `pending?`, `pending_id`, `closed?`.
 
 Transitions accept only their classified `Envelope` outcome class
 (`Request` for `record`/`start`/`discard`, `Notification` for
@@ -54,32 +56,33 @@ serving loop before the tracker.
   IDs and tokens are immutable.
 - Unreadable IDs (non-String/Integer, String subclasses, or strings
   outside UTF-8/US-ASCII with valid encoding) are rejected `-32600`
-  with no `id` and no history/active state, matching the M1 D-1
+  with no `id` and no pending/active state, matching the M1 D-1
   unreadable-ID rule.
+- A per-ID bound at the direct seam (`MAX_ID_BYTES = 1_048_576`, the
+  transport frame bound) rejects an over-bound ID `-32600` with no id
+  echoed, no state retained and no session close; over the wire such an
+  ID is already rejected as an oversized frame.
 
-## Bounded history and completed-ID reuse policy
+## Bounded outstanding state and completed-ID reuse policy
 
-Limits are fixed for M2: one active request, at most **4,096 distinct
-classified request IDs** per connection and **4 MiB cumulative owned ID
-bytes** (UTF-8 string bytes, or canonical decimal integer byte length),
-excluding fixed record overhead. There is no eviction and no ID reuse.
+The tracker holds at most one pending ID and one active record. There is
+no session-lifetime accumulation, no eviction-dependent semantics, no
+cumulative request-count or byte counter, and no forced session close
+based on cumulative completed work.
 
-- A new classified Request consumes its ID budget even when a later
-  lifecycle, method or payload check rejects it (burn-on-reject). A
-  duplicate/seen ID adds no entry.
-- Exceeding either limit returns `Rejected(code: -32600, id: <exact
-  ID>, close_after_flush: true)` without starting active work. The
-  composition writes that final error, flushes, then closes the
-  connection.
-- Completed-ID reuse is rejected `-32600` for the connection's
-  lifetime: the pinned specification binds non-reuse to the sender
-  (pc-id-uniqueness), so this server-side rejection is a documented
-  product policy beyond the spec requirement.
-
-These burn-on-reject and hard-cap semantics are the proposed #40
-contract policy. Their maintainer disposition at the #40/#42 gate
-remains open; changing them requires a tracked contract decision, not
-a local edit here.
+- A new classified Request occupies the one pending slot even when a
+  later lifecycle, method or payload check rejects it; the serving loop
+  consumes that pending ID via `start` or `discard`. A duplicate pending
+  ID, a second request while the pending slot is occupied, and a
+  duplicate active ID are rejected `-32600` with the exact ID and leave
+  the existing outstanding record intact.
+- The pinned specification binds non-reuse to the sender
+  (pc-id-uniqueness), so completed-ID reuse is a client violation, not
+  a receiver accounting event. The server promises no lifetime detection
+  or replay protection and does not imply idempotence: a repeated
+  completed ID is processed as a fresh request. This removes the
+  provisional #40/#42 burn-on-reject and 4,096-ID / 4 MiB hard-cap
+  policy per the #79 maintainer direction (2026-12-23).
 
 ## Cancellation, progress and synchronous execution limits
 
@@ -121,12 +124,19 @@ background handler, server-initiated request, retry or replay.
 
 Authored product tests live in
 [test/session/request_tracker_test.rb](../test/session/request_tracker_test.rb)
-and exercise the actual library module: exact ID matrix and
-string-vs-integer distinction, duplicate in-flight and second-active
-rejection with the original record intact, caller-mutation ownership,
-unreadable IDs and Envelope-invalid frames, count/byte limits with
-`close_after_flush`, burn-on-reject, repeated error-path cleanup,
+and [test/server/long_session_test.rb](../test/server/long_session_test.rb).
+They exercise the actual library modules: exact ID matrix and
+string-vs-integer distinction, duplicate pending/active rejection with
+the original record intact, bounded pending slot, stale-transition
+safety, caller-mutation ownership, unreadable and over-bound IDs,
+Envelope-invalid frames, no completed-ID history (reuse accepted as a
+fresh request), a long uninterrupted initialized session with more than
+4,096 valid distinct requests and cumulative ID bytes above 4 MiB (mixed
+ping/tools calls, valid/invalid classified requests, string/integer,
+large and Unicode IDs, reused early IDs and a final valid tool call)
+with exact outstanding-state cleanup and clean EOF,
 pending-ID discard on requests answered without active work,
 cancellation/progress routing, stale/duplicate cancellation, response
-consumption, close clearing and new-connection isolation. Evidence is
-recorded in [results/2026-12-21-m2-c-request-tracking.md](results/2026-12-21-m2-c-request-tracking.md).
+consumption, close clearing and new-connection isolation. Issue #79
+evidence is recorded in
+[results/2026-12-23-request-id-history-removal.md](results/2026-12-23-request-id-history-removal.md).
