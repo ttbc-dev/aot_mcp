@@ -24,6 +24,7 @@
   ok   SKIPPED check with fake binding rejected
   ok   verification manifest with integrity.unchanged=false rejected
   ok   verification manifest with mismatched integrity hash rejected
+  ok   verification manifest omitting integrity block rejected
   ok   missing required case rejected
   ok   unexpected case rejected
   ok   duplicate case rejected
@@ -35,4 +36,4 @@
   ok   required SKIPPED case rejected
   ok   missing inventory rejected
   ok   report with empty checks rejected
-dist-evidence self-test: 37 ok / 0 bad
+dist-evidence self-test: 38 ok / 0 bad
