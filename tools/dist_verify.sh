@@ -422,15 +422,15 @@ fi
 # Rehash after all checks: an artifact or extracted binary modified
 # during verification invalidates the identity every check ran against
 # (INV-004).
-tar_sha_after=$(sha256 "$tarball")
-bin_sha_after=$(sha256 "$bin")
+if [ -f "$tarball" ]; then tar_sha_after=$(sha256 "$tarball"); else tar_sha_after=""; fi
+if [ -f "$bin" ]; then bin_sha_after=$(sha256 "$bin"); else bin_sha_after=""; fi
 integrity_unchanged=1
-if [ "$tar_sha_after" != "$tar_sha" ]; then
-    echo "dist-verify: FAIL - tarball changed during verification: before $tar_sha after $tar_sha_after" >&2
+if [ -z "$tar_sha_after" ] || [ "$tar_sha_after" != "$tar_sha" ]; then
+    echo "dist-verify: FAIL - tarball changed during verification: before $tar_sha after ${tar_sha_after:-<missing>}" >&2
     integrity_unchanged=0
 fi
-if [ "$bin_sha_after" != "$bin_sha" ]; then
-    echo "dist-verify: FAIL - extracted binary changed during verification: before $bin_sha after $bin_sha_after" >&2
+if [ -z "$bin_sha_after" ] || [ "$bin_sha_after" != "$bin_sha" ]; then
+    echo "dist-verify: FAIL - extracted binary changed during verification: before $bin_sha after ${bin_sha_after:-<missing>}" >&2
     integrity_unchanged=0
 fi
 
@@ -467,9 +467,9 @@ manifest_tmp="$out/manifest.json.tmp"
     printf '  },\n'
     printf '  "integrity": {\n'
     printf '    "tarball_sha256_before": "%s",\n' "$tar_sha"
-    printf '    "tarball_sha256_after": "%s",\n' "$tar_sha_after"
+    printf '    "tarball_sha256_after": %s,\n' "$(jstr_or_null "$tar_sha_after")"
     printf '    "binary_sha256_before": "%s",\n' "$bin_sha"
-    printf '    "binary_sha256_after": "%s",\n' "$bin_sha_after"
+    printf '    "binary_sha256_after": %s,\n' "$(jstr_or_null "$bin_sha_after")"
     printf '    "unchanged": %s\n' "$([ "$integrity_unchanged" -eq 1 ] && echo true || echo false)"
     printf '  },\n'
     if [ -n "$manifest_in" ]; then

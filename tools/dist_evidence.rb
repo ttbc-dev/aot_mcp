@@ -124,6 +124,24 @@ module DistEvidence
     }
   end
 
+  def validate_integrity(doc, identity, label)
+    return unless doc.key?("integrity")
+
+    integ = doc["integrity"]
+    fail!("#{label} integrity must be an object") unless integ.is_a?(Hash)
+    fail!("#{label} integrity.unchanged is false or missing — artifact changed during verification") unless integ["unchanged"] == true
+    expected = {
+      "tarball_sha256_before" => identity["tarball_sha256"],
+      "tarball_sha256_after" => identity["tarball_sha256"],
+      "binary_sha256_before" => identity["binary_sha256"],
+      "binary_sha256_after" => identity["binary_sha256"]
+    }
+    expected.each do |key, want|
+      fail!("#{label} integrity missing #{key}") unless integ.key?(key)
+      fail!("#{label} integrity.#{key} #{integ[key].inspect} != candidate identity #{want.inspect}") unless integ[key] == want
+    end
+  end
+
   def parse_checks(doc, label, identity)
     checks = doc["checks"]
     fail!("#{label} checks must be a non-empty array") unless checks.is_a?(Array) && !checks.empty?
@@ -180,6 +198,7 @@ module DistEvidence
       differing = identity.keys.reject { |k| identity[k] == candidate_identity[k] }
       fail!("#{label} candidate identity mismatch on #{differing.join(', ')} — cross-candidate or substituted report")
     end
+    validate_integrity(doc, candidate_identity, label) if schema == MANIFEST_SCHEMA
     checks = parse_checks(doc, label, identity)
     { gate: gate, checks: checks, path: path }
   end
@@ -403,8 +422,16 @@ module DistEvidence
       }
       manifest_path = write_json.call("candidate.json", candidate)
       inventory_path = write_json.call("inventory.json", inventory)
+      integrity = {
+        "tarball_sha256_before" => identity["tarball_sha256"],
+        "tarball_sha256_after" => identity["tarball_sha256"],
+        "binary_sha256_before" => identity["binary_sha256"],
+        "binary_sha256_after" => identity["binary_sha256"],
+        "unchanged" => true
+      }
       report1_doc = candidate.merge(
-        "checks" => [check.call("build-manifest", "PASS"), check.call("inspect", "PASS")]
+        "checks" => [check.call("build-manifest", "PASS"), check.call("inspect", "PASS")],
+        "integrity" => integrity
       )
       report1 = write_json.call("report1.json", report1_doc)
       report2_doc = {
@@ -524,6 +551,17 @@ module DistEvidence
       skipped_fake["checks"][1] = check.call("inspect", "SKIPPED", bound: true)
       fail_case.call("SKIPPED check with fake binding rejected", "non-null",
                      report_paths: [write_json.call("fake-skip.json", skipped_fake)])
+
+      # Verification integrity: a manifest from a run where the artifact
+      # changed during verification must never join as PASS.
+      mutated = JSON.parse(JSON.generate(report1_doc))
+      mutated["integrity"]["unchanged"] = false
+      fail_case.call("verification manifest with integrity.unchanged=false rejected", "integrity",
+                     report_paths: [write_json.call("mutated-integrity.json", mutated)])
+      tampered_integrity = JSON.parse(JSON.generate(report1_doc))
+      tampered_integrity["integrity"]["binary_sha256_after"] = "f" * 64
+      fail_case.call("verification manifest with mismatched integrity hash rejected", "integrity.binary_sha256_after",
+                     report_paths: [write_json.call("tampered-integrity.json", tampered_integrity)])
 
       # Expected case inventory completeness/statuses.
       fail_case.call("missing required case rejected", "missing required case",

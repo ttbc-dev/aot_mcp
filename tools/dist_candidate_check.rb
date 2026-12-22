@@ -187,6 +187,21 @@ module DistCandidate
       fail!("candidate manifest pins.#{key} #{pins[key].inspect} != pins file #{want.inspect}") unless pins[key] == want
     end
 
+    if doc.key?("integrity")
+      integ = doc["integrity"]
+      fail!("candidate manifest integrity must be an object") unless integ.is_a?(Hash)
+      fail!("candidate manifest integrity.unchanged is false or missing — artifact changed during verification") unless integ["unchanged"] == true
+      {
+        "tarball_sha256_before" => artifact["tarball_sha256"],
+        "tarball_sha256_after" => artifact["tarball_sha256"],
+        "binary_sha256_before" => artifact["binary_sha256"],
+        "binary_sha256_after" => artifact["binary_sha256"]
+      }.each do |key, want|
+        fail!("candidate manifest integrity missing #{key}") unless integ.key?(key)
+        fail!("candidate manifest integrity.#{key} does not match artifact identity") unless integ[key] == want
+      end
+    end
+
     if doc.key?("checks")
       validate_checks_format(doc)
     end

@@ -465,6 +465,17 @@ Dir.mktmpdir("dist-verify-hooks") do |dir|
          !st.success? && err.include?("extracted binary changed during verification") &&
          vm_mut.dig("integrity", "unchanged") == false &&
          vm_mut.dig("integrity", "binary_sha256_before") != vm_mut.dig("integrity", "binary_sha256_after"))
+  mut_inv = write_json(File.join(dir, "inventory-mutated.json"), {
+    "schema" => "ruby-mcp-evidence-inventory/1",
+    "cases" => %w[build-manifest inspect clean-smoke cruby-source mutatebin].map { |n| {"name" => n, "required" => true} }
+  })
+  _o, err, st = run_cmd({}, RUBY_BIN, File.join(ROOT, "tools/dist_evidence.rb"),
+                        "--manifest", File.join(dir, "out-mutbin", "manifest.json"),
+                        "--inventory", mut_inv,
+                        "--report", File.join(dir, "out-mutbin", "manifest.json"),
+                        "--require")
+  report("dist_evidence rejects a verification manifest whose integrity.unchanged is false",
+         !st.success? && err.include?("integrity"), err.lines.first&.strip)
 
   mut_dir = File.join(dir, "mut-tar")
   FileUtils.mkdir_p(mut_dir)
