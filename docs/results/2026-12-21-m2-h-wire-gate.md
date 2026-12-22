@@ -34,11 +34,16 @@ CRuby 4.0.10 and 3.4.13, the frozen-string-literal oracle product
 tests, the pinned-Spinel native product tests, the wire driver
 (25/25 self-test, 13/13 CRuby and 13/13 native) and the real SDK
 client smoke (CRuby 4.0.10/3.4.13 and the compiled native binary).
-The deterministic legs re-produced byte-identical logs at the fix
-head, so an unchanged recorded file below is itself the fix-head
-recording; only the timing-bearing artifacts
+The deterministic legs re-produced byte-identical logs at the
+round-2 fix head (`b25d36c`), so a local-leg file below that is
+unchanged from `efecbf2` is itself the fix-head recording (the CI
+logs cited in the table remain the pre-fix `80ebc43` recordings).
+Versus the original `efecbf2` evidence the differences are
+exactly two kinds: the wire-driver log gained the round-1
+driver's 25th self-test control (one new control case plus the
+24 → 25 count line), and the timing-bearing artifacts
 (`summary-{cruby,native}.json`, `transcript-{cruby,native}.jsonl`)
-carry new bytes. The dispatched CI legs still cite the pre-fix
+carry new timings. The dispatched CI legs still cite the pre-fix
 `80ebc43` run and are annotated pre-fix in the table (their
 self-test counts show 24/24). The evidence commit `efecbf2` itself
 added no `lib/`, `test/`, `examples/` or workflow changes on top of
