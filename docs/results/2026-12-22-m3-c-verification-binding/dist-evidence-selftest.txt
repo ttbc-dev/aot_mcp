@@ -5,6 +5,9 @@
   ok   malformed JSON report rejected
   ok   malformed JSON manifest rejected
   ok   candidate manifest missing source tree rejected
+  ok   candidate manifest with integrity.unchanged=false rejected
+  ok   candidate manifest with unknown field rejected
+  ok   candidate manifest missing artifact bytes rejected
   ok   inventory missing schema rejected
   ok   report wrong schema rejected
   ok   gate report wrong kind rejected
@@ -32,4 +35,4 @@
   ok   required SKIPPED case rejected
   ok   missing inventory rejected
   ok   report with empty checks rejected
-dist-evidence self-test: 34 ok / 0 bad
+dist-evidence self-test: 37 ok / 0 bad
