@@ -471,7 +471,17 @@ wc -c "$bin" | awk '{print "binary_bytes=" $1}'
 echo "extracted_tree_bytes=$(find "$top" -type f -exec wc -c {} + | awk '$2 != "total" {s+=$1} END {print s}')"
 
 echo "== file type =="
+command -v file >/dev/null 2>&1 || {
+    echo "inspect: FAIL - file(1) unavailable; host ABI gate cannot run" >&2; exit 1; }
+host_os=$(uname -s | tr '[:upper:]' '[:lower:]')
+host_arch=$(uname -m)
+file_type=$(file -b "$bin")
 (cd "$tmp" && file "$rel") || true
+if ! abi_gate "$host_os" "$host_arch" "$file_type"; then
+    echo "inspect: FAIL - binary format does not match host $host_os-$host_arch: $file_type" >&2
+    exit 1
+fi
+echo "host ABI gate ($host_os-$host_arch): PASS"
 
 echo "== shared libraries + dependency gate =="
 platform=$(uname -s)

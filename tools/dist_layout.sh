@@ -65,13 +65,25 @@ unsafe_member() {
 # first unsafe member. Run BEFORE any extraction so a traversal member
 # cannot write outside the extract dir.
 unsafe_members_gate() {
-    local tarball=$1 label=${2:-dist} entry
+    local tarball=$1 label=${2:-dist} entry line type
     while IFS= read -r entry; do
         if unsafe_member "$entry"; then
             echo "$label: FAIL - unsafe archive member: $entry" >&2
             return 1
         fi
     done < <(tar -tzf "$tarball")
+    # Member TYPES: only regular files (-) and directories (d) are
+    # allowed. A symlink/hardlink/fifo/device entry could be materialized
+    # during extraction before plain_entries_gate inspects the extracted
+    # tree, and a link can be traversed by later members.
+    while IFS= read -r line; do
+        type=${line%"${line#?}"}
+        case "$type" in
+            -|d) ;;
+            *) echo "$label: FAIL - unsafe archive member type in listing: $line" >&2
+               return 1 ;;
+        esac
+    done < <(tar -tvzf "$tarball")
     return 0
 }
 

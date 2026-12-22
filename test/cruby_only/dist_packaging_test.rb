@@ -123,7 +123,11 @@ def seed_stale_artifacts(repo, tarball)
   File.write(tarball, "stale-bytes")
 end
 
-have_file_tool = Open3.capture3("file", "--version")[2].success?
+have_file_tool = begin
+  Open3.capture3("file", "--version")[2].success?
+rescue Errno::ENOENT
+  false
+end
 
 # A format-correct fake binary for the positive/binding controls:
 # compile a trivial C program with the host toolchain so the file type
@@ -171,7 +175,9 @@ end
 #     any compile, stale artifacts removed.
 seed_stale_artifacts(repo, tarball)
 Dir.mktmpdir do |dir|
-  fake = fake_compiler(dir, "spinel-old", :real_binary, "deadbeef")
+  # :no_output — the identity refusal fires before any compile, so this
+  # control needs no C compiler (FIND / shadow review).
+  fake = fake_compiler(dir, "spinel-old", :no_output, "deadbeef")
   _out, err, status = run_cmd({ "SPINEL" => fake }, "#{repo}/tools/package.sh")
   report("old/unpinned compiler identity -> nonzero with reason, stale tarball removed",
          !status.success? && err.include?("compiler identity does not match pin") && !File.exist?(tarball))
@@ -324,11 +330,14 @@ Dir.mktmpdir do |dir|
          !File.exist?(stale_manifest))
 end
 
-# 10. Unsafe archive member: a traversal entry fails before extraction
-#     in both inspect and dist-verify (FIND-001), and never lands
-#     outside the extract dir.
+# 10. Unsafe archive members: a traversal entry and a symlink entry both
+#     fail before extraction in inspect and dist-verify (FIND-001 and
+#     shadow review member-type finding). The fabricated tarballs use
+#     the EXACT expected artifact name so dist_verify passes its name
+#     gate and actually exercises unsafe_members_gate.
 Dir.mktmpdir do |dir|
-  evil = File.join(dir, "mcp-example-server-0.0.0-traversal.tar.gz")
+  expected_base = File.basename(tarball)
+  evil = File.join(dir, expected_base)
   Zlib::GzipWriter.open(evil) do |gz|
     Gem::Package::TarWriter.new(gz) do |tar|
       tar.add_file_simple("pkg/../../evil-outside", 0o644, 4) { |io| io.write("evil") }
@@ -339,45 +348,148 @@ Dir.mktmpdir do |dir|
          !status.success? && err.include?("unsafe archive member"))
   out_dir = File.join(dir, "out")
   _out, err, status = run_cmd({ "RUBY" => RbConfig.ruby }, "#{ROOT}/tools/dist_verify.sh", evil, "--out", out_dir)
-  report("dist-verify refuses traversal archive member",
-         !status.success? && (err.include?("unsafe archive member") || err.include?("name mismatch")))
+  report("dist-verify refuses traversal archive member via unsafe_members_gate",
+         !status.success? && err.include?("unsafe archive member"))
   report("traversal member never extracted outside the extract dir",
          !File.exist?(File.join(dir, "evil-outside")) &&
          !File.exist?(File.join(dir, "out", "evil-outside")))
+
+  # Symlink member: rejected before extraction by the member-type gate.
+  link_dir = File.join(dir, "link")
+  FileUtils.mkdir_p(link_dir)
+  link_tar = File.join(link_dir, expected_base)
+  Zlib::GzipWriter.open(link_tar) do |gz|
+    Gem::Package::TarWriter.new(gz) do |tar|
+      content = "#!/bin/sh\n"
+      tar.add_file_simple("pkg/bin/mcp-example-server", 0o644, content.bytesize) { |io| io.write(content) }
+      tar.add_symlink("pkg/bin/link", "/etc/passwd", 0o777)
+    end
+  end
+  out, err, status = run_cmd({}, "#{ROOT}/tools/inspect_package.sh", link_tar)
+  report("inspect refuses symlink archive member before extraction",
+         !status.success? && err.include?("unsafe archive member type"))
+  out_dir2 = File.join(link_dir, "out")
+  _out, err, status = run_cmd({ "RUBY" => RbConfig.ruby }, "#{ROOT}/tools/dist_verify.sh", link_tar, "--out", out_dir2)
+  report("dist-verify refuses symlink archive member via unsafe_members_gate",
+         !status.success? && err.include?("unsafe archive member type"))
 end
 
 # 11. CRuby source-layout check: a packaged source entry that emits the
 #     full transcript then exits 1 must FAIL cruby-source (FIND-006).
-Dir.mktmpdir do |dir|
-  name = File.basename(tarball, ".tar.gz")
-  pkg = File.join(dir, name)
-  FileUtils.mkdir_p(File.join(pkg, "bin"))
-  FileUtils.mkdir_p(File.join(pkg, "lib/ruby_mcp"))
-  FileUtils.mkdir_p(File.join(pkg, "examples"))
-  responses = Open3.capture3(RbConfig.ruby, "#{ROOT}/examples/stdio_server.rb",
-                             stdin_data: File.binread("#{ROOT}/examples/stdio_server/session.jsonl"),
-                             chdir: ROOT)[0]
-  File.write(File.join(pkg, "bin/mcp-example-server"), "#!/bin/sh\ncat <<'R'\n#{responses}R\n")
-  FileUtils.chmod(0o755, File.join(pkg, "bin/mcp-example-server"))
-  File.write(File.join(pkg, "lib/ruby_mcp.rb"), "# stub\n")
-  File.write(File.join(pkg, "lib/ruby_mcp/version.rb"), "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
-  File.write(File.join(pkg, "examples/stdio_server.rb"), "puts File.read(ARGV[0]) if false\n")
-  File.write(File.join(pkg, "examples/session.jsonl"),
-             File.read("#{ROOT}/examples/stdio_server/session.jsonl"))
-  File.write(File.join(pkg, "README.txt"), "readme\n")
-  File.write(File.join(pkg, "NOTICE.txt"), "ALL RIGHTS RESERVED\n")
-  File.write(File.join(pkg, "manifest.json"), "{\"schema\":\"ruby-mcp-dist-manifest/1\",\"kind\":\"build\"}\n")
-  # examples/stdio_server.rb: emit the valid transcript, then exit 1.
-  File.write(File.join(pkg, "examples/stdio_server.rb"),
-             "STDOUT.write(#{responses.inspect})\nSTDOUT.flush\nexit 1\n")
-  bad = File.join(dir, "#{name}.tar.gz")
-  _o, _e, t = run_cmd({}, "tar", "-czf", bad, "-C", dir, name)
-  abort "dist_packaging: cannot fabricate exit-1 package" unless t.success?
-  out_dir = File.join(dir, "out")
-  _out, err, status = run_cmd({ "RUBY" => RbConfig.ruby }, "#{ROOT}/tools/dist_verify.sh", bad, "--out", out_dir)
-  cruby_log = File.read(File.join(out_dir, "cruby-source.log.err")) rescue ""
-  report("cruby-source FAILs when the extracted source server exits 1",
-         !status.success? && cruby_log.include?("exited 1"))
+#     The fabricated package carries a host-ABI binary (compiled stub) and
+#     a VALID build manifest (binary sha, platform, pin, version output,
+#     source commit == HEAD) so inspect and the binding gate pass and
+#     cruby-source actually executes; an unbound package is never
+#     executed (shadow-review gate finding).
+if have_fake_bin
+  Dir.mktmpdir do |dir|
+    name = File.basename(tarball, ".tar.gz")
+    pkg = File.join(dir, name)
+    FileUtils.mkdir_p(File.join(pkg, "bin"))
+    FileUtils.mkdir_p(File.join(pkg, "lib/ruby_mcp"))
+    FileUtils.mkdir_p(File.join(pkg, "examples"))
+    responses = Open3.capture3(RbConfig.ruby, "#{ROOT}/examples/stdio_server.rb",
+                               stdin_data: File.binread("#{ROOT}/examples/stdio_server/session.jsonl"),
+                               chdir: ROOT)[0]
+    fake_bin = File.join(pkg, "bin/mcp-example-server")
+    FileUtils.cp(FAKE_BIN, fake_bin)
+    FileUtils.chmod(0o755, fake_bin)
+    File.write(File.join(pkg, "lib/ruby_mcp.rb"), "# stub\n")
+    File.write(File.join(pkg, "lib/ruby_mcp/version.rb"), "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
+    File.write(File.join(pkg, "examples/session.jsonl"),
+               File.read("#{ROOT}/examples/stdio_server/session.jsonl"))
+    File.write(File.join(pkg, "README.txt"), "readme\n")
+    File.write(File.join(pkg, "NOTICE.txt"), "ALL RIGHTS RESERVED\n")
+    # examples/stdio_server.rb: emit the valid transcript, then exit 1.
+    File.write(File.join(pkg, "examples/stdio_server.rb"),
+               "STDOUT.write(#{responses.inspect})\nSTDOUT.flush\nexit 1\n")
+    bin_sha = Open3.capture3("ruby", "-rdigest", "-e",
+                             "puts Digest::SHA256.file(ARGV[0]).hexdigest", fake_bin)[0].strip
+    pin_commit, _e1, st1 = Open3.capture3("bash", "-c", "\"#{ROOT}/tools/spinel_pin.sh\" --commit")
+    pin_ref, _e2, st2 = Open3.capture3("bash", "-c", "\"#{ROOT}/tools/spinel_pin.sh\" --ref")
+    head_commit = Open3.capture3("git", "-C", ROOT, "rev-parse", "HEAD")[0].strip
+    abort "dist_packaging: cannot resolve pin/head for fabricated manifest" unless st1.success? && st2.success? && !head_commit.empty?
+    os = Open3.capture3("uname", "-s")[0].strip.downcase
+    arch = Open3.capture3("uname", "-m")[0].strip
+    fake_manifest = {
+      "schema" => "ruby-mcp-dist-manifest/1",
+      "kind" => "build",
+      "artifact" => {"name" => name, "version" => "0.0.0"},
+      "source" => {"git_commit" => head_commit, "tree_clean" => true},
+      "toolchain" => {
+        "pin_ref" => pin_ref.strip, "pin_commit" => pin_commit.strip,
+        "resolved_bin" => "fake", "resolved_bin_sha256" => "0" * 64,
+        "version_output" => "spinel unreleased (#{pin_commit.strip[0, 8]}) [fake cc]",
+        "compile_command" => "fake"
+      },
+      "target" => {"os" => os, "arch" => arch, "file_type" => "fake"},
+      "binary_sha256" => bin_sha
+    }
+    File.write(File.join(pkg, "manifest.json"), JSON.pretty_generate(fake_manifest))
+    bad = File.join(dir, "#{name}.tar.gz")
+    _o, _e, t = run_cmd({}, "tar", "-czf", bad, "-C", dir, name)
+    abort "dist_packaging: cannot fabricate exit-1 package" unless t.success?
+    out_dir = File.join(dir, "out")
+    _out, err, status = run_cmd({ "RUBY" => RbConfig.ruby }, "#{ROOT}/tools/dist_verify.sh", bad, "--out", out_dir)
+    cruby_log = File.read(File.join(out_dir, "cruby-source.log.err")) rescue ""
+    report("binding gate passes for a valid manifest and cruby-source FAILs on server exit 1",
+           !status.success? && cruby_log.include?("exited 1"))
+  end
+
+  # 12. An unbound/tampered binary must NEVER execute: a package whose
+  #     manifest binary_sha256 is wrong fails build-manifest and records
+  #     clean-smoke / cruby-source as SKIPPED (no execution attempted).
+  Dir.mktmpdir do |dir|
+    name = File.basename(tarball, ".tar.gz")
+    pkg = File.join(dir, name)
+    FileUtils.mkdir_p(File.join(pkg, "bin"))
+    FileUtils.mkdir_p(File.join(pkg, "lib/ruby_mcp"))
+    FileUtils.mkdir_p(File.join(pkg, "examples"))
+    fake_bin = File.join(pkg, "bin/mcp-example-server")
+    FileUtils.cp(FAKE_BIN, fake_bin)
+    FileUtils.chmod(0o755, fake_bin)
+    File.write(File.join(pkg, "lib/ruby_mcp.rb"), "# stub\n")
+    File.write(File.join(pkg, "lib/ruby_mcp/version.rb"), "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
+    File.write(File.join(pkg, "examples/stdio_server.rb"), "exit 0\n")
+    File.write(File.join(pkg, "examples/session.jsonl"),
+               File.read("#{ROOT}/examples/stdio_server/session.jsonl"))
+    File.write(File.join(pkg, "README.txt"), "readme\n")
+    File.write(File.join(pkg, "NOTICE.txt"), "ALL RIGHTS RESERVED\n")
+    pin_commit, _e1, _st1 = Open3.capture3("bash", "-c", "\"#{ROOT}/tools/spinel_pin.sh\" --commit")
+    pin_ref, _e2, _st2 = Open3.capture3("bash", "-c", "\"#{ROOT}/tools/spinel_pin.sh\" --ref")
+    head_commit = Open3.capture3("git", "-C", ROOT, "rev-parse", "HEAD")[0].strip
+    os = Open3.capture3("uname", "-s")[0].strip.downcase
+    arch = Open3.capture3("uname", "-m")[0].strip
+    File.write(File.join(pkg, "manifest.json"),
+               JSON.pretty_generate({
+                 "schema" => "ruby-mcp-dist-manifest/1", "kind" => "build",
+                 "artifact" => {"name" => name, "version" => "0.0.0"},
+                 "source" => {"git_commit" => head_commit, "tree_clean" => true},
+                 "toolchain" => {
+                   "pin_ref" => pin_ref.strip, "pin_commit" => pin_commit.strip,
+                   "resolved_bin" => "fake", "resolved_bin_sha256" => "0" * 64,
+                   "version_output" => "spinel unreleased (#{pin_commit.strip[0, 8]}) [fake cc]",
+                   "compile_command" => "fake"
+                 },
+                 "target" => {"os" => os, "arch" => arch, "file_type" => "fake"},
+                 "binary_sha256" => "f" * 64
+               }))
+    bad = File.join(dir, "#{name}.tar.gz")
+    _o, _e, t = run_cmd({}, "tar", "-czf", bad, "-C", dir, name)
+    abort "dist_packaging: cannot fabricate unbound package" unless t.success?
+    out_dir = File.join(dir, "out")
+    _out, _err, status = run_cmd({ "RUBY" => RbConfig.ruby }, "#{ROOT}/tools/dist_verify.sh", bad, "--out", out_dir)
+    vmanifest = JSON.parse(File.read(File.join(out_dir, "manifest.json"))) rescue {}
+    statuses = (vmanifest["checks"] || []).to_h { |c| [c["name"], c["status"]] }
+    report("failed binding gate stops packaged-code execution (clean-smoke/cruby-source SKIPPED, nothing executed)",
+           !status.success? &&
+           statuses["inspect"] == "PASS" && statuses["build-manifest"] == "FAIL" &&
+           statuses["clean-smoke"] == "SKIPPED" && statuses["cruby-source"] == "SKIPPED" &&
+           !File.exist?(File.join(out_dir, "clean-smoke.log")) &&
+           !File.exist?(File.join(out_dir, "cruby-source-run")))
+  end
+else
+  report("inspect-ABI/binding execution controls skipped (no cc/file)", true, "NOT RUN")
 end
 
 FileUtils.rm_rf(repo)

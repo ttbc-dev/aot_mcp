@@ -163,13 +163,21 @@ cruby_source_check() {
 
 run_check inspect "$out/inspect.log" \
     tools/inspect_package.sh "$tarball"
-# Identity binding runs BEFORE any check that executes packaged code:
-# clean-smoke must never run a binary whose SHA256 is not yet bound to
-# the build manifest.
+# Identity binding runs BEFORE any check that executes packaged code: a
+# binary whose SHA256 is not bound to the build manifest must NEVER run.
+# A failed binding is a hard gate — clean-smoke and cruby-source are
+# recorded SKIPPED and never executed.
 run_check build-manifest "$out/build-manifest.log" manifest_check
-run_check clean-smoke "$out/clean-smoke.log" \
-    env "RUBY=$RUBY" tools/product_clean_smoke.sh "$tarball"
-run_check cruby-source "$out/cruby-source.log" cruby_source_check
+if [ "${CHECK_STATUS[0]}" = "PASS" ] && [ "${CHECK_STATUS[1]}" = "PASS" ]; then
+    run_check clean-smoke "$out/clean-smoke.log" \
+        env "RUBY=$RUBY" tools/product_clean_smoke.sh "$tarball"
+    run_check cruby-source "$out/cruby-source.log" cruby_source_check
+else
+    echo "== clean-smoke == SKIPPED (inspect/build-manifest gate failed; unbound binary never executed)"
+    echo "== cruby-source == SKIPPED (inspect/build-manifest gate failed; unbound package never executed)"
+    CHECK_NAMES+=("clean-smoke"); CHECK_STATUS+=("SKIPPED")
+    CHECK_NAMES+=("cruby-source"); CHECK_STATUS+=("SKIPPED")
+fi
 
 # Verification manifest: every check bound to the artifact it ran
 # against, plus the identity the contract requires.
@@ -195,8 +203,15 @@ run_check cruby-source "$out/cruby-source.log" cruby_source_check
     printf '  "checks": [\n'
     for i in "${!CHECK_NAMES[@]}"; do
         sep=","; [ "$i" -eq $((${#CHECK_NAMES[@]} - 1)) ] && sep=""
-        printf '    {"name": "%s", "status": "%s", "verified_tarball_sha256": "%s", "verified_binary_sha256": "%s"}%s\n' \
-            "${CHECK_NAMES[$i]}" "${CHECK_STATUS[$i]}" "$tar_sha" "$bin_sha" "$sep"
+        # A SKIPPED check verified nothing — null shas, never a binding
+        # it did not run against.
+        if [ "${CHECK_STATUS[$i]}" = "SKIPPED" ]; then
+            printf '    {"name": "%s", "status": "SKIPPED", "verified_tarball_sha256": null, "verified_binary_sha256": null}%s\n' \
+                "${CHECK_NAMES[$i]}" "$sep"
+        else
+            printf '    {"name": "%s", "status": "%s", "verified_tarball_sha256": "%s", "verified_binary_sha256": "%s"}%s\n' \
+                "${CHECK_NAMES[$i]}" "${CHECK_STATUS[$i]}" "$tar_sha" "$bin_sha" "$sep"
+        fi
     done
     printf '  ]\n'
     printf '}\n'
