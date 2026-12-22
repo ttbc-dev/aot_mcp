@@ -1,23 +1,23 @@
 {
   "schema": "ruby-mcp-dist-manifest/1",
   "kind": "verification",
-  "recorded_at": "2026-12-22T06:11:24Z",
+  "recorded_at": "2026-12-22T06:42:47Z",
   "platform": {"system": "Linux", "machine": "x86_64"},
   "version": "0.0.0",
   "pins": {"spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3", "protocol_revision": "2025-11-25"},
-  "source_git_commit": "b15fbc73ca63f49fd0324d532346934cfffdf470",
-  "artifact_source_git_commit": "b15fbc73ca63f49fd0324d532346934cfffdf470",
+  "source_git_commit": "ade8fb1d8b9d6e0efd4ceef994ee5f1fd3a52235",
+  "artifact_source_git_commit": "ade8fb1d8b9d6e0efd4ceef994ee5f1fd3a52235",
   "artifact": {
     "tarball": "build/dist/mcp-example-server-0.0.0-linux-x86_64.tar.gz",
-    "tarball_sha256": "cb74ed0c2a037e57cb740aa418524e17c923e34ad8aff5375b09e1a2e283a0c6",
-    "tarball_bytes": 1505039,
+    "tarball_sha256": "14352f88c3443bdb0f88aab15901892bcc7278659a5c366658f628970741809c",
+    "tarball_bytes": 1503348,
     "binary_sha256": "ade1d8190372f19a7f5ec2cc60db45b290dde9a1424f4502f2505bc8b45cee41",
     "binary_bytes": 3774184
   },
   "checks": [
-    {"name": "inspect", "status": "PASS", "verified_tarball_sha256": "cb74ed0c2a037e57cb740aa418524e17c923e34ad8aff5375b09e1a2e283a0c6", "verified_binary_sha256": "ade1d8190372f19a7f5ec2cc60db45b290dde9a1424f4502f2505bc8b45cee41"},
-    {"name": "build-manifest", "status": "PASS", "verified_tarball_sha256": "cb74ed0c2a037e57cb740aa418524e17c923e34ad8aff5375b09e1a2e283a0c6", "verified_binary_sha256": "ade1d8190372f19a7f5ec2cc60db45b290dde9a1424f4502f2505bc8b45cee41"},
-    {"name": "clean-smoke", "status": "PASS", "verified_tarball_sha256": "cb74ed0c2a037e57cb740aa418524e17c923e34ad8aff5375b09e1a2e283a0c6", "verified_binary_sha256": "ade1d8190372f19a7f5ec2cc60db45b290dde9a1424f4502f2505bc8b45cee41"},
-    {"name": "cruby-source", "status": "PASS", "verified_tarball_sha256": "cb74ed0c2a037e57cb740aa418524e17c923e34ad8aff5375b09e1a2e283a0c6", "verified_binary_sha256": "ade1d8190372f19a7f5ec2cc60db45b290dde9a1424f4502f2505bc8b45cee41"}
+    {"name": "build-manifest", "status": "PASS", "verified_tarball_sha256": "14352f88c3443bdb0f88aab15901892bcc7278659a5c366658f628970741809c", "verified_binary_sha256": "ade1d8190372f19a7f5ec2cc60db45b290dde9a1424f4502f2505bc8b45cee41"},
+    {"name": "inspect", "status": "PASS", "verified_tarball_sha256": "14352f88c3443bdb0f88aab15901892bcc7278659a5c366658f628970741809c", "verified_binary_sha256": "ade1d8190372f19a7f5ec2cc60db45b290dde9a1424f4502f2505bc8b45cee41"},
+    {"name": "clean-smoke", "status": "PASS", "verified_tarball_sha256": "14352f88c3443bdb0f88aab15901892bcc7278659a5c366658f628970741809c", "verified_binary_sha256": "ade1d8190372f19a7f5ec2cc60db45b290dde9a1424f4502f2505bc8b45cee41"},
+    {"name": "cruby-source", "status": "PASS", "verified_tarball_sha256": "14352f88c3443bdb0f88aab15901892bcc7278659a5c366658f628970741809c", "verified_binary_sha256": "ade1d8190372f19a7f5ec2cc60db45b290dde9a1424f4502f2505bc8b45cee41"}
   ]
 }

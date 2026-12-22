@@ -3,6 +3,7 @@
   ok   compile failure -> nonzero with reason, stale tarball removed
   ok   old/unpinned compiler identity -> nonzero with reason, stale tarball removed
   ok   compiler exit 0 without output -> nonzero with reason, stale tarball removed
+  ok   compiler path with spaces -> packaging succeeds
   ok   empty output file -> nonzero with reason
   ok   wrong binary format -> nonzero with reason
   ok   positive fake-binary packaging -> tarball built
@@ -23,5 +24,5 @@
   ok   inspect refuses symlink archive member before extraction
   ok   dist-verify refuses symlink archive member via unsafe_members_gate
   ok   binding gate passes for a valid manifest and cruby-source FAILs on server exit 1
-  ok   failed binding gate stops packaged-code execution (clean-smoke/cruby-source SKIPPED, nothing executed)
+  ok   failed binding gate stops inspection/execution (inspect/clean-smoke/cruby-source SKIPPED, nothing probed or run)
 dist_packaging: PASS
