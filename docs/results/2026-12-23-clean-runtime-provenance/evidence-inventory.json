@@ -1,0 +1,15 @@
+{
+  "schema": "ruby-mcp-evidence-inventory/1",
+  "cases": [
+    {"name": "build-manifest", "required": true},
+    {"name": "inspect", "required": true},
+    {"name": "clean-smoke", "required": true},
+    {"name": "cruby-source", "required": true},
+    {"name": "clean-runtime", "required": true},
+    {"name": "clean-runtime-env", "required": true},
+    {"name": "clean-runtime-real-client", "required": true},
+    {"name": "native-dependency-abi", "required": true},
+    {"name": "embedded-component-inventory", "required": true},
+    {"name": "clean-runtime-negative-controls", "required": true}
+  ]
+}

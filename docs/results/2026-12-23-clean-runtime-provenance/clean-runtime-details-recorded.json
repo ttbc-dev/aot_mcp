@@ -1,0 +1,103 @@
+{
+  "schema": "ruby-mcp-clean-runtime-details/1",
+  "recorded_at": "2026-12-23T02:42:32Z",
+  "platform": {
+    "system": "Darwin",
+    "machine": "arm64"
+  },
+  "artifact": {
+    "tarball_sha256": "b9740f8852e8feed77872aea00b7515b480e40eaaeb5b425cd0dd5ec59d7e463",
+    "binary_sha256": "8195456cf819ca66526690f9afe7a99053c7f02d183321735e8ddb234614954e",
+    "source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+    "artifact_source_git_commit": "6bc4c645b18b1e595c170a6f6bf5ff36684145f5"
+  },
+  "checks": {
+    "clean-runtime-env": {
+      "status": "PASS",
+      "binary_sha256": "8195456cf819ca66526690f9afe7a99053c7f02d183321735e8ddb234614954e",
+      "env_keys": [
+        "HOME",
+        "PATH",
+        "TMPDIR"
+      ],
+      "env": {
+        "PATH": "<empty dir>",
+        "HOME": "<throwaway>",
+        "TMPDIR": "<throwaway>"
+      },
+      "cwd_outside_checkout": true,
+      "stdout_lines": 7,
+      "stderr_bytes": 0,
+      "exit_status": 0,
+      "timed_out": false,
+      "pure_stdout": true,
+      "error_recovery": true,
+      "errors": []
+    },
+    "clean-runtime-real-client": {
+      "status": "PASS",
+      "reason": null,
+      "sdk_version": "1.13.1",
+      "sdk_commit": "87cb94cc67996bfe15186984e58a128848b20f11",
+      "pinned_sdk_commit": "87cb94cc67996bfe15186984e58a128848b20f11",
+      "target_exit_status": {
+        "exitstatus": 0,
+        "termsig": null,
+        "signaled": false,
+        "success": true
+      },
+      "stdout_lines": 9,
+      "stderr_bytes": 0,
+      "checks": {
+        "sdk_checkout_is_pin": true,
+        "binary_in_isolated_dir": true,
+        "relay_script_present": true,
+        "run_cwd_outside_checkout": true,
+        "connect": true,
+        "protocol_version": true,
+        "server_info": true,
+        "capabilities_tools_only": true,
+        "tools_list_three_named": true,
+        "call_echo": true,
+        "call_status_structured": true,
+        "call_word_count": true,
+        "unknown_tool_error_frame": true,
+        "recover_after_protocol_error": true,
+        "bad_args_iserror": true,
+        "recover_after_tool_error": true,
+        "client_close": true,
+        "pure_stdout": true,
+        "stdout_frame_count": true,
+        "stderr_empty": true,
+        "target_clean_exit": true
+      },
+      "summary_file": "clean-runtime-client.json"
+    },
+    "native-dependency-abi": {
+      "status": "PASS",
+      "system": "Darwin",
+      "deployment": "platform=macOS minos=26.0 sdk=26.5",
+      "reason": null,
+      "log": "clean-runtime-inspect.log"
+    },
+    "embedded-component-inventory": {
+      "status": "BLOCKERS_RECORDED",
+      "reason": null,
+      "runtime_objects": 42,
+      "generated_c_sources": 24,
+      "release_blockers": [
+        "ruby-mcp product library + reference consumer (repo lib/**, examples/**): candidate-only; no redistribution authorization",
+        "mruby-regexp engine + Unicode tables (lib/regexp/**): UNRESOLVED — mruby copyright/license text absent from pinned tree",
+        "mruby-bigint (lib/sp_bigint.c, lib/mruby_bigint.inc, lib/sp_bigint.h, lib/mruby_shim.h): UNRESOLVED — mruby copyright/license text absent from pinned tree",
+        "mruby fp_uscale-derived float conversion (lib/sp_dtoa.c, lib/mruby_dtoa.inc): UNRESOLVED — per-file provenance/license review required before redistribution",
+        "Spinel bundled json package (packages/json/json.rb + sp_json.o): UNRESOLVED — establish per-file provenance/license and ruby/json notice obligations before redistribution"
+      ],
+      "inventory_file": "embedded-inventory.json"
+    },
+    "clean-runtime-negative-controls": {
+      "status": "PASS",
+      "reason": null,
+      "log": "clean-runtime-negative-controls.log"
+    }
+  }
+}

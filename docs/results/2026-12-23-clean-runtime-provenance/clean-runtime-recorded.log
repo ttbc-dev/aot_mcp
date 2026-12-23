@@ -1,0 +1,9 @@
+dist-candidate-check: PASS (pre: tarball b9740f8852e8… bound to candidate manifest)
+dist-candidate-check: PASS (package: binary 8195456cf819… / source tree 021212ef0fc3… bound to candidate manifest)
+dist-manifest-check: PASS (artifact mcp-example-server-0.0.0-darwin-arm64, binary 8195456cf819…, commit 6bc4c645b18b, spinel 22e958201836)
+clean-runtime-gate: clean-runtime-env: PASS
+clean-runtime-gate: clean-runtime-real-client: PASS
+clean-runtime-gate: native-dependency-abi: PASS
+clean-runtime-gate: embedded-component-inventory: PASS
+clean-runtime-gate: clean-runtime-negative-controls: PASS
+clean-runtime-gate: PASS (gate report: <repo>/.tmp/clean-runtime-recorded/gate-clean-runtime.json)

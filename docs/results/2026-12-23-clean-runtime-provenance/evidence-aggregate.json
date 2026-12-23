@@ -1,0 +1,151 @@
+{
+  "schema": "ruby-mcp-evidence-report/1",
+  "kind": "aggregate",
+  "recorded_at": "2026-12-23T02:42:52Z",
+  "candidate": {
+    "tarball_sha256": "b9740f8852e8feed77872aea00b7515b480e40eaaeb5b425cd0dd5ec59d7e463",
+    "binary_sha256": "8195456cf819ca66526690f9afe7a99053c7f02d183321735e8ddb234614954e",
+    "source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+    "artifact_source_git_commit": "6bc4c645b18b1e595c170a6f6bf5ff36684145f5",
+    "version": "0.0.0",
+    "platform_system": "Darwin",
+    "platform_machine": "arm64",
+    "pins": {
+      "spinel_ref": "master-22e95820",
+      "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+      "cruby_development": "4.0.10",
+      "cruby_minimum_series": "3.4.13",
+      "protocol_revision": "2025-11-25"
+    }
+  },
+  "inventory": {
+    "path": "docs/results/2026-12-23-clean-runtime-provenance/evidence-inventory.json",
+    "sha256": "42ff0cb4c76866cee370297682860006ebb70b7bd3fb57f10f2c5f4fa2521015",
+    "required": [
+      "build-manifest",
+      "inspect",
+      "clean-smoke",
+      "cruby-source",
+      "clean-runtime",
+      "clean-runtime-env",
+      "clean-runtime-real-client",
+      "native-dependency-abi",
+      "embedded-component-inventory",
+      "clean-runtime-negative-controls"
+    ],
+    "optional": []
+  },
+  "reports": [
+    {
+      "path": "docs/results/2026-12-23-clean-runtime-provenance/verification-manifest.json",
+      "gate": "verification"
+    },
+    {
+      "path": "docs/results/2026-12-23-clean-runtime-provenance/gate-clean-runtime.json",
+      "gate": "clean-runtime-provenance"
+    }
+  ],
+  "checks": [
+    {
+      "name": "build-manifest",
+      "gate": "verification",
+      "status": "PASS",
+      "report": "docs/results/2026-12-23-clean-runtime-provenance/verification-manifest.json",
+      "verified_tarball_sha256": "b9740f8852e8feed77872aea00b7515b480e40eaaeb5b425cd0dd5ec59d7e463",
+      "verified_binary_sha256": "8195456cf819ca66526690f9afe7a99053c7f02d183321735e8ddb234614954e",
+      "verified_source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+      "verified_source_git_commit": "6bc4c645b18b1e595c170a6f6bf5ff36684145f5"
+    },
+    {
+      "name": "inspect",
+      "gate": "verification",
+      "status": "PASS",
+      "report": "docs/results/2026-12-23-clean-runtime-provenance/verification-manifest.json",
+      "verified_tarball_sha256": "b9740f8852e8feed77872aea00b7515b480e40eaaeb5b425cd0dd5ec59d7e463",
+      "verified_binary_sha256": "8195456cf819ca66526690f9afe7a99053c7f02d183321735e8ddb234614954e",
+      "verified_source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+      "verified_source_git_commit": "6bc4c645b18b1e595c170a6f6bf5ff36684145f5"
+    },
+    {
+      "name": "clean-smoke",
+      "gate": "verification",
+      "status": "PASS",
+      "report": "docs/results/2026-12-23-clean-runtime-provenance/verification-manifest.json",
+      "verified_tarball_sha256": "b9740f8852e8feed77872aea00b7515b480e40eaaeb5b425cd0dd5ec59d7e463",
+      "verified_binary_sha256": "8195456cf819ca66526690f9afe7a99053c7f02d183321735e8ddb234614954e",
+      "verified_source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+      "verified_source_git_commit": "6bc4c645b18b1e595c170a6f6bf5ff36684145f5"
+    },
+    {
+      "name": "cruby-source",
+      "gate": "verification",
+      "status": "PASS",
+      "report": "docs/results/2026-12-23-clean-runtime-provenance/verification-manifest.json",
+      "verified_tarball_sha256": "b9740f8852e8feed77872aea00b7515b480e40eaaeb5b425cd0dd5ec59d7e463",
+      "verified_binary_sha256": "8195456cf819ca66526690f9afe7a99053c7f02d183321735e8ddb234614954e",
+      "verified_source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+      "verified_source_git_commit": "6bc4c645b18b1e595c170a6f6bf5ff36684145f5"
+    },
+    {
+      "name": "clean-runtime",
+      "gate": "verification",
+      "status": "PASS",
+      "report": "docs/results/2026-12-23-clean-runtime-provenance/verification-manifest.json",
+      "verified_tarball_sha256": "b9740f8852e8feed77872aea00b7515b480e40eaaeb5b425cd0dd5ec59d7e463",
+      "verified_binary_sha256": "8195456cf819ca66526690f9afe7a99053c7f02d183321735e8ddb234614954e",
+      "verified_source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+      "verified_source_git_commit": "6bc4c645b18b1e595c170a6f6bf5ff36684145f5"
+    },
+    {
+      "name": "clean-runtime-env",
+      "gate": "clean-runtime-provenance",
+      "status": "PASS",
+      "report": "docs/results/2026-12-23-clean-runtime-provenance/gate-clean-runtime.json",
+      "verified_tarball_sha256": "b9740f8852e8feed77872aea00b7515b480e40eaaeb5b425cd0dd5ec59d7e463",
+      "verified_binary_sha256": "8195456cf819ca66526690f9afe7a99053c7f02d183321735e8ddb234614954e",
+      "verified_source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+      "verified_source_git_commit": "6bc4c645b18b1e595c170a6f6bf5ff36684145f5"
+    },
+    {
+      "name": "clean-runtime-real-client",
+      "gate": "clean-runtime-provenance",
+      "status": "PASS",
+      "report": "docs/results/2026-12-23-clean-runtime-provenance/gate-clean-runtime.json",
+      "verified_tarball_sha256": "b9740f8852e8feed77872aea00b7515b480e40eaaeb5b425cd0dd5ec59d7e463",
+      "verified_binary_sha256": "8195456cf819ca66526690f9afe7a99053c7f02d183321735e8ddb234614954e",
+      "verified_source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+      "verified_source_git_commit": "6bc4c645b18b1e595c170a6f6bf5ff36684145f5"
+    },
+    {
+      "name": "native-dependency-abi",
+      "gate": "clean-runtime-provenance",
+      "status": "PASS",
+      "report": "docs/results/2026-12-23-clean-runtime-provenance/gate-clean-runtime.json",
+      "verified_tarball_sha256": "b9740f8852e8feed77872aea00b7515b480e40eaaeb5b425cd0dd5ec59d7e463",
+      "verified_binary_sha256": "8195456cf819ca66526690f9afe7a99053c7f02d183321735e8ddb234614954e",
+      "verified_source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+      "verified_source_git_commit": "6bc4c645b18b1e595c170a6f6bf5ff36684145f5"
+    },
+    {
+      "name": "embedded-component-inventory",
+      "gate": "clean-runtime-provenance",
+      "status": "PASS",
+      "report": "docs/results/2026-12-23-clean-runtime-provenance/gate-clean-runtime.json",
+      "verified_tarball_sha256": "b9740f8852e8feed77872aea00b7515b480e40eaaeb5b425cd0dd5ec59d7e463",
+      "verified_binary_sha256": "8195456cf819ca66526690f9afe7a99053c7f02d183321735e8ddb234614954e",
+      "verified_source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+      "verified_source_git_commit": "6bc4c645b18b1e595c170a6f6bf5ff36684145f5"
+    },
+    {
+      "name": "clean-runtime-negative-controls",
+      "gate": "clean-runtime-provenance",
+      "status": "PASS",
+      "report": "docs/results/2026-12-23-clean-runtime-provenance/gate-clean-runtime.json",
+      "verified_tarball_sha256": "b9740f8852e8feed77872aea00b7515b480e40eaaeb5b425cd0dd5ec59d7e463",
+      "verified_binary_sha256": "8195456cf819ca66526690f9afe7a99053c7f02d183321735e8ddb234614954e",
+      "verified_source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+      "verified_source_git_commit": "6bc4c645b18b1e595c170a6f6bf5ff36684145f5"
+    }
+  ],
+  "verdict": "PASS"
+}

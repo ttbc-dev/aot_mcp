@@ -77,10 +77,15 @@ compiled in; no other bundled package object is linked.
 | pinned ruby-sdk `87cb94cc` + `json_schemer` 2.5.0 | Real-client observer/harness tooling; not in the candidate archive |
 | build/verification tooling (`cc`, `ar`, `tar`, `git`, `file`, `otool`/`ldd`/`readelf`/`nm`, `sha256sum`/`shasum`) | Build/verification harness only |
 
-Symbol checks on the candidate binary confirm the embedded runtime/JSON
-symbols (`sp_json_val`, `re_compile`, `sp_bigint_new_str`) are present and
-the build-only dependency symbol families (`pm_*` parser, `rbs_*`,
-`SSL_`/`EVP_`/`OPENSSL_`, `ffi_*`) are absent.
+Symbol checks on the unstripped macOS candidate binary confirm the
+embedded runtime/JSON symbols (`sp_json_val`, `re_compile`,
+`sp_bigint_new_str`) are present and the build-only dependency symbol
+families (`pm_*` parser, `rbs_*`, `SSL_`/`EVP_`/`OPENSSL_`, `ffi_*`) are
+absent. Linux candidates are stripped by the pinned toolchain (`file`
+reports `stripped`): the inventory records `stripped: true` and binds
+embedded content through the exact build/link ingredients, runtime
+archive members, generated-C source list and runtime/JSON string markers;
+dynamic symbols still cover the build-only dependency absence check.
 
 ## Release blockers (must be resolved before M4 publication)
 
