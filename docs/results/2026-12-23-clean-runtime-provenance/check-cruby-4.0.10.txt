@@ -188,3 +188,13 @@ PASS self-test tools/verify_session.rb --self-test
 PASS self-test tools/verify_session.rb --profile product --self-test
 PASS self-test tools/inspect_package.sh --self-test
 PASS self-test tools/clean_runtime_smoke.sh --self-test
+PASS self-test tools/product_clean_smoke.sh --self-test
+PASS self-test tools/product_test.rb --self-test
+PASS self-test tools/native_test.rb --self-test
+PASS self-test test/cruby_only/dist_packaging_test.rb
+PASS self-test test/cruby_only/dist_verify_test.rb
+PASS self-test tools/dist_evidence.rb --self-test
+PASS self-test test/cruby_only/clean_runtime_test.rb
+PASS doc links
+
+check: all green
