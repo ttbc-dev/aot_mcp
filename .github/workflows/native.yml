@@ -156,8 +156,11 @@ jobs:
         # alongside — not instead of — the M0 dist/repro legs, at this
         # workflow's existing main-push/manual triggers only. --require
         # makes an absent toolchain or a zero-entry discovery nonzero.
+        # --report records the M3-G native evidence bound to source
+        # tree/commit/pins/compiler for the readiness join.
         run: |
-          ruby tools/native_test.rb --require --out .tmp/evidence/native-test \
+          ruby tools/native_test.rb --require --report .tmp/evidence/native-test-report.json \
+            --out .tmp/evidence/native-test \
             2>&1 | tee .tmp/evidence/native-test.log
       - name: Product server wire driver under pinned Spinel (required)
         # M2-H gate (issue #47): the authored spec-derived wire matrix
@@ -172,9 +175,58 @@ jobs:
         # checkout fetched above is at the recorded default location.
         run: |
           make sdk-smoke 2>&1 | tee .tmp/evidence/sdk-smoke.log
+      - name: Join M3-G candidate evidence (required)
+        # M3-G (issue #66): join the verification manifest and all three
+        # composable gate reports for THIS candidate to the 62-case
+        # required inventory before uploading evidence.
+        run: |
+          ruby tools/dist_evidence.rb --manifest .tmp/evidence/manifest.json \
+            --inventory docs/results/2026-12-23-m3-readiness/evidence-inventory.json \
+            --report .tmp/evidence/manifest.json \
+            --report .tmp/evidence/gate-clean-runtime.json \
+            --report .tmp/evidence/gate-wire-parity.json \
+            --report .tmp/evidence/gate-measurement.json \
+            --out .tmp/evidence/evidence-aggregate.json --require \
+            2>&1 | tee .tmp/evidence/dist-evidence.log
       - name: Upload per-platform evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: cross-platform-${{ matrix.os }}
           path: .tmp/evidence/
+  m3-readiness:
+    # M3-G readiness gate (issue #66): join both required target
+    # platforms' evidence into one readiness report with the same source
+    # tree/commit/pins and all required checks PASS. Cheap job (no
+    # rebuild) after both matrix legs; uploads the report/log.
+    needs: native
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+      - run: ruby -v
+      - uses: actions/download-artifact@v4
+        with:
+          name: cross-platform-blacksmith-6vcpu-macos-15
+          path: .tmp/m3-artifacts/macos15
+      - uses: actions/download-artifact@v4
+        with:
+          name: cross-platform-blacksmith-2vcpu-ubuntu-2404
+          path: .tmp/m3-artifacts/linux
+      - name: Gate M3 readiness across both targets (required)
+        run: |
+          mkdir -p .tmp/m3-readiness
+          ruby tools/m3_readiness_gate.rb \
+            --inventory docs/results/2026-12-23-m3-readiness/evidence-inventory.json \
+            --target darwin-arm64=.tmp/m3-artifacts/macos15/evidence-aggregate.json,.tmp/m3-artifacts/macos15/native-test-report.json \
+            --target linux-x86_64=.tmp/m3-artifacts/linux/evidence-aggregate.json,.tmp/m3-artifacts/linux/native-test-report.json \
+            --out .tmp/m3-readiness/m3-readiness-report.json --require \
+            2>&1 | tee .tmp/m3-readiness/m3-readiness-run.log
+      - name: Upload M3-G readiness report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m3-readiness
+          path: .tmp/m3-readiness/

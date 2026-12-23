@@ -1,4 +1,4 @@
-.PHONY: check native-probes native-smoke native-test spinel-compat spinel-compat-cruby stdio-probes slice-probes transport-test server-test wire-test sdk-smoke dist dist-inspect dist-smoke dist-verify dist-clean-runtime dist-measure slice-dist slice-dist-inspect slice-dist-smoke slice-dist-measure slice-dist-verify toolchain-repros clean
+.PHONY: check native-probes native-smoke native-test spinel-compat spinel-compat-cruby stdio-probes slice-probes transport-test server-test wire-test sdk-smoke dist dist-inspect dist-smoke dist-verify dist-clean-runtime dist-measure m3-readiness slice-dist slice-dist-inspect slice-dist-smoke slice-dist-measure slice-dist-verify toolchain-repros clean
 
 RUBY ?= ruby
 # The default compiler is the pin resolved from docs/pins/toolchain.json —
@@ -413,6 +413,19 @@ dist-measure: dist
 		$(if $(filter 1 yes true,$(REQUIRE)),--require,) \
 		--check $(DIST_MEASURE_HOOK) \
 		--out .tmp/dist-measure
+
+# M3-G distribution readiness gate (issue #66): validates the joined
+# per-target evidence aggregates and native product-test reports for the
+# required CI candidates (macOS 15 arm64 + Linux x86-64), with all
+# required checks bound to one candidate per target and the same source
+# tree/commit/pins. M3_READINESS_DIR overrides the evidence directory.
+M3_READINESS_DIR ?= docs/results/2026-12-23-m3-readiness
+m3-readiness:
+	ruby tools/m3_readiness_gate.rb \
+		--inventory "$(M3_READINESS_DIR)/evidence-inventory.json" \
+		--target "darwin-arm64=$(M3_READINESS_DIR)/macos15-evidence-aggregate.json,$(M3_READINESS_DIR)/macos15-native-test-report.json" \
+		--target "linux-x86_64=$(M3_READINESS_DIR)/linux-evidence-aggregate.json,$(M3_READINESS_DIR)/linux-native-test-report.json" \
+		--out "$(M3_READINESS_DIR)/m3-readiness-report.json" --require
 
 # Historical M0-F slice distribution (issue #7), preserved for
 # experiment reproducibility (issue #61): the slice artifact and its
