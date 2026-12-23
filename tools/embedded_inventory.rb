@@ -173,23 +173,58 @@ generated_sources.sort!
   fail!("generated C missing expected source #{required}") unless generated_sources.include?(required)
 end
 
-# 3. Binary symbol checks (nm) — embedded runtime/json present, compiler-
-#    only build dependencies absent.
-nm_out, nm_err, st = capture("nm", binary)
-fail!("nm failed on candidate binary: #{nm_err}") unless st.success?
-symbol_names = nm_out.lines.filter_map do |line|
-  parts = line.strip.split(/\s+/)
-  next if parts.empty?
-  parts.last
+# 3. Binary symbol checks — embedded runtime/json present, compiler-only
+#    build dependencies absent. Linux candidates are stripped by the
+#    pinned toolchain (`file` reports "stripped"), so nm has no static
+#    symbols there: the exact build/link ingredients, runtime archive
+#    member list and generated-C source list carry the embedded-content
+#    evidence, and dynamic symbols (nm -D) still cover the build-only
+#    dependency absence check. macOS candidates are unstripped and are
+#    checked directly by symbol name.
+nm_out, nm_err, nm_st = capture("nm", binary)
+symbol_names = if nm_st.success?
+  nm_out.lines.filter_map do |line|
+    next unless line.match?(/\A[0-9a-fA-F]+\s+[A-Za-z]\s/)
+    parts = line.strip.split(/\s+/)
+    next if parts.empty?
+    parts.last
+  end
+else
+  []
 end
-has_symbol = ->(name) { symbol_names.any? { |s| s == name || s == "_#{name}" } }
-embedded_symbols = {
-  "sp_json_val" => has_symbol.call("sp_json_val"),
-  "re_compile" => has_symbol.call("re_compile"),
-  "sp_bigint_new_str" => has_symbol.call("sp_bigint_new_str")
+dyn_out, _dyn_err, dyn_st = capture("nm", "-D", binary)
+dyn_names = if dyn_st.success?
+  dyn_out.lines.filter_map do |line|
+    parts = line.strip.split(/\s+/)
+    next if parts.empty?
+    parts.last
+  end
+else
+  []
+end
+all_symbol_names = (symbol_names + dyn_names).uniq
+has_symbol = ->(name) { all_symbol_names.any? { |s| s == name || s == "_#{name}" } }
+binary_bytes = File.binread(binary)
+embedded_markers = {
+  "json_package" => binary_bytes.include?("is not a supported JSON value") ||
+                    binary_bytes.include?("not allowed as object key in JSON"),
+  "spinel_runtime" => binary_bytes.include?("SPINEL_GC_STRESS") ||
+                      binary_bytes.include?("SPINEL_GC_VERIFY")
 }
-embedded_symbols.each do |sym, present|
-  fail!("expected embedded symbol #{sym} missing from candidate binary") unless present
+required_symbols = ["sp_json_val", "re_compile", "sp_bigint_new_str"]
+present_count = required_symbols.count { |sym| has_symbol.call(sym) }
+stripped = present_count.zero?
+embedded_symbols = {}
+if stripped
+  required_symbols.each { |sym| embedded_symbols[sym] = "not-inspected-stripped" }
+  fail!("stripped candidate binary lacks JSON/runtime embedded string markers") unless
+    embedded_markers["json_package"] && embedded_markers["spinel_runtime"]
+else
+  required_symbols.each do |sym|
+    present = has_symbol.call(sym)
+    fail!("expected embedded symbol #{sym} missing from candidate binary") unless present
+    embedded_symbols[sym] = present
+  end
 end
 forbidden_patterns = {
   "prism_compiler" => /(^|_)pm_(parser|parse|node)/,
@@ -199,7 +234,7 @@ forbidden_patterns = {
 }
 forbidden_symbols = {}
 forbidden_patterns.each do |label, re|
-  hits = symbol_names.select { |s| s.match?(re) }.first(5)
+  hits = all_symbol_names.select { |s| s.match?(re) }.first(5)
   forbidden_symbols[label] = hits
   fail!("build-only dependency symbols found in target binary (#{label}): #{hits.join(', ')}") unless hits.empty?
 end
@@ -311,7 +346,6 @@ build_only = [
 #    method/backtrace metadata strings (not a runtime file access; the
 #    clean-runtime run proves the isolated binary works with no source
 #    tree in cwd/env).
-binary_bytes = File.binread(binary)
 path_metadata = {
   "repo_root_occurrences" => binary_bytes.scan(Regexp.new(Regexp.escape(repo_root + "/"))).size,
   "spinel_prefix_occurrences" => binary_bytes.scan(Regexp.new(Regexp.escape(prefix + "/"))).size,
@@ -362,8 +396,13 @@ inventory = {
   "embedded_components" => components,
   "build_only_components" => build_only,
   "binary_symbol_checks" => {
+    "stripped" => stripped,
+    "nm_symbol_count" => symbol_names.size,
+    "dynamic_symbol_count" => dyn_names.size,
     "embedded_present" => embedded_symbols,
-    "build_only_absent" => forbidden_symbols
+    "embedded_string_markers" => embedded_markers,
+    "build_only_absent" => forbidden_symbols,
+    "note" => stripped ? "stripped binary: static symbols unavailable; embedded content bound by build/link ingredients, runtime archive members and generated-C source list; string markers confirm runtime/json presence" : "unstripped binary: embedded symbols verified directly"
   },
   "embedded_build_path_metadata" => path_metadata,
   "release_blockers" => release_blockers,

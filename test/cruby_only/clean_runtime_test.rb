@@ -112,7 +112,7 @@ Dir.mktmpdir("clean-runtime-controls") do |dir|
       text = out + err
       detail = text.lines.grep(/FAIL/).first&.strip.to_s.gsub(dir, "<tmp>")
       report("inspect rejects unexpected runtime dependency",
-             !st.success? && text.match?(/disallowed dependency|unresolved dependency/),
+             !st.success? && text.match?(/disallowed (NEEDED )?dependency|unresolved dependency/),
              detail)
     else
       report("inspect rejects unexpected runtime dependency", false, "cc link failed: #{e.lines.first&.strip}")
