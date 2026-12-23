@@ -223,14 +223,14 @@ def validate_measurement_report(doc, expected)
       end
       warmups = w["warmup_samples"]
       samples = w["samples"]
-      add.call("#{where}: warmup_samples missing") unless warmups.is_a?(Array)
-      add.call("#{where}: warmup sample count mismatch") unless warmups.is_a?(Array) && warmups.length == expected[:warmup]
-      if !samples.is_a?(Array)
-        add.call("#{where}: samples missing")
-      else
-        add.call("#{where}: sample count mismatch") unless samples.length == expected[:samples]
-        samples.each_with_index do |sample, i|
-          sw = "#{where} sample #{i + 1}"
+      check_samples = lambda do |list, singular, label, expected_count|
+        unless list.is_a?(Array)
+          add.call("#{where}: #{label} missing")
+          next
+        end
+        add.call("#{where}: #{label} count mismatch") unless list.length == expected_count
+        list.each_with_index do |sample, i|
+          sw = "#{where} #{singular} #{i + 1}"
           add.call("#{sw}: not an object") and next unless sample.is_a?(Hash)
           add.call("#{sw}: exit != 0") unless sample["exit"] == 0
           add.call("#{sw}: timed_out != false") unless sample["timed_out"] == false
@@ -256,6 +256,10 @@ def validate_measurement_report(doc, expected)
             add.call("#{sw}: RSS unit conversion mismatch") unless converted == raw * expected_rss_scale
           end
         end
+      end
+      check_samples.call(samples, "sample", "samples", expected[:samples])
+      check_samples.call(warmups, "warmup sample", "warmup_samples", expected[:warmup])
+      if samples.is_a?(Array)
         summary = w["summary"]
         if !summary.is_a?(Hash)
           add.call("#{where}: summary missing")
@@ -355,6 +359,7 @@ def clear_stale_outputs(out_dir, report_path)
       File.join(out_dir_abs, "measurement-run.err"),
       File.join(out_dir_abs, "measurement-raw.json"),
       File.join(out_dir_abs, "bulk-session.jsonl"),
+      File.join(out_dir_abs, "one-call-session.jsonl"),
       File.join(out_dir_abs, "gate-measurement.json")
     ].each { |path| File.delete(path) if File.file?(path) }
   end
@@ -854,6 +859,12 @@ def self_test
     end,
     "wrong repeated calls count" => lambda do |d|
       d["workloads"]["repeated-calls"]["calls"] = 99
+    end,
+    "invalid warmup sample" => lambda do |d|
+      d["workloads"]["idle-ping"]["warmup_samples"][0]["timed_out"] = true
+    end,
+    "failed warmup validation" => lambda do |d|
+      d["workloads"]["idle-ping"]["warmup_samples"][0]["validation"]["ok"] = false
     end,
     "wrong pins" => lambda do |d|
       d["toolchain"]["pins"]["spinel_commit"] = "0" * 40

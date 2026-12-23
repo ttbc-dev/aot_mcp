@@ -457,6 +457,8 @@ Dir.mktmpdir("measurement-test") do |dir|
   gate_details = File.join(gate_dir, "measurement-details.json")
   File.write(gate_report, "{\"stale\":true}\n")
   File.write(gate_details, "{\"stale\":true}\n")
+  gate_stale_one_call = File.join(gate_dir, "one-call-session.jsonl")
+  File.write(gate_stale_one_call, "{\"stale\":true}\n")
   dist_keys = %w[DIST_REPO_ROOT DIST_TARBALL DIST_BINARY DIST_TARBALL_SHA256
                  DIST_BINARY_SHA256 DIST_SOURCE_TREE_SHA256 DIST_SOURCE_GIT_COMMIT
                  DIST_VERSION DIST_PLATFORM_SYSTEM DIST_PLATFORM_MACHINE
@@ -483,6 +485,7 @@ Dir.mktmpdir("measurement-test") do |dir|
   _o, err, st = run_cmd(env, RUBY_BIN, GATE, "--from-env")
   report("gate rejects wrong binary hash and clears stale outputs",
          !st.success? && !File.exist?(gate_report) && !File.exist?(gate_details) &&
+         !File.exist?(gate_stale_one_call) &&
          err.include?("binary SHA256"),
          "exit=#{st.exitstatus}")
 
@@ -492,6 +495,7 @@ Dir.mktmpdir("measurement-test") do |dir|
   FileUtils.mkdir_p(gate_early_dir)
   gate_early_report = File.join(gate_early_dir, "gate-measurement.json")
   gate_early_details = File.join(gate_early_dir, "measurement-details.json")
+  gate_early_one_call = File.join(gate_early_dir, "one-call-session.jsonl")
   gate_early_env = env.merge("DIST_OUT_DIR" => gate_early_dir,
                              "DIST_GATE_REPORT" => gate_early_report)
   early_gate_cases = [
@@ -504,17 +508,21 @@ Dir.mktmpdir("measurement-test") do |dir|
   early_gate_cases.each do |label, overrides, needle|
     File.write(gate_early_report, "{\"stale\":true}\n")
     File.write(gate_early_details, "{\"stale\":true}\n")
+    File.write(gate_early_one_call, "{\"stale\":true}\n")
     _o, err, st = run_cmd(gate_early_env.merge(overrides), RUBY_BIN, GATE, "--from-env")
     ok = !st.success? && !File.exist?(gate_early_report) &&
-         !File.exist?(gate_early_details) && err.include?(needle)
+         !File.exist?(gate_early_details) && !File.exist?(gate_early_one_call) &&
+         err.include?(needle)
     early_gate_ok &&= ok
     early_gate_details << "#{label}=#{ok}"
   end
   File.write(gate_early_report, "{\"stale\":true}\n")
   File.write(gate_early_details, "{\"stale\":true}\n")
+  File.write(gate_early_one_call, "{\"stale\":true}\n")
   _o, err, st = run_cmd(gate_early_env, RUBY_BIN, GATE, "--from-env", "--bogus")
   unknown_ok = !st.success? && !File.exist?(gate_early_report) &&
-               !File.exist?(gate_early_details) && err.include?("unknown --from-env argument")
+               !File.exist?(gate_early_details) && !File.exist?(gate_early_one_call) &&
+               err.include?("unknown --from-env argument")
   early_gate_ok &&= unknown_ok
   early_gate_details << "unknown option=#{unknown_ok}"
   report("stale evidence cleared on rejected invocation before validation",
@@ -527,24 +535,29 @@ Dir.mktmpdir("measurement-test") do |dir|
   %w[--samples --warmup --bulk-calls --python --deadline].each do |flag|
     File.write(gate_early_report, "{\"stale\":true}\n")
     File.write(gate_early_details, "{\"stale\":true}\n")
+    File.write(gate_early_one_call, "{\"stale\":true}\n")
     _o, err, st = run_cmd(gate_early_env, RUBY_BIN, GATE, "--from-env", flag)
     ok = !st.success? && !File.exist?(gate_early_report) &&
-         !File.exist?(gate_early_details) &&
+         !File.exist?(gate_early_details) && !File.exist?(gate_early_one_call) &&
          err.include?("#{flag} requires a value")
     dangling_ok &&= ok
     dangling_details << "from-env #{flag}=#{ok}"
   end
   File.write(gate_report, "{\"stale\":true}\n")
+  File.write(gate_stale_one_call, "{\"stale\":true}\n")
   _o, err, st = run_cmd({ "RUBY" => RUBY_BIN }, RUBY_BIN, GATE,
                         "--out", gate_dir, "--samples")
   dangling_ok &&= !st.success? && err.include?("--samples requires a value") &&
-                  !err.include?("TypeError")
+                  !err.include?("TypeError") &&
+                  !File.exist?(gate_report) && !File.exist?(gate_stale_one_call)
   dangling_details << "standalone --samples=#{dangling_ok}"
   File.write(gate_report, "{\"stale\":true}\n")
+  File.write(gate_stale_one_call, "{\"stale\":true}\n")
   _o, err, st = run_cmd({ "RUBY" => RUBY_BIN }, RUBY_BIN, GATE,
                         File.join(dir, "missing.tar.gz"), "--out", gate_dir, "--out")
   dangling_ok &&= !st.success? && err.include?("--out requires a value") &&
-                  !err.include?("TypeError")
+                  !err.include?("TypeError") &&
+                  !File.exist?(gate_report) && !File.exist?(gate_stale_one_call)
   dangling_details << "standalone dangling --out=#{dangling_ok}"
   report("dangling options rejected without stale outputs or nil crash",
          dangling_ok, dangling_details.join(" "))
