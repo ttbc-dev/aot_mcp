@@ -382,6 +382,23 @@ dist-clean-runtime: dist
 		--check 'clean-runtime=bash "$$DIST_REPO_ROOT/tools/clean_runtime_gate.sh" --from-env --require' \
 		--out .tmp/dist-clean-runtime
 
+# M3-D cross-runtime wire parity + independent real clients (issue
+# #63): composable --check hook on the SAME candidate artifact dist_verify
+# bound (no rebuild). Runs the authored distribution wire matrix on each
+# supported CRuby series and the extracted packaged binary, checks each
+# leg independently before normalized parity comparison, and drives the
+# pinned ruby-sdk + pinned MCP Inspector 2.13.0 CLI. Missing CRuby
+# series/client tooling is NOT RUN; REQUIRE=1 fails on missing evidence.
+# DIST_WIRE_RUBIES="3.4.13=/path;4.0.10=/path" overrides discovery;
+# MCP_SDK_LIB / MCP_INSPECTOR_PREFIX override harness locations.
+DIST_WIRE_HOOK := 'wire-parity=$$RUBY "$$DIST_REPO_ROOT/tools/wire_parity_gate.rb" --from-env$(if $(filter 1 yes true,$(REQUIRE)), --require,)'
+dist-wire-parity: dist
+	RUBY="$(RUBY)" ./tools/dist_verify.sh "$(DIST_TARBALL)" \
+		$(if $(DIST_MANIFEST),--manifest "$(DIST_MANIFEST)",) \
+		$(if $(filter 1 yes true,$(REQUIRE)),--require,) \
+		--check $(DIST_WIRE_HOOK) \
+		--out .tmp/dist-wire-parity
+
 # Historical M0-F slice distribution (issue #7), preserved for
 # experiment reproducibility (issue #61): the slice artifact and its
 # verify chain are untouched under the slice-* names. The product
