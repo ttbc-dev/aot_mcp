@@ -185,7 +185,8 @@ Dir.mktmpdir("measurement-test") do |dir|
   expected_unit = RUBY_PLATFORM.include?("darwin") ? "bytes" : "kilobytes"
   expected_scale = expected_unit == "bytes" ? 1 : 1024
   workload_names = %w[cold-start-eof cold-start-initialize idle-ping
-                      reference-call-echo representative-session repeated-calls]
+                      reference-call-echo representative-session
+                      initialize-list-one-call repeated-calls]
   positive_ok = st.success? && doc.is_a?(Hash) &&
                 doc["schema"] == "ruby-mcp-measurement-report/1" &&
                 doc["profile"] == "product" && doc["status"] == "PASS" &&
@@ -213,6 +214,7 @@ Dir.mktmpdir("measurement-test") do |dir|
                     w["summary"]["timing_ms"].is_a?(Hash) &&
                     w["summary"]["timing_ms"].key?("median") &&
                     w["summary"]["timing_ms"].key?("p95") &&
+                    w["summary"].key?("max_rss_kib") &&
                     w["samples"].all? do |s|
                       s["exit"] == 0 && s["timed_out"] == false &&
                         s["validation"]["ok"] == true && s["validation"]["errors"] == [] &&
@@ -222,7 +224,14 @@ Dir.mktmpdir("measurement-test") do |dir|
                     end
                 end &&
                 doc["workloads"]["repeated-calls"]["calls"] == 3 &&
-                doc["workloads"]["repeated-calls"]["validation"]["expected_responses"] == 4
+                doc["workloads"]["repeated-calls"]["validation"]["expected_responses"] == 4 &&
+                doc["workloads"]["initialize-list-one-call"]["validation"]["expected_responses"] == 3 &&
+                doc["inputs"]["one_call_session"]["calls"] == 1 &&
+                doc.dig("inputs", "bulk_session", "path") == "<generated>/bulk-session.jsonl" &&
+                doc.dig("inputs", "one_call_session", "path") == "<generated>/one-call-session.jsonl" &&
+                doc.dig("workloads", "representative-session", "stdin") == "<extracted-candidate>/examples/session.jsonl" &&
+                doc.dig("workloads", "initialize-list-one-call", "stdin") == "<generated>/one-call-session.jsonl" &&
+                doc.dig("workloads", "repeated-calls", "stdin") == "<generated>/bulk-session.jsonl"
   report("positive fabricated product candidate -> complete validated report", positive_ok,
          st.success? ? nil : (err.lines.last || out.lines.last).to_s.strip)
 
@@ -353,7 +362,8 @@ Dir.mktmpdir("measurement-test") do |dir|
     [["--profile", "product", "--samples=abc"], "--samples"],
     [["--profile", "product", "--warmup=-1"], "--warmup"],
     [["--profile", "product", "--bulk-calls=0"], "--bulk-calls"],
-    [["--profile", "product", "--deadline=0"], "--deadline"]
+    [["--profile", "product", "--deadline=0"], "--deadline"],
+    [["--profile", "slice", "--samples=abc"], "--samples"]
   ]
   invalid_args_ok = true
   invalid_arg_details = []
@@ -366,6 +376,23 @@ Dir.mktmpdir("measurement-test") do |dir|
   end
   report("invalid CLI args rejected and stale report removed", invalid_args_ok,
          invalid_arg_details.join(" "))
+
+  # 7b2. Malformed expected-hash arguments follow the 'measure: FAIL' path
+  # (no uncaught traceback) and remove a stale report.
+  malformed_sha_report = File.join(dir, "malformed-sha-report.json")
+  File.write(malformed_sha_report, "{\"stale\":true}\n")
+  _o, err, st = run_cmd({}, PYTHON, MEASURE,
+                        "--profile", "product", "--binary", good_bin,
+                        "--session", product_session_path, "--tarball", good_tar,
+                        "--out", malformed_sha_report, "--samples", "1", "--warmup", "0",
+                        "--bulk-calls", "2", "--deadline", "5",
+                        "--expected-version", "0.0.0",
+                        "--expected-binary-sha256", "not-a-sha")
+  report("malformed expected SHA256 rejected cleanly without traceback",
+         !st.success? && !File.exist?(malformed_sha_report) &&
+         err.include?("measure: FAIL") && !err.include?("Traceback") &&
+         err.include?("malformed SHA256"),
+         err.lines.first.to_s.strip)
 
   # 7c. Unsafe archive members (symlink/traversal) are rejected BEFORE
   # extraction writes anything, in both product and slice profiles (INV-002).
@@ -492,6 +519,35 @@ Dir.mktmpdir("measurement-test") do |dir|
   early_gate_details << "unknown option=#{unknown_ok}"
   report("stale evidence cleared on rejected invocation before validation",
          early_gate_ok, early_gate_details.join(" "))
+
+  # 8c. Both option parsers reject a dangling flag (missing value) and
+  # clear stale outputs before the usage error; no nil crash in standalone.
+  dangling_ok = true
+  dangling_details = []
+  %w[--samples --warmup --bulk-calls --python --deadline].each do |flag|
+    File.write(gate_early_report, "{\"stale\":true}\n")
+    File.write(gate_early_details, "{\"stale\":true}\n")
+    _o, err, st = run_cmd(gate_early_env, RUBY_BIN, GATE, "--from-env", flag)
+    ok = !st.success? && !File.exist?(gate_early_report) &&
+         !File.exist?(gate_early_details) &&
+         err.include?("#{flag} requires a value")
+    dangling_ok &&= ok
+    dangling_details << "from-env #{flag}=#{ok}"
+  end
+  File.write(gate_report, "{\"stale\":true}\n")
+  _o, err, st = run_cmd({ "RUBY" => RUBY_BIN }, RUBY_BIN, GATE,
+                        "--out", gate_dir, "--samples")
+  dangling_ok &&= !st.success? && err.include?("--samples requires a value") &&
+                  !err.include?("TypeError")
+  dangling_details << "standalone --samples=#{dangling_ok}"
+  File.write(gate_report, "{\"stale\":true}\n")
+  _o, err, st = run_cmd({ "RUBY" => RUBY_BIN }, RUBY_BIN, GATE,
+                        File.join(dir, "missing.tar.gz"), "--out", gate_dir, "--out")
+  dangling_ok &&= !st.success? && err.include?("--out requires a value") &&
+                  !err.include?("TypeError")
+  dangling_details << "standalone dangling --out=#{dangling_ok}"
+  report("dangling options rejected without stale outputs or nil crash",
+         dangling_ok, dangling_details.join(" "))
 
   # 9. Self-tests: unit conversion, summary missing readings and report
   # validator mutations.

@@ -13,7 +13,8 @@ kept in the report; summaries include n/min/median/p95/max/mean.
 Units are explicit: wall/initialize/ping/call times are monotonic-clock
 milliseconds; peak RSS is os.wait4 rusage.ru_maxrss with its platform
 unit recorded (Darwin bytes, Linux KiB) and converted to bytes with a
-recorded scale that is sanity-checked. Sizes are bytes.
+recorded scale that is sanity-checked; summaries also record max_rss_kib
+(bytes / 1024) per the contract workload unit. Sizes are bytes.
 
 The output is an observation report, not a gate, budget or performance
 promise. The legacy slice profile is preserved for M0-F historical
@@ -270,6 +271,7 @@ def summarize_samples(samples: list[dict], timing_key: str, rss_unit: str) -> di
         "wall_ms": summarize_values(walls, "wall_ms"),
         "max_rss_raw": summarize_values(rss_raw, "max_rss_raw", positive=True),
         "max_rss_bytes": summarize_values(rss_bytes, "max_rss_bytes", positive=True),
+        "max_rss_kib": summarize_values([v / 1024.0 for v in rss_bytes], "max_rss_kib", positive=True),
         "rss_unit": rss_unit,
         "rss_scale_to_bytes": scale,
         "exits": sorted({s.get("exit") for s in samples}),
@@ -452,6 +454,18 @@ def validate_representative_session_transcript(text: str, version: str) -> dict:
     )
 
 
+def validate_initialize_list_one_call_transcript(text: str, version: str, call_text: str) -> dict:
+    return validate_sequence(
+        text,
+        [
+            ("initialize", lambda f: validate_initialize_frame(f, 0, version)),
+            ("tools/list", lambda f: validate_tools_list_frame(f, 1)),
+            ("echo", lambda f: validate_echo_frame(f, 2, call_text)),
+        ],
+        "initialize-list-one-call",
+    )
+
+
 def validate_repeated_calls_transcript(text: str, version: str, n_calls: int) -> dict:
     checks = [("initialize", lambda f: validate_initialize_frame(f, 0, version))]
     for i in range(1, n_calls + 1):
@@ -477,13 +491,21 @@ def validate_eof_transcript(text: str) -> dict:
 # Process execution with hard deadlines and peak RSS
 # ---------------------------------------------------------------------
 
+def classify_timed_out(fired: bool, status: int) -> bool:
+    """A deadline kill is a timeout only when the child was actually
+    signaled. A child that exited on its own at the deadline boundary
+    (status carries a normal exit code) keeps its real outcome instead of
+    being mislabeled as timed out (same rule as GateRunner)."""
+    return bool(fired and os.WIFSIGNALED(status))
+
+
 def wait4_deadline(proc: subprocess.Popen, deadline_s: float, pgroup: bool = True) -> tuple[int, int, resource.struct_rusage, bool]:
     if deadline_s <= 0:
         deadline_s = 0.001
-    timed = [False]
+    fired = [False]
 
     def reap_kill() -> None:
-        timed[0] = True
+        fired[0] = True
         try:
             if pgroup:
                 os.killpg(proc.pid, signal.SIGKILL)
@@ -507,7 +529,7 @@ def wait4_deadline(proc: subprocess.Popen, deadline_s: float, pgroup: bool = Tru
         pass
     exit_code = os.waitstatus_to_exitcode(status)
     proc.returncode = exit_code
-    return status, exit_code, ru, timed[0]
+    return status, exit_code, ru, classify_timed_out(fired[0], status)
 
 
 def tree_bytes(root: str) -> int:
@@ -773,6 +795,26 @@ def make_sample(run: dict, rss_unit: str, timing_key: str, timing_ms: float,
 # Product profile
 # ---------------------------------------------------------------------
 
+ONE_CALL_TEXT = "one-call"
+
+
+def make_one_call_session(path: str, call_text: str) -> None:
+    """Authored contract workload 3 input: initialize + initialized +
+    tools/list + exactly one tools/call (echo)."""
+    frames = [
+        {"jsonrpc": "2.0", "id": 0, "method": "initialize",
+         "params": {"protocolVersion": PROTOCOL_VERSION, "capabilities": {},
+                    "clientInfo": {"name": "measure-one-call", "version": "1.0"}}},
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+         "params": {"name": "echo", "arguments": {"text": call_text}}},
+    ]
+    with open(path, "w", encoding="utf-8") as f:
+        for frame in frames:
+            f.write(json.dumps(frame, separators=(",", ":")) + "\n")
+
+
 def make_bulk_session(path: str, n_calls: int) -> None:
     frames = [
         {"jsonrpc": "2.0", "id": 0, "method": "initialize",
@@ -959,10 +1001,6 @@ def run_product(args: argparse.Namespace) -> int:
         work = tempfile.mkdtemp(prefix="measure-")
         atexit.register(shutil.rmtree, work, True)
 
-    expected_binary_hex = normalize_sha(args.expected_binary_sha256) if args.expected_binary_sha256 else None
-    expected_tarball_hex = normalize_sha(args.expected_tarball_sha256) if args.expected_tarball_sha256 else None
-    expected_session_hex = normalize_sha(args.expected_session_sha256) if args.expected_session_sha256 else None
-
     extracted_install_bytes = None
     tarball_bin_hex = None
     tarball_session_hex = None
@@ -972,6 +1010,9 @@ def run_product(args: argparse.Namespace) -> int:
     tarball_path = None
 
     try:
+        expected_binary_hex = normalize_sha(args.expected_binary_sha256) if args.expected_binary_sha256 else None
+        expected_tarball_hex = normalize_sha(args.expected_tarball_sha256) if args.expected_tarball_sha256 else None
+        expected_session_hex = normalize_sha(args.expected_session_sha256) if args.expected_session_sha256 else None
         if args.tarball:
             tarball_path = os.path.abspath(args.tarball)
             if not os.path.isfile(tarball_path):
@@ -1072,6 +1113,10 @@ def run_product(args: argparse.Namespace) -> int:
 
         bulk_session = os.path.join(work, "bulk-session.jsonl")
         make_bulk_session(bulk_session, args.bulk_calls)
+        one_call_session = os.path.join(work, "one-call-session.jsonl")
+        make_one_call_session(one_call_session, ONE_CALL_TEXT)
+        bulk_session_display = "<generated>/bulk-session.jsonl"
+        one_call_session_display = "<generated>/one-call-session.jsonl"
 
         binary_bytes = os.path.getsize(binary)
         tarball_bytes = os.path.getsize(tarball_path) if tarball_path else None
@@ -1151,6 +1196,10 @@ def run_product(args: argparse.Namespace) -> int:
                 "os.wait4 rusage.ru_maxrss raw value: Darwin bytes (scale 1), Linux kilobytes (scale 1024); "
                 "rss_bytes is computed from max_rss_raw and checked per sample"
             ),
+            "rss_kib_definition": (
+                "max_rss_kib = max_rss_bytes / 1024 (KiB, 1 KiB = 1024 bytes) for all platforms; "
+                "max_rss_raw remains in the platform unit"
+            ),
             "samples_per_workload": n_samples,
             "warmup_samples_per_workload": warmup,
             "inputs": {
@@ -1160,11 +1209,18 @@ def run_product(args: argparse.Namespace) -> int:
                     "sha256": "sha256:" + session_hex,
                 },
                 "bulk_session": {
-                    "path": display_path(os.path.abspath(bulk_session)),
+                    "path": bulk_session_display,
                     "calls": args.bulk_calls,
                     "bytes": os.path.getsize(bulk_session),
                     "sha256": sha256_file(bulk_session),
                     "generator": "tools/measure.py make_bulk_session (deterministic, seed-free)",
+                },
+                "one_call_session": {
+                    "path": one_call_session_display,
+                    "calls": 1,
+                    "bytes": os.path.getsize(one_call_session),
+                    "sha256": sha256_file(one_call_session),
+                    "generator": "tools/measure.py make_one_call_session (deterministic, authored contract workload 3 input)",
                 },
             },
             "workloads": {},
@@ -1257,7 +1313,7 @@ def run_product(args: argparse.Namespace) -> int:
                 },
             }
 
-        def run_batch_workload(name: str, timing_key: str, stdin_path: str | None, validator):
+        def run_batch_workload(name: str, timing_key: str, stdin_path: str | None, validator, stdin_display: str | None = None):
             warmups = []
             samples = []
             for phase, count, bucket in (("warmup", warmup, warmups), ("measured", n_samples, samples)):
@@ -1274,7 +1330,7 @@ def run_product(args: argparse.Namespace) -> int:
             summary = summarize_samples(samples, timing_key, rss_unit)
             entry = {
                 "status": "PASS",
-                "stdin": stdin_path if stdin_path else None,
+                "stdin": stdin_display if stdin_display else (display_path(stdin_path) if stdin_path else None),
                 "interactive": False,
                 "metric": timing_key,
                 "metric_definition": "spawn to process exit (stdin file/EOF closed before wait)",
@@ -1310,10 +1366,17 @@ def run_product(args: argparse.Namespace) -> int:
         run_batch_workload(
             "representative-session", "wall_ms", session,
             lambda text: validate_representative_session_transcript(text, version),
+            session_display,
+        )
+        run_batch_workload(
+            "initialize-list-one-call", "wall_ms", one_call_session,
+            lambda text: validate_initialize_list_one_call_transcript(text, version, ONE_CALL_TEXT),
+            one_call_session_display,
         )
         run_batch_workload(
             "repeated-calls", "wall_ms", bulk_session,
             lambda text: validate_repeated_calls_transcript(text, version, args.bulk_calls),
+            bulk_session_display,
         )
 
         # Final self-check: every workload summary is present and validated.
@@ -1612,9 +1675,12 @@ def self_test() -> int:
         "validation": {"ok": True, "errors": [], "expected_responses": 1, "observed_responses": 1},
     }
     s = summarize_samples([good_sample], "initialize_ms", "bytes")
-    report("valid sample summary includes timing and RSS summaries",
+    report("valid sample summary includes timing, RSS bytes and KiB summaries",
            s["n"] == 1 and s["timing_metric"] == "initialize_ms" and
-           s["max_rss_bytes"]["median"] == 1024.0 and s["all_validated"] is True)
+           s["max_rss_bytes"]["median"] == 1024.0 and
+           s["max_rss_kib"]["median"] == 1.0 and s["all_validated"] is True)
+    report("boundary timeout classification keeps natural exit",
+           classify_timed_out(False, 0) is False)
     for label, mutate in (
         ("missing timing key", lambda x: x.pop("initialize_ms")),
         ("missing RSS reading", lambda x: x.pop("max_rss_raw")),
@@ -1700,6 +1766,16 @@ def self_test() -> int:
     ]
     report("valid representative session accepted",
            validate_representative_session_transcript("\n".join(rep_lines) + "\n", version)["ok"])
+    one_lines = [
+        json.dumps({"jsonrpc": "2.0", "id": 0, "result": expected_initialize_result(version)}, separators=(",", ":")),
+        json.dumps({"jsonrpc": "2.0", "id": 1, "result": {"tools": product_expected_tools()}}, separators=(",", ":")),
+        json.dumps({"jsonrpc": "2.0", "id": 2, "result": text_result("echo:one-call")}, separators=(",", ":")),
+    ]
+    report("contract workload 3 (initialize+list+one call) transcript accepted",
+           validate_initialize_list_one_call_transcript("\n".join(one_lines) + "\n", version, ONE_CALL_TEXT)["ok"])
+    report("contract workload 3 rejects extra/missing call",
+           not validate_initialize_list_one_call_transcript("\n".join(one_lines + [one_lines[2]]) + "\n", version, ONE_CALL_TEXT)["ok"] and
+           not validate_initialize_list_one_call_transcript("\n".join(one_lines[:2]) + "\n", version, ONE_CALL_TEXT)["ok"])
     report("representative session wrong word_count rejected",
            not validate_representative_session_transcript(
                "\n".join(rep_lines[:3] + [json.dumps({"jsonrpc": "2.0", "id": 4, "result": text_result("words:99")})] + rep_lines[4:]) + "\n",

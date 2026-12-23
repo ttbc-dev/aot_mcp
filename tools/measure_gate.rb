@@ -44,6 +44,7 @@ EXPECTED_WORKLOADS = {
   "idle-ping" => { "metric" => "ping_ms", "responses" => 2, "interactive" => true },
   "reference-call-echo" => { "metric" => "call_ms", "responses" => 2, "interactive" => true },
   "representative-session" => { "metric" => "wall_ms", "responses" => 5, "interactive" => false },
+  "initialize-list-one-call" => { "metric" => "wall_ms", "responses" => 3, "interactive" => false },
   "repeated-calls" => { "metric" => "wall_ms", "responses" => :bulk_plus_one, "interactive" => false }
 }.freeze
 
@@ -185,6 +186,7 @@ def validate_measurement_report(doc, expected)
   add.call("rss_unit mismatch") unless doc["rss_unit"] == expected_rss_unit
   add.call("rss_scale_to_bytes mismatch") unless doc["rss_scale_to_bytes"] == expected_rss_scale
   add.call("rss_unit_definition missing") unless doc["rss_unit_definition"].is_a?(String) && !doc["rss_unit_definition"].empty?
+  add.call("rss_kib_definition missing") unless doc["rss_kib_definition"].is_a?(String) && !doc["rss_kib_definition"].empty?
   add.call("samples_per_workload mismatch") unless doc["samples_per_workload"] == expected[:samples]
   add.call("warmup_samples_per_workload mismatch") unless doc["warmup_samples_per_workload"] == expected[:warmup]
 
@@ -264,6 +266,16 @@ def validate_measurement_report(doc, expected)
           add.call("#{where}: summary wall_ms invalid") unless summary_ordered?(summary["wall_ms"])
           add.call("#{where}: summary max_rss_raw invalid") unless summary_ordered?(summary["max_rss_raw"])
           add.call("#{where}: summary max_rss_bytes invalid") unless summary_ordered?(summary["max_rss_bytes"])
+          add.call("#{where}: summary max_rss_kib invalid") unless summary_ordered?(summary["max_rss_kib"])
+          if summary_ordered?(summary["max_rss_bytes"]) && summary_ordered?(summary["max_rss_kib"])
+            %w[min median p95 max mean].each do |key|
+              bytes = summary["max_rss_bytes"][key]
+              kib = summary["max_rss_kib"][key]
+              if numeric?(bytes) && numeric?(kib) && (kib * 1024.0 - bytes).abs > 2.0
+                add.call("#{where}: max_rss_kib != max_rss_bytes / 1024 for #{key}")
+              end
+            end
+          end
           add.call("#{where}: summary rss_unit mismatch") unless summary["rss_unit"] == expected_rss_unit
           add.call("#{where}: summary rss_scale mismatch") unless summary["rss_scale_to_bytes"] == expected_rss_scale
           add.call("#{where}: summary exits != [0]") unless summary["exits"] == [0]
@@ -581,17 +593,27 @@ def run_gate(opts)
   exit(code)
 end
 
+def require_option_value(argv, i, flag)
+  value = argv[i + 1]
+  if value.nil? || value.empty? || value.start_with?("--")
+    fail_usage("#{flag} requires a value")
+  end
+  value
+end
+
 def standalone_cleanup_targets(argv)
   out = ".tmp/measure-gate"
   report = nil
   i = 0
   while i < argv.length
     arg = argv[i]
-    if arg == "--out" && argv[i + 1]
-      out = argv[i + 1]
+    value = argv[i + 1]
+    usable = value && !value.empty? && !value.start_with?("--")
+    if arg == "--out" && usable
+      out = value
       i += 2
-    elsif arg == "--report" && argv[i + 1]
-      report = argv[i + 1]
+    elsif arg == "--report" && usable
+      report = value
       i += 2
     else
       i += 1
@@ -611,15 +633,15 @@ def standalone_main(argv)
   while i < argv.length
     arg = argv[i]
     case arg
-    when "--manifest" then opts[:manifest] = argv[i + 1]; i += 2
-    when "--out" then opts[:out] = argv[i + 1]; i += 2
-    when "--report" then opts[:report] = argv[i + 1]; i += 2
+    when "--manifest" then opts[:manifest] = require_option_value(argv, i, arg); i += 2
+    when "--out" then opts[:out] = require_option_value(argv, i, arg); i += 2
+    when "--report" then opts[:report] = require_option_value(argv, i, arg); i += 2
     when "--require" then opts[:require] = true; i += 1
-    when "--deadline" then opts[:deadline] = argv[i + 1]; i += 2
-    when "--samples" then opts[:samples] = argv[i + 1]; i += 2
-    when "--warmup" then opts[:warmup] = argv[i + 1]; i += 2
-    when "--bulk-calls" then opts[:bulk_calls] = argv[i + 1]; i += 2
-    when "--python" then opts[:python] = argv[i + 1]; i += 2
+    when "--deadline" then opts[:deadline] = require_option_value(argv, i, arg); i += 2
+    when "--samples" then opts[:samples] = require_option_value(argv, i, arg); i += 2
+    when "--warmup" then opts[:warmup] = require_option_value(argv, i, arg); i += 2
+    when "--bulk-calls" then opts[:bulk_calls] = require_option_value(argv, i, arg); i += 2
+    when "--python" then opts[:python] = require_option_value(argv, i, arg); i += 2
     else
       if arg.start_with?("-")
         fail_usage("unknown option #{arg}")
@@ -713,6 +735,14 @@ def self_test
                              "p95" => 1020 * rss_scale, "max" => 1030 * rss_scale,
                              "mean" => 1010 * rss_scale,
                              "p95_method" => "nearest-rank (ceil(0.95*n)-th sorted value)" },
+        "max_rss_kib" => {
+          "min" => (1000 * rss_scale / 1024.0).round(3),
+          "median" => (1010 * rss_scale / 1024.0).round(3),
+          "p95" => (1020 * rss_scale / 1024.0).round(3),
+          "max" => (1030 * rss_scale / 1024.0).round(3),
+          "mean" => (1010 * rss_scale / 1024.0).round(3),
+          "p95_method" => "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
         "rss_unit" => rss_unit, "rss_scale_to_bytes" => rss_scale,
         "exits" => [0], "all_validated" => true
       }
@@ -765,6 +795,7 @@ def self_test
       },
       "rss_unit" => rss_unit, "rss_scale_to_bytes" => rss_scale,
       "rss_unit_definition" => "Darwin bytes / Linux KiB",
+      "rss_kib_definition" => "max_rss_kib = max_rss_bytes / 1024",
       "samples_per_workload" => samples,
       "warmup_samples_per_workload" => expected[:warmup],
       "workloads" => workloads
@@ -850,13 +881,14 @@ elsif ARGV.include?("--from-env")
   clear_stale_outputs(ENV["DIST_OUT_DIR"].to_s, ENV["DIST_GATE_REPORT"].to_s)
   i = 0
   while i < argv.length
-    case argv[i]
+    arg = argv[i]
+    case arg
     when "--require" then opts[:require] = true; i += 1
-    when "--samples" then opts[:samples] = argv[i + 1]; i += 2
-    when "--warmup" then opts[:warmup] = argv[i + 1]; i += 2
-    when "--bulk-calls" then opts[:bulk_calls] = argv[i + 1]; i += 2
-    when "--python" then opts[:python] = argv[i + 1]; i += 2
-    when "--deadline" then opts[:deadline] = argv[i + 1]; i += 2
+    when "--samples" then opts[:samples] = require_option_value(argv, i, arg); i += 2
+    when "--warmup" then opts[:warmup] = require_option_value(argv, i, arg); i += 2
+    when "--bulk-calls" then opts[:bulk_calls] = require_option_value(argv, i, arg); i += 2
+    when "--python" then opts[:python] = require_option_value(argv, i, arg); i += 2
+    when "--deadline" then opts[:deadline] = require_option_value(argv, i, arg); i += 2
     else fail_usage("unknown --from-env argument #{argv[i]}")
     end
   end
