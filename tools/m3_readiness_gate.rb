@@ -117,7 +117,7 @@ module M3Readiness
     path
   end
 
-  def validate_aggregate(doc, path, label, target, candidate, expected_repo, inventory_path, expected_inventory)
+  def validate_aggregate(doc, path, label, target, candidate, expected_repo, inventory_abs, inventory_display, expected_inventory)
     where = "aggregate #{label}"
     raise Error, "#{where} schema #{doc['schema'].inspect} != #{AGGREGATE_SCHEMA}" unless doc["schema"] == AGGREGATE_SCHEMA
     raise Error, "#{where} kind #{doc['kind'].inspect} != \"aggregate\"" unless doc["kind"] == "aggregate"
@@ -174,11 +174,11 @@ module M3Readiness
     inv = doc["inventory"]
     raise Error, "#{where} inventory block missing" unless inv.is_a?(Hash)
     begin
-      want_sha = sha256_file(inventory_path)
+      want_sha = sha256_file(inventory_abs)
     rescue SystemCallError => e
       raise Error, "#{where} cannot hash inventory: #{e.message}"
     end
-    raise Error, "#{where} inventory sha256 != #{inventory_path}" unless inv["sha256"] == want_sha
+    raise Error, "#{where} inventory sha256 != #{inventory_display}" unless inv["sha256"] == want_sha
     required = inv["required"]
     raise Error, "#{where} inventory required list missing" unless required.is_a?(Array)
     raise Error, "#{where} inventory required list != expected cases" unless required.sort == expected_inventory.keys.sort
@@ -196,7 +196,7 @@ module M3Readiness
       "distribution_cases" => checks.size,
       "aggregate_path" => path,
       "aggregate_sha256" => sha256_file(path),
-      "inventory" => { "path" => inventory_path, "sha256" => want_sha }
+      "inventory" => { "path" => inventory_display, "sha256" => want_sha }
     }
   end
 
@@ -248,7 +248,8 @@ module M3Readiness
 
   def validate(opts, require_mode: false)
     root = File.expand_path(opts.fetch(:repo))
-    inventory_path = opts.fetch(:inventory)
+    inventory_path = File.expand_path(opts.fetch(:inventory))
+    inventory_display = display_path(inventory_path, root)
     targets = opts.fetch(:targets)
     raise Error, "inventory absent: #{inventory_path}" unless File.file?(inventory_path)
     expected_inventory = parse_inventory(inventory_path)
@@ -292,7 +293,7 @@ module M3Readiness
       agg_doc = parse_json(aggregate_path, "aggregate #{label}")
       target = TARGETS[label]
       agg_info = validate_aggregate(agg_doc, display_path(aggregate_path, root), label, target,
-                                    agg_doc["candidate"], expected_repo, display_path(inventory_path, root),
+                                    agg_doc["candidate"], expected_repo, inventory_path, inventory_display,
                                     expected_inventory)
       native_doc = parse_json(native_path, "native report #{label}")
       native_info = validate_native_report(native_doc, display_path(native_path, root), label,
@@ -352,7 +353,7 @@ module M3Readiness
       "required_targets" => REQUIRED_TARGETS,
       "artifact_source_git_commit" => commits.values.first,
       "repo_git_commit" => commit?(repo_commit) ? repo_commit : nil,
-      "inventory" => { "path" => display_path(inventory_path, root), "sha256" => sha256_file(inventory_path) },
+      "inventory" => { "path" => inventory_display, "sha256" => sha256_file(inventory_path) },
       "targets" => target_results,
       "artifacts" => artifacts,
       "checks" => checks,

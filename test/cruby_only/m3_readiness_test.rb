@@ -36,8 +36,8 @@ def report(name, ok, detail = nil)
   FAILED << name unless ok
 end
 
-def run_gate(*args, env: {})
-  out, err, status = Open3.capture3({ "RUBY" => RUBY_BIN }.merge(env), RUBY_BIN, GATE, *args, chdir: ROOT)
+def run_gate(*args, env: {}, chdir: ROOT)
+  out, err, status = Open3.capture3({ "RUBY" => RUBY_BIN }.merge(env), RUBY_BIN, GATE, *args, chdir: chdir)
   [out, err, status]
 end
 
@@ -148,6 +148,21 @@ Dir.mktmpdir("m3-readiness-test") do |dir|
          doc.dig("targets", "linux-x86_64", "distribution_cases") == 3 &&
          doc.dig("targets", "linux-x86_64", "native_test_entries") == 2 &&
          doc["checks"].size == 4 && doc["checks"].all? { |c| c["status"] == "PASS" },
+         err.lines.first.to_s.strip)
+
+  # 1b. Running from outside the repo root with an absolute inventory
+  # path inside --repo still hashes the right file (INV-002).
+  inside_inv = File.join(repo, "docs", "inventory.json")
+  FileUtils.cp(inv_path, inside_inv)
+  outside_out = File.join(dir, "outside-out.json")
+  _o, err, st = run_gate("--repo", repo, "--inventory", inside_inv,
+                         "--target", "darwin-arm64=#{good_am},#{good_nm}",
+                         "--target", "linux-x86_64=#{good_al},#{good_nl}",
+                         "--out", outside_out, "--require",
+                         chdir: dir)
+  report("--repo with absolute inventory outside cwd validated from another cwd",
+         st.success? && File.file?(outside_out) &&
+         (JSON.parse(File.read(outside_out)) rescue {})["status"] == "PASS",
          err.lines.first.to_s.strip)
 
   # 2. Stale output removed on failure and on invalid usage.
