@@ -1,15 +1,15 @@
 {
   "schema": "ruby-mcp-clean-runtime-details/1",
-  "recorded_at": "2026-12-23T02:42:32Z",
+  "recorded_at": "2026-12-23T04:30:30Z",
   "platform": {
     "system": "Darwin",
     "machine": "arm64"
   },
   "artifact": {
-    "tarball_sha256": "b9740f8852e8feed77872aea00b7515b480e40eaaeb5b425cd0dd5ec59d7e463",
+    "tarball_sha256": "b895e05e57478c28e0546da3ced4fc3cbd5a63a1ca1c641d8a3ec95535cd46aa",
     "binary_sha256": "8195456cf819ca66526690f9afe7a99053c7f02d183321735e8ddb234614954e",
     "source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
-    "artifact_source_git_commit": "6bc4c645b18b1e595c170a6f6bf5ff36684145f5"
+    "artifact_source_git_commit": "d5c9675dbed61fc83cd01a8190a415325e5882b0"
   },
   "checks": {
     "clean-runtime-env": {

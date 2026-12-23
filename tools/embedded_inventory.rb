@@ -269,6 +269,7 @@ mruby_files = %w[
   lib/regexp/unicase.h lib/sp_bigint.c lib/sp_bigint.h lib/mruby_bigint.inc
   lib/mruby_dtoa.inc lib/sp_dtoa.c
 ]
+mruby_files_present = mruby_files.any? { |f| File.file?(File.join(src, f)) }
 mruby_referenced = mruby_files.any? do |f|
   path = File.join(src, f)
   File.file?(path) && File.read(path).include?("See Copyright Notice in mruby.h")
@@ -278,7 +279,7 @@ mruby_notice_candidates = Dir.glob(File.join(src, "{LICENSE*,COPYING*,NOTICE*}")
 mruby_notice_present = mruby_notice_candidates.any? do |path|
   File.file?(path) && File.read(path).match?(/mruby developers|Copyright.*mruby/i)
 end
-mruby_notice_missing = mruby_referenced && !mruby_notice_present
+mruby_notice_missing = mruby_files_present && !mruby_notice_present
 mruby_header_note = mruby_referenced ? "; headers say 'See Copyright Notice in mruby.h'" : ""
 mruby_bigint_header_note = mruby_referenced ? " (headers say 'See Copyright Notice in mruby.h')" : ""
 mruby_license = if mruby_notice_missing

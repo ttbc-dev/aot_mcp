@@ -76,18 +76,30 @@ early_cleanup() {
     # paths with DIST_REPO_ROOT unset remain unresolvable.
     local e_out="" e_report="" d_out d_rep root_hint
     if [ "$mode" = from-env ]; then
-        case "${out_dir:-}" in /*) clear_stale_outputs_for "$out_dir" "" ;; esac
-        case "${report_path:-}" in /*) clear_stale_outputs_for "" "$report_path" ;; esac
         d_out="${DIST_OUT_DIR:-}"
         d_rep="${DIST_GATE_REPORT:-}"
         root_hint="${DIST_REPO_ROOT:-}"
         if [ -n "$root_hint" ]; then
+            # CLI --out/--report are resolved against DIST_REPO_ROOT in
+            # the from-env branch, so clean both absolute and relative values.
+            case "${out_dir:-}" in
+                "") ;;
+                /*) clear_stale_outputs_for "$out_dir" "" ;;
+                *) clear_stale_outputs_for "$root_hint/$out_dir" "" ;;
+            esac
+            case "${report_path:-}" in
+                "") ;;
+                /*) clear_stale_outputs_for "" "$report_path" ;;
+                *) clear_stale_outputs_for "" "$root_hint/$report_path" ;;
+            esac
             if [ -z "$d_out" ]; then d_out=".tmp/clean-runtime"; fi
             case "$d_out" in /*) ;; *) d_out="$root_hint/$d_out" ;; esac
             if [ -z "$d_rep" ]; then d_rep="$d_out/gate-clean-runtime.json"; fi
             case "$d_rep" in /*) ;; *) d_rep="$root_hint/$d_rep" ;; esac
             clear_stale_outputs_for "$d_out" "$d_rep"
         else
+            case "${out_dir:-}" in /*) clear_stale_outputs_for "$out_dir" "" ;; esac
+            case "${report_path:-}" in /*) clear_stale_outputs_for "" "$report_path" ;; esac
             case "$d_out" in /*) clear_stale_outputs_for "$d_out" "" ;; esac
             case "$d_rep" in /*) clear_stale_outputs_for "" "$d_rep" ;; esac
         fi
@@ -173,6 +185,7 @@ if [ "$mode" = from-env ]; then
         echo "clean-runtime-gate: FAIL - DIST_REPO_ROOT is not a directory: $DIST_REPO_ROOT" >&2; exit 1; }
     out_dir=$(abs_path "${DIST_OUT_DIR:-$out_dir}")
     if [ -n "${DIST_GATE_REPORT:-}" ]; then report_path=$(abs_path "$DIST_GATE_REPORT"); fi
+    if [ -n "$report_path" ]; then report_path=$(abs_path "$report_path"); fi
     if [ -z "$report_path" ]; then report_path="$out_dir/gate-clean-runtime.json"; fi
     clear_stale_outputs
     : "${DIST_TARBALL:?--from-env requires DIST_TARBALL}"

@@ -116,7 +116,7 @@ def tree_digest_ruby(dir)
   Digest::SHA256.hexdigest(lines)
 end
 
-def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, json_references_ruby_json:)
+def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, json_references_ruby_json:, mruby_reference: true)
   src = File.join(dir, "spinel-src")
   prefix = File.join(dir, "spinel-prefix")
   source_root = File.join(dir, "candidate-source")
@@ -135,7 +135,7 @@ def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, j
   File.write(File.join(src, "LICENSE"),
              "MIT License\nCopyright (c) 2024- Yukihiro Matsumoto (matz@ruby.or.jp)\n")
   File.write(File.join(src, "lib/regexp/re_compile.c"),
-             "/* See Copyright Notice in mruby.h */\n")
+             mruby_reference ? "/* See Copyright Notice in mruby.h */\n" : "/* regexp engine */\n")
   File.write(File.join(src, "builtins/enumerable.rb"), "# builtins\n")
   File.write(File.join(src, "packages/json/json.rb"), "# json\n")
   File.write(File.join(src, "packages/json/sp_json.c"), "/* sp_json */\n")
@@ -476,9 +476,18 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
                           json_component2["license"].include?("UNRESOLVED") &&
                           json_component2["notice_status"].include?("UNRESOLVED") &&
                           json_component2["release_blocker"] == true
+  no_ref = build_inventory_fixture(File.join(dir, "no-ref").tap { |d| FileUtils.mkdir_p(d) },
+                                   mruby_notice_present: false,
+                                   json_license_present: true,
+                                   json_references_ruby_json: false,
+                                   mruby_reference: false)
+  st3, err3, inv3 = run_inventory(no_ref, dir, "inventory-no-ref.json")
+  mruby_components3 = inv3 ? inv3["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint") } : []
+  no_ref_ok = mruby_components3.size == 2 &&
+              mruby_components3.all? { |c| c["release_blocker"] == true && c["notice_status"].include?("UNRESOLVED") }
   report("embedded inventory license strings follow detection booleans",
-         st.success? && st2.success? && resolved_license_ok && unresolved_license_ok,
-         "resolved=#{resolved_license_ok} unresolved=#{unresolved_license_ok} err=#{(err2.lines.first || err.lines.first)&.strip}")
+         st.success? && st2.success? && st3.success? && resolved_license_ok && unresolved_license_ok && no_ref_ok,
+         "resolved=#{resolved_license_ok} unresolved=#{unresolved_license_ok} no_ref=#{no_ref_ok} err=#{(err3.lines.first || err2.lines.first || err.lines.first)&.strip}")
 end
 
 Dir.mktmpdir("clean-runtime-stale") do |dir|
@@ -614,6 +623,17 @@ Dir.mktmpdir("clean-runtime-stale") do |dir|
   )
   rel_usage_ok = !st_rel.success? && stale_gone.call(rel_out, rel_report)
 
+  # DIST_REPO_ROOT set + relative CLI --out/--report + usage error
+  rel_cli_out = File.join(fake_repo, "rel-cli-out")
+  rel_cli_report = File.join(rel_cli_out, "gate.json")
+  seed_stale.call(rel_cli_out, rel_cli_report)
+  _o, _err_rel_cli, st_rel_cli = run_cmd(
+    { "DIST_REPO_ROOT" => fake_repo, "RUBY" => RUBY_BIN },
+    "bash", GATE_SH, "--from-env", "--out", "rel-cli-out",
+    "--report", "rel-cli-out/gate.json", "--bogus"
+  )
+  rel_cli_usage_ok = !st_rel_cli.success? && stale_gone.call(rel_cli_out, rel_cli_report)
+
   # zero arguments under bash 3.2 + set -u: usage exit 2, default stale cleared
   default_out = File.join(ROOT, ".tmp/clean-runtime")
   default_report = File.join(default_out, "gate-clean-runtime.json")
@@ -624,8 +644,8 @@ Dir.mktmpdir("clean-runtime-stale") do |dir|
 
   report("stale clean-runtime gate outputs are removed on rejected runs",
          missing_ok && sym_ok && env_mismatch_ok && env_wire_ok && usage_ok && env_usage_ok &&
-         cli_usage_ok && bad_root_ok && rel_usage_ok && zero_ok,
-         "missing=#{missing_ok} symlink=#{sym_ok} env_mismatch=#{env_mismatch_ok} env_wire=#{env_wire_ok} usage=#{usage_ok} env_usage=#{env_usage_ok} cli_usage=#{cli_usage_ok} bad_root=#{bad_root_ok} rel_usage=#{rel_usage_ok} zero=#{zero_ok} err=#{[err_env, err_env2, err_zero].map { |e| e.lines.first.to_s.strip }.reject(&:empty?).join(' | ')}")
+         cli_usage_ok && bad_root_ok && rel_usage_ok && rel_cli_usage_ok && zero_ok,
+         "missing=#{missing_ok} symlink=#{sym_ok} env_mismatch=#{env_mismatch_ok} env_wire=#{env_wire_ok} usage=#{usage_ok} env_usage=#{env_usage_ok} cli_usage=#{cli_usage_ok} bad_root=#{bad_root_ok} rel_usage=#{rel_usage_ok} rel_cli_usage=#{rel_cli_usage_ok} zero=#{zero_ok} err=#{[err_env, err_env2, err_zero].map { |e| e.lines.first.to_s.strip }.reject(&:empty?).join(' | ')}")
 end
 
 begin
@@ -649,6 +669,24 @@ begin
               macos15_row && macos15_row.include?("#{macos15_count} runtime members")
   report("recorded runtime member counts in results doc match JSON artifacts",
          member_ok, "linux=#{linux_count} local=#{local_count} macos15=#{macos15_count}")
+  local_has_resolved = macos_json["linked_package_objects"].all? { |o| o.key?("resolved_path") }
+  linux_has_resolved = linux_json["linked_package_objects"].all? { |o| o.key?("resolved_path") }
+  macos15_has_resolved = macos15_json["linked_package_objects"].all? { |o| o.key?("resolved_path") }
+  local_manifest = JSON.parse(File.read(File.join(base, "verification-manifest.json")))
+  linux_manifest = JSON.parse(File.read(File.join(base, "linux-verification-manifest.json")))
+  macos15_manifest = JSON.parse(File.read(File.join(base, "macos15-verification-manifest.json")))
+  local_short = local_manifest["source_git_commit"][0, 7]
+  linux_short = linux_manifest["source_git_commit"][0, 7]
+  macos15_short = macos15_manifest["source_git_commit"][0, 7]
+  provenance_ok = local_has_resolved && linux_has_resolved && macos15_has_resolved &&
+                  local_short == linux_short && local_short == macos15_short &&
+                  results_doc.include?("from the `#{local_short}` candidates and record each linked package") &&
+                  inv_doc.include?("from the `#{local_short}` candidates and record each linked package") &&
+                  results_doc.include?("Observations (macOS arm64, local, source `#{local_short}`)") &&
+                  results_doc.include?("Observations (Linux x86-64, CI run") &&
+                  results_doc.include?("source `#{linux_short}`)") &&
+                  results_doc.include?("Observations (macOS 15 arm64, CI run") &&
+                  results_doc.include?("source `#{macos15_short}`)")
   blocker_ok = inv_doc.include?("five component-level") &&
                inv_doc.include?("embedded_build_path_metadata") &&
                inv_doc.include?("resolved_path") &&
@@ -657,9 +695,10 @@ begin
                results_doc.include?("resolved_path") &&
                macos_json["release_blockers"].size == 5 &&
                linux_json["release_blockers"].size == 5 &&
-               macos15_json["release_blockers"].size == 5
+               macos15_json["release_blockers"].size == 5 &&
+               provenance_ok
   report("documented release blockers match machine inventory structure",
-         blocker_ok, "blockers=#{macos_json['release_blockers'].size}")
+         blocker_ok, "blockers=#{macos_json['release_blockers'].size} provenance=#{provenance_ok}")
 rescue StandardError => e
   report("recorded runtime member counts in results doc match JSON artifacts", false, e.message)
   report("documented release blockers match machine inventory structure", false, e.message)
