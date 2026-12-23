@@ -153,15 +153,20 @@ def build_rss_helper() -> str:
     return helper
 
 
-def read_rss_report(path: str | None) -> int | None:
+def read_rss_report(path: str | None) -> dict | None:
+    """Read the helper report: max_rss_raw, CLOCK_MONOTONIC start/end ns."""
     if not path or not os.path.isfile(path):
         return None
     try:
-        raw = open(path, encoding="utf-8").read().strip()
-        value = int(raw)
-    except (OSError, ValueError):
+        parts = open(path, encoding="utf-8").read().split()
+        max_rss = int(parts[0])
+        start_ns = int(parts[1])
+        end_ns = int(parts[2])
+    except (OSError, ValueError, IndexError):
         return None
-    return value if value > 0 else None
+    if max_rss <= 0 or start_ns <= 0 or end_ns < start_ns:
+        return None
+    return {"max_rss_raw": max_rss, "start_ns": start_ns, "end_ns": end_ns}
 
 
 def preclear_out_argument(argv: list[str]) -> None:
@@ -710,14 +715,14 @@ class InteractiveSession:
             os.unlink(self._err_path)
         except OSError:
             pass
+        helper_report = read_rss_report(self._rss_path) if self._rss_path else None
         if self._rss_path:
-            max_rss_raw = read_rss_report(self._rss_path)
             try:
                 os.unlink(self._rss_path)
             except OSError:
                 pass
-        else:
-            max_rss_raw = ru.ru_maxrss
+        max_rss_raw = helper_report["max_rss_raw"] if helper_report else (None if self._rss_helper else ru.ru_maxrss)
+        helper_start_ns = helper_report["start_ns"] if helper_report else None
         try:
             self.proc.stdout.close()
         except OSError:
@@ -728,6 +733,7 @@ class InteractiveSession:
             "exit": exit_code,
             "timed_out": bool(timed),
             "max_rss_raw": max_rss_raw,
+            "helper_start_ns": helper_start_ns,
             "stderr_bytes": stderr_bytes,
             "stdout_lines": len(self.stdout_lines),
             "raw_errors": list(self.errors),
@@ -792,7 +798,10 @@ def run_batch_sample(argv: list[str], stdin_path: str | None, deadline_s: float,
         except UnicodeDecodeError:
             stdout_text = stdout_bytes.decode("utf-8", errors="replace")
             decode_errors = ["stdout contained invalid UTF-8"]
-        max_rss_raw = read_rss_report(rss_path) if rss_helper else ru.ru_maxrss
+        helper_report = read_rss_report(rss_path) if rss_helper else None
+        if helper_report:
+            wall_ms = (helper_report["end_ns"] - helper_report["start_ns"]) / 1e6
+        max_rss_raw = helper_report["max_rss_raw"] if helper_report else (None if rss_helper else ru.ru_maxrss)
         return {
             "wall_ms": round(wall_ms, 3),
             "exit": exit_code,
@@ -1073,7 +1082,12 @@ def run_product(args: argparse.Namespace) -> int:
     tarball_path = None
 
     try:
-        rss_helper = build_rss_helper()
+        # Linux wait4 ru_maxrss inherits the Python parent's pre-exec RSS;
+        # the C launcher keeps RSS and timing attached to the target. On
+        # Darwin direct wait4 already reports the target's RSS, and
+        # Python's monotonic clock differs from C CLOCK_MONOTONIC, so the
+        # original direct path is preserved there.
+        rss_helper = build_rss_helper() if sys.platform.startswith("linux") else None
         expected_binary_hex = normalize_sha(args.expected_binary_sha256) if args.expected_binary_sha256 else None
         expected_tarball_hex = normalize_sha(args.expected_tarball_sha256) if args.expected_tarball_sha256 else None
         expected_session_hex = normalize_sha(args.expected_session_sha256) if args.expected_session_sha256 else None
@@ -1313,10 +1327,14 @@ def run_product(args: argparse.Namespace) -> int:
                     try:
                         if mode == "initialize":
                             sess.write_line(init_frame)
-                            t0 = time.perf_counter()
                             sess.read_line()
-                            timing_ms = (time.perf_counter() - sess.start) * 1000.0
-                            _ = t0
+                            response_monotonic_ns = time.monotonic_ns()
+                            run = sess.finish()
+                            helper_start_ns = run.get("helper_start_ns")
+                            if helper_start_ns:
+                                timing_ms = (response_monotonic_ns - helper_start_ns) / 1e6
+                            else:
+                                timing_ms = (time.perf_counter() - sess.start) * 1000.0
                         elif mode == "ping":
                             sess.write_line(init_frame)
                             sess.read_line()
@@ -1335,7 +1353,8 @@ def run_product(args: argparse.Namespace) -> int:
                             timing_ms = (time.perf_counter() - t0) * 1000.0
                         else:
                             raise MeasureError(f"unknown interactive mode {mode}")
-                        run = sess.finish()
+                        if mode != "initialize":
+                            run = sess.finish()
                     except SampleTimeout:
                         sess.abort()
                         raise MeasureError(f"workload '{name}' sample timed out after {deadline_s}s")
@@ -1510,8 +1529,11 @@ def run_sample_legacy(argv: list[str], stdin_path: str | None, deadline_s: float
                     spawn, stdin=stdin,
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         _status, exit_code, ru, _timed = wait4_deadline(proc, deadline_s, pgroup=False)
-        max_rss_raw = read_rss_report(rss_path) if rss_helper else ru.ru_maxrss
+        helper_report = read_rss_report(rss_path) if rss_helper else None
+        max_rss_raw = helper_report["max_rss_raw"] if helper_report else (None if rss_helper else ru.ru_maxrss)
         wall_ms = (time.perf_counter() - start) * 1000.0
+        if helper_report:
+            wall_ms = (helper_report["end_ns"] - helper_report["start_ns"]) / 1e6
         return {
             "wall_ms": round(wall_ms, 3),
             "exit": exit_code,
@@ -1575,7 +1597,7 @@ def run_slice(args: argparse.Namespace) -> int:
         work = tempfile.mkdtemp(prefix="measure-")
         atexit.register(shutil.rmtree, work, True)
     try:
-        rss_helper = build_rss_helper()
+        rss_helper = build_rss_helper() if sys.platform.startswith("linux") else None
     except MeasureError as e:
         print(f"measure: FAIL - {e}", file=sys.stderr)
         return 1
@@ -1893,6 +1915,11 @@ def self_test() -> int:
         report("RSS helper preserves non-zero child exit",
                run_batch_sample([sys.executable, "-c", "raise SystemExit(3)"], None, 5.0,
                                 helper_work, rss_helper=helper)["exit"] == 3)
+        sleep_sample = run_batch_sample([sys.executable, "-c", "import time; time.sleep(0.05)"],
+                                        None, 5.0, helper_work, rss_helper=helper)
+        report("RSS helper timing excludes launcher overhead and tracks target duration",
+               sleep_sample["wall_ms"] >= 45.0 and sleep_sample["wall_ms"] < 1000.0,
+               f"wall_ms={sleep_sample['wall_ms']}")
 
     print(f"measure self-test: {passed} ok / {failed} bad")
     return 0 if failed == 0 else 1
