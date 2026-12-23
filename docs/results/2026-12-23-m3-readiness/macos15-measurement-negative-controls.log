@@ -4,7 +4,7 @@
   ok   wrong echo result semantics rejected — measure: FAIL - workload 'reference-call-echo' measured sample 1 failed validation: reference-call-echo: response 2: echo result does not match the authored product contract
   ok   non-zero exit rejected (never a fast sample) — measure: FAIL - workload 'cold-start-eof' measured sample 1 failed validation: exit status 3 (expected 0)
   ok   missing responses rejected — measure: FAIL - workload 'cold-start-initialize' measured sample 1 failed validation: initialize: expected 1 response frame(s), got 0; initialize: missing response 1 (initialize)
-  ok   timeout rejected within deadline with no orphan — exit=1 elapsed=1.07s pid_dead=true
+  ok   timeout rejected within deadline with no orphan — exit=1 elapsed=1.06s pid_dead=true
   ok   wrong binary hash rejected before measurement — measure: FAIL - --binary SHA256 != tarball binary SHA256 (e97127a56e99bc35d3e6a3a601f9fad3c0798a893010dac51b8447492ad77dad != f9ee5125c303ee128775a1da3045aba879e02d4ba5883fcf88def7e2aee1ef5f); the measured object must be the exact extracted candidate
   ok   invalid CLI args rejected and stale report removed — --samples=true --samples=true --warmup=true --bulk-calls=true --deadline=true --samples=true
   ok   malformed expected SHA256 rejected cleanly without traceback — measure: FAIL - malformed SHA256: 'not-a-sha'

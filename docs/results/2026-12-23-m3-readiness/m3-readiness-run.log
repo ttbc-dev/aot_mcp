@@ -3,4 +3,4 @@ ruby tools/m3_readiness_gate.rb \
 		--target "darwin-arm64=docs/results/2026-12-23-m3-readiness/macos15-evidence-aggregate.json,docs/results/2026-12-23-m3-readiness/macos15-native-test-report.json" \
 		--target "linux-x86_64=docs/results/2026-12-23-m3-readiness/linux-evidence-aggregate.json,docs/results/2026-12-23-m3-readiness/linux-native-test-report.json" \
 		--out "docs/results/2026-12-23-m3-readiness/m3-readiness-report.json" --require
-m3-readiness-gate: PASS (darwin-arm64, linux-x86_64; source tree 021212ef0fc3…, commit 849e2fbf2546)
+m3-readiness-gate: PASS (darwin-arm64, linux-x86_64; source tree 021212ef0fc3…, commit b9b7914b1532)

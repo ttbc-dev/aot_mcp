@@ -1,10 +1,10 @@
 dist-verify: artifact
   tarball: build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz
-  tarball sha256: b156530b7de4e819845b18be1f52d47d2041ef9ba1fd4c05c9a49c63568bf145 (1137641 bytes)
+  tarball sha256: 4c563a5a90709e7a7a053a85091add8416ab7f779163c90548879c3c48dab27b (1137641 bytes)
   binary sha256:  a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d (2707824 bytes)
   source tree sha256: 021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2
 == build-manifest ==
-dist-manifest-check: PASS (artifact mcp-example-server-0.0.0-darwin-arm64, binary a3f1ebee7b24…, commit 849e2fbf2546, spinel 22e958201836)
+dist-manifest-check: PASS (artifact mcp-example-server-0.0.0-darwin-arm64, binary a3f1ebee7b24…, commit b9b7914b1532, spinel 22e958201836)
 -- build-manifest: PASS
 == inspect ==
 == contents (tar -tzf) ==

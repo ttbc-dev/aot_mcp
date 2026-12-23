@@ -1,7 +1,7 @@
 {
   "leg": "native",
   "command": [
-    "/tmp/ruby-mcp-dist-verify.A6M4p1/extracted/mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server"
+    "/tmp/ruby-mcp-dist-verify.JCHl7A/extracted/mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server"
   ],
   "cases": {
     "lifecycle_and_ping": {

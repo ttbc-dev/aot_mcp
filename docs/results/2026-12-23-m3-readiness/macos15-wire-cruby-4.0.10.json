@@ -2,7 +2,7 @@
   "leg": "cruby-4.0.10",
   "command": [
     "/Users/runner/hostedtoolcache/Ruby/4.0.10/arm64/bin/ruby",
-    "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.a2ot95/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
+    "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.Zev4xJ/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
   ],
   "cases": {
     "lifecycle_and_ping": {
@@ -994,6 +994,6 @@
   "pass": 10,
   "fail": 0,
   "measurements_ms": {
-    "ping_idle_ms": 0
+    "ping_idle_ms": 1
   }
 }

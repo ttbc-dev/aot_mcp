@@ -2,7 +2,7 @@
   "leg": "cruby-4.0.10",
   "command": [
     "/opt/hostedtoolcache/Ruby/4.0.10/x64/bin/ruby",
-    "/tmp/ruby-mcp-dist-verify.A6M4p1/extracted/mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server.rb"
+    "/tmp/ruby-mcp-dist-verify.JCHl7A/extracted/mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server.rb"
   ],
   "cases": {
     "lifecycle_and_ping": {

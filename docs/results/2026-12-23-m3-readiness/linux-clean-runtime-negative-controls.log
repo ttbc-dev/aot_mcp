@@ -1,7 +1,7 @@
   ok   inspect rejects unexpected runtime dependency — inspect: FAIL - disallowed NEEDED dependency: libevil.so
   ok   inspect rejects wrong target format — inspect: FAIL - binary format does not match host linux-x86_64: ASCII text
   ok   inspect rejects missing executable — inspect: FAIL - missing mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server
-  ok   inspect rejects invalid package (symlink member) — inspect: FAIL - unsafe archive member type in listing: lrwxrwxrwx runner/runner     0 2026-12-23 21:59 mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server -> /bin/sh
+  ok   inspect rejects invalid package (symlink member) — inspect: FAIL - unsafe archive member type in listing: lrwxrwxrwx runner/runner     0 2026-12-23 23:13 mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server -> /bin/sh
   ok   relay spawns target with exact clean env only — exit=0 keys=["HOME", "PATH", "TMPDIR"] leaked=[] err=
   ok   developer-path/source-tree reliance fails isolated run — target exited 3
   ok   authored recovery oracle accepts real product transcript

@@ -14,7 +14,7 @@
   },
   "expected_server_version": "0.0.0",
   "server_command": [
-    "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.a2ot95/extracted/mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server"
+    "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.Zev4xJ/extracted/mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server"
   ],
   "negotiated_protocol_version": "2025-11-25",
   "checks": {
