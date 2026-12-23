@@ -92,6 +92,16 @@ fail_usage("--deadline must be within 1..3600") unless deadline.between?(1, 3600
 FileUtils.mkdir_p(work_dir)
 FileUtils.mkdir_p(out_dir)
 
+# Stale evidence must never survive a failed or rejected gate run.
+[
+  report_path,
+  File.join(out_dir, "clean-runtime-details.json"),
+  File.join(out_dir, "clean-runtime-client.json"),
+  File.join(out_dir, "clean-runtime-inspect.log"),
+  File.join(out_dir, "clean-runtime-negative-controls.log"),
+  File.join(out_dir, "embedded-inventory.json")
+].each { |path| File.delete(path) if File.file?(path) }
+
 tarball_sha = opts["--tarball-sha256"]
 binary_sha = opts["--binary-sha256"]
 source_tree_sha = opts["--source-tree-sha256"]
