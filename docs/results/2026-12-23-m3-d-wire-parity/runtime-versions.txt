@@ -1,0 +1,6 @@
+host: Darwin arm64 25.6.0
+cruby 4.0.10: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+cruby 3.4.13: ruby 3.4.13 (2026-11-19 revision 48857d6f2e) +PRISM [arm64-darwin25]
+spinel: /Users/shin/.local/spinel-master-22e95820/bin/spinel -> /Users/shin/.local/spinel-master-22e95820/bin/spinel
+node: v24.22.0
+npm: 11.19.1
