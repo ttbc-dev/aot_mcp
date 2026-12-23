@@ -3,8 +3,8 @@
 Status: PASS (macOS arm64 local, macOS 15 arm64 CI, Linux x86-64 CI) —
 per-platform details and artifact digests in the observation tables
 below; CI run
-[51247596102](https://github.com/ttbc-dev/ruby-mcp/actions/runs/51247596102)
-(`workflow_dispatch` on `issue-64-agent` at source `d5c9675`).
+[51260094302](https://github.com/ttbc-dev/ruby-mcp/actions/runs/51260094302)
+(`workflow_dispatch` on `issue-64-agent` at source `ad4c10d`).
 
 Issue: #64 — Prove clean-runtime execution and audit native dependency
 provenance (frozen contract
@@ -18,8 +18,8 @@ freeze).
 - Hosts: local macOS arm64 (macOS 26.7.1, Darwin 25.6.0, arm64-darwin25);
   CI `blacksmith-6vcpu-macos-15` (macOS 15 arm64) and
   `blacksmith-2vcpu-ubuntu-2404` (Ubuntu 24.04 x86-64), CI run
-  [51247596102](https://github.com/ttbc-dev/ruby-mcp/actions/runs/51247596102)
-- Source revision: `d5c9675dbed61fc83cd01a8190a415325e5882b0` (clean
+  [51260094302](https://github.com/ttbc-dev/ruby-mcp/actions/runs/51260094302)
+- Source revision: `ad4c10d22049d9625de2b244c3a539629012b698` (clean
   tree at candidate build; `package.sh` refuses a dirty tree). All
   three legs below (local macOS, CI macOS 15, CI Linux) are bound to
   this revision.
@@ -55,8 +55,8 @@ freeze).
 
 - Candidate artifact (macOS arm64):
   `build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz`, tarball
-  sha256 `b895e05e57478c28e0546da3ced4fc3cbd5a63a1ca1c641d8a3ec95535cd46aa`
-  (1,146,939 bytes); extracted binary sha256
+  sha256 `8f63991d2d308ca22e9c038fb1d9ac5b413ab4c0fdb950dea2ddb6229a233098`
+  (1,146,971 bytes); extracted binary sha256
   `8195456cf819ca66526690f9afe7a99053c7f02d183321735e8ddb234614954e`
   (2,741,184 bytes); packaged source tree sha256
   `021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2`.
@@ -72,19 +72,19 @@ freeze).
   and Linux loader/RPATH/GLIBC-version gates. Embedded inventory and
   release blockers: [docs/embedded-component-inventory.md](../embedded-component-inventory.md).
 
-## Observations (macOS arm64, local, source `d5c9675`)
+## Observations (macOS arm64, local, source `ad4c10d`)
 
 | Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
-| Product artifact build | clean-tree build, deterministic name, package manifest | `mcp-example-server-0.0.0-darwin-arm64.tar.gz` built at `d5c9675`; package manifest committed | PASS | [dist-build.log](2026-12-23-clean-runtime-provenance/dist-build.log), [package-manifest.json](2026-12-23-clean-runtime-provenance/package-manifest.json) |
+| Product artifact build | clean-tree build, deterministic name, package manifest | `mcp-example-server-0.0.0-darwin-arm64.tar.gz` built at `ad4c10d`; package manifest committed | PASS | [dist-build.log](2026-12-23-clean-runtime-provenance/dist-build.log), [package-manifest.json](2026-12-23-clean-runtime-provenance/package-manifest.json) |
 | `clean-runtime-env` (isolated binary-only session) | ONLY extracted binary copied alone (no lib/examples/sibling files), exact env PATH=<empty>/HOME/TMPDIR=<throwaway>, cwd outside checkout, deadline-bound authored recovery session: pure stdout, error recovery after -32602/-32700/-32601, clean exit 0, empty stderr | env keys `HOME,PATH,TMPDIR` only; 7 stdout frames all MCP JSON; recovery PASS; exit 0; stderr 0 bytes | PASS | [clean-runtime-details.json](2026-12-23-clean-runtime-provenance/clean-runtime-details.json) (`clean-runtime-env`) |
 | `clean-runtime-real-client` (pinned ruby-sdk `87cb94cc` v1.13.1) | SDK client (observer tooling) drives the isolated binary through the relay; handshake/list/3 calls, unknown-tool -32602 then valid call, bad-args isError then valid call, pure raw stdout, empty stderr, target exit 0 | SDK pin verified; 9 raw stdout frames all MCP JSON; all 21 checks true; target exitstatus 0; stderr 0 bytes | PASS | [clean-runtime-client.json](2026-12-23-clean-runtime-provenance/clean-runtime-client.json), [clean-runtime-details.json](2026-12-23-clean-runtime-provenance/clean-runtime-details.json) |
 | `native-dependency-abi` (inspect package) | whitelist, host ABI, architecture/loader/deployment facts, shared-library allowlist | Mach-O 64-bit executable arm64; `/usr/lib/libSystem.B.dylib` only; `deployment: platform=macOS minos=26.0 sdk=26.5`; dependency gate PASS | PASS | [clean-runtime-inspect.log](2026-12-23-clean-runtime-provenance/clean-runtime-inspect.log), [inspect.log](2026-12-23-clean-runtime-provenance/inspect.log) |
 | `embedded-component-inventory` | exact Spinel pin verified, build/link ingredients, runtime archive members, generated-C source list, embedded vs build-only split, license/notice status, unresolved obligations explicit | 42 runtime archive members (41 objects + SYMDEF); 24 generated-C sources (repo lib/examples + `spinel:builtins/enumerable.rb` + `spinel:packages/json/json.rb`); only `packages/json/sp_json.o` linked; build-only symbols absent; 5 component-level release blockers recorded (path-metadata blocker recorded separately) | PASS (blockers recorded) | [embedded-inventory.json](2026-12-23-clean-runtime-provenance/embedded-inventory.json), [clean-runtime-details.json](2026-12-23-clean-runtime-provenance/clean-runtime-details.json) |
-| `clean-runtime-negative-controls` | fabricated controls: unexpected runtime dependency, wrong target, missing executable, invalid package (symlink), developer-path/source-tree reliance, clean env isolation, stdout contamination, missing/wrong error recovery, hanging subprocess with no orphan | 11/11 controls behave as contracted | PASS | [clean-runtime-negative-controls.log](2026-12-23-clean-runtime-provenance/clean-runtime-negative-controls.log) |
-| Candidate-bound verification (`dist-verify --require` + gate hook) | build-manifest → inspect → clean-smoke → cruby-source → clean-runtime all PASS bound to one tarball/binary/source tree; before/after hashes unchanged | all checks PASS, bound to tarball `b895e05e…`, binary `8195456c…`, source tree `021212ef…`, artifact commit `d5c9675…` | PASS | [dist-clean-runtime.log](2026-12-23-clean-runtime-provenance/dist-clean-runtime.log), [verification-manifest.json](2026-12-23-clean-runtime-provenance/verification-manifest.json), [gate-clean-runtime.json](2026-12-23-clean-runtime-provenance/gate-clean-runtime.json) |
+| `clean-runtime-negative-controls` | fabricated controls: unexpected runtime dependency, wrong target, missing executable, invalid package (symlink), developer-path/source-tree reliance, clean env isolation, stdout contamination, missing/wrong error recovery, hanging subprocess with no orphan, inventory source-root binding, resolved linked-object digest, license-boolean consistency, symbol-inspection fail-closed, stale output cleanup, docs/JSON consistency | 18/18 controls behave as contracted | PASS | [clean-runtime-negative-controls.log](2026-12-23-clean-runtime-provenance/clean-runtime-negative-controls.log) |
+| Candidate-bound verification (`dist-verify --require` + gate hook) | build-manifest → inspect → clean-smoke → cruby-source → clean-runtime all PASS bound to one tarball/binary/source tree; before/after hashes unchanged | all checks PASS, bound to tarball `8f63991d…`, binary `8195456c…`, source tree `021212ef…`, artifact commit `ad4c10d…` | PASS | [dist-clean-runtime.log](2026-12-23-clean-runtime-provenance/dist-clean-runtime.log), [verification-manifest.json](2026-12-23-clean-runtime-provenance/verification-manifest.json), [gate-clean-runtime.json](2026-12-23-clean-runtime-provenance/gate-clean-runtime.json) |
 | Standalone gate re-verification against recorded manifest | candidate manifest binding (pre+package) then all 5 #64 checks PASS | `dist-candidate-check` pre/package PASS, `dist-manifest-check` PASS, all 5 gate checks PASS | PASS | [clean-runtime-recorded.log](2026-12-23-clean-runtime-provenance/clean-runtime-recorded.log), [gate-clean-runtime-recorded.json](2026-12-23-clean-runtime-provenance/gate-clean-runtime-recorded.json) |
-| Evidence join (#62) | all expected #64 + verification cases joined to one candidate identity | 10/10 cases joined to tarball `b895e05e…`, binary `8195456c…`, source `d5c9675…` | PASS | [dist-evidence.log](2026-12-23-clean-runtime-provenance/dist-evidence.log), [evidence-aggregate.json](2026-12-23-clean-runtime-provenance/evidence-aggregate.json), [evidence-inventory.json](2026-12-23-clean-runtime-provenance/evidence-inventory.json) |
+| Evidence join (#62) | all expected #64 + verification cases joined to one candidate identity | 10/10 cases joined to tarball `8f63991d…`, binary `8195456c…`, source `ad4c10d…` | PASS | [dist-evidence.log](2026-12-23-clean-runtime-provenance/dist-evidence.log), [evidence-aggregate.json](2026-12-23-clean-runtime-provenance/evidence-aggregate.json), [evidence-inventory.json](2026-12-23-clean-runtime-provenance/evidence-inventory.json) |
 | `make check` @ CRuby 4.0.10 | all green incl. new clean-runtime negative controls | all green | PASS | [check-cruby-4.0.10.txt](2026-12-23-clean-runtime-provenance/check-cruby-4.0.10.txt) |
 | `make check` @ CRuby 3.4.13 | all green | all green | PASS | [check-cruby-3.4.13.txt](2026-12-23-clean-runtime-provenance/check-cruby-3.4.13.txt) |
 | CRuby 4.0.10 frozen-string-literal oracle | 19/19 product entries PASS (separate language oracle) | 19/19 PASS | PASS | [check-cruby-4.0.10-frozen-string-literal.txt](2026-12-23-clean-runtime-provenance/check-cruby-4.0.10-frozen-string-literal.txt) |
@@ -134,8 +134,12 @@ missing executable, invalid package (symlink archive member),
 developer-path/source-tree reliance (relative source read fails in
 isolated cwd; relay target env contains only `HOME,PATH,TMPDIR` and no
 `RUBYLIB`/`RUBYOPT`/developer vars), stdout contamination, missing
-post-error recovery reply, wrong error code, and hanging subprocess
-(deadline kill + no orphan). The frozen contract's other negative
+post-error recovery reply, wrong error code, hanging subprocess
+(deadline kill + no orphan), inventory source-root binding, resolved
+linked-object digest, license/notice boolean consistency, symbol
+inspection fail-closed behavior, stale gate output cleanup across
+rejected runs, and recorded results-doc/JSON consistency. The frozen
+contract's other negative
 controls (altered digest, swapped binary, stale/missing artifact,
 fake PASS/zero-exit) remain covered by the #62 verification suite run in
 the same `make check` / `dist-verify` invocation.
@@ -145,7 +149,7 @@ the same `make check` / `dist-verify` invocation.
 Full inventory: [docs/embedded-component-inventory.md](../embedded-component-inventory.md)
 and [embedded-inventory.json](2026-12-23-clean-runtime-provenance/embedded-inventory.json).
 All three recorded inventory artifacts (local macOS, CI macOS 15 and CI
-Linux) are from the `d5c9675` candidates and record each linked package
+Linux) are from the `ad4c10d` candidates and record each linked package
 object's `linked_package_objects[].resolved_path` and SHA256 measured
 from that resolved `--print-build` path; generated-C sources are
 compiled from the verified extracted candidate source root.
@@ -173,29 +177,29 @@ compiled from the verified extracted candidate source root.
      isolated clean-runtime run proves no source-tree dependency, but
      normalize or explicitly accept before public release).
 
-## Observations (Linux x86-64, CI run 51247596102, source `d5c9675`)
+## Observations (Linux x86-64, CI run 51260094302, source `ad4c10d`)
 
 | Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
-| Product artifact build | clean-tree build, deterministic name, package manifest | `mcp-example-server-0.0.0-linux-x86_64.tar.gz` sha256 `d5791440e7c198a4e14166c6dff25337ee0698d710d52a01e88753834af9651a` (1,482,849 bytes); binary sha256 `c3d750b5ac2d1270a65678f20983e80444695308f4f4385f38c8767a7040ba5f` (3,729,320 bytes); source tree `021212ef…`; commit `d5c9675` | PASS | [linux-verification-manifest.json](2026-12-23-clean-runtime-provenance/linux-verification-manifest.json), [linux-dist-verify.log](2026-12-23-clean-runtime-provenance/linux-dist-verify.log) |
+| Product artifact build | clean-tree build, deterministic name, package manifest | `mcp-example-server-0.0.0-linux-x86_64.tar.gz` sha256 `cd787bc98eb23f063af8116c1365a53da62310d8548ff1872d12deca09996e36` (1,483,411 bytes); binary sha256 `c3d750b5ac2d1270a65678f20983e80444695308f4f4385f38c8767a7040ba5f` (3,729,320 bytes); source tree `021212ef…`; commit `ad4c10d` | PASS | [linux-verification-manifest.json](2026-12-23-clean-runtime-provenance/linux-verification-manifest.json), [linux-dist-verify.log](2026-12-23-clean-runtime-provenance/linux-dist-verify.log) |
 | `clean-runtime-env` | isolated binary-only copy, exact env PATH/HOME/TMPDIR only, cwd outside checkout, pure stdout, error recovery, clean exit 0, empty stderr | env keys `HOME,PATH,TMPDIR` only; 7 stdout frames all MCP JSON; recovery PASS; exit 0; stderr 0 bytes | PASS | [linux-clean-runtime-details.json](2026-12-23-clean-runtime-provenance/linux-clean-runtime-details.json) |
 | `clean-runtime-real-client` | pinned ruby-sdk `87cb94cc` v1.13.1 drives isolated binary via relay; recovery after -32602 and isError; pure raw stdout; clean exit | SDK pin verified; 9 raw stdout frames all MCP JSON; all 21 checks true; target exitstatus 0; stderr 0 bytes | PASS | [linux-clean-runtime-client.json](2026-12-23-clean-runtime-provenance/linux-clean-runtime-client.json), [linux-clean-runtime-details.json](2026-12-23-clean-runtime-provenance/linux-clean-runtime-details.json) |
 | `native-dependency-abi` | whitelist, host ABI, ELF loader/deployment facts, dependency allowlist | ELF64 little-endian x86-64 PIE; interpreter `/lib64/ld-linux-x86-64.so.2`; `GLIBC_2.38` max; NEEDED allowlist PASS; ldd allowlist PASS | PASS | [linux-clean-runtime-inspect.log](2026-12-23-clean-runtime-provenance/linux-clean-runtime-inspect.log) |
 | `embedded-component-inventory` | exact pin/build/link evidence, embedded vs build-only, license/notice status, explicit blockers | stripped binary: 41 runtime archive members (41 objects, no BSD SYMDEF on Linux), 24 generated-C sources, only `packages/json/sp_json.o` linked, string markers confirm runtime/JSON presence, dynamic symbols show build-only deps absent; 5 component-level release blockers recorded (path-metadata blocker recorded separately) | PASS (blockers recorded) | [linux-embedded-inventory.json](2026-12-23-clean-runtime-provenance/linux-embedded-inventory.json) |
-| `clean-runtime-negative-controls` | same 11 fabricated controls | 11/11 behave as contracted | PASS | [linux-clean-runtime-negative-controls.log](2026-12-23-clean-runtime-provenance/linux-clean-runtime-negative-controls.log) |
-| Candidate-bound verification + evidence join | build-manifest → inspect → clean-smoke → cruby-source → clean-runtime PASS bound to one candidate; 10-case join | all checks PASS; 10/10 cases joined to tarball `d5791440…`, binary `c3d750b5…`, source `d5c9675…` | PASS | [linux-gate-clean-runtime.json](2026-12-23-clean-runtime-provenance/linux-gate-clean-runtime.json), [linux-dist-evidence.log](2026-12-23-clean-runtime-provenance/linux-dist-evidence.log), [linux-evidence-aggregate.json](2026-12-23-clean-runtime-provenance/linux-evidence-aggregate.json) |
+| `clean-runtime-negative-controls` | same 18 fabricated controls | 18/18 behave as contracted | PASS | [linux-clean-runtime-negative-controls.log](2026-12-23-clean-runtime-provenance/linux-clean-runtime-negative-controls.log) |
+| Candidate-bound verification + evidence join | build-manifest → inspect → clean-smoke → cruby-source → clean-runtime PASS bound to one candidate; 10-case join | all checks PASS; 10/10 cases joined to tarball `cd787bc9…`, binary `c3d750b5…`, source `ad4c10d…` | PASS | [linux-gate-clean-runtime.json](2026-12-23-clean-runtime-provenance/linux-gate-clean-runtime.json), [linux-dist-evidence.log](2026-12-23-clean-runtime-provenance/linux-dist-evidence.log), [linux-evidence-aggregate.json](2026-12-23-clean-runtime-provenance/linux-evidence-aggregate.json) |
 
-## Observations (macOS 15 arm64, CI run 51247596102, source `d5c9675`)
+## Observations (macOS 15 arm64, CI run 51260094302, source `ad4c10d`)
 
 | Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
-| Product artifact build | clean-tree build on macOS 15 runner | `mcp-example-server-0.0.0-darwin-arm64.tar.gz` sha256 `8279ef88595181e3dfd4e069f4c46dc73b68c85f81a064e28769c6a736747810` (1,137,644 bytes); binary sha256 `a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d` (2,707,824 bytes); source tree `021212ef…`; commit `d5c9675` | PASS | [macos15-verification-manifest.json](2026-12-23-clean-runtime-provenance/macos15-verification-manifest.json), [macos15-dist-verify.log](2026-12-23-clean-runtime-provenance/macos15-dist-verify.log) |
+| Product artifact build | clean-tree build on macOS 15 runner | `mcp-example-server-0.0.0-darwin-arm64.tar.gz` sha256 `a095cbe84938a6719df4ad54ee3503ce01c57675f37e0d3f8f49f561aefb2c9c` (1,137,642 bytes); binary sha256 `a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d` (2,707,824 bytes); source tree `021212ef…`; commit `ad4c10d` | PASS | [macos15-verification-manifest.json](2026-12-23-clean-runtime-provenance/macos15-verification-manifest.json), [macos15-dist-verify.log](2026-12-23-clean-runtime-provenance/macos15-dist-verify.log) |
 | `clean-runtime-env` | isolated binary-only clean-env session, pure stdout, error recovery, clean exit | env keys `HOME,PATH,TMPDIR` only; 7 stdout frames all MCP JSON; recovery PASS; exit 0; stderr 0 bytes | PASS | [macos15-clean-runtime-details.json](2026-12-23-clean-runtime-provenance/macos15-clean-runtime-details.json) |
 | `clean-runtime-real-client` | pinned ruby-sdk client session with error recovery and pure stdout | all 21 checks true; 9 raw stdout frames all MCP JSON; target exitstatus 0; stderr 0 bytes | PASS | [macos15-clean-runtime-client.json](2026-12-23-clean-runtime-provenance/macos15-clean-runtime-client.json) |
 | `native-dependency-abi` | Mach-O architecture/loader/deployment facts + allowlist | Mach-O 64-bit executable arm64; `/usr/lib/libSystem.B.dylib` only; `deployment: platform=macOS minos=15.0 sdk=15.5` | PASS | [macos15-clean-runtime-inspect.log](2026-12-23-clean-runtime-provenance/macos15-clean-runtime-inspect.log) |
 | `embedded-component-inventory` | exact pin/build/link evidence, embedded vs build-only, license/notice status, explicit blockers | unstripped binary: embedded symbols `sp_json_val`, `re_compile`, `sp_bigint_new_str` present; build-only symbols absent; 42 runtime members (41 objects + SYMDEF), 24 generated-C sources; 5 component-level release blockers recorded (path-metadata blocker recorded separately) | PASS (blockers recorded) | [macos15-embedded-inventory.json](2026-12-23-clean-runtime-provenance/macos15-embedded-inventory.json) |
-| `clean-runtime-negative-controls` | same 11 fabricated controls | 11/11 behave as contracted | PASS | [macos15-clean-runtime-negative-controls.log](2026-12-23-clean-runtime-provenance/macos15-clean-runtime-negative-controls.log) |
-| Candidate-bound verification + evidence join | all checks PASS bound to one candidate; 10-case join | all checks PASS; 10/10 cases joined to tarball `8279ef88…`, binary `a3f1ebee…`, source `d5c9675…` | PASS | [macos15-gate-clean-runtime.json](2026-12-23-clean-runtime-provenance/macos15-gate-clean-runtime.json), [macos15-dist-evidence.log](2026-12-23-clean-runtime-provenance/macos15-dist-evidence.log), [macos15-evidence-aggregate.json](2026-12-23-clean-runtime-provenance/macos15-evidence-aggregate.json) |
+| `clean-runtime-negative-controls` | same 18 fabricated controls | 18/18 behave as contracted | PASS | [macos15-clean-runtime-negative-controls.log](2026-12-23-clean-runtime-provenance/macos15-clean-runtime-negative-controls.log) |
+| Candidate-bound verification + evidence join | all checks PASS bound to one candidate; 10-case join | all checks PASS; 10/10 cases joined to tarball `a095cbe8…`, binary `a3f1ebee…`, source `ad4c10d…` | PASS | [macos15-gate-clean-runtime.json](2026-12-23-clean-runtime-provenance/macos15-gate-clean-runtime.json), [macos15-dist-evidence.log](2026-12-23-clean-runtime-provenance/macos15-dist-evidence.log), [macos15-evidence-aggregate.json](2026-12-23-clean-runtime-provenance/macos15-evidence-aggregate.json) |
 
 Statuses: PASS / FAIL / COMPILE-FAIL / TIMEOUT / NOT RUN. No Linux
 result is claimed from macOS execution; each platform leg is bound to
@@ -219,6 +223,11 @@ its own candidate artifact digest.
   through build/link ingredients, runtime archive members, generated-C
   source list and runtime/JSON string markers instead of static `nm`
   symbols (macOS unstripped candidates still verify symbols directly).
+  Symbol inspection now fails closed: nm/nm -D errors and partial symbol
+  tables fail instead of being treated as stripped, a stripped
+  classification requires an explicit stripped signal plus dynamic
+  symbols for the build-only dependency absence check, and the gate
+  details record the gate status separately from `inventory_status`.
 - Packaging NOTICE.txt now records the audited components and the
   unresolved mruby/JSON notice blockers instead of the previous vague
   "Ruby standard library (JSON encoding)" claim.

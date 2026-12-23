@@ -1,19 +1,18 @@
 {
   "schema": "ruby-mcp-clean-runtime-details/1",
-  "recorded_at": "2026-12-23T04:40:54Z",
+  "recorded_at": "2026-12-23T06:01:50Z",
   "platform": {
     "system": "Linux",
     "machine": "x86_64"
   },
   "artifact": {
-    "tarball_sha256": "d5791440e7c198a4e14166c6dff25337ee0698d710d52a01e88753834af9651a",
+    "tarball_sha256": "cd787bc98eb23f063af8116c1365a53da62310d8548ff1872d12deca09996e36",
     "binary_sha256": "c3d750b5ac2d1270a65678f20983e80444695308f4f4385f38c8767a7040ba5f",
     "source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
-    "artifact_source_git_commit": "d5c9675dbed61fc83cd01a8190a415325e5882b0"
+    "artifact_source_git_commit": "ad4c10d22049d9625de2b244c3a539629012b698"
   },
   "checks": {
     "clean-runtime-env": {
-      "status": "PASS",
       "binary_sha256": "c3d750b5ac2d1270a65678f20983e80444695308f4f4385f38c8767a7040ba5f",
       "env_keys": [
         "HOME",
@@ -32,10 +31,10 @@
       "timed_out": false,
       "pure_stdout": true,
       "error_recovery": true,
-      "errors": []
+      "errors": [],
+      "status": "PASS"
     },
     "clean-runtime-real-client": {
-      "status": "PASS",
       "reason": null,
       "sdk_version": "1.13.1",
       "sdk_commit": "87cb94cc67996bfe15186984e58a128848b20f11",
@@ -71,19 +70,20 @@
         "stderr_empty": true,
         "target_clean_exit": true
       },
-      "summary_file": "clean-runtime-client.json"
+      "summary_file": "clean-runtime-client.json",
+      "status": "PASS"
     },
     "native-dependency-abi": {
-      "status": "PASS",
       "system": "Linux",
       "interpreter": "/lib64/ld-linux-x86-64.so.2",
       "glibc_symbol_version_max": "GLIBC_2.38",
       "reason": null,
-      "log": "clean-runtime-inspect.log"
+      "log": "clean-runtime-inspect.log",
+      "status": "PASS"
     },
     "embedded-component-inventory": {
-      "status": "BLOCKERS_RECORDED",
       "reason": null,
+      "inventory_status": "BLOCKERS_RECORDED",
       "runtime_objects": 41,
       "generated_c_sources": 24,
       "release_blockers": [
@@ -93,12 +93,13 @@
         "mruby fp_uscale-derived float conversion (lib/sp_dtoa.c, lib/mruby_dtoa.inc): UNRESOLVED — per-file provenance/license review required before redistribution",
         "Spinel bundled json package (packages/json/json.rb + sp_json.o): UNRESOLVED — establish per-file provenance/license and ruby/json notice obligations before redistribution"
       ],
-      "inventory_file": "embedded-inventory.json"
+      "inventory_file": "embedded-inventory.json",
+      "status": "PASS"
     },
     "clean-runtime-negative-controls": {
-      "status": "PASS",
       "reason": null,
-      "log": "clean-runtime-negative-controls.log"
+      "log": "clean-runtime-negative-controls.log",
+      "status": "PASS"
     }
   }
 }
