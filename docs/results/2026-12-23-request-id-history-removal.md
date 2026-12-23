@@ -28,7 +28,10 @@ outstanding accounting", [session-request-accounting.md](../session-request-acco
 - Source revision: `e9ab46caa3bf15e51d9a4149611d2f40bbaf50a1` (clean
   tree at the candidate build; later commits in this PR touch only
   `test/cruby_only/long_session_rss.rb` and `docs/results/**`, not the
-  packaged `lib/**` / `examples/**` source tree or packaging inputs).
+  packaged `lib/**` / `examples/**` source tree or packaging inputs;
+  ancestry, later-diff and `tools/package.sh` last-change commit are
+  recorded in
+  [git-ancestry.txt](2026-12-23-request-id-history-removal/git-ancestry.txt)).
 - Toolchain pins: [docs/pins/toolchain.json](../pins/toolchain.json) —
   CRuby development pin 4.0.10, supported series 3.4.13, Spinel
   `22e9582018369e9156ac36a2ccf599dede7916c3` at
@@ -106,6 +109,7 @@ outstanding accounting", [session-request-accounting.md](../session-request-acco
 | Long-session RSS observation — CRuby 3.4.13 in-process | same | 18,848 KiB start; 21,824 @100, 21,968 @1,000, 22,240 @2,000, 22,240 @3,000, 22,256 @4,200; 22,256 KiB end (≈3.3 MiB warm-up; ≈0.4 MiB from 100→4,200) | PASS (observation) | [long-session-rss-cruby-3.4.13.json](2026-12-23-request-id-history-removal/long-session-rss-cruby-3.4.13.json) |
 | Long-session RSS observation — native binary macOS arm64 | time-sampled child RSS after initialize reply while the session runs (observation, not a hard bound) | samples `[5024, 5584, 5712, 5728, 5728]` KiB (steady ≈5.6 MiB); exit 0; 4,302 replies | PASS (observation) | [long-session-rss-native-darwin-arm64.json](2026-12-23-request-id-history-removal/long-session-rss-native-darwin-arm64.json) |
 | Rebuilt candidate artifact (clean tree `e9ab46c`) | deterministic name, product-lib binary, build manifest | `mcp-example-server-0.0.0-darwin-arm64.tar.gz` sha256 `c4db02ab94b318c8166f395f87c7d6b6c3a786d4ef38b790554e555887513ba3` (1,153,545 bytes); binary sha256 `dbe95d938dad472e0f0a8f84ac7549ae5b4d9d7b29918a922ada4050b54188da` (2,757,696 bytes); source tree sha256 `021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2` | PASS | [dist-build.log](2026-12-23-request-id-history-removal/dist-build.log), [package-manifest.json](2026-12-23-request-id-history-removal/package-manifest.json) |
+| Packaged support boundary text | rebuilt candidate README.txt states bounded pending/active ID accounting and client-side non-reuse with no lifetime detection/replay protection | extracted README support section contains the updated text | PASS | [packaged-support-boundary.txt](2026-12-23-request-id-history-removal/packaged-support-boundary.txt) |
 | Rebuilt candidate inspect + clean smoke | whitelist, host ABI, dependency allowlist, `env -i` outside-checkout product session | whitelist ok; host ABI gate PASS; Mach-O arm64; libSystem only; product oracle PASS | PASS | [dist-inspect.log](2026-12-23-request-id-history-removal/dist-inspect.log), [dist-smoke.log](2026-12-23-request-id-history-removal/dist-smoke.log) |
 | Rebuilt candidate `dist-verify REQUIRE=1` (#62 binding) | build-manifest → inspect → clean-smoke → cruby-source all PASS bound to one candidate, before/after integrity unchanged | 4/4 checks PASS; tarball/binary/source-tree before/after hashes equal; `integrity.unchanged: true` | PASS | [dist-verify.log](2026-12-23-request-id-history-removal/dist-verify.log), [verification-manifest.json](2026-12-23-request-id-history-removal/verification-manifest.json) |
 | Rebuilt candidate re-verified against its recorded manifest | same archive bound via `--manifest` + `--require` | all checks PASS, candidate manifest recorded | PASS | [dist-verify-recorded-manifest.log](2026-12-23-request-id-history-removal/dist-verify-recorded-manifest.log), [verification-manifest-recheck.json](2026-12-23-request-id-history-removal/verification-manifest-recheck.json) |
