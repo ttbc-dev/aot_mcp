@@ -28,6 +28,7 @@ require "rbconfig"
 require "time"
 require_relative "dist_candidate_check"
 require_relative "dist_evidence"
+require_relative "native_test"
 
 ROOT = File.expand_path("..", __dir__)
 
@@ -58,15 +59,11 @@ module M3Readiness
   end
 
   def source_tree_digest(root)
-    files = Dir.chdir(root) do
-      Dir.glob("{lib,examples}/**/*", File::FNM_DOTMATCH)
-         .select { |f| File.lstat(f).file? rescue false }
-         .sort
-    end
-    listing = files.map do |rel|
-      "#{sha256_file(File.join(root, rel))}  #{rel}\n"
-    end.join
-    Digest::SHA256.hexdigest(listing)
+    # Candidate packaged source closure (same mapping as tools/package.sh
+    # and tools/native_test.rb): lib/** plus the packaged examples files,
+    # with examples/stdio_server/session.jsonl staged as
+    # examples/session.jsonl; repo-only examples/README.md is excluded.
+    NativeTest.source_tree_sha256(root)
   end
 
   def read_version(root)
