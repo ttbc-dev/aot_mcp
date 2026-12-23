@@ -156,6 +156,24 @@ outstanding-state bounds asserted by the product tests.
   unknown/stale/duplicate cancellation, EOF cleanup, and no history
   accumulation from rejected requests.
 
+## Review dispositions
+
+- **pi manifest conformance review (round 1, low×2)**: `start` did not
+  apply the per-ID `MAX_ID_BYTES` bound (could echo an over-bound ID on
+  the direct seam); the third reused ID in `long_session_test.rb` was
+  not an actually generated ID. Both fixed with regression tests
+  (commit `e9ab46c`).
+- **pi manifest conformance review (round 2, medium×1)**: the impact
+  manifest still named the first rebuilt candidate `8afa027` while all
+  evidence bound `e9ab46c`. Fixed; added ancestry / `tools/package.sh`
+  timing / packaged README support-boundary evidence (commit `0b85298`).
+- **GitHub shadow review**: (1) snapshot CI failure on Ubuntu 24.04 /
+  CRuby 3.4.13 was a flaky `dist_verify_test.rb` negative-control
+  self-test; rerun passed all four scaffold legs (Linux x86-64 / macOS
+  arm64 × CRuby 3.4.13 / 4.0.10) and the test passes locally on both
+  CRuby series; dismissed as infra flake. (2) PR title language was
+  Japanese; renamed to English per `AGENTS.md`. Both replied on PR #80.
+
 ## Compatibility and maintenance cost
 
 `RubyMCP::Session::RequestTracker`'s internal interface changed
