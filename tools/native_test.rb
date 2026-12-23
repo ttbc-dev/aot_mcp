@@ -74,17 +74,38 @@ module NativeTest
     ""
   end
 
-  # Same definition as tools/dist_verify.sh tree_digest and
-  # tools/clean_runtime_gate.rb/source_tree_digest: sorted SHA256 listing
-  # lines over lib/** and examples/** regular files, hashed again.
-  def self.source_tree_sha256(root)
-    files = Dir.chdir(root) do
-      Dir.glob("{lib,examples}/**/*", File::FNM_DOTMATCH)
+  # Candidate source-tree closure exactly as packaged by tools/package.sh:
+  # lib/** unchanged, examples/stdio_server.rb and
+  # examples/stdio_server/tools/*.rb unchanged, and
+  # examples/stdio_server/session.jsonl staged at examples/session.jsonl
+  # (examples/README.md and other repo-only example docs are not part of
+  # the packaged source closure). Same sorted "sha256  path" listing
+  # hashed again as tools/dist_verify.sh tree_digest and
+  # tools/package.sh source_tree_sha; this makes the native-test report
+  # comparable to the candidate artifact source_tree_sha256.
+  def self.source_tree_pairs(root)
+    pairs = []
+    lib_files = Dir.chdir(root) do
+      Dir.glob("lib/**/*", File::FNM_DOTMATCH)
          .select { |f| File.lstat(f).file? rescue false }
          .sort
     end
-    listing = files.map do |rel|
-      "#{Digest::SHA256.file(File.join(root, rel)).hexdigest}  #{rel}\n"
+    lib_files.each { |rel| pairs << [rel, rel] }
+    pairs << ["examples/stdio_server.rb", "examples/stdio_server.rb"] if File.file?(File.join(root, "examples/stdio_server.rb"))
+    tools = Dir.chdir(root) { Dir.glob("examples/stdio_server/tools/*.rb").sort }
+    tools.each do |rel|
+      pairs << [rel, rel] if File.file?(File.join(root, rel))
+    end
+    session = "examples/stdio_server/session.jsonl"
+    if File.file?(File.join(root, session))
+      pairs << ["examples/session.jsonl", session]
+    end
+    pairs.sort_by { |packaged, _source| packaged }
+  end
+
+  def self.source_tree_sha256(root)
+    listing = source_tree_pairs(root).map do |packaged, source|
+      "#{Digest::SHA256.file(File.join(root, source)).hexdigest}  #{packaged}\n"
     end.join
     Digest::SHA256.hexdigest(listing)
   end
@@ -408,6 +429,24 @@ module NativeTest
                   doc["pins"].is_a?(Hash) && doc["pins"].size == 5 &&
                   doc["platform"].is_a?(Hash) && doc["compiler"]["version"].to_s.include?("fake-spinel"),
                   "report JSON records source tree/pins/cases/compiler for PASS")
+
+      # Source closure maps repo layout to packaged layout (session
+      # rename; repo-only examples/README.md excluded).
+      clear.call
+      write.call("examples/stdio_server.rb", "# consumer\n")
+      write.call("examples/stdio_server/tools/echo_tool.rb", "# tool\n")
+      write.call("examples/stdio_server/session.jsonl", "{\"session\":true}\n")
+      write.call("examples/README.md", "repo-only docs\n")
+      expected_pairs = [
+        ["examples/session.jsonl", File.join(root, "examples/stdio_server/session.jsonl")],
+        ["examples/stdio_server.rb", File.join(root, "examples/stdio_server.rb")],
+        ["examples/stdio_server/tools/echo_tool.rb", File.join(root, "examples/stdio_server/tools/echo_tool.rb")]
+      ]
+      expected_listing = expected_pairs.sort_by(&:first).map do |packaged, source|
+        "#{Digest::SHA256.file(source).hexdigest}  #{packaged}\n"
+      end.join
+      report.call(source_tree_sha256(root) == Digest::SHA256.hexdigest(expected_listing),
+                  "source closure digest matches packaged layout (session rename, README excluded)")
     end
 
     puts "native-test self-test: #{pass} ok / #{fail_count} bad"
