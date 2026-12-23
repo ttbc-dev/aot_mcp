@@ -110,9 +110,10 @@ Dir.mktmpdir("clean-runtime-controls") do |dir|
       tar = fabricate_tarball(File.join(dir, "dep-pkg"), binary_path: dep_bin)
       out, err, st = run_cmd({}, "bash", INSPECT, tar)
       text = out + err
+      detail = text.lines.grep(/FAIL/).first&.strip.to_s.gsub(dir, "<tmp>")
       report("inspect rejects unexpected runtime dependency",
              !st.success? && text.match?(/disallowed dependency|unresolved dependency/),
-             text.lines.grep(/FAIL/).first&.strip)
+             detail)
     else
       report("inspect rejects unexpected runtime dependency", false, "cc link failed: #{e.lines.first&.strip}")
     end
@@ -269,7 +270,7 @@ Dir.mktmpdir("clean-runtime-controls") do |dir|
       tmpdir: File.join(hang_dir, "tmp")
     )
     res = CleanRuntime.run_bounded(
-      env, [hang_bin], chdir: File.join(hang_dir, "run"), deadline: 1,
+      env, [hang_bin], chdir: File.join(hang_dir, "run"), deadline: 2,
       stdout_path: stdout_path, stderr_path: stderr_path
     )
     child_pid = File.file?(pid_file) ? File.read(pid_file).strip.to_i : nil
