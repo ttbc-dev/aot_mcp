@@ -1,0 +1,3347 @@
+{
+  "schema": "ruby-mcp-measurement-report/1",
+  "profile": "product",
+  "status": "PASS",
+  "recorded_at": "2026-12-23T09:49:06Z",
+  "version": "0.0.0",
+  "platform": {
+    "system": "Darwin",
+    "release": "25.6.0",
+    "version": "Darwin Kernel Version 25.6.0: Tue Aug 18 17:51:14 PDT 2026; root:xnu-12377.161.15.700.19~2/RELEASE_ARM64_T8140",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 6,
+    "os_pretty_name": null,
+    "macos_version": "26.7.1",
+    "python": "3.14.7",
+    "python_implementation": "CPython"
+  },
+  "runner": {},
+  "clock": {
+    "monotonic": "time.perf_counter",
+    "unit": "milliseconds",
+    "deadline_seconds": 30.0
+  },
+  "sampling": {
+    "cold_definition": "Each sample launches a fresh server process (cold process). No in-process warmup is used. OS page cache is not dropped.",
+    "warmup_definition": "1 initial sample(s) per workload are run and validated but discarded from the summary to reduce first-run cache noise; their raw readings are retained under warmup_samples.",
+    "warmup_samples_per_workload": 1,
+    "measured_samples_per_workload": 30,
+    "warmup_recorded_separately": true,
+    "os_page_cache": "not dropped",
+    "dispersion_method": "min/median/p95/max/mean; p95 is nearest-rank (ceil(0.95*n)-th sorted value)"
+  },
+  "toolchain": {
+    "pins_file": "docs/pins/toolchain.json",
+    "pins": {
+      "protocol_revision": "2025-11-25",
+      "spinel_ref": "master-22e95820",
+      "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+      "cruby_development": "4.0.10",
+      "cruby_minimum_series": "3.4.13"
+    }
+  },
+  "artifact": {
+    "tarball": {
+      "path": "build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz",
+      "bytes": 1154077,
+      "sha256": "sha256:204d99bebbec6679832ea80b74779eaffdf91cf1b0f5d7d266921e9814c2c6a5"
+    },
+    "binary": {
+      "path": "<extracted-candidate>/bin/mcp-example-server",
+      "bytes": 2757696,
+      "sha256": "sha256:391dcdd206060ba9135b0265316d7ebedbab465bcbb95294ad3e6fd182af7a64"
+    },
+    "session": {
+      "path": "<extracted-candidate>/examples/session.jsonl",
+      "bytes": 559,
+      "sha256": "sha256:8b52d225b1ad316f8c0aec1c6505c3c18d0a056d3462cffba9c017d9f2b0cd8f"
+    },
+    "extracted_install_bytes": 3011109,
+    "binary_sha256_matches_tarball": true,
+    "session_sha256_matches_tarball": true
+  },
+  "sizes": {
+    "unit": "bytes",
+    "bytes_definition": "tarball_archive_bytes = compressed candidate .tar.gz bytes; binary_bytes = extracted native server binary bytes; extracted_install_bytes = sum of regular file bytes in the extracted candidate tree",
+    "tarball_archive_bytes": 1154077,
+    "binary_bytes": 2757696,
+    "extracted_install_bytes": 3011109
+  },
+  "binary": {
+    "path": "<extracted-candidate>/bin/mcp-example-server",
+    "bytes": 2757696,
+    "sha256": "sha256:391dcdd206060ba9135b0265316d7ebedbab465bcbb95294ad3e6fd182af7a64"
+  },
+  "package": {
+    "tarball": "build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz",
+    "tarball_bytes": 1154077,
+    "tarball_sha256": "sha256:204d99bebbec6679832ea80b74779eaffdf91cf1b0f5d7d266921e9814c2c6a5",
+    "extracted_tree_bytes": 3011109,
+    "extracted_binary_sha256": "sha256:391dcdd206060ba9135b0265316d7ebedbab465bcbb95294ad3e6fd182af7a64",
+    "packaged_session_sha256": "sha256:8b52d225b1ad316f8c0aec1c6505c3c18d0a056d3462cffba9c017d9f2b0cd8f",
+    "binary_matches_shipped": true,
+    "session_matches_shipped": true
+  },
+  "rss_unit": "bytes",
+  "rss_scale_to_bytes": 1,
+  "rss_unit_definition": "os.wait4 rusage.ru_maxrss raw value: Darwin bytes (scale 1), Linux kilobytes (scale 1024); rss_bytes is computed from max_rss_raw and checked per sample",
+  "samples_per_workload": 30,
+  "warmup_samples_per_workload": 1,
+  "inputs": {
+    "session": {
+      "path": "<extracted-candidate>/examples/session.jsonl",
+      "bytes": 559,
+      "sha256": "sha256:8b52d225b1ad316f8c0aec1c6505c3c18d0a056d3462cffba9c017d9f2b0cd8f"
+    },
+    "bulk_session": {
+      "path": ".tmp/m3f-reverify/bulk-session.jsonl",
+      "calls": 200,
+      "bytes": 21199,
+      "sha256": "sha256:2994dc2631f8fd75eb7b81102ea5d3420efe1667be2dee49483b39ea0f22907f",
+      "generator": "tools/measure.py make_bulk_session (deterministic, seed-free)"
+    }
+  },
+  "workloads": {
+    "cold-start-eof": {
+      "status": "PASS",
+      "stdin": null,
+      "interactive": false,
+      "metric": "wall_ms",
+      "metric_definition": "spawn to process exit (stdin file/EOF closed before wait)",
+      "warmup_samples": [
+        {
+          "wall_ms": 217.271,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4292608,
+          "rss_bytes": 4292608,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        }
+      ],
+      "samples": [
+        {
+          "wall_ms": 11.217,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4292608,
+          "rss_bytes": 4292608,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 7.4,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4276224,
+          "rss_bytes": 4276224,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 7.551,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4276224,
+          "rss_bytes": 4276224,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 8.098,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4292608,
+          "rss_bytes": 4292608,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 9.322,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4276224,
+          "rss_bytes": 4276224,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 6.398,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4276224,
+          "rss_bytes": 4276224,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 9.183,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4292608,
+          "rss_bytes": 4292608,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 9.467,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4276224,
+          "rss_bytes": 4276224,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 11.754,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4292608,
+          "rss_bytes": 4292608,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 7.826,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4276224,
+          "rss_bytes": 4276224,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 7.086,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4292608,
+          "rss_bytes": 4292608,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 7.744,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4292608,
+          "rss_bytes": 4292608,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 6.197,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4276224,
+          "rss_bytes": 4276224,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 8.817,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4276224,
+          "rss_bytes": 4276224,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 14.353,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4276224,
+          "rss_bytes": 4276224,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 7.757,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4276224,
+          "rss_bytes": 4276224,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 8.72,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4292608,
+          "rss_bytes": 4292608,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 7.397,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4276224,
+          "rss_bytes": 4276224,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 8.52,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4276224,
+          "rss_bytes": 4276224,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 7.414,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4276224,
+          "rss_bytes": 4276224,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 9.364,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4292608,
+          "rss_bytes": 4292608,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 11.827,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4276224,
+          "rss_bytes": 4276224,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 7.484,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4308992,
+          "rss_bytes": 4308992,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 8.031,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4276224,
+          "rss_bytes": 4276224,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 9.297,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4276224,
+          "rss_bytes": 4276224,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 14.469,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4292608,
+          "rss_bytes": 4292608,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 9.638,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4292608,
+          "rss_bytes": 4292608,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 7.45,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4276224,
+          "rss_bytes": 4276224,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 11.37,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4276224,
+          "rss_bytes": 4276224,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        },
+        {
+          "wall_ms": 7.481,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4292608,
+          "rss_bytes": 4292608,
+          "stderr_bytes": 0,
+          "stdout_lines": 0,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 0,
+            "observed_responses": 0
+          }
+        }
+      ],
+      "summary": {
+        "n": 30,
+        "timing_metric": "wall_ms",
+        "timing_ms": {
+          "min": 6.197,
+          "median": 8.309,
+          "p95": 14.353,
+          "max": 14.469,
+          "mean": 8.954,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "wall_ms": {
+          "min": 6.197,
+          "median": 8.309,
+          "p95": 14.353,
+          "max": 14.469,
+          "mean": 8.954,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "max_rss_raw": {
+          "min": 4276224.0,
+          "median": 4276224.0,
+          "p95": 4292608.0,
+          "max": 4308992.0,
+          "mean": 4283323.733,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "max_rss_bytes": {
+          "min": 4276224.0,
+          "median": 4276224.0,
+          "p95": 4292608.0,
+          "max": 4308992.0,
+          "mean": 4283323.733,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "rss_unit": "bytes",
+        "rss_scale_to_bytes": 1,
+        "exits": [
+          0
+        ],
+        "all_validated": true
+      },
+      "validation": {
+        "ok": true,
+        "oracle": "product-semantic-v1",
+        "expected_responses": 0,
+        "all_samples_validated": true
+      }
+    },
+    "cold-start-initialize": {
+      "status": "PASS",
+      "stdin": null,
+      "interactive": true,
+      "metric": "initialize_ms",
+      "metric_definition": "spawn (before Popen) to complete initialize response line received from stdout (validated immediately after; invalid samples are rejected)",
+      "warmup_samples": [
+        {
+          "wall_ms": 9.898,
+          "initialize_ms": 8.545,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4407296,
+          "rss_bytes": 4407296,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        }
+      ],
+      "samples": [
+        {
+          "wall_ms": 9.774,
+          "initialize_ms": 8.522,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4440064,
+          "rss_bytes": 4440064,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 12.373,
+          "initialize_ms": 7.549,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 11.437,
+          "initialize_ms": 10.348,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 9.879,
+          "initialize_ms": 9.16,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 7.766,
+          "initialize_ms": 6.722,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4407296,
+          "rss_bytes": 4407296,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 10.198,
+          "initialize_ms": 9.163,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4407296,
+          "rss_bytes": 4407296,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 7.768,
+          "initialize_ms": 6.819,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4407296,
+          "rss_bytes": 4407296,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 9.788,
+          "initialize_ms": 8.83,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 13.213,
+          "initialize_ms": 8.081,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4440064,
+          "rss_bytes": 4440064,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 15.941,
+          "initialize_ms": 8.985,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4407296,
+          "rss_bytes": 4407296,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 7.641,
+          "initialize_ms": 5.891,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 12.11,
+          "initialize_ms": 5.865,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4407296,
+          "rss_bytes": 4407296,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 8.729,
+          "initialize_ms": 5.442,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 13.948,
+          "initialize_ms": 9.802,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4407296,
+          "rss_bytes": 4407296,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 10.845,
+          "initialize_ms": 9.874,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 6.928,
+          "initialize_ms": 5.856,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 10.986,
+          "initialize_ms": 9.538,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4440064,
+          "rss_bytes": 4440064,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 14.902,
+          "initialize_ms": 13.965,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4440064,
+          "rss_bytes": 4440064,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 10.511,
+          "initialize_ms": 6.805,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4407296,
+          "rss_bytes": 4407296,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 7.577,
+          "initialize_ms": 6.778,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 8.058,
+          "initialize_ms": 7.107,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4440064,
+          "rss_bytes": 4440064,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 11.428,
+          "initialize_ms": 10.391,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4407296,
+          "rss_bytes": 4407296,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 11.031,
+          "initialize_ms": 9.997,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 12.22,
+          "initialize_ms": 11.155,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4440064,
+          "rss_bytes": 4440064,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 9.609,
+          "initialize_ms": 8.512,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 8.873,
+          "initialize_ms": 7.869,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 9.953,
+          "initialize_ms": 9.317,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 8.049,
+          "initialize_ms": 7.085,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4440064,
+          "rss_bytes": 4440064,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 10.964,
+          "initialize_ms": 10.218,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4407296,
+          "rss_bytes": 4407296,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        },
+        {
+          "wall_ms": 7.97,
+          "initialize_ms": 6.971,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 1,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 1,
+            "observed_responses": 1
+          }
+        }
+      ],
+      "summary": {
+        "n": 30,
+        "timing_metric": "initialize_ms",
+        "timing_ms": {
+          "min": 5.442,
+          "median": 8.517,
+          "p95": 11.155,
+          "max": 13.965,
+          "mean": 8.421,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "wall_ms": {
+          "min": 6.928,
+          "median": 10.075,
+          "p95": 14.902,
+          "max": 15.941,
+          "mean": 10.349,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "max_rss_raw": {
+          "min": 4407296.0,
+          "median": 4423680.0,
+          "p95": 4440064.0,
+          "max": 4440064.0,
+          "mean": 4422587.733,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "max_rss_bytes": {
+          "min": 4407296.0,
+          "median": 4423680.0,
+          "p95": 4440064.0,
+          "max": 4440064.0,
+          "mean": 4422587.733,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "rss_unit": "bytes",
+        "rss_scale_to_bytes": 1,
+        "exits": [
+          0
+        ],
+        "all_validated": true
+      },
+      "validation": {
+        "ok": true,
+        "oracle": "product-semantic-v1",
+        "expected_responses": 1,
+        "all_samples_validated": true
+      }
+    },
+    "idle-ping": {
+      "status": "PASS",
+      "stdin": null,
+      "interactive": true,
+      "metric": "ping_ms",
+      "metric_definition": "immediately before writing the ping request frame to complete ping response line received from stdout (validated immediately after)",
+      "warmup_samples": [
+        {
+          "wall_ms": 11.167,
+          "ping_ms": 0.113,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4440064,
+          "rss_bytes": 4440064,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        }
+      ],
+      "samples": [
+        {
+          "wall_ms": 11.863,
+          "ping_ms": 0.12,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 9.201,
+          "ping_ms": 0.15,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 7.855,
+          "ping_ms": 0.059,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 9.143,
+          "ping_ms": 0.084,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 10.644,
+          "ping_ms": 0.086,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4407296,
+          "rss_bytes": 4407296,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 9.32,
+          "ping_ms": 0.081,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 11.189,
+          "ping_ms": 0.089,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4407296,
+          "rss_bytes": 4407296,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 8.292,
+          "ping_ms": 0.087,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4407296,
+          "rss_bytes": 4407296,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 13.768,
+          "ping_ms": 0.088,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 10.207,
+          "ping_ms": 0.059,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4407296,
+          "rss_bytes": 4407296,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 7.526,
+          "ping_ms": 0.106,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 13.858,
+          "ping_ms": 0.185,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4456448,
+          "rss_bytes": 4456448,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 9.606,
+          "ping_ms": 0.083,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 8.085,
+          "ping_ms": 0.102,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4407296,
+          "rss_bytes": 4407296,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 8.986,
+          "ping_ms": 0.127,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 16.029,
+          "ping_ms": 0.179,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 9.457,
+          "ping_ms": 0.072,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4407296,
+          "rss_bytes": 4407296,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 13.426,
+          "ping_ms": 0.488,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4407296,
+          "rss_bytes": 4407296,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 12.184,
+          "ping_ms": 0.088,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 8.418,
+          "ping_ms": 0.104,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 9.739,
+          "ping_ms": 0.1,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 11.476,
+          "ping_ms": 0.304,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4407296,
+          "rss_bytes": 4407296,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 9.419,
+          "ping_ms": 0.091,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4407296,
+          "rss_bytes": 4407296,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 12.905,
+          "ping_ms": 0.788,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4440064,
+          "rss_bytes": 4440064,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 13.729,
+          "ping_ms": 0.303,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4440064,
+          "rss_bytes": 4440064,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 7.353,
+          "ping_ms": 0.07,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 6.542,
+          "ping_ms": 0.074,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 7.017,
+          "ping_ms": 0.079,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 8.382,
+          "ping_ms": 0.174,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4423680,
+          "rss_bytes": 4423680,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 9.393,
+          "ping_ms": 0.092,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4407296,
+          "rss_bytes": 4407296,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        }
+      ],
+      "summary": {
+        "n": 30,
+        "timing_metric": "ping_ms",
+        "timing_ms": {
+          "min": 0.059,
+          "median": 0.091,
+          "p95": 0.488,
+          "max": 0.788,
+          "mean": 0.15,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "wall_ms": {
+          "min": 6.542,
+          "median": 9.438,
+          "p95": 13.858,
+          "max": 16.029,
+          "mean": 10.167,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "max_rss_raw": {
+          "min": 4407296.0,
+          "median": 4423680.0,
+          "p95": 4440064.0,
+          "max": 4456448.0,
+          "mean": 4420403.2,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "max_rss_bytes": {
+          "min": 4407296.0,
+          "median": 4423680.0,
+          "p95": 4440064.0,
+          "max": 4456448.0,
+          "mean": 4420403.2,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "rss_unit": "bytes",
+        "rss_scale_to_bytes": 1,
+        "exits": [
+          0
+        ],
+        "all_validated": true
+      },
+      "validation": {
+        "ok": true,
+        "oracle": "product-semantic-v1",
+        "expected_responses": 2,
+        "all_samples_validated": true
+      }
+    },
+    "reference-call-echo": {
+      "status": "PASS",
+      "stdin": null,
+      "interactive": true,
+      "metric": "call_ms",
+      "metric_definition": "immediately before writing the tools/call echo frame to complete echo response line received from stdout (validated immediately after)",
+      "warmup_samples": [
+        {
+          "wall_ms": 9.574,
+          "call_ms": 0.275,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4538368,
+          "rss_bytes": 4538368,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        }
+      ],
+      "samples": [
+        {
+          "wall_ms": 12.524,
+          "call_ms": 0.435,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4521984,
+          "rss_bytes": 4521984,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 10.673,
+          "call_ms": 0.194,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4505600,
+          "rss_bytes": 4505600,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 8.002,
+          "call_ms": 0.299,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4489216,
+          "rss_bytes": 4489216,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 10.309,
+          "call_ms": 0.238,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4489216,
+          "rss_bytes": 4489216,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 14.271,
+          "call_ms": 0.727,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4521984,
+          "rss_bytes": 4521984,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 8.625,
+          "call_ms": 0.312,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4489216,
+          "rss_bytes": 4489216,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 9.776,
+          "call_ms": 0.189,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4505600,
+          "rss_bytes": 4505600,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 8.065,
+          "call_ms": 0.206,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4505600,
+          "rss_bytes": 4505600,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 8.985,
+          "call_ms": 0.172,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4505600,
+          "rss_bytes": 4505600,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 9.117,
+          "call_ms": 0.198,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4521984,
+          "rss_bytes": 4521984,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 9.187,
+          "call_ms": 0.216,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4521984,
+          "rss_bytes": 4521984,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 10.558,
+          "call_ms": 0.275,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4505600,
+          "rss_bytes": 4505600,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 11.279,
+          "call_ms": 0.256,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4505600,
+          "rss_bytes": 4505600,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 8.933,
+          "call_ms": 0.232,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4505600,
+          "rss_bytes": 4505600,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 8.865,
+          "call_ms": 0.381,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4505600,
+          "rss_bytes": 4505600,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 10.927,
+          "call_ms": 0.491,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4521984,
+          "rss_bytes": 4521984,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 9.375,
+          "call_ms": 0.205,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4505600,
+          "rss_bytes": 4505600,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 11.128,
+          "call_ms": 0.239,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4521984,
+          "rss_bytes": 4521984,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 8.345,
+          "call_ms": 0.218,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4521984,
+          "rss_bytes": 4521984,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 9.361,
+          "call_ms": 0.227,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4505600,
+          "rss_bytes": 4505600,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 8.517,
+          "call_ms": 0.275,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4505600,
+          "rss_bytes": 4505600,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 8.86,
+          "call_ms": 0.434,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4505600,
+          "rss_bytes": 4505600,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 8.611,
+          "call_ms": 0.269,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4489216,
+          "rss_bytes": 4489216,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 9.32,
+          "call_ms": 0.252,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4489216,
+          "rss_bytes": 4489216,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 11.824,
+          "call_ms": 0.417,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4505600,
+          "rss_bytes": 4505600,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 9.394,
+          "call_ms": 0.212,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4505600,
+          "rss_bytes": 4505600,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 10.903,
+          "call_ms": 0.166,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4521984,
+          "rss_bytes": 4521984,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 8.43,
+          "call_ms": 0.274,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4538368,
+          "rss_bytes": 4538368,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 10.582,
+          "call_ms": 0.225,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4521984,
+          "rss_bytes": 4521984,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        },
+        {
+          "wall_ms": 10.019,
+          "call_ms": 0.167,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4505600,
+          "rss_bytes": 4505600,
+          "stderr_bytes": 0,
+          "stdout_lines": 2,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 2,
+            "observed_responses": 2
+          }
+        }
+      ],
+      "summary": {
+        "n": 30,
+        "timing_metric": "call_ms",
+        "timing_ms": {
+          "min": 0.166,
+          "median": 0.238,
+          "p95": 0.491,
+          "max": 0.727,
+          "mean": 0.28,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "wall_ms": {
+          "min": 8.002,
+          "median": 9.368,
+          "p95": 12.524,
+          "max": 14.271,
+          "mean": 9.825,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "max_rss_raw": {
+          "min": 4489216.0,
+          "median": 4505600.0,
+          "p95": 4521984.0,
+          "max": 4538368.0,
+          "mean": 4508876.8,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "max_rss_bytes": {
+          "min": 4489216.0,
+          "median": 4505600.0,
+          "p95": 4521984.0,
+          "max": 4538368.0,
+          "mean": 4508876.8,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "rss_unit": "bytes",
+        "rss_scale_to_bytes": 1,
+        "exits": [
+          0
+        ],
+        "all_validated": true
+      },
+      "validation": {
+        "ok": true,
+        "oracle": "product-semantic-v1",
+        "expected_responses": 2,
+        "all_samples_validated": true
+      }
+    },
+    "representative-session": {
+      "status": "PASS",
+      "stdin": "/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/measure-extract-o8yukp8c/mcp-example-server-0.0.0-darwin-arm64/examples/session.jsonl",
+      "interactive": false,
+      "metric": "wall_ms",
+      "metric_definition": "spawn to process exit (stdin file/EOF closed before wait)",
+      "warmup_samples": [
+        {
+          "wall_ms": 9.418,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4603904,
+          "rss_bytes": 4603904,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        }
+      ],
+      "samples": [
+        {
+          "wall_ms": 8.82,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4620288,
+          "rss_bytes": 4620288,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 10.569,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4603904,
+          "rss_bytes": 4603904,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 12.431,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4636672,
+          "rss_bytes": 4636672,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 10.65,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4636672,
+          "rss_bytes": 4636672,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 9.548,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4620288,
+          "rss_bytes": 4620288,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 7.855,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4587520,
+          "rss_bytes": 4587520,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 8.303,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4636672,
+          "rss_bytes": 4636672,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 9.991,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4620288,
+          "rss_bytes": 4620288,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 8.87,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4587520,
+          "rss_bytes": 4587520,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 9.727,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4587520,
+          "rss_bytes": 4587520,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 9.008,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4603904,
+          "rss_bytes": 4603904,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 9.799,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4636672,
+          "rss_bytes": 4636672,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 7.801,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4603904,
+          "rss_bytes": 4603904,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 9.553,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4620288,
+          "rss_bytes": 4620288,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 8.131,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4636672,
+          "rss_bytes": 4636672,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 9.176,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4587520,
+          "rss_bytes": 4587520,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 9.937,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4620288,
+          "rss_bytes": 4620288,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 8.27,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4636672,
+          "rss_bytes": 4636672,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 13.515,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4653056,
+          "rss_bytes": 4653056,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 9.48,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4603904,
+          "rss_bytes": 4603904,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 9.04,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4636672,
+          "rss_bytes": 4636672,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 8.928,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4620288,
+          "rss_bytes": 4620288,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 12.533,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4620288,
+          "rss_bytes": 4620288,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 9.086,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4620288,
+          "rss_bytes": 4620288,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 9.811,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4603904,
+          "rss_bytes": 4603904,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 10.231,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4620288,
+          "rss_bytes": 4620288,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 12.234,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4603904,
+          "rss_bytes": 4603904,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 11.036,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4587520,
+          "rss_bytes": 4587520,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 8.652,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4636672,
+          "rss_bytes": 4636672,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        },
+        {
+          "wall_ms": 22.183,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4620288,
+          "rss_bytes": 4620288,
+          "stderr_bytes": 0,
+          "stdout_lines": 5,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 5,
+            "observed_responses": 5
+          }
+        }
+      ],
+      "summary": {
+        "n": 30,
+        "timing_metric": "wall_ms",
+        "timing_ms": {
+          "min": 7.801,
+          "median": 9.55,
+          "p95": 13.515,
+          "max": 22.183,
+          "mean": 10.172,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "wall_ms": {
+          "min": 7.801,
+          "median": 9.55,
+          "p95": 13.515,
+          "max": 22.183,
+          "mean": 10.172,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "max_rss_raw": {
+          "min": 4587520.0,
+          "median": 4620288.0,
+          "p95": 4636672.0,
+          "max": 4653056.0,
+          "mean": 4617011.2,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "max_rss_bytes": {
+          "min": 4587520.0,
+          "median": 4620288.0,
+          "p95": 4636672.0,
+          "max": 4653056.0,
+          "mean": 4617011.2,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "rss_unit": "bytes",
+        "rss_scale_to_bytes": 1,
+        "exits": [
+          0
+        ],
+        "all_validated": true
+      },
+      "validation": {
+        "ok": true,
+        "oracle": "product-semantic-v1",
+        "expected_responses": 5,
+        "all_samples_validated": true
+      }
+    },
+    "repeated-calls": {
+      "status": "PASS",
+      "stdin": "/Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-65/.tmp/m3f-reverify/bulk-session.jsonl",
+      "interactive": false,
+      "metric": "wall_ms",
+      "metric_definition": "spawn to process exit (stdin file/EOF closed before wait)",
+      "warmup_samples": [
+        {
+          "wall_ms": 50.61,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4849664,
+          "rss_bytes": 4849664,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        }
+      ],
+      "samples": [
+        {
+          "wall_ms": 20.492,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4849664,
+          "rss_bytes": 4849664,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 24.691,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4849664,
+          "rss_bytes": 4849664,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 22.803,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4833280,
+          "rss_bytes": 4833280,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 22.528,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4849664,
+          "rss_bytes": 4849664,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 22.808,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4833280,
+          "rss_bytes": 4833280,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 23.763,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4849664,
+          "rss_bytes": 4849664,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 21.159,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4816896,
+          "rss_bytes": 4816896,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 21.362,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4849664,
+          "rss_bytes": 4849664,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 27.766,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4849664,
+          "rss_bytes": 4849664,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 21.883,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4849664,
+          "rss_bytes": 4849664,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 26.009,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4833280,
+          "rss_bytes": 4833280,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 25.471,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4833280,
+          "rss_bytes": 4833280,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 23.946,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4833280,
+          "rss_bytes": 4833280,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 21.335,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4800512,
+          "rss_bytes": 4800512,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 23.877,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4816896,
+          "rss_bytes": 4816896,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 23.426,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4849664,
+          "rss_bytes": 4849664,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 175.344,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4833280,
+          "rss_bytes": 4833280,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 16.107,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4816896,
+          "rss_bytes": 4816896,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 19.693,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4833280,
+          "rss_bytes": 4833280,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 26.061,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4816896,
+          "rss_bytes": 4816896,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 21.118,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4833280,
+          "rss_bytes": 4833280,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 21.698,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4833280,
+          "rss_bytes": 4833280,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 24.659,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4833280,
+          "rss_bytes": 4833280,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 18.269,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4816896,
+          "rss_bytes": 4816896,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 21.725,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4833280,
+          "rss_bytes": 4833280,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 23.392,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4833280,
+          "rss_bytes": 4833280,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 20.795,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4800512,
+          "rss_bytes": 4800512,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 22.09,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4833280,
+          "rss_bytes": 4833280,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 22.043,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4849664,
+          "rss_bytes": 4849664,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        },
+        {
+          "wall_ms": 21.258,
+          "exit": 0,
+          "timed_out": false,
+          "max_rss_raw": 4866048,
+          "rss_bytes": 4866048,
+          "stderr_bytes": 0,
+          "stdout_lines": 201,
+          "validation": {
+            "ok": true,
+            "errors": [],
+            "expected_responses": 201,
+            "observed_responses": 201
+          }
+        }
+      ],
+      "summary": {
+        "n": 30,
+        "timing_metric": "wall_ms",
+        "timing_ms": {
+          "min": 16.107,
+          "median": 22.309,
+          "p95": 27.766,
+          "max": 175.344,
+          "mean": 27.586,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "wall_ms": {
+          "min": 16.107,
+          "median": 22.309,
+          "p95": 27.766,
+          "max": 175.344,
+          "mean": 27.586,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "max_rss_raw": {
+          "min": 4800512.0,
+          "median": 4833280.0,
+          "p95": 4849664.0,
+          "max": 4866048.0,
+          "mean": 4834372.267,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "max_rss_bytes": {
+          "min": 4800512.0,
+          "median": 4833280.0,
+          "p95": 4849664.0,
+          "max": 4866048.0,
+          "mean": 4834372.267,
+          "p95_method": "nearest-rank (ceil(0.95*n)-th sorted value)"
+        },
+        "rss_unit": "bytes",
+        "rss_scale_to_bytes": 1,
+        "exits": [
+          0
+        ],
+        "all_validated": true
+      },
+      "validation": {
+        "ok": true,
+        "oracle": "product-semantic-v1",
+        "expected_responses": 201,
+        "all_samples_validated": true
+      },
+      "calls": 200,
+      "stdin_bytes": 21199,
+      "stdin_sha256": "sha256:2994dc2631f8fd75eb7b81102ea5d3420efe1667be2dee49483b39ea0f22907f"
+    }
+  }
+}
