@@ -1,4 +1,4 @@
-.PHONY: check native-probes native-smoke native-test spinel-compat spinel-compat-cruby stdio-probes slice-probes transport-test server-test wire-test sdk-smoke dist dist-inspect dist-smoke dist-verify dist-clean-runtime slice-dist slice-dist-inspect slice-dist-smoke slice-dist-measure slice-dist-verify toolchain-repros clean
+.PHONY: check native-probes native-smoke native-test spinel-compat spinel-compat-cruby stdio-probes slice-probes transport-test server-test wire-test sdk-smoke dist dist-inspect dist-smoke dist-verify dist-clean-runtime dist-measure slice-dist slice-dist-inspect slice-dist-smoke slice-dist-measure slice-dist-verify toolchain-repros clean
 
 RUBY ?= ruby
 # The default compiler is the pin resolved from docs/pins/toolchain.json —
@@ -399,6 +399,21 @@ dist-wire-parity: dist
 		--check $(DIST_WIRE_HOOK) \
 		--out .tmp/dist-wire-parity
 
+# M3-F product measurement observations (issue #65): composable --check
+# hook on the SAME candidate artifact dist_verify bound (no rebuild).
+# Runs the adapted tools/measure.py against the exact extracted
+# candidate (six fresh-process workloads, semantic validation, hard
+# deadlines, peak RSS + sizes), validates all required readings, runs
+# the negative controls, and writes gate-measurement.json/details JSON.
+# MEASURE_SAMPLES / MEASURE_WARMUP / MEASURE_BULK_CALLS override defaults.
+DIST_MEASURE_HOOK := 'measurement=$$RUBY "$$DIST_REPO_ROOT/tools/measure_gate.rb" --from-env$(if $(filter 1 yes true,$(REQUIRE)), --require,)'
+dist-measure: dist
+	RUBY="$(RUBY)" ./tools/dist_verify.sh "$(DIST_TARBALL)" \
+		$(if $(DIST_MANIFEST),--manifest "$(DIST_MANIFEST)",) \
+		$(if $(filter 1 yes true,$(REQUIRE)),--require,) \
+		--check $(DIST_MEASURE_HOOK) \
+		--out .tmp/dist-measure
+
 # Historical M0-F slice distribution (issue #7), preserved for
 # experiment reproducibility (issue #61): the slice artifact and its
 # verify chain are untouched under the slice-* names. The product
@@ -432,7 +447,7 @@ slice-dist-smoke: slice-dist
 slice-dist-measure: slice-dist
 	@./tools/dist_require.sh "$(SLICE_TARBALL)" slice-dist-measure || exit 1; \
 	[ -f "$(SLICE_TARBALL)" ] || exit 0; \
-	$(PYTHON) tools/measure.py --binary build/bin/mcp-slice-server \
+	$(PYTHON) tools/measure.py --profile slice --binary build/bin/mcp-slice-server \
 		--session experiments/vertical-slice/clean_session.jsonl \
 		--tarball "$(SLICE_TARBALL)" \
 		--out .tmp/measure/measure-$$(uname -s | tr '[:upper:]' '[:lower:]')-$$(uname -m).json

@@ -125,20 +125,22 @@ jobs:
             echo "node: $(node --version)"
             echo "npm: $(npm --version)"
           } | tee .tmp/evidence/node-versions.txt
-      - name: Verify the one artifact (inspect + clean smoke + manifest binding + CRuby source layout + M3-D wire parity/interop + M3-E clean runtime)
+      - name: Verify the one artifact (inspect + clean smoke + manifest binding + CRuby source layout + M3-D wire parity/interop + M3-E clean runtime + M3-F measurement)
         run: |
           mkdir -p .tmp/evidence
           # Build-once-verify-many: every check runs against the SAME
           # tarball and is bound to its SHA256 in the verification
           # manifest (issue #61). Composable gates on the same extracted
-          # candidate: M3-E clean-runtime/dependency/provenance (#64) and
+          # candidate: M3-E clean-runtime/dependency/provenance (#64),
           # M3-D cross-runtime wire parity + pinned ruby-sdk/Inspector
-          # clients (#63); measurement with #65.
+          # clients (#63), and M3-F product measurement observations
+          # (#65).
           export DIST_WIRE_RUBIES="3.4.13=${RUBY_34};4.0.10=${RUBY_40}"
           ./tools/dist_verify.sh "$(tools/dist_name.sh)" \
             --require \
             --check 'clean-runtime=bash "$DIST_REPO_ROOT/tools/clean_runtime_gate.sh" --from-env --require' \
             --check 'wire-parity=$RUBY "$DIST_REPO_ROOT/tools/wire_parity_gate.rb" --from-env --require' \
+            --check 'measurement=$RUBY "$DIST_REPO_ROOT/tools/measure_gate.rb" --from-env --require' \
             --out .tmp/evidence 2>&1 | tee .tmp/evidence/dist-verify.log
       - name: Toolchain divergence check (R01 / yield-ensure / I02)
         run: |

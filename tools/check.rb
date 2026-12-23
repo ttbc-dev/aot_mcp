@@ -253,7 +253,13 @@ def check_tool_selftests
     [{}, RUBY, "tools/dist_wire_driver.rb", "--self-test"],
     [{}, RUBY, "tools/inspector_client.rb", "--self-test"],
     [{}, RUBY, "tools/wire_parity_gate.rb", "--self-test"],
-    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/wire_parity_test.rb"]
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/wire_parity_test.rb"],
+    # M3-F product measurement harness negative controls (issue #65):
+    # fabricated fake servers/packages reject malformed/wrong/failed/
+    # timeout runs, wrong binary hashes and missing readings; unit
+    # conversion and report validation self-tests.
+    [{}, RUBY, "tools/measure_gate.rb", "--self-test"],
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/measurement_test.rb"]
   ]
   tools.each do |entry|
     env, cmd, script, *args = entry
