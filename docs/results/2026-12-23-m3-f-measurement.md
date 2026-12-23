@@ -8,7 +8,7 @@ below and are not mixed with the product candidate figures.
 
 Issue: #65 — M3-F: Measure product package size, startup and runtime
 resource usage. Candidate source revision
-`d96e52a1ff42a055270a0fcfbd4b17307a874fd6` (clean tree at every candidate build; includes #79 request-ID
+`16f75d9e77ea396e8f802b5d739a87c66d7e3790` (clean tree at every candidate build; includes #79 request-ID
 history cap removal, #64 clean-runtime gate, and the #65 measurement
 harness with its shadow-review fixes). Frozen contract:
 [m3-distribution-contract.md](../m3-distribution-contract.md).
@@ -23,10 +23,10 @@ harness with its shadow-review fixes). Frozen contract:
     arm64, 6 CPUs, CPython 3.14.6
   - CI `blacksmith-2vcpu-ubuntu-2404` — Ubuntu 24.04.4 LTS, Linux
     6.6.141 x86-64, 2 CPUs, CPython 3.12.3
-  - CI run [51423090910](https://github.com/ttbc-dev/ruby-mcp/actions/runs/51423090910)
-    (`workflow_dispatch` on `issue-65-agent` at `d96e52a`, #21 spend
+  - CI run [51430533131](https://github.com/ttbc-dev/ruby-mcp/actions/runs/51430533131)
+    (`workflow_dispatch` on `issue-65-agent` at `16f75d9`, #21 spend
     policy; both matrix legs green)
-- Source revision: `d96e52a1ff42a055270a0fcfbd4b17307a874fd6` (clean tree at candidate build;
+- Source revision: `16f75d9e77ea396e8f802b5d739a87c66d7e3790` (clean tree at candidate build;
   `package.sh` refuses a dirty tree). All three legs are bound to this
   revision and the same packaged source tree SHA256
   `021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2`.
@@ -72,7 +72,7 @@ harness with its shadow-review fixes). Frozen contract:
   `make dist`, then `dist_verify.sh --require` with the
   `clean-runtime`, `wire-parity` and `measurement` composable hooks
   against the same extracted tarball; evidence artifacts uploaded and
-  downloaded from run 51423090910.
+  downloaded from run 51430533131.
 
 - Authored inputs and harness provenance (all original plain
   Python/Ruby/shell; no third-party code copied):
@@ -150,9 +150,9 @@ harness with its shadow-review fixes). Frozen contract:
 
 | Platform / leg | Tarball SHA256 / bytes | Extracted binary SHA256 / bytes | Extracted install bytes | Packaged session SHA256 / bytes |
 | --- | --- | --- | --- | --- |
-| macOS arm64 (local, macOS 26.7.1) | `2b1983879c761793bb3fdf354d5435b52b3e49dbcc338a95e7e249054438135e` / 1,146,947 | `3dcdc29abf5ae01df3aff53ed24eed72692f3f96f2ea34d39b684281aa1bbd4b` / 2,741,184 | 2,994,597 | `8b52d225b1ad316f8c0aec1c6505c3c18d0a056d3462cffba9c017d9f2b0cd8f` / 559 |
-| macOS 15 arm64 (CI) | `79b7cb4289e347fe5807f17a8715653de4198bddefd1d60858a531f6a1470407` / 1,137,641 | `a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d` / 2,707,824 | 2,961,239 | `8b52d225b1ad316f8c0aec1c6505c3c18d0a056d3462cffba9c017d9f2b0cd8f` / 559 |
-| Linux x86-64 (CI) | `c06e9ddac3ef2f985688a5d23baff0d818dffcd27ab4f0e86e74288d84d56130` / 1,482,005 | `c3d750b5ac2d1270a65678f20983e80444695308f4f4385f38c8767a7040ba5f` / 3,729,320 | 3,982,899 | `8b52d225b1ad316f8c0aec1c6505c3c18d0a056d3462cffba9c017d9f2b0cd8f` / 559 |
+| macOS arm64 (local, macOS 26.7.1) | `a7eefc7fbbb730288dc5c55da6865434fa6b5d603f6880d93cd30fcbdfc1995e` / 1,146,946 | `3dcdc29abf5ae01df3aff53ed24eed72692f3f96f2ea34d39b684281aa1bbd4b` / 2,741,184 | 2,994,597 | `8b52d225b1ad316f8c0aec1c6505c3c18d0a056d3462cffba9c017d9f2b0cd8f` / 559 |
+| macOS 15 arm64 (CI) | `332ecb6a141696cb9d4eac21eae59e42edbf8f11cb7d233a9bb4feaa1f1eb787` / 1,137,644 | `a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d` / 2,707,824 | 2,961,239 | `8b52d225b1ad316f8c0aec1c6505c3c18d0a056d3462cffba9c017d9f2b0cd8f` / 559 |
+| Linux x86-64 (CI) | `0ab0f49e4e040514e97d8bc2be76da921798dc0036eaf5e510135449cba68271` / 1,481,150 | `c3d750b5ac2d1270a65678f20983e80444695308f4f4385f38c8767a7040ba5f` / 3,729,320 | 3,982,899 | `8b52d225b1ad316f8c0aec1c6505c3c18d0a056d3462cffba9c017d9f2b0cd8f` / 559 |
 
 Manifests and reports:
 [verification-manifest.json](2026-12-23-m3-f-measurement/verification-manifest.json),
@@ -168,7 +168,7 @@ bound to the same candidate; each gate report records both
 `measurement-run` and `measurement-negative-controls` PASS bound to the
 same candidate.
 
-## Observations (macOS arm64, local host, source `d96e52a`)
+## Observations (macOS arm64, local host, source `16f75d9`)
 
 Host: macOS 26.7.1 / Darwin 25.6.0 arm64, 6 CPUs, CPython 3.14.7.
 `n=30` measured samples per workload (+1 recorded warmup), all exit 0,
@@ -177,13 +177,13 @@ all semantic validations PASS. Peak RSS raw unit is bytes (scale 1);
 
 | Workload | Median ms | p95 ms | Min ms | Max ms | Peak RSS raw median (bytes) | Peak RSS max (bytes) | Peak RSS median (KiB) | Result |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `cold-start-eof` | 5.333 | 11.104 | 3.800 | 11.434 | 4,259,840 | 4,276,224 | 4160.000 | PASS (observation) |
-| `cold-start-initialize` | 5.104 | 10.516 | 3.718 | 11.394 | 4,341,760 | 4,374,528 | 4240.000 | PASS (observation) |
-| `idle-ping` | 0.040 | 0.139 | 0.031 | 0.552 | 4,341,760 | 4,374,528 | 4240.000 | PASS (observation) |
-| `reference-call-echo` | 0.100 | 0.201 | 0.087 | 0.249 | 4,472,832 | 4,521,984 | 4368.000 | PASS (observation) |
-| `representative-session` | 5.143 | 11.693 | 4.285 | 12.887 | 4,587,520 | 4,620,288 | 4480.000 | PASS (observation) |
-| `initialize-list-one-call` | 4.479 | 7.150 | 4.051 | 9.472 | 4,538,368 | 4,538,368 | 4432.000 | PASS (observation) |
-| `repeated-calls` | 15.237 | 23.918 | 13.406 | 36.609 | 4,800,512 | 4,833,280 | 4688.000 | PASS (observation) |
+| `cold-start-eof` | 11.434 | 50.891 | 7.093 | 59.295 | 4,259,840 | 4,276,224 | 4160.000 | PASS (observation) |
+| `cold-start-initialize` | 12.919 | 29.990 | 6.753 | 30.130 | 4,358,144 | 4,390,912 | 4256.000 | PASS (observation) |
+| `idle-ping` | 0.128 | 3.661 | 0.056 | 3.883 | 4,358,144 | 4,374,528 | 4256.000 | PASS (observation) |
+| `reference-call-echo` | 0.371 | 7.018 | 0.174 | 8.435 | 4,489,216 | 4,521,984 | 4384.000 | PASS (observation) |
+| `representative-session` | 13.726 | 40.215 | 7.914 | 51.882 | 4,603,904 | 4,636,672 | 4496.000 | PASS (observation) |
+| `initialize-list-one-call` | 14.033 | 33.576 | 7.856 | 34.582 | 4,538,368 | 4,587,520 | 4432.000 | PASS (observation) |
+| `repeated-calls` | 41.674 | 67.630 | 23.887 | 77.175 | 4,833,280 | 4,849,664 | 4720.000 | PASS (observation) |
 
 Noise: host variance is visible in the raw data (e.g. the
 `repeated-calls` maximum 36.609 ms vs median 15.237 ms). Raw per-sample
@@ -197,7 +197,7 @@ Logs: [dist-verify.log](2026-12-23-m3-f-measurement/dist-verify.log),
 [measurement-negative-controls.log](2026-12-23-m3-f-measurement/measurement-negative-controls.log),
 [reverify-against-recorded-manifest.log](2026-12-23-m3-f-measurement/reverify-against-recorded-manifest.log).
 
-## Observations (macOS 15 arm64, CI runner, source `d96e52a`)
+## Observations (macOS 15 arm64, CI runner, source `16f75d9`)
 
 Host: `blacksmith-6vcpu-macos-15` (macOS 15.7.4 / Darwin 24.6.0 arm64,
 6 CPUs, CPython 3.14.6). `n=30` measured samples per workload (+1
@@ -206,13 +206,13 @@ raw unit is bytes (scale 1); `max_rss_kib` = bytes / 1024.
 
 | Workload | Median ms | p95 ms | Min ms | Max ms | Peak RSS raw median (bytes) | Peak RSS max (bytes) | Peak RSS median (KiB) | Result |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `cold-start-eof` | 2.219 | 2.562 | 1.919 | 2.782 | 4,259,840 | 4,259,840 | 4160.000 | PASS (observation) |
-| `cold-start-initialize` | 2.215 | 2.716 | 1.921 | 2.820 | 4,325,376 | 4,341,760 | 4224.000 | PASS (observation) |
-| `idle-ping` | 0.059 | 0.074 | 0.036 | 0.092 | 4,358,144 | 4,358,144 | 4256.000 | PASS (observation) |
-| `reference-call-echo` | 0.114 | 0.139 | 0.074 | 0.163 | 4,538,368 | 4,571,136 | 4432.000 | PASS (observation) |
-| `representative-session` | 2.702 | 3.025 | 2.559 | 3.092 | 4,571,136 | 4,571,136 | 4464.000 | PASS (observation) |
-| `initialize-list-one-call` | 2.832 | 3.120 | 2.514 | 3.292 | 4,489,216 | 4,489,216 | 4384.000 | PASS (observation) |
-| `repeated-calls` | 9.076 | 9.770 | 7.672 | 9.834 | 4,685,824 | 4,685,824 | 4576.000 | PASS (observation) |
+| `cold-start-eof` | 1.865 | 2.048 | 1.763 | 2.087 | 4,259,840 | 4,259,840 | 4160.000 | PASS (observation) |
+| `cold-start-initialize` | 1.818 | 2.109 | 1.710 | 2.149 | 4,325,376 | 4,325,376 | 4224.000 | PASS (observation) |
+| `idle-ping` | 0.057 | 0.072 | 0.036 | 0.073 | 4,358,144 | 4,390,912 | 4256.000 | PASS (observation) |
+| `reference-call-echo` | 0.103 | 0.119 | 0.077 | 0.133 | 4,538,368 | 4,571,136 | 4432.000 | PASS (observation) |
+| `representative-session` | 2.127 | 2.215 | 2.031 | 2.232 | 4,571,136 | 4,571,136 | 4464.000 | PASS (observation) |
+| `initialize-list-one-call` | 2.083 | 2.614 | 1.939 | 2.642 | 4,489,216 | 4,489,216 | 4384.000 | PASS (observation) |
+| `repeated-calls` | 7.443 | 7.806 | 7.052 | 7.931 | 4,685,824 | 4,685,824 | 4576.000 | PASS (observation) |
 
 Evidence:
 [macos15-measurement-details.json](2026-12-23-m3-f-measurement/macos15-measurement-details.json),
@@ -225,7 +225,7 @@ CI verification manifest: 7/7 checks PASS (including `measurement`);
 62-case evidence join PASS:
 [macos15-evidence-aggregate.json](2026-12-23-m3-f-measurement/macos15-evidence-aggregate.json).
 
-## Observations (Linux x86-64, CI runner, source `d96e52a`)
+## Observations (Linux x86-64, CI runner, source `16f75d9`)
 
 Host: `blacksmith-2vcpu-ubuntu-2404` (Ubuntu 24.04.4 LTS, Linux 6.6.141
 x86-64, 2 CPUs, CPython 3.12.3). `n=30` measured samples per workload
@@ -235,15 +235,15 @@ Linux and is bytes / 1024 on Darwin.
 
 | Workload | Median ms | p95 ms | Min ms | Max ms | Peak RSS raw median (KiB) | Peak RSS max (KiB) | Peak RSS median (bytes) | Peak RSS median (KiB) | Result |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `cold-start-eof` | 0.991 | 1.570 | 0.907 | 1.653 | 24,692 | 24,692 | 25,284,608 | 24692.000 | PASS (observation) |
-| `cold-start-initialize` | 0.978 | 1.309 | 0.898 | 1.329 | 24,692 | 24,692 | 25,284,608 | 24692.000 | PASS (observation) |
-| `idle-ping` | 0.022 | 0.032 | 0.018 | 0.049 | 24,692 | 24,692 | 25,284,608 | 24692.000 | PASS (observation) |
-| `reference-call-echo` | 0.087 | 0.153 | 0.072 | 0.352 | 24,692 | 24,692 | 25,284,608 | 24692.000 | PASS (observation) |
-| `representative-session` | 1.375 | 1.682 | 1.293 | 1.981 | 24,692 | 24,692 | 25,284,608 | 24692.000 | PASS (observation) |
-| `initialize-list-one-call` | 1.293 | 1.738 | 1.199 | 1.781 | 24,692 | 24,692 | 25,284,608 | 24692.000 | PASS (observation) |
-| `repeated-calls` | 7.842 | 8.148 | 7.526 | 8.365 | 24,692 | 24,692 | 25,284,608 | 24692.000 | PASS (observation) |
+| `cold-start-eof` | 0.925 | 0.974 | 0.898 | 1.066 | 24,684 | 24,684 | 25,276,416 | 24684.000 | PASS (observation) |
+| `cold-start-initialize` | 0.913 | 0.973 | 0.879 | 1.005 | 24,684 | 24,684 | 25,276,416 | 24684.000 | PASS (observation) |
+| `idle-ping` | 0.018 | 0.021 | 0.018 | 0.023 | 24,684 | 24,684 | 25,276,416 | 24684.000 | PASS (observation) |
+| `reference-call-echo` | 0.072 | 0.139 | 0.068 | 0.146 | 24,684 | 24,684 | 25,276,416 | 24684.000 | PASS (observation) |
+| `representative-session` | 1.264 | 1.328 | 1.232 | 1.342 | 24,684 | 24,684 | 25,276,416 | 24684.000 | PASS (observation) |
+| `initialize-list-one-call` | 1.145 | 1.340 | 1.124 | 1.458 | 24,684 | 24,684 | 25,276,416 | 24684.000 | PASS (observation) |
+| `repeated-calls` | 7.168 | 7.305 | 7.106 | 8.005 | 24,684 | 24,684 | 25,276,416 | 24684.000 | PASS (observation) |
 
-Sanity check: `24,692 KiB × 1024 = 25,284,608 bytes`; the report's
+Sanity check: `24,684 KiB × 1024 = 25,276,416 bytes`; the report's
 `rss_scale_to_bytes: 1024`, `max_rss_bytes`, `max_rss_kib` and per-sample
 conversion checks passed. Evidence:
 [linux-measurement-details.json](2026-12-23-m3-f-measurement/linux-measurement-details.json),
@@ -260,9 +260,9 @@ CI verification manifest: 7/7 checks PASS (including `measurement`);
 
 | Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
-| Product measurement gate bound to candidate (local) | `measurement-run` + `measurement-negative-controls` PASS bound to tarball/binary/source tree/commit; all seven workloads present with n=30, warmup=1, semantic validation, raw samples, sizes, RSS raw/bytes/KiB, sizes, committed contract workload 3 | both PASS; 7-case evidence join PASS to tarball `2b1983879c76…`, binary `3dcdc29abf5a…`, source `d96e52a` | PASS | [dist-verify.log](2026-12-23-m3-f-measurement/dist-verify.log), [verification-manifest.json](2026-12-23-m3-f-measurement/verification-manifest.json), [gate-measurement.json](2026-12-23-m3-f-measurement/gate-measurement.json), [evidence-aggregate.json](2026-12-23-m3-f-measurement/evidence-aggregate.json) |
+| Product measurement gate bound to candidate (local) | `measurement-run` + `measurement-negative-controls` PASS bound to tarball/binary/source tree/commit; all seven workloads present with n=30, warmup=1, semantic validation, raw samples, sizes, RSS raw/bytes/KiB, sizes, committed contract workload 3 | both PASS; 7-case evidence join PASS to tarball `a7eefc7fbbb7…`, binary `3dcdc29abf5a…`, source `16f75d9` | PASS | [dist-verify.log](2026-12-23-m3-f-measurement/dist-verify.log), [verification-manifest.json](2026-12-23-m3-f-measurement/verification-manifest.json), [gate-measurement.json](2026-12-23-m3-f-measurement/gate-measurement.json), [evidence-aggregate.json](2026-12-23-m3-f-measurement/evidence-aggregate.json) |
 | Re-verify same archive against recorded manifest | `--manifest` + `--require` binds recorded candidate identity and reruns measurement | PASS, candidate manifest recorded, before/after integrity unchanged | PASS | [reverify-against-recorded-manifest.log](2026-12-23-m3-f-measurement/reverify-against-recorded-manifest.log), [reverification-manifest.json](2026-12-23-m3-f-measurement/reverification-manifest.json), [reverification-gate-measurement.json](2026-12-23-m3-f-measurement/reverification-gate-measurement.json) |
-| Measurement harness negative controls | malformed/failed/timeout run rejected, wrong binary rejected, unsafe archive members gated before extraction, malformed expected SHA cleanly rejected, dangling options rejected without stale outputs/nil crash, invalid args and stale report removed, missing readings rejected, unit conversion sanity | 19/19 controls PASS; `measure.py --self-test` 49/49; `measure_gate.rb --self-test` 19/19 | PASS | [measurement-negative-controls.log](2026-12-23-m3-f-measurement/measurement-negative-controls.log) |
+| Measurement harness negative controls | malformed/failed/timeout run rejected, wrong binary rejected, unsafe archive members gated before extraction, malformed expected SHA cleanly rejected, dangling options rejected without stale outputs/nil crash, invalid args and stale report removed, missing readings rejected, unit conversion sanity | 19/19 controls PASS; `measure.py --self-test` 49/49; `measure_gate.rb --self-test` 21/21 | PASS | [measurement-negative-controls.log](2026-12-23-m3-f-measurement/measurement-negative-controls.log) |
 | CI macOS 15 + Linux measurement gates | same candidate binding + required mode on both platforms | both PASS; 62-case evidence joins PASS per platform | PASS | [macos15-gate-measurement.json](2026-12-23-m3-f-measurement/macos15-gate-measurement.json), [linux-gate-measurement.json](2026-12-23-m3-f-measurement/linux-gate-measurement.json), [macos15-evidence-aggregate.json](2026-12-23-m3-f-measurement/macos15-evidence-aggregate.json), [linux-evidence-aggregate.json](2026-12-23-m3-f-measurement/linux-evidence-aggregate.json) |
 | `make check` @ CRuby 4.0.10 | all green including measurement harness controls | all green | PASS | [check-cruby-4.0.10.txt](2026-12-23-m3-f-measurement/check-cruby-4.0.10.txt) |
 | `make check` @ CRuby 3.4.13 | all green including measurement harness controls | all green | PASS | [check-cruby-3.4.13.txt](2026-12-23-m3-f-measurement/check-cruby-3.4.13.txt) |
@@ -303,7 +303,7 @@ reference session) and never measures the slice or a rebuilt binary.
 ## Bounded conclusion
 
 - Recorded reproducible observations for the exact post-#79 candidate
-  (`d96e52a`, packaged source tree `021212ef…`) on macOS arm64 (local
+  (`16f75d9`, packaged source tree `021212ef…`) on macOS arm64 (local
   and macOS 15 CI) and Linux x86-64 (CI): archive/binary/extracted
   install bytes, cold start/EOF, time to valid initialize, idle ping,
   reference echo call, representative list/call session, dedicated

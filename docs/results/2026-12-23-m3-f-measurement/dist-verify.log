@@ -1,10 +1,10 @@
 dist-verify: artifact
   tarball: build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz
-  tarball sha256: 2b1983879c761793bb3fdf354d5435b52b3e49dbcc338a95e7e249054438135e (1146947 bytes)
+  tarball sha256: a7eefc7fbbb730288dc5c55da6865434fa6b5d603f6880d93cd30fcbdfc1995e (1146946 bytes)
   binary sha256:  3dcdc29abf5ae01df3aff53ed24eed72692f3f96f2ea34d39b684281aa1bbd4b (2741184 bytes)
   source tree sha256: 021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2
 == build-manifest ==
-dist-manifest-check: PASS (artifact mcp-example-server-0.0.0-darwin-arm64, binary 3dcdc29abf5a…, commit d96e52a1ff42, spinel 22e958201836)
+dist-manifest-check: PASS (artifact mcp-example-server-0.0.0-darwin-arm64, binary 3dcdc29abf5a…, commit 16f75d9e77ea, spinel 22e958201836)
 -- build-manifest: PASS
 == inspect ==
 == contents (tar -tzf) ==
@@ -49,7 +49,7 @@ mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server
 == contents whitelist (anchored at mcp-example-server-0.0.0-darwin-arm64/) ==
 whitelist: ok
 == sizes ==
-tarball_bytes=1146947
+tarball_bytes=1146946
 binary_bytes=2741184
 extracted_tree_bytes=2994597
 == file type ==
@@ -144,6 +144,6 @@ verify_session: PASS
 == measurement ==
 measure-gate: measurement-negative-controls: PASS
 measure-gate: measurement-run: PASS
-measure-gate: PASS (gate report: /Users/shin/.herdr/worktrees/ruby-mcp/issue-65-agent/.tmp/m3f2-verify/gate-measurement.json)
+measure-gate: PASS (gate report: /Users/shin/.herdr/worktrees/ruby-mcp/issue-65-agent/.tmp/m3f3-verify/gate-measurement.json)
 -- measurement: PASS
-dist-verify: PASS (manifest: .tmp/m3f2-verify/manifest.json)
+dist-verify: PASS (manifest: .tmp/m3f3-verify/manifest.json)

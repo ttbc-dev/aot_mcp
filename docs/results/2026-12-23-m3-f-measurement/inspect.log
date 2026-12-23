@@ -40,7 +40,7 @@ mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server
 == contents whitelist (anchored at mcp-example-server-0.0.0-darwin-arm64/) ==
 whitelist: ok
 == sizes ==
-tarball_bytes=1146947
+tarball_bytes=1146946
 binary_bytes=2741184
 extracted_tree_bytes=2994597
 == file type ==
