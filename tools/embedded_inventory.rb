@@ -211,7 +211,9 @@ file_out, file_err, file_st = begin
 rescue Errno::ENOENT
   fail!("file(1) unavailable; cannot classify candidate binary as stripped or unstripped")
 end
-file_indicates_stripped = file_st.success? && file_out.downcase.include?("stripped")
+file_desc = file_out.downcase
+file_indicates_stripped = file_st.success? && file_desc.include?("stripped") &&
+                          !file_desc.include?("not stripped")
 nm_out, nm_err, nm_st = begin
   capture("nm", binary)
 rescue Errno::ENOENT
