@@ -1,0 +1,33 @@
+{
+  "schema": "ruby-mcp-evidence-inventory/1",
+  "cases": [
+    {
+      "name": "build-manifest",
+      "required": true
+    },
+    {
+      "name": "inspect",
+      "required": true
+    },
+    {
+      "name": "clean-smoke",
+      "required": true
+    },
+    {
+      "name": "cruby-source",
+      "required": true
+    },
+    {
+      "name": "measurement",
+      "required": true
+    },
+    {
+      "name": "measurement-run",
+      "required": true
+    },
+    {
+      "name": "measurement-negative-controls",
+      "required": true
+    }
+  ]
+}
