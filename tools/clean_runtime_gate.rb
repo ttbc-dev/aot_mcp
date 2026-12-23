@@ -348,7 +348,7 @@ neg_stderr = File.join(work_dir, "negative.stderr")
 neg_result = CleanRuntime.run_bounded(
   { "RUBY" => RbConfig.ruby },
   [RbConfig.ruby, File.join(repo_root, "test/cruby_only/clean_runtime_test.rb")],
-  chdir: repo_root, deadline: [deadline, 120].max,
+  chdir: repo_root, deadline: deadline,
   stdout_path: neg_stdout, stderr_path: neg_stderr,
   inherit_env: true
 )

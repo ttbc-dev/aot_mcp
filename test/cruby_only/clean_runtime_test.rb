@@ -677,11 +677,19 @@ Dir.mktmpdir("clean-runtime-stale") do |dir|
   )
   rel_cli_usage_ok = !st_rel_cli.success? && stale_gone.call(rel_cli_out, rel_cli_report)
 
-  # zero arguments under bash 3.2 + set -u: usage exit 2, default stale cleared
-  default_out = File.join(ROOT, ".tmp/clean-runtime")
+  # zero arguments under bash 3.2 + set -u: usage exit 2, default stale cleared.
+  # Run a copy of the wrapper in an isolated fake repo so the default out_dir
+  # never touches ROOT/.tmp/clean-runtime (which may be the active gate's own
+  # output directory when this test runs inside a gate invocation).
+  zero_repo = File.join(dir, "zero-repo")
+  FileUtils.mkdir_p(File.join(zero_repo, "tools"))
+  FileUtils.cp(GATE_SH, File.join(zero_repo, "tools/clean_runtime_gate.sh"))
+  FileUtils.cp(File.join(ROOT, "tools/dist_layout.sh"), File.join(zero_repo, "tools/dist_layout.sh"))
+  zero_gate = File.join(zero_repo, "tools/clean_runtime_gate.sh")
+  default_out = File.join(zero_repo, ".tmp/clean-runtime")
   default_report = File.join(default_out, "gate-clean-runtime.json")
   seed_stale.call(default_out, default_report)
-  _o, err_zero, st_zero = run_cmd({}, "bash", GATE_SH)
+  _o, err_zero, st_zero = run_cmd({}, "bash", zero_gate)
   zero_ok = st_zero.exitstatus == 2 && err_zero.include?("usage: clean_runtime_gate.sh") &&
             stale_gone.call(default_out, default_report)
 
