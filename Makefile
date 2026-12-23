@@ -423,8 +423,8 @@ M3_READINESS_DIR ?= docs/results/2026-12-23-m3-readiness
 m3-readiness:
 	ruby tools/m3_readiness_gate.rb \
 		--inventory "$(M3_READINESS_DIR)/evidence-inventory.json" \
-		--target "darwin-arm64=$(M3_READINESS_DIR)/macos15-evidence-aggregate.json,$(M3_READINESS_DIR)/macos15-native-test-report.json" \
-		--target "linux-x86_64=$(M3_READINESS_DIR)/linux-evidence-aggregate.json,$(M3_READINESS_DIR)/linux-native-test-report.json" \
+		--target "darwin-arm64=$(M3_READINESS_DIR)/macos15/evidence-aggregate.json,$(M3_READINESS_DIR)/macos15/native-test-report.json" \
+		--target "linux-x86_64=$(M3_READINESS_DIR)/linux/evidence-aggregate.json,$(M3_READINESS_DIR)/linux/native-test-report.json" \
 		--out "$(M3_READINESS_DIR)/m3-readiness-report.json" --require
 
 # Historical M0-F slice distribution (issue #7), preserved for

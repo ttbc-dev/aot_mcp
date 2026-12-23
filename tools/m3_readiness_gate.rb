@@ -29,6 +29,7 @@ require "time"
 require_relative "dist_candidate_check"
 require_relative "dist_evidence"
 require_relative "native_test"
+require_relative "test_discovery"
 
 ROOT = File.expand_path("..", __dir__)
 
@@ -200,7 +201,7 @@ module M3Readiness
     }
   end
 
-  def validate_native_report(doc, path, label, target, candidate, expected_repo)
+  def validate_native_report(doc, path, label, target, candidate, expected_repo, expected_entries)
     where = "native report #{label}"
     raise Error, "#{where} schema #{doc['schema'].inspect} != #{NATIVE_SCHEMA}" unless doc["schema"] == NATIVE_SCHEMA
     raise Error, "#{where} status #{doc['status'].inspect} != \"PASS\"" unless doc["status"] == "PASS"
@@ -226,9 +227,15 @@ module M3Readiness
     end
     entries = doc["entries_discovered"]
     raise Error, "#{where} entries_discovered must be a positive integer" unless entries.is_a?(Integer) && entries.positive?
+    expected_count = expected_entries.size
+    raise Error, "#{where} entries_discovered #{entries} != discovered product test entries #{expected_count}" unless entries == expected_count
     cases = doc["cases"]
     raise Error, "#{where} cases must be an object" unless cases.is_a?(Hash)
     raise Error, "#{where} cases count #{cases.size} != entries_discovered #{entries}" unless cases.size == entries
+    missing_tests = expected_entries - cases.keys
+    extra_tests = cases.keys - expected_entries
+    raise Error, "#{where} missing discovered test entry/entries: #{missing_tests.sort.join(', ')}" unless missing_tests.empty?
+    raise Error, "#{where} unexpected test entry/entries: #{extra_tests.sort.join(', ')}" unless extra_tests.empty?
     nonpass = cases.reject { |_entry, status| status == "PASS" }
     raise Error, "#{where} non-PASS case(s): #{nonpass.keys.sort.join(', ')}" unless nonpass.empty?
     failures = doc["failures"]
@@ -254,6 +261,8 @@ module M3Readiness
     raise Error, "inventory absent: #{inventory_path}" unless File.file?(inventory_path)
     expected_inventory = parse_inventory(inventory_path)
     expected_repo = expected_repo(root)
+    expected_entries = TestDiscovery.entries(root)
+    raise Error, "no product test entries discovered under #{root}/test" if expected_entries.empty?
 
     supplied = {}
     targets.each do |label, paths|
@@ -297,7 +306,7 @@ module M3Readiness
                                     expected_inventory)
       native_doc = parse_json(native_path, "native report #{label}")
       native_info = validate_native_report(native_doc, display_path(native_path, root), label,
-                                           target, agg_doc["candidate"], expected_repo)
+                                           target, agg_doc["candidate"], expected_repo, expected_entries)
       commits[label] = agg_doc["candidate"]["artifact_source_git_commit"]
       target_results[label] = {
         "status" => "PASS",
@@ -466,7 +475,10 @@ module M3Readiness
       root = File.join(dir, "repo")
       FileUtils.mkdir_p(File.join(root, "lib/ruby_mcp"))
       FileUtils.mkdir_p(File.join(root, "examples"))
+      FileUtils.mkdir_p(File.join(root, "test"))
       FileUtils.mkdir_p(File.join(root, "docs/pins"))
+      File.write(File.join(root, "test/a_test.rb"), "# fixture\n")
+      File.write(File.join(root, "test/b_test.rb"), "# fixture\n")
       File.write(File.join(root, "lib/ruby_mcp/version.rb"), "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
       File.write(File.join(root, "examples/stdio_server.rb"), "# fixture\n")
       pins_src = File.join(ROOT, "docs/pins/toolchain.json")
@@ -507,7 +519,7 @@ module M3Readiness
           "pins" => repo["pins"], "source_git_commit" => commit,
           "source_tree_sha256" => repo["source_tree_sha256"],
           "compiler" => { "version" => "spinel unreleased (#{repo['pins']['spinel_commit'][0, 8]}) [cc]" },
-          "entries_discovered" => 2, "cases" => { "a_test.rb" => "PASS", "b_test.rb" => "PASS" },
+          "entries_discovered" => 2, "cases" => { "test/a_test.rb" => "PASS", "test/b_test.rb" => "PASS" },
           "failures" => [], "exit_status" => 0
         }
       end
@@ -548,12 +560,23 @@ module M3Readiness
         check.call(e.message.include?("cross-candidate"), "cross-candidate check binding rejected", e.message)
       end
       badn = JSON.parse(JSON.generate(nat_lin))
-      badn["cases"]["b_test.rb"] = "FAIL"
+      badn["cases"]["test/b_test.rb"] = "FAIL"
+      badn["failures"] = ["test/b_test.rb"]
       begin
         validate(opts.merge(targets: opts[:targets].merge("linux-x86_64" => { aggregate: al, native_report: write.call("bad-nat.json", badn) })), require_mode: true)
         check.call(false, "native report non-PASS entry rejected")
       rescue Error => e
         check.call(e.message.include?("non-PASS case"), "native report non-PASS entry rejected", e.message)
+      end
+      badn2 = JSON.parse(JSON.generate(nat_lin))
+      badn2["entries_discovered"] = 1
+      badn2["cases"] = { "test/a_test.rb" => "PASS" }
+      begin
+        validate(opts.merge(targets: opts[:targets].merge("linux-x86_64" => { aggregate: al, native_report: write.call("bad-nat2.json", badn2) })), require_mode: true)
+        check.call(false, "native report fabricated entry set rejected")
+      rescue Error => e
+        check.call(e.message.include?("entries_discovered") || e.message.include?("main_entries"),
+                   "native report fabricated entry set rejected", e.message)
       end
     end
 

@@ -220,7 +220,8 @@ Dir.mktmpdir("measurement-test") do |dir|
                         s["validation"]["ok"] == true && s["validation"]["errors"] == [] &&
                         s["max_rss_raw"].to_i > 0 &&
                         s["rss_bytes"] == s["max_rss_raw"] * expected_scale &&
-                        s["wall_ms"].is_a?(Numeric)
+                        s["wall_ms"].is_a?(Numeric) &&
+                        (wname != "cold-start-initialize" || s["initialize_ms"] <= s["wall_ms"])
                     end
                 end &&
                 doc["workloads"]["repeated-calls"]["calls"] == 3 &&

@@ -1328,13 +1328,14 @@ def run_product(args: argparse.Namespace) -> int:
                         if mode == "initialize":
                             sess.write_line(init_frame)
                             sess.read_line()
+                            response_perf = time.perf_counter()
                             response_monotonic_ns = time.monotonic_ns()
                             run = sess.finish()
                             helper_start_ns = run.get("helper_start_ns")
                             if helper_start_ns:
                                 timing_ms = (response_monotonic_ns - helper_start_ns) / 1e6
                             else:
-                                timing_ms = (time.perf_counter() - sess.start) * 1000.0
+                                timing_ms = (response_perf - sess.start) * 1000.0
                         elif mode == "ping":
                             sess.write_line(init_frame)
                             sess.read_line()

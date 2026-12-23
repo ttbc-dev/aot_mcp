@@ -61,7 +61,10 @@ Dir.mktmpdir("m3-readiness-test") do |dir|
   repo = File.join(dir, "repo")
   FileUtils.mkdir_p(File.join(repo, "lib/ruby_mcp"))
   FileUtils.mkdir_p(File.join(repo, "examples/stdio_server/tools"))
+  FileUtils.mkdir_p(File.join(repo, "test"))
   FileUtils.mkdir_p(File.join(repo, "docs/pins"))
+  File.write(File.join(repo, "test/a_test.rb"), "# fixture\n")
+  File.write(File.join(repo, "test/b_test.rb"), "# fixture\n")
   File.write(File.join(repo, "lib/ruby_mcp/version.rb"),
              "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
   File.write(File.join(repo, "lib/ruby_mcp.rb"), "# fixture\n")
@@ -272,6 +275,13 @@ Dir.mktmpdir("m3-readiness-test") do |dir|
     end,
     "entries mismatch" => lambda do |d|
       d["entries_discovered"] = 3
+    end,
+    "fabricated single passing entry" => lambda do |d|
+      d["entries_discovered"] = 1
+      d["cases"] = { "test/a_test.rb" => "PASS" }
+    end,
+    "unexpected test entry name" => lambda do |d|
+      d["cases"] = { "test/a_test.rb" => "PASS", "test/fake_test.rb" => "PASS" }
     end,
     "compiler pin mismatch" => lambda do |d|
       d["compiler"]["version"] = "spinel other"
