@@ -1,6 +1,6 @@
 platform: arm64-darwin25
 ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
-product tests (cruby): 19 entries discovered (7 cruby_only excluded)
+product tests (cruby): 19 entries discovered (6 cruby_only excluded)
 test/dispatch/tool_dispatch_test.rb: PASS (log .tmp/product-test/dispatch/tool_dispatch_test.cruby.log)
 test/protocol/boundary_test.rb: PASS (log .tmp/product-test/protocol/boundary_test.cruby.log)
 test/protocol/envelope_test.rb: PASS (log .tmp/product-test/protocol/envelope_test.cruby.log)

@@ -1,7 +1,7 @@
 == env contract: child sees the stripped env + throwaway HOME only ==
   env -i vars: PATH=<empty dir>, HOME=<throwaway dir> only (no leaked variables)
 == run cwd: outside the checkout (frozen contract) ==
-  checkout root: ~/src/github.com/ttbc-dev/ruby-mcp-issue-65
+  checkout root: ~/.herdr/worktrees/ruby-mcp/issue-65-agent
   run cwd:       <tmp>/run
   env -i pwd:    <tmp>/run
   binary:        <tmp>/mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server (extracted package, outside checkout)

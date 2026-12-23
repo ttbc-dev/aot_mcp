@@ -1,3 +1,3 @@
 measure-gate: measurement-negative-controls: PASS
 measure-gate: measurement-run: PASS
-measure-gate: PASS (gate report: /Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-65/.tmp/m3f-verify/gate-measurement.json)
+measure-gate: PASS (gate report: /Users/shin/.herdr/worktrees/ruby-mcp/issue-65-agent/.tmp/m3f2-verify/gate-measurement.json)

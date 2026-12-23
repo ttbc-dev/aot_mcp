@@ -1,10 +1,10 @@
 dist-verify: artifact
   tarball: build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz
-  tarball sha256: 204d99bebbec6679832ea80b74779eaffdf91cf1b0f5d7d266921e9814c2c6a5 (1154077 bytes)
-  binary sha256:  391dcdd206060ba9135b0265316d7ebedbab465bcbb95294ad3e6fd182af7a64 (2757696 bytes)
+  tarball sha256: 2b1983879c761793bb3fdf354d5435b52b3e49dbcc338a95e7e249054438135e (1146947 bytes)
+  binary sha256:  3dcdc29abf5ae01df3aff53ed24eed72692f3f96f2ea34d39b684281aa1bbd4b (2741184 bytes)
   source tree sha256: 021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2
 == build-manifest ==
-dist-manifest-check: PASS (artifact mcp-example-server-0.0.0-darwin-arm64, binary 391dcdd20606…, commit 77be0171b940, spinel 22e958201836)
+dist-manifest-check: PASS (artifact mcp-example-server-0.0.0-darwin-arm64, binary 3dcdc29abf5a…, commit d96e52a1ff42, spinel 22e958201836)
 -- build-manifest: PASS
 == inspect ==
 == contents (tar -tzf) ==
@@ -49,9 +49,9 @@ mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server
 == contents whitelist (anchored at mcp-example-server-0.0.0-darwin-arm64/) ==
 whitelist: ok
 == sizes ==
-tarball_bytes=1154077
-binary_bytes=2757696
-extracted_tree_bytes=3011109
+tarball_bytes=1146947
+binary_bytes=2741184
+extracted_tree_bytes=2994597
 == file type ==
 mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server: Mach-O 64-bit executable arm64
 host ABI gate (darwin-arm64): PASS
@@ -65,7 +65,7 @@ deployment: platform=macOS minos=26.0 sdk=26.5
 == env contract: child sees the stripped env + throwaway HOME only ==
   env -i vars: PATH=<empty dir>, HOME=<throwaway dir> only (no leaked variables)
 == run cwd: outside the checkout (frozen contract) ==
-  checkout root: ~/src/github.com/ttbc-dev/ruby-mcp-issue-65
+  checkout root: ~/.herdr/worktrees/ruby-mcp/issue-65-agent
   run cwd:       <tmp>/run
   env -i pwd:    <tmp>/run
   binary:        <tmp>/mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server (extracted package, outside checkout)
@@ -144,6 +144,6 @@ verify_session: PASS
 == measurement ==
 measure-gate: measurement-negative-controls: PASS
 measure-gate: measurement-run: PASS
-measure-gate: PASS (gate report: /Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-65/.tmp/m3f-verify/gate-measurement.json)
+measure-gate: PASS (gate report: /Users/shin/.herdr/worktrees/ruby-mcp/issue-65-agent/.tmp/m3f2-verify/gate-measurement.json)
 -- measurement: PASS
-dist-verify: PASS (manifest: .tmp/m3f-verify/manifest.json)
+dist-verify: PASS (manifest: .tmp/m3f2-verify/manifest.json)

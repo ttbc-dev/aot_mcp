@@ -8,9 +8,9 @@ below and are not mixed with the product candidate figures.
 
 Issue: #65 — M3-F: Measure product package size, startup and runtime
 resource usage. Candidate source revision
-`77be0171b9406a36a5013dbe6f282eca4f97f24d` (clean tree at every
-candidate build; includes #79 request-ID history cap removal, #64
-clean-runtime gate, and the #65 measurement harness). Frozen contract:
+`d96e52a1ff42a055270a0fcfbd4b17307a874fd6` (clean tree at every candidate build; includes #79 request-ID
+history cap removal, #64 clean-runtime gate, and the #65 measurement
+harness with its shadow-review fixes). Frozen contract:
 [m3-distribution-contract.md](../m3-distribution-contract.md).
 
 ## Reproduction
@@ -23,13 +23,13 @@ clean-runtime gate, and the #65 measurement harness). Frozen contract:
     arm64, 6 CPUs, CPython 3.14.6
   - CI `blacksmith-2vcpu-ubuntu-2404` — Ubuntu 24.04.4 LTS, Linux
     6.6.141 x86-64, 2 CPUs, CPython 3.12.3
-  - CI run [51301880775](https://github.com/ttbc-dev/ruby-mcp/actions/runs/51301880775)
-    (`workflow_dispatch` on `issue-65-agent` at `77be017`, #21 spend
+  - CI run [51423090910](https://github.com/ttbc-dev/ruby-mcp/actions/runs/51423090910)
+    (`workflow_dispatch` on `issue-65-agent` at `d96e52a`, #21 spend
     policy; both matrix legs green)
-- Source revision: `77be0171b9406a36a5013dbe6f282eca4f97f24d` (clean
-  tree at candidate build; `package.sh` refuses a dirty tree). All
-  three legs are bound to this revision and the same packaged source
-  tree SHA256 `021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2`.
+- Source revision: `d96e52a1ff42a055270a0fcfbd4b17307a874fd6` (clean tree at candidate build;
+  `package.sh` refuses a dirty tree). All three legs are bound to this
+  revision and the same packaged source tree SHA256
+  `021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2`.
 - Toolchain pins ([docs/pins/toolchain.json](../pins/toolchain.json)):
   Spinel `22e9582018369e9156ac36a2ccf599dede7916c3`
   (`master-22e95820`), CRuby development pin 4.0.10, compatibility
@@ -45,13 +45,13 @@ clean-runtime gate, and the #65 measurement harness). Frozen contract:
   RUBY="$RUBY" make dist
   RUBY="$RUBY" ./tools/dist_verify.sh "$(./tools/dist_name.sh)" --require \
     --check 'measurement=$RUBY "$DIST_REPO_ROOT/tools/measure_gate.rb" --from-env --require' \
-    --out .tmp/m3f-verify
+    --out .tmp/m3f2-verify
   # re-verify the same archive against its recorded candidate manifest
   RUBY="$RUBY" ./tools/dist_verify.sh "$(./tools/dist_name.sh)" \
     --manifest docs/results/2026-12-23-m3-f-measurement/verification-manifest.json \
     --require \
     --check 'measurement=$RUBY "$DIST_REPO_ROOT/tools/measure_gate.rb" --from-env --require' \
-    --out .tmp/m3f-reverify
+    --out .tmp/m3f2-reverify
   ruby tools/dist_evidence.rb \
     --manifest docs/results/2026-12-23-m3-f-measurement/verification-manifest.json \
     --inventory docs/results/2026-12-23-m3-f-measurement/evidence-inventory.json \
@@ -72,17 +72,18 @@ clean-runtime gate, and the #65 measurement harness). Frozen contract:
   `make dist`, then `dist_verify.sh --require` with the
   `clean-runtime`, `wire-parity` and `measurement` composable hooks
   against the same extracted tarball; evidence artifacts uploaded and
-  downloaded from run 51301880775.
+  downloaded from run 51423090910.
 
 - Authored inputs and harness provenance (all original plain
   Python/Ruby/shell; no third-party code copied):
   - [tools/measure.py](../../tools/measure.py) — adapted from the M0-F
     slice harness (provenance in [THIRD_PARTY.md](../../THIRD_PARTY.md)):
     default product profile consumes only the exact extracted candidate
-    tarball/binary/session, runs six fresh-process workloads with
+    tarball/binary/session, runs seven fresh-process workloads with
     semantic validation and hard per-sample deadlines, records raw
-    samples and p95/median summaries, explicit RSS units, and preserves
-    the historical `--profile slice` path separately.
+    samples and p95/median summaries, explicit RSS raw units plus
+    `max_rss_kib` (bytes / 1024), explicit sizes, and preserves the
+    historical `--profile slice` path separately.
   - [tools/measure_gate.rb](../../tools/measure_gate.rb) — composable
     `dist_verify.sh --check` hook: validates candidate identity, runs
     measurement + negative controls, checks every required reading and
@@ -91,20 +92,23 @@ clean-runtime gate, and the #65 measurement harness). Frozen contract:
     — fabricated-server/package negative controls (no Spinel toolchain
     required).
   - Authored measurement inputs: the packaged
-    `examples/session.jsonl` (`8b52d225…`, 559 bytes) and deterministic
-    generated `bulk-session.jsonl` (200 pipelined echo calls; generator
-    recorded in the report; tracked copies beside each platform's
-    report).
+    `examples/session.jsonl` (`8b52d225…`, 559 bytes), deterministic
+    generated `bulk-session.jsonl` (200 pipelined echo calls) and
+    `one-call-session.jsonl` (initialize + initialized + tools/list +
+    one echo `tools/call`, the dedicated contract workload 3 input);
+    generators are recorded in the report and tracked copies sit beside
+    each platform's report.
 
 ## Measurement method and units
 
 - **Exact extracted candidate only**: `tools/measure_gate.rb` receives
   the SHA256-bound `DIST_TARBALL`/`DIST_BINARY`/source-tree identity
   from `dist_verify.sh`, verifies the extracted binary/tarball/source
-  tree hashes and the packaged session, and `tools/measure.py` extracts
-  the tarball itself into an isolated temp tree and measures that
-  extracted binary/session. A slice binary, rebuilt binary, mismatched
-  hash or non-canonical package is rejected before measurement.
+  tree hashes and packaged session, and `tools/measure.py` extracts the
+  tarball itself into an isolated temp tree and measures that extracted
+  binary/session. A slice binary, rebuilt binary, mismatched hash or
+  non-canonical package is rejected before measurement (unsafe tar
+  member types/paths are gated before extraction).
 - **Sizes** (bytes): compressed `.tar.gz` bytes, extracted native
   binary bytes, and extracted install tree bytes (sum of regular file
   bytes in the extracted candidate).
@@ -120,6 +124,7 @@ clean-runtime gate, and the #65 measurement harness). Frozen contract:
   | `idle-ping` | `ping_ms` | initialize handshake, then write `ping` → response received; exact `{}` result, exact ID/channel |
   | `reference-call-echo` | `call_ms` | initialize handshake, then write `tools/call echo` → response received; exact `echo:measure-echo` result |
   | `representative-session` | `wall_ms` | packaged `examples/session.jsonl` (initialize, initialized, tools/list, echo, word_count, status) → exit; exact 5-response transcript |
+  | `initialize-list-one-call` | `wall_ms` | contract workload 3: exactly initialize + initialized + tools/list + one `tools/call` echo → exit; exact 3-response transcript; peak RSS reported in KiB |
   | `repeated-calls` | `wall_ms` | initialize + 200 pipelined fixed `echo` calls → exit; exact 201-response transcript |
 
 - **Sampling / dispersion**: 30 measured samples per workload (`n=30`,
@@ -128,12 +133,15 @@ clean-runtime gate, and the #65 measurement harness). Frozen contract:
   monotonic; units: milliseconds. Summaries report min, median, p95
   (nearest-rank: `ceil(0.95*n)`-th sorted value), max and mean; all raw
   samples and warmups are in each platform's `measurement-details.json`.
-- **Peak RSS and exits**: `os.wait4` `ru_maxrss` per sample; Darwin raw
-  unit is bytes (scale 1), Linux raw unit is KiB (scale 1024); both
-  `max_rss_raw` and converted `rss_bytes` are recorded and the
-  conversion is checked per sample. Every accepted sample has exit
-  status 0, empty stderr and a passing semantic validation; rejected,
-  wrong, missing or timed-out runs never enter a summary.
+- **Peak RSS, KiB and exits**: `os.wait4` `ru_maxrss` per sample; Darwin
+  raw unit is bytes (scale 1), Linux raw unit is KiB (scale 1024); both
+  `max_rss_raw`, converted `rss_bytes` and `max_rss_kib`
+  (`max_rss_bytes / 1024`) are recorded with a `rss_kib_definition`
+  field, and conversions are checked per sample and summary. Every
+  accepted sample has exit status 0, empty stderr and a passing semantic
+  validation; rejected, wrong, missing or timed-out runs never enter a
+  summary. A boundary timeout is classified only when the child was
+  actually signaled.
 - **Observation boundary**: these are host/runner observations with
   visible noise (especially the local macOS host), not latency budgets
   or runtime-overhead comparisons. No hard budget is set here.
@@ -142,9 +150,9 @@ clean-runtime gate, and the #65 measurement harness). Frozen contract:
 
 | Platform / leg | Tarball SHA256 / bytes | Extracted binary SHA256 / bytes | Extracted install bytes | Packaged session SHA256 / bytes |
 | --- | --- | --- | --- | --- |
-| macOS arm64 (local, macOS 26.7.1) | `204d99bebbec6679832ea80b74779eaffdf91cf1b0f5d7d266921e9814c2c6a5` / 1,154,077 | `391dcdd206060ba9135b0265316d7ebedbab465bcbb95294ad3e6fd182af7a64` / 2,757,696 | 3,011,109 | `8b52d225b1ad316f8c0aec1c6505c3c18d0a056d3462cffba9c017d9f2b0cd8f` / 559 |
-| macOS 15 arm64 (CI) | `4de504e3e41ac9172c289bfe080c878035f83ef312620b086c3c670609ce975a` / 1,137,645 | `a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d` / 2,707,824 | 2,961,239 | `8b52d225b1ad316f8c0aec1c6505c3c18d0a056d3462cffba9c017d9f2b0cd8f` / 559 |
-| Linux x86-64 (CI) | `f4705bf2f7460903f6af26650d553ee3686a76fd43882ef3060a7df4ba473a87` / 1,483,760 | `c3d750b5ac2d1270a65678f20983e80444695308f4f4385f38c8767a7040ba5f` / 3,729,320 | 3,982,899 | `8b52d225b1ad316f8c0aec1c6505c3c18d0a056d3462cffba9c017d9f2b0cd8f` / 559 |
+| macOS arm64 (local, macOS 26.7.1) | `2b1983879c761793bb3fdf354d5435b52b3e49dbcc338a95e7e249054438135e` / 1,146,947 | `3dcdc29abf5ae01df3aff53ed24eed72692f3f96f2ea34d39b684281aa1bbd4b` / 2,741,184 | 2,994,597 | `8b52d225b1ad316f8c0aec1c6505c3c18d0a056d3462cffba9c017d9f2b0cd8f` / 559 |
+| macOS 15 arm64 (CI) | `79b7cb4289e347fe5807f17a8715653de4198bddefd1d60858a531f6a1470407` / 1,137,641 | `a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d` / 2,707,824 | 2,961,239 | `8b52d225b1ad316f8c0aec1c6505c3c18d0a056d3462cffba9c017d9f2b0cd8f` / 559 |
+| Linux x86-64 (CI) | `c06e9ddac3ef2f985688a5d23baff0d818dffcd27ab4f0e86e74288d84d56130` / 1,482,005 | `c3d750b5ac2d1270a65678f20983e80444695308f4f4385f38c8767a7040ba5f` / 3,729,320 | 3,982,899 | `8b52d225b1ad316f8c0aec1c6505c3c18d0a056d3462cffba9c017d9f2b0cd8f` / 559 |
 
 Manifests and reports:
 [verification-manifest.json](2026-12-23-m3-f-measurement/verification-manifest.json),
@@ -160,51 +168,56 @@ bound to the same candidate; each gate report records both
 `measurement-run` and `measurement-negative-controls` PASS bound to the
 same candidate.
 
-## Observations (macOS arm64, local host, source `77be017`)
+## Observations (macOS arm64, local host, source `d96e52a`)
 
 Host: macOS 26.7.1 / Darwin 25.6.0 arm64, 6 CPUs, CPython 3.14.7.
 `n=30` measured samples per workload (+1 recorded warmup), all exit 0,
-all semantic validations PASS. Peak RSS raw unit is bytes (scale 1).
+all semantic validations PASS. Peak RSS raw unit is bytes (scale 1);
+`max_rss_kib` = bytes / 1024.
 
-| Workload | Median ms | p95 ms | Min ms | Max ms | Peak RSS median (bytes) | Peak RSS max (bytes) | Result |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `cold-start-eof` | 9.779 | 12.333 | 6.724 | 15.770 | 4,276,224 | 4,308,992 | PASS (observation) |
-| `cold-start-initialize` | 9.274 | 17.485 | 5.127 | 27.600 | 4,423,680 | 4,440,064 | PASS (observation) |
-| `idle-ping` | 0.119 | 0.816 | 0.060 | 1.223 | 4,423,680 | 4,456,448 | PASS (observation) |
-| `reference-call-echo` | 0.244 | 0.907 | 0.153 | 1.320 | 4,505,600 | 4,538,368 | PASS (observation) |
-| `representative-session` | 8.261 | 12.594 | 6.386 | 14.833 | 4,603,904 | 4,653,056 | PASS (observation) |
-| `repeated-calls` (200 calls) | 26.213 | 60.395 | 19.456 | 146.067 | 4,833,280 | 4,866,048 | PASS (observation) |
+| Workload | Median ms | p95 ms | Min ms | Max ms | Peak RSS raw median (bytes) | Peak RSS max (bytes) | Peak RSS median (KiB) | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `cold-start-eof` | 5.333 | 11.104 | 3.800 | 11.434 | 4,259,840 | 4,276,224 | 4160.000 | PASS (observation) |
+| `cold-start-initialize` | 5.104 | 10.516 | 3.718 | 11.394 | 4,341,760 | 4,374,528 | 4240.000 | PASS (observation) |
+| `idle-ping` | 0.040 | 0.139 | 0.031 | 0.552 | 4,341,760 | 4,374,528 | 4240.000 | PASS (observation) |
+| `reference-call-echo` | 0.100 | 0.201 | 0.087 | 0.249 | 4,472,832 | 4,521,984 | 4368.000 | PASS (observation) |
+| `representative-session` | 5.143 | 11.693 | 4.285 | 12.887 | 4,587,520 | 4,620,288 | 4480.000 | PASS (observation) |
+| `initialize-list-one-call` | 4.479 | 7.150 | 4.051 | 9.472 | 4,538,368 | 4,538,368 | 4432.000 | PASS (observation) |
+| `repeated-calls` | 15.237 | 23.918 | 13.406 | 36.609 | 4,800,512 | 4,833,280 | 4688.000 | PASS (observation) |
 
-Noise: the local host shows noticeable variance (e.g. the
-`repeated-calls` max 146.067 ms outlier and p95 60.395 ms vs median
-26.213 ms); raw per-sample readings are retained in
+Noise: host variance is visible in the raw data (e.g. the
+`repeated-calls` maximum 36.609 ms vs median 15.237 ms). Raw per-sample
+readings are retained in
 [measurement-details.json](2026-12-23-m3-f-measurement/measurement-details.json)
-and the generated input in
-[bulk-session.jsonl](2026-12-23-m3-f-measurement/bulk-session.jsonl).
+and generated inputs in
+[bulk-session.jsonl](2026-12-23-m3-f-measurement/bulk-session.jsonl) /
+[one-call-session.jsonl](2026-12-23-m3-f-measurement/one-call-session.jsonl).
 Logs: [dist-verify.log](2026-12-23-m3-f-measurement/dist-verify.log),
 [check-measurement.log](2026-12-23-m3-f-measurement/check-measurement.log),
 [measurement-negative-controls.log](2026-12-23-m3-f-measurement/measurement-negative-controls.log),
 [reverify-against-recorded-manifest.log](2026-12-23-m3-f-measurement/reverify-against-recorded-manifest.log).
 
-## Observations (macOS 15 arm64, CI runner, source `77be017`)
+## Observations (macOS 15 arm64, CI runner, source `d96e52a`)
 
 Host: `blacksmith-6vcpu-macos-15` (macOS 15.7.4 / Darwin 24.6.0 arm64,
 6 CPUs, CPython 3.14.6). `n=30` measured samples per workload (+1
 recorded warmup), all exit 0, all semantic validations PASS. Peak RSS
-raw unit is bytes (scale 1).
+raw unit is bytes (scale 1); `max_rss_kib` = bytes / 1024.
 
-| Workload | Median ms | p95 ms | Min ms | Max ms | Peak RSS median (bytes) | Peak RSS max (bytes) | Result |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `cold-start-eof` | 2.130 | 2.546 | 1.933 | 2.795 | 4,243,456 | 4,243,456 | PASS (observation) |
-| `cold-start-initialize` | 2.250 | 2.809 | 1.959 | 2.934 | 4,308,992 | 4,308,992 | PASS (observation) |
-| `idle-ping` | 0.059 | 0.072 | 0.034 | 0.073 | 4,341,760 | 4,374,528 | PASS (observation) |
-| `reference-call-echo` | 0.129 | 0.161 | 0.093 | 0.176 | 4,521,984 | 4,571,136 | PASS (observation) |
-| `representative-session` | 2.785 | 3.118 | 2.551 | 3.129 | 4,554,752 | 4,554,752 | PASS (observation) |
-| `repeated-calls` (200 calls) | 7.928 | 9.043 | 7.672 | 9.082 | 4,669,440 | 4,669,440 | PASS (observation) |
+| Workload | Median ms | p95 ms | Min ms | Max ms | Peak RSS raw median (bytes) | Peak RSS max (bytes) | Peak RSS median (KiB) | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `cold-start-eof` | 2.219 | 2.562 | 1.919 | 2.782 | 4,259,840 | 4,259,840 | 4160.000 | PASS (observation) |
+| `cold-start-initialize` | 2.215 | 2.716 | 1.921 | 2.820 | 4,325,376 | 4,341,760 | 4224.000 | PASS (observation) |
+| `idle-ping` | 0.059 | 0.074 | 0.036 | 0.092 | 4,358,144 | 4,358,144 | 4256.000 | PASS (observation) |
+| `reference-call-echo` | 0.114 | 0.139 | 0.074 | 0.163 | 4,538,368 | 4,571,136 | 4432.000 | PASS (observation) |
+| `representative-session` | 2.702 | 3.025 | 2.559 | 3.092 | 4,571,136 | 4,571,136 | 4464.000 | PASS (observation) |
+| `initialize-list-one-call` | 2.832 | 3.120 | 2.514 | 3.292 | 4,489,216 | 4,489,216 | 4384.000 | PASS (observation) |
+| `repeated-calls` | 9.076 | 9.770 | 7.672 | 9.834 | 4,685,824 | 4,685,824 | 4576.000 | PASS (observation) |
 
 Evidence:
 [macos15-measurement-details.json](2026-12-23-m3-f-measurement/macos15-measurement-details.json),
 [macos15-bulk-session.jsonl](2026-12-23-m3-f-measurement/macos15-bulk-session.jsonl),
+[macos15-one-call-session.jsonl](2026-12-23-m3-f-measurement/macos15-one-call-session.jsonl),
 [macos15-dist-verify.log](2026-12-23-m3-f-measurement/macos15-dist-verify.log),
 [macos15-check-measurement.log](2026-12-23-m3-f-measurement/macos15-check-measurement.log),
 [macos15-measurement-negative-controls.log](2026-12-23-m3-f-measurement/macos15-measurement-negative-controls.log).
@@ -212,28 +225,30 @@ CI verification manifest: 7/7 checks PASS (including `measurement`);
 62-case evidence join PASS:
 [macos15-evidence-aggregate.json](2026-12-23-m3-f-measurement/macos15-evidence-aggregate.json).
 
-## Observations (Linux x86-64, CI runner, source `77be017`)
+## Observations (Linux x86-64, CI runner, source `d96e52a`)
 
 Host: `blacksmith-2vcpu-ubuntu-2404` (Ubuntu 24.04.4 LTS, Linux 6.6.141
 x86-64, 2 CPUs, CPython 3.12.3). `n=30` measured samples per workload
 (+1 recorded warmup), all exit 0, all semantic validations PASS. Peak
-RSS raw unit is **KiB** (scale 1024); both raw and converted bytes are
-shown to make the Darwin-bytes vs Linux-KiB conversion explicit.
+RSS raw unit is **KiB** (scale 1024); `max_rss_kib` equals raw KiB on
+Linux and is bytes / 1024 on Darwin.
 
-| Workload | Median ms | p95 ms | Min ms | Max ms | Peak RSS raw median (KiB) | Peak RSS median (bytes) | Peak RSS max (bytes) | Result |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `cold-start-eof` | 1.056 | 1.735 | 0.916 | 1.889 | 23,948 | 24,522,752 | 24,522,752 | PASS (observation) |
-| `cold-start-initialize` | 0.865 | 0.992 | 0.826 | 1.018 | 23,948 | 24,522,752 | 24,522,752 | PASS (observation) |
-| `idle-ping` | 0.019 | 0.061 | 0.016 | 0.152 | 23,948 | 24,522,752 | 24,522,752 | PASS (observation) |
-| `reference-call-echo` | 0.072 | 0.097 | 0.067 | 0.136 | 23,948 | 24,522,752 | 24,522,752 | PASS (observation) |
-| `representative-session` | 1.232 | 1.443 | 1.170 | 1.552 | 23,948 | 24,522,752 | 24,522,752 | PASS (observation) |
-| `repeated-calls` (200 calls) | 7.378 | 8.619 | 6.413 | 8.877 | 23,948 | 24,522,752 | 24,522,752 | PASS (observation) |
+| Workload | Median ms | p95 ms | Min ms | Max ms | Peak RSS raw median (KiB) | Peak RSS max (KiB) | Peak RSS median (bytes) | Peak RSS median (KiB) | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `cold-start-eof` | 0.991 | 1.570 | 0.907 | 1.653 | 24,692 | 24,692 | 25,284,608 | 24692.000 | PASS (observation) |
+| `cold-start-initialize` | 0.978 | 1.309 | 0.898 | 1.329 | 24,692 | 24,692 | 25,284,608 | 24692.000 | PASS (observation) |
+| `idle-ping` | 0.022 | 0.032 | 0.018 | 0.049 | 24,692 | 24,692 | 25,284,608 | 24692.000 | PASS (observation) |
+| `reference-call-echo` | 0.087 | 0.153 | 0.072 | 0.352 | 24,692 | 24,692 | 25,284,608 | 24692.000 | PASS (observation) |
+| `representative-session` | 1.375 | 1.682 | 1.293 | 1.981 | 24,692 | 24,692 | 25,284,608 | 24692.000 | PASS (observation) |
+| `initialize-list-one-call` | 1.293 | 1.738 | 1.199 | 1.781 | 24,692 | 24,692 | 25,284,608 | 24692.000 | PASS (observation) |
+| `repeated-calls` | 7.842 | 8.148 | 7.526 | 8.365 | 24,692 | 24,692 | 25,284,608 | 24692.000 | PASS (observation) |
 
-Sanity check: `23,948 KiB × 1024 = 24,522,752 bytes`; the report's
-`rss_scale_to_bytes: 1024` and per-sample conversion checks passed.
-Evidence:
+Sanity check: `24,692 KiB × 1024 = 25,284,608 bytes`; the report's
+`rss_scale_to_bytes: 1024`, `max_rss_bytes`, `max_rss_kib` and per-sample
+conversion checks passed. Evidence:
 [linux-measurement-details.json](2026-12-23-m3-f-measurement/linux-measurement-details.json),
 [linux-bulk-session.jsonl](2026-12-23-m3-f-measurement/linux-bulk-session.jsonl),
+[linux-one-call-session.jsonl](2026-12-23-m3-f-measurement/linux-one-call-session.jsonl),
 [linux-dist-verify.log](2026-12-23-m3-f-measurement/linux-dist-verify.log),
 [linux-check-measurement.log](2026-12-23-m3-f-measurement/linux-check-measurement.log),
 [linux-measurement-negative-controls.log](2026-12-23-m3-f-measurement/linux-measurement-negative-controls.log).
@@ -245,16 +260,15 @@ CI verification manifest: 7/7 checks PASS (including `measurement`);
 
 | Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
-| Product measurement gate bound to candidate (local) | `measurement-run` + `measurement-negative-controls` PASS bound to tarball/binary/source tree/commit; all six workloads present with n=30, warmup=1, semantic validation, raw samples, sizes, RSS units, p95/median | both PASS; 7-case evidence join PASS to tarball `204d99be…`, binary `391dcdd2…`, source `77be0171…` | PASS | [dist-verify.log](2026-12-23-m3-f-measurement/dist-verify.log), [verification-manifest.json](2026-12-23-m3-f-measurement/verification-manifest.json), [gate-measurement.json](2026-12-23-m3-f-measurement/gate-measurement.json), [evidence-aggregate.json](2026-12-23-m3-f-measurement/evidence-aggregate.json) |
+| Product measurement gate bound to candidate (local) | `measurement-run` + `measurement-negative-controls` PASS bound to tarball/binary/source tree/commit; all seven workloads present with n=30, warmup=1, semantic validation, raw samples, sizes, RSS raw/bytes/KiB, sizes, committed contract workload 3 | both PASS; 7-case evidence join PASS to tarball `2b1983879c76…`, binary `3dcdc29abf5a…`, source `d96e52a` | PASS | [dist-verify.log](2026-12-23-m3-f-measurement/dist-verify.log), [verification-manifest.json](2026-12-23-m3-f-measurement/verification-manifest.json), [gate-measurement.json](2026-12-23-m3-f-measurement/gate-measurement.json), [evidence-aggregate.json](2026-12-23-m3-f-measurement/evidence-aggregate.json) |
 | Re-verify same archive against recorded manifest | `--manifest` + `--require` binds recorded candidate identity and reruns measurement | PASS, candidate manifest recorded, before/after integrity unchanged | PASS | [reverify-against-recorded-manifest.log](2026-12-23-m3-f-measurement/reverify-against-recorded-manifest.log), [reverification-manifest.json](2026-12-23-m3-f-measurement/reverification-manifest.json), [reverification-gate-measurement.json](2026-12-23-m3-f-measurement/reverification-gate-measurement.json) |
-| Measurement harness negative controls | malformed/failed/timeout run rejected, wrong binary rejected, missing readings rejected, stale report removed, unit conversion sanity | 13/13 controls PASS (see log); `measure.py --self-test` 45/45; `measure_gate.rb --self-test` 19/19 | PASS | [measurement-negative-controls.log](2026-12-23-m3-f-measurement/measurement-negative-controls.log) |
+| Measurement harness negative controls | malformed/failed/timeout run rejected, wrong binary rejected, unsafe archive members gated before extraction, malformed expected SHA cleanly rejected, dangling options rejected without stale outputs/nil crash, invalid args and stale report removed, missing readings rejected, unit conversion sanity | 19/19 controls PASS; `measure.py --self-test` 49/49; `measure_gate.rb --self-test` 19/19 | PASS | [measurement-negative-controls.log](2026-12-23-m3-f-measurement/measurement-negative-controls.log) |
 | CI macOS 15 + Linux measurement gates | same candidate binding + required mode on both platforms | both PASS; 62-case evidence joins PASS per platform | PASS | [macos15-gate-measurement.json](2026-12-23-m3-f-measurement/macos15-gate-measurement.json), [linux-gate-measurement.json](2026-12-23-m3-f-measurement/linux-gate-measurement.json), [macos15-evidence-aggregate.json](2026-12-23-m3-f-measurement/macos15-evidence-aggregate.json), [linux-evidence-aggregate.json](2026-12-23-m3-f-measurement/linux-evidence-aggregate.json) |
 | `make check` @ CRuby 4.0.10 | all green including measurement harness controls | all green | PASS | [check-cruby-4.0.10.txt](2026-12-23-m3-f-measurement/check-cruby-4.0.10.txt) |
 | `make check` @ CRuby 3.4.13 | all green including measurement harness controls | all green | PASS | [check-cruby-3.4.13.txt](2026-12-23-m3-f-measurement/check-cruby-3.4.13.txt) |
 | CRuby 4.0.10 frozen-string-literal oracle | 19/19 product entries PASS (separate language oracle) | 19/19 PASS | PASS | [check-cruby-4.0.10-frozen-string-literal.txt](2026-12-23-m3-f-measurement/check-cruby-4.0.10-frozen-string-literal.txt) |
 | Pinned Spinel native product tests / smoke (macOS arm64) | 19/19 PASS / `smoke: PASS` | 19/19 PASS / PASS | PASS | [native-test.log](2026-12-23-m3-f-measurement/native-test.log), [native-smoke.log](2026-12-23-m3-f-measurement/native-smoke.log) |
 | `make dist-measure REQUIRE=1` and standalone `measure_gate.rb` | composable hook and standalone mode both consume the same candidate | both PASS (same artifact identity) | PASS | [dist-verify.log](2026-12-23-m3-f-measurement/dist-verify.log) |
-
 
 ## Historical M0-F slice measurements (separately labeled)
 
@@ -289,17 +303,20 @@ reference session) and never measures the slice or a rebuilt binary.
 ## Bounded conclusion
 
 - Recorded reproducible observations for the exact post-#79 candidate
-  (`77be017`, packaged source tree `021212ef…`) on macOS arm64 (local
+  (`d96e52a`, packaged source tree `021212ef…`) on macOS arm64 (local
   and macOS 15 CI) and Linux x86-64 (CI): archive/binary/extracted
   install bytes, cold start/EOF, time to valid initialize, idle ping,
-  reference echo call, representative list/call session and 200
-  repeated calls, with peak RSS and exit status; 30 measured samples
-  (+1 recorded warmup) per workload, median/p95/min/max and raw data.
+  reference echo call, representative list/call session, dedicated
+  contract workload 3 (initialize + tools/list + one tools/call, peak
+  RSS in KiB) and 200 repeated calls, with peak RSS and exit status; 30
+  measured samples (+1 recorded warmup) per workload, median/p95/min/max
+  and raw data.
 - Actual response success and workload validation are checked
-  semantically; malformed, wrong, failed, missing or timed-out runs and
-  wrong binaries/missing readings are rejected by the negative controls
-  and gate validators. Evidence is SHA256-bound to one candidate per
-  platform and joined with the existing M3 gates.
+  semantically; malformed, wrong, failed, missing or timed-out runs,
+  unsafe archive members, wrong binaries and missing readings are
+  rejected by the negative controls and gate validators. Evidence is
+  SHA256-bound to one candidate per platform and joined with the
+  existing M3 gates.
 - Remaining limits: observations are not guarantees or budgets; no
   CRuby consumer comparison/runtime-overhead inference was made; local
   host variance is visible; page cache was not dropped; platform
