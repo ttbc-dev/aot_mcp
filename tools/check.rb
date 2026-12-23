@@ -228,7 +228,11 @@ def check_tool_selftests
     # join negative controls (M3-C, issue #62): fabricated packages and
     # binaries, no real toolchain needed.
     [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/dist_verify_test.rb"],
-    [{}, RUBY, "tools/dist_evidence.rb", "--self-test"]
+    [{}, RUBY, "tools/dist_evidence.rb", "--self-test"],
+    # Clean-runtime, dependency/ABI and embedded-provenance negative
+    # controls (M3-E, issue #64): fabricated packages/fixtures, no real
+    # toolchain needed.
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/clean_runtime_test.rb"]
   ]
   tools.each do |entry|
     env, cmd, script, *args = entry

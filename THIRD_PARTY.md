@@ -28,6 +28,15 @@ distinct from third-party licensing.
 | `modelcontextprotocol/conformance` | `96a6f947` (2026-11-10) | verify per file before reuse |
 | `matz/spinel` | `master-22e95820` → `22e95820` (untagged; previously tag `2026.11.29` → `355f03cb`) | MIT |
 
+## Distributed binary embedded components (not copied into this repository)
+
+The packaged native candidate embeds Spinel runtime code and a bundled
+`json` package without copying their source into this repository. The
+M3-E audit ([docs/embedded-component-inventory.md](docs/embedded-component-inventory.md))
+records the exact pinned revision, linked objects/sources, license and
+notice status, and the unresolved mruby-notice and bundled-`json`
+provenance blockers that must be closed before M4 redistribution.
+
 ## Copied material
 
 TTBC-internal spike assets (private work, no license file — internal

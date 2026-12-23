@@ -10,7 +10,7 @@ Recorded 2026-12-13. Sources below are at the revisions pinned in
 | `modelcontextprotocol/ruby-sdk` | **MIT→Apache-2.0 transition.** `LICENSE` states: new code/spec contributions Apache-2.0; contributions with relicensing consent Apache-2.0; unconsented original contributions remain MIT; non-spec docs CC-BY-4.0. Gemspec declares `Apache-2.0` — that label alone does not settle every file. | File-level provenance is mandatory before copying any code or tests. Check file history to determine which license governs each copied file; preserve copyright + license text; record modifications. |
 | `modelcontextprotocol/modelcontextprotocol` (spec, docs, schema) | Same transition text; specifications under their own terms. | Paraphrasing protocol behavior into an independent implementation is normal use; copying schema files verbatim needs the same per-file provenance check. |
 | `modelcontextprotocol/conformance` | Repo license reads as non-standard (`NOASSERTION`); same project family — likely the same transition text; verify per file before reuse. | Reuse requirement definitions or case data only after confirming the governing license; an alternative is re-deriving cases from the spec itself. |
-| `matz/spinel` (compiler + bundled runtime/packages) | MIT. | Using the compiler does not impose its license on our source, but distributed native binaries embed runtime code — inventory bundled-package licenses before OSS release (M3/M4). |
+| `matz/spinel` (compiler + bundled runtime/packages) | MIT (`LICENSE`: Copyright (c) 2024- Yukihiro Matsumoto). | Using the compiler does not impose its license on our source, but distributed native binaries embed runtime code. M3-E inventory: [embedded-component-inventory.md](embedded-component-inventory.md) — Spinel runtime core/builtins are MIT; mruby-derived files (`lib/regexp/**`, `lib/sp_bigint.*`, `lib/mruby_bigint.inc`, `lib/sp_dtoa.c`) reference `See Copyright Notice in mruby.h` with that notice absent from the pinned tree; bundled `packages/json` has no package license/notice and references ruby/json. These are explicit M4 release blockers. |
 | Devflow-spike assets (`spike-spinel-devflow`: wire-test battery, transcripts, packaging machinery) | Private TTBC-internal work; no license file. | Internal reuse is allowed, but assets must be sanitized of private references before this repo goes public. Do not copy wholesale — re-derive or port deliberately per file. |
 | json_schemer / hana / regexp_parser / simpleidn / bigdecimal | json_schemer MIT; hana MIT; regexp_parser MIT; simpleidn BSD-2-Clause; bigdecimal BSD-2-Clause (declared; re-verify at the exact versions if ever vendored). | Not dependencies today. Any future addition repeats this audit. |
 | TTBC convention | `ttbc-dev/taisan` and `ttbc-dev/rui` ship `LICENSE-APACHE` + `LICENSE-MIT` — Rust-style dual licensing "MIT OR Apache-2.0". | Precedent only; see recommendation. |
@@ -44,9 +44,12 @@ files until a human confirms.
 - If Apache-2.0-licensed material is incorporated and the upstream
   project carries a NOTICE file, preserve it. The inspected ruby-sdk
   root has no NOTICE file; re-verify at reuse time.
-- Compiled-binary distribution later needs a license inventory of
-  embedded Spinel runtime code (Spinel is MIT; bundled packages like
-  Prism/RBS have their own terms).
+- Compiled-binary distribution needs a license inventory of embedded
+  Spinel runtime code (Spinel is MIT; bundled packages like Prism/RBS
+  have their own terms). The M3-E audit is recorded in
+  [embedded-component-inventory.md](embedded-component-inventory.md):
+  the mruby notice gap and bundled-`json` provenance gap are unresolved
+  release blockers for M4, not cleared claims.
 
 ## Outstanding decisions for humans
 

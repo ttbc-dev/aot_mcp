@@ -106,9 +106,12 @@ jobs:
           mkdir -p .tmp/evidence
           # Build-once-verify-many: every check runs against the SAME
           # tarball and is bound to its SHA256 in the verification
-          # manifest (issue #61). The packaged wire-matrix/real-client
-          # legs arrive with #63; measurement with #65.
+          # manifest (issue #61). The clean-runtime/dependency/provenance gate
+          # runs as a bound --check hook (issue #64); packaged wire-matrix/
+          # real-client legs arrive with #63; measurement with #65.
           ./tools/dist_verify.sh "$(tools/dist_name.sh)" \
+            --require \
+            --check 'clean-runtime=bash "$DIST_REPO_ROOT/tools/clean_runtime_gate.sh" --from-env --require' \
             --out .tmp/evidence 2>&1 | tee .tmp/evidence/dist-verify.log
       - name: Toolchain divergence check (R01 / yield-ensure / I02)
         run: |

@@ -1,4 +1,4 @@
-.PHONY: check native-probes native-smoke native-test spinel-compat spinel-compat-cruby stdio-probes slice-probes transport-test server-test wire-test sdk-smoke dist dist-inspect dist-smoke dist-verify slice-dist slice-dist-inspect slice-dist-smoke slice-dist-measure slice-dist-verify toolchain-repros clean
+.PHONY: check native-probes native-smoke native-test spinel-compat spinel-compat-cruby stdio-probes slice-probes transport-test server-test wire-test sdk-smoke dist dist-inspect dist-smoke dist-verify dist-clean-runtime slice-dist slice-dist-inspect slice-dist-smoke slice-dist-measure slice-dist-verify toolchain-repros clean
 
 RUBY ?= ruby
 # The default compiler is the pin resolved from docs/pins/toolchain.json —
@@ -370,6 +370,17 @@ dist-verify: dist
 		$(if $(DIST_MANIFEST),--manifest "$(DIST_MANIFEST)",) \
 		$(if $(filter 1 yes true,$(REQUIRE)),--require,) \
 		--out .tmp/dist-verify
+
+# M3-E clean-runtime + dependency/ABI + embedded-provenance gate (issue
+# #64): runs the clean-runtime gate as a composable --check hook against
+# the SAME candidate artifact dist_verify bound (no rebuild). --require is
+# forwarded to the gate so missing client/toolchain evidence fails.
+dist-clean-runtime: dist
+	RUBY="$(RUBY)" ./tools/dist_verify.sh "$(DIST_TARBALL)" \
+		$(if $(DIST_MANIFEST),--manifest "$(DIST_MANIFEST)",) \
+		$(if $(filter 1 yes true,$(REQUIRE)),--require,) \
+		--check 'clean-runtime=bash "$$DIST_REPO_ROOT/tools/clean_runtime_gate.sh" --from-env --require' \
+		--out .tmp/dist-clean-runtime
 
 # Historical M0-F slice distribution (issue #7), preserved for
 # experiment reproducibility (issue #61): the slice artifact and its
