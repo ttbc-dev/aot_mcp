@@ -1,0 +1,332 @@
+{
+  "leg": "cruby-4.0.10",
+  "status": "PASS",
+  "inspector_version": "2.13.0",
+  "inspector_package": "@modelcontextprotocol/inspector",
+  "registry_integrity": "sha512-k+eCnlMFWTVRops5+vGljX74f+eb7XsvTCB3ODWuEKXhIwKL2cLcnwsO3vOfXIp0gczjc1kzl8lS5+cwvGPYdA==",
+  "registry_shasum": "93cc4898cdd8c1f5a7fc97176dc9251720b36781",
+  "install_action": "present",
+  "prefix": "/home/runner/_work/ruby-mcp/ruby-mcp/.tmp/inspector-2.13.0",
+  "target_command": [
+    "/opt/hostedtoolcache/Ruby/4.0.10/x64/bin/ruby",
+    "/tmp/ruby-mcp-dist-verify.A6M4p1/extracted/mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server.rb"
+  ],
+  "negotiated_protocol_version": "2025-11-25",
+  "server_version_expected": "0.0.0",
+  "checks": {
+    "initialize": true,
+    "tools/list": true,
+    "tools/call echo": true,
+    "tools/call status": true,
+    "tools/call word_count": true,
+    "error bad arguments": true,
+    "error unknown tool": true
+  },
+  "operations": {
+    "initialize": {
+      "argv": [
+        "/home/runner/_work/ruby-mcp/ruby-mcp/.tmp/inspector-2.13.0/node_modules/.bin/inspector",
+        "--cli",
+        "--format",
+        "json",
+        "--quiet",
+        "--method",
+        "initialize",
+        "--",
+        "/opt/hostedtoolcache/Ruby/4.0.10/x64/bin/ruby",
+        "/tmp/ruby-mcp-dist-verify.A6M4p1/extracted/mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server.rb"
+      ],
+      "exitstatus": 0,
+      "signaled": false,
+      "timed_out": false,
+      "stdout": "{\"result\":{\"serverInfo\":{\"name\":\"ruby-mcp-example\",\"version\":\"0.0.0\"},\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{}},\"instructions\":\"Provisional ruby-mcp example server\"}}\n",
+      "stderr": "",
+      "stdout_json": {
+        "result": {
+          "serverInfo": {
+            "name": "ruby-mcp-example",
+            "version": "0.0.0"
+          },
+          "protocolVersion": "2025-11-25",
+          "capabilities": {
+            "tools": {}
+          },
+          "instructions": "Provisional ruby-mcp example server"
+        }
+      },
+      "stderr_json": null,
+      "status": "PASS",
+      "detail": null
+    },
+    "tools/list": {
+      "argv": [
+        "/home/runner/_work/ruby-mcp/ruby-mcp/.tmp/inspector-2.13.0/node_modules/.bin/inspector",
+        "--cli",
+        "--format",
+        "json",
+        "--quiet",
+        "--method",
+        "tools/list",
+        "--",
+        "/opt/hostedtoolcache/Ruby/4.0.10/x64/bin/ruby",
+        "/tmp/ruby-mcp-dist-verify.A6M4p1/extracted/mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server.rb"
+      ],
+      "exitstatus": 0,
+      "signaled": false,
+      "timed_out": false,
+      "stdout": "{\"result\":{\"tools\":[{\"name\":\"echo\",\"description\":\"Echo the text argument back\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"],\"additionalProperties\":false}},{\"name\":\"status\",\"description\":\"Report example server status with structured content\",\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false},\"outputSchema\":{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\"},\"server\":{\"type\":\"string\"}},\"required\":[\"status\",\"server\"]}},{\"name\":\"word_count\",\"description\":\"Count whitespace-separated words in text\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"],\"additionalProperties\":false}}]}}\n",
+      "stderr": "",
+      "stdout_json": {
+        "result": {
+          "tools": [
+            {
+              "name": "echo",
+              "description": "Echo the text argument back",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "name": "status",
+              "description": "Report example server status with structured content",
+              "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "outputSchema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string"
+                  },
+                  "server": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "status",
+                  "server"
+                ]
+              }
+            },
+            {
+              "name": "word_count",
+              "description": "Count whitespace-separated words in text",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ]
+        }
+      },
+      "stderr_json": null,
+      "status": "PASS",
+      "detail": null
+    },
+    "tools/call echo": {
+      "argv": [
+        "/home/runner/_work/ruby-mcp/ruby-mcp/.tmp/inspector-2.13.0/node_modules/.bin/inspector",
+        "--cli",
+        "--format",
+        "json",
+        "--quiet",
+        "--method",
+        "tools/call",
+        "--tool-name",
+        "echo",
+        "--tool-args-json",
+        "{\"text\":\"inspector-smoke\"}",
+        "--",
+        "/opt/hostedtoolcache/Ruby/4.0.10/x64/bin/ruby",
+        "/tmp/ruby-mcp-dist-verify.A6M4p1/extracted/mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server.rb"
+      ],
+      "exitstatus": 0,
+      "signaled": false,
+      "timed_out": false,
+      "stdout": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"echo:inspector-smoke\"}]}}\n",
+      "stderr": "",
+      "stdout_json": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "echo:inspector-smoke"
+            }
+          ]
+        }
+      },
+      "stderr_json": null,
+      "status": "PASS",
+      "detail": null
+    },
+    "tools/call status": {
+      "argv": [
+        "/home/runner/_work/ruby-mcp/ruby-mcp/.tmp/inspector-2.13.0/node_modules/.bin/inspector",
+        "--cli",
+        "--format",
+        "json",
+        "--quiet",
+        "--method",
+        "tools/call",
+        "--tool-name",
+        "status",
+        "--tool-args-json",
+        "{}",
+        "--",
+        "/opt/hostedtoolcache/Ruby/4.0.10/x64/bin/ruby",
+        "/tmp/ruby-mcp-dist-verify.A6M4p1/extracted/mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server.rb"
+      ],
+      "exitstatus": 0,
+      "signaled": false,
+      "timed_out": false,
+      "stdout": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"status:ok\"}],\"structuredContent\":{\"status\":\"ok\",\"server\":\"ruby-mcp-example\"}}}\n",
+      "stderr": "",
+      "stdout_json": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "status:ok"
+            }
+          ],
+          "structuredContent": {
+            "status": "ok",
+            "server": "ruby-mcp-example"
+          }
+        }
+      },
+      "stderr_json": null,
+      "status": "PASS",
+      "detail": null
+    },
+    "tools/call word_count": {
+      "argv": [
+        "/home/runner/_work/ruby-mcp/ruby-mcp/.tmp/inspector-2.13.0/node_modules/.bin/inspector",
+        "--cli",
+        "--format",
+        "json",
+        "--quiet",
+        "--method",
+        "tools/call",
+        "--tool-name",
+        "word_count",
+        "--tool-args-json",
+        "{\"text\":\"a b  c\"}",
+        "--",
+        "/opt/hostedtoolcache/Ruby/4.0.10/x64/bin/ruby",
+        "/tmp/ruby-mcp-dist-verify.A6M4p1/extracted/mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server.rb"
+      ],
+      "exitstatus": 0,
+      "signaled": false,
+      "timed_out": false,
+      "stdout": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"words:3\"}]}}\n",
+      "stderr": "",
+      "stdout_json": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "words:3"
+            }
+          ]
+        }
+      },
+      "stderr_json": null,
+      "status": "PASS",
+      "detail": null
+    },
+    "error bad arguments": {
+      "argv": [
+        "/home/runner/_work/ruby-mcp/ruby-mcp/.tmp/inspector-2.13.0/node_modules/.bin/inspector",
+        "--cli",
+        "--format",
+        "json",
+        "--quiet",
+        "--method",
+        "tools/call",
+        "--tool-name",
+        "echo",
+        "--tool-args-json",
+        "{\"text\":5}",
+        "--",
+        "/opt/hostedtoolcache/Ruby/4.0.10/x64/bin/ruby",
+        "/tmp/ruby-mcp-dist-verify.A6M4p1/extracted/mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server.rb"
+      ],
+      "exitstatus": 5,
+      "signaled": false,
+      "timed_out": false,
+      "stdout": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Invalid arguments for tool echo: $.text (type)\"}],\"isError\":true}}\n",
+      "stderr": "{\"error\":{\"code\":\"tool_is_error\",\"message\":\"Tool 'echo' returned isError:true.\"}}\n",
+      "stdout_json": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Invalid arguments for tool echo: $.text (type)"
+            }
+          ],
+          "isError": true
+        }
+      },
+      "stderr_json": {
+        "error": {
+          "code": "tool_is_error",
+          "message": "Tool 'echo' returned isError:true."
+        }
+      },
+      "status": "PASS",
+      "detail": null
+    },
+    "error unknown tool": {
+      "argv": [
+        "/home/runner/_work/ruby-mcp/ruby-mcp/.tmp/inspector-2.13.0/node_modules/.bin/inspector",
+        "--cli",
+        "--format",
+        "json",
+        "--quiet",
+        "--method",
+        "tools/call",
+        "--tool-name",
+        "missing_tool",
+        "--tool-args-json",
+        "{}",
+        "--",
+        "/opt/hostedtoolcache/Ruby/4.0.10/x64/bin/ruby",
+        "/tmp/ruby-mcp-dist-verify.A6M4p1/extracted/mcp-example-server-0.0.0-linux-x86_64/examples/stdio_server.rb"
+      ],
+      "exitstatus": 5,
+      "signaled": false,
+      "timed_out": false,
+      "stdout": "",
+      "stderr": "{\"error\":{\"code\":\"tool_not_found\",\"message\":\"Tool 'missing_tool' not found on server.\"}}\n",
+      "stdout_json": null,
+      "stderr_json": {
+        "error": {
+          "code": "tool_not_found",
+          "message": "Tool 'missing_tool' not found on server."
+        }
+      },
+      "status": "PASS",
+      "detail": null
+    }
+  }
+}

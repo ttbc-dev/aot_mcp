@@ -115,6 +115,20 @@ are marked accordingly.
 - Do not expand scope: no HTTP transports, OAuth, MCP client,
   Resources/Prompts/sampling support, or multi-protocol-generation
   support unless an issue explicitly says so.
+- M3 status (2026-12-23): #60–#65 implemented/merged and #66 M3-G
+  readiness gate PASS on the required CI macOS 15 arm64 + Linux x86-64
+  candidates at source `849e2fb` (same packaged source tree
+  `021212ef…`; 62 joined distribution cases + 19/19 native product tests
+  per target). Evidence, support matrix, limits and M4 hand-off are in
+  [docs/results/2026-12-23-m3-readiness.md](docs/results/2026-12-23-m3-readiness.md).
+  The synchronous ping/cancellation/EOF limitation is maintainer-accepted
+  for v0.1.0; completed-ID reuse is a sender obligation with no lifetime
+  detection/replay protection (#79). Unresolved embedded license/notice
+  and build-path metadata blockers remain explicit M4 release blockers
+  (#67–#73 own API freeze, licensing, history/artifact audit, docs,
+  public CI/release mechanics and final publication). No tag, release,
+  license adoption, API freeze or repository visibility change is
+  authorized in M3.
 - `experiments/` holds validation code; `lib/` holds the library. Keep
   them separated.
 
