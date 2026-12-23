@@ -41,9 +41,9 @@ mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server
 == contents whitelist (anchored at mcp-example-server-0.0.0-darwin-arm64/) ==
 whitelist: ok
 == sizes ==
-tarball_bytes=1149868
-binary_bytes=2741184
-extracted_tree_bytes=2993357
+tarball_bytes=1153545
+binary_bytes=2757696
+extracted_tree_bytes=3010106
 == file type ==
 mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server: Mach-O 64-bit executable arm64
 host ABI gate (darwin-arm64): PASS

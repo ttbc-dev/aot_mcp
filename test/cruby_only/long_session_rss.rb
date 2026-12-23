@@ -218,13 +218,7 @@ def run_binary(bin, samples)
     end
   end
 
-  sampler = Thread.new do
-    while wait_thr.alive?
-      kb = rss_kb(child_pid)
-      samples << kb if kb > 0
-      sleep 0.05
-    end
-  end
+  sampler = nil
 
   writer = Thread.new do
     begin
@@ -243,13 +237,24 @@ def run_binary(bin, samples)
     while (line = stdout.gets)
       replies += 1
       bytes += line.bytesize
+      if replies == 1 && sampler.nil?
+        # Start sampling only after the server is up and has answered
+        # initialize, so spawn-time transients are not recorded.
+        sampler = Thread.new do
+          while wait_thr.alive?
+            kb = rss_kb(child_pid)
+            samples << kb if kb > 0
+            sleep 0.05
+          end
+        end
+      end
     end
   rescue StandardError
     nil
   end
   writer.join
   status = wait_thr.value
-  sampler.join
+  sampler.join if sampler
   stderr_thread.join
   rss_min = nil
   rss_max = nil
