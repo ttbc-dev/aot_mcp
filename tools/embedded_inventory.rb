@@ -12,7 +12,11 @@
 #
 #   ruby tools/embedded_inventory.rb --binary PATH --spinel-src DIR \
 #     --spinel-prefix DIR --pins docs/pins/toolchain.json \
-#     --repo-root DIR --out FILE
+#     --repo-root DIR [--source-root DIR] --out FILE
+#
+# --source-root is the candidate source tree to compile/inventory (the
+# gate passes the digest-verified extracted candidate tree); it defaults
+# to --repo-root for direct invocations.
 
 require "digest"
 require "json"
@@ -29,7 +33,7 @@ argv = ARGV.dup
 while !argv.empty?
   flag = argv.shift
   case flag
-  when "--binary", "--spinel-src", "--spinel-prefix", "--pins", "--repo-root", "--out"
+  when "--binary", "--spinel-src", "--spinel-prefix", "--pins", "--repo-root", "--source-root", "--out"
     value = argv.shift
     fail!("#{flag} requires a value") if value.nil? || value.empty?
     opts[flag] = value
@@ -46,10 +50,12 @@ src = File.expand_path(opts["--spinel-src"])
 prefix = File.expand_path(opts["--spinel-prefix"])
 pins_path = File.expand_path(opts["--pins"])
 repo_root = File.expand_path(opts["--repo-root"])
+source_root = opts["--source-root"] ? File.expand_path(opts["--source-root"]) : repo_root
 out_path = File.expand_path(opts["--out"])
 
 fail!("binary absent: #{binary}") unless File.file?(binary)
 fail!("spinel source tree absent: #{src}") unless File.directory?(src)
+fail!("candidate source root absent: #{source_root}") unless File.directory?(source_root)
 fail!("spinel prefix absent: #{prefix}") unless File.directory?(prefix)
 pins = JSON.parse(File.read(pins_path))
 pin_commit = pins.dig("spinel", "commit").to_s
@@ -82,7 +88,7 @@ sha = ->(path) { Digest::SHA256.file(path).hexdigest }
 require "tmpdir"
 sanitize = lambda do |text|
   s = text.dup
-  s.gsub!(repo_root, "<repo>")
+  [source_root, repo_root].uniq.sort_by { |p| -p.length }.each { |p| s.gsub!(p, "<repo>") }
   s.gsub!(src, "<spinel-src>")
   s.gsub!(prefix, "<spinel-prefix>")
   s.gsub!(Dir.tmpdir, "<tmp>")
@@ -98,11 +104,12 @@ end
 # 1. Build/link ingredients from the pinned compiler (no compile).
 print_build_out, print_build_err, st = capture(
   spinel_bin, "examples/stdio_server.rb", "-I", "lib", "--print-build",
-  chdir: repo_root
+  chdir: source_root
 )
 fail!("spinel --print-build failed: #{print_build_err}") unless st.success?
 print_build_lines = print_build_out.lines.map { |l| sanitize.call(l.chomp) }
 linked_objects = []
+linked_object_paths = []
 runtime_archive_rel = nil
 system_libs = []
 defines = []
@@ -111,12 +118,16 @@ print_build_out.each_line do |line|
   case line
   when /\Alink (.+)\z/
     p = Regexp.last_match(1)
-    rel = rel_under.call(p, src) || rel_under.call(p, prefix) || p
-    rel = rel.sub(%r{\Alib/spinel/}, "")
-    linked_objects << sanitize.call(rel)
+    resolved = File.expand_path(p, source_root)
+    rel = rel_under.call(resolved, src) || rel_under.call(resolved, prefix)
+    fail!("linked package object outside pinned spinel source/prefix: #{sanitize.call(resolved)}") if rel.nil?
+    label = rel.sub(%r{\Alib/spinel/}, "")
+    linked_objects << sanitize.call(label)
+    linked_object_paths << { label: label, path: resolved }
   when /\Aruntime (.+)\z/
     p = Regexp.last_match(1)
-    rel = rel_under.call(p, prefix) || rel_under.call(p, src) || sanitize.call(p)
+    resolved = File.expand_path(p, source_root)
+    rel = rel_under.call(resolved, prefix) || rel_under.call(resolved, src) || sanitize.call(p)
     runtime_archive_rel = rel.sub(%r{\Alib/spinel/}, "")
   when /\Alib (.+)\z/
     system_libs << sanitize.call(Regexp.last_match(1))
@@ -128,6 +139,9 @@ allowed_linked = ["packages/json/sp_json.o"]
 unknown_linked = linked_objects - allowed_linked
 fail!("unexpected linked package object(s) requiring review: #{unknown_linked.join(', ')}") unless unknown_linked.empty?
 fail!("expected packages/json/sp_json.o linked, got #{linked_objects.inspect}") unless linked_objects.include?("packages/json/sp_json.o")
+json_linked_object = linked_object_paths.find { |o| o[:label] == "packages/json/sp_json.o" }
+fail!("linked package object packages/json/sp_json.o not resolved") unless json_linked_object
+fail!("linked package object absent: #{sanitize.call(json_linked_object[:path])}") unless File.file?(json_linked_object[:path])
 fail!("runtime archive not resolved from --print-build") unless runtime_archive_rel
 
 runtime_archive_path = [
@@ -147,15 +161,16 @@ Dir.mktmpdir("embedded-inventory-c") do |tmp|
   c_path = File.join(tmp, "generated.c")
   _o, err, st = capture(
     spinel_bin, "examples/stdio_server.rb", "-I", "lib", "-c", "-o", c_path,
-    chdir: repo_root
+    chdir: source_root
   )
   fail!("spinel -c failed: #{err}") unless st.success? && File.file?(c_path)
   File.foreach(c_path) do |line|
     next unless line =~ /\A#line \d+ "([^"]+)"/
-    path = Regexp.last_match(1)
-    next if path == "<spinel-synthesized>"
+    raw_path = Regexp.last_match(1)
+    next if raw_path == "<spinel-synthesized>"
+    path = File.expand_path(raw_path, source_root)
     label =
-      if (rel = rel_under.call(path, repo_root))
+      if (rel = rel_under.call(path, source_root))
         "repo:#{rel}"
       elsif (rel = rel_under.call(path, src))
         "spinel:#{rel.sub(%r{\Alib/spinel/}, '')}"
@@ -247,31 +262,74 @@ fail!("spinel LICENSE absent") unless File.file?(spinel_license_path)
 spinel_license_text = File.read(spinel_license_path)
 spinel_copyright = spinel_license_text.lines.find { |l| l.start_with?("Copyright") }.to_s.strip
 
-mruby_notice_missing = begin
-  mruby_files = %w[
-    lib/regexp/re_compile.c lib/regexp/re_exec.c lib/regexp/re_utf8.c
-    lib/regexp/unicase.c lib/regexp/re_internal.h lib/regexp/re_ctype.h
-    lib/regexp/re_cased.h lib/regexp/re_script.h lib/regexp/re_prop.h
-    lib/regexp/unicase.h lib/sp_bigint.c lib/sp_bigint.h lib/mruby_bigint.inc
-    lib/mruby_dtoa.inc lib/sp_dtoa.c
-  ]
-  referenced = mruby_files.any? do |f|
-    path = File.join(src, f)
-    File.file?(path) && File.read(path).include?("See Copyright Notice in mruby.h")
-  end
-  notice_candidates = Dir.glob(File.join(src, "{LICENSE*,COPYING*,NOTICE*}")) +
-                      Dir.glob(File.join(src, "{include,lib}/**/mruby.h"))
-  notice_present = notice_candidates.any? do |path|
-    File.file?(path) && File.read(path).match?(/mruby developers|Copyright.*mruby/i)
-  end
-  referenced && !notice_present
+mruby_files = %w[
+  lib/regexp/re_compile.c lib/regexp/re_exec.c lib/regexp/re_utf8.c
+  lib/regexp/unicase.c lib/regexp/re_internal.h lib/regexp/re_ctype.h
+  lib/regexp/re_cased.h lib/regexp/re_script.h lib/regexp/re_prop.h
+  lib/regexp/unicase.h lib/sp_bigint.c lib/sp_bigint.h lib/mruby_bigint.inc
+  lib/mruby_dtoa.inc lib/sp_dtoa.c
+]
+mruby_referenced = mruby_files.any? do |f|
+  path = File.join(src, f)
+  File.file?(path) && File.read(path).include?("See Copyright Notice in mruby.h")
+end
+mruby_notice_candidates = Dir.glob(File.join(src, "{LICENSE*,COPYING*,NOTICE*}")) +
+                          Dir.glob(File.join(src, "{include,lib}/**/mruby.h"))
+mruby_notice_present = mruby_notice_candidates.any? do |path|
+  File.file?(path) && File.read(path).match?(/mruby developers|Copyright.*mruby/i)
+end
+mruby_notice_missing = mruby_referenced && !mruby_notice_present
+mruby_header_note = mruby_referenced ? "; headers say 'See Copyright Notice in mruby.h'" : ""
+mruby_bigint_header_note = mruby_referenced ? " (headers say 'See Copyright Notice in mruby.h')" : ""
+mruby_license = if mruby_notice_missing
+  "mruby MIT (expected; exact notice not present in pinned tree)"
+elsif mruby_notice_present
+  "mruby MIT (notice text present in pinned tree)"
+else
+  "mruby MIT (no mruby notice reference or notice text found in pinned tree)"
+end
+mruby_notice_status = if mruby_notice_missing
+  "UNRESOLVED — mruby copyright/license text absent from pinned tree"
+elsif mruby_notice_present
+  "present"
+else
+  "no mruby notice reference found in pinned tree"
+end
+dtoa_license = if mruby_notice_missing
+  "UNRESOLVED — no license/copyright notice in file; mruby notice absent"
+else
+  "UNRESOLVED — no license/copyright notice in file; mruby notice present in pinned tree"
 end
 
 json_package_dir = File.join(src, "packages", "json")
-json_license_files = Dir.glob(File.join(json_package_dir, "{LICENSE*,COPYING*,BSDL,NOTICE*}"))
+json_license_files = Dir.glob(File.join(json_package_dir, "{LICENSE*,COPYING*,BSDL,NOTICE*}")).sort
 json_design = File.join(json_package_dir, "DESIGN.md")
 json_references_ruby_json = File.file?(json_design) &&
                             File.read(json_design).include?("ruby/json")
+json_blocker = json_license_files.empty? || json_references_ruby_json
+json_license_names = json_license_files.map { |f| File.basename(f) }
+json_license_note = if json_license_files.empty?
+  "no LICENSE/COPYING in packages/json"
+else
+  "package license/notice file(s) present: #{json_license_names.join(', ')}"
+end
+json_reference_note = json_references_ruby_json ?
+  "provenance references ruby/json" : "DESIGN.md does not reference ruby/json"
+json_license = if json_blocker
+  "UNRESOLVED — #{json_license_note}; #{json_reference_note}"
+else
+  "package-local license/notice present (#{json_license_names.join(', ')}); #{json_reference_note}"
+end
+json_notice_status = if json_blocker
+  "UNRESOLVED — establish per-file provenance/license and ruby/json notice obligations before redistribution"
+else
+  "package-local license/notice present; include its copyright and permission notice in distributed NOTICE"
+end
+json_source_reference = if json_references_ruby_json
+  "matz/spinel @ #{pin_commit} packages/json; DESIGN.md references ruby/json 2.18.0 API and gem-derived parts"
+else
+  "matz/spinel @ #{pin_commit} packages/json"
+end
 
 components = [
   {
@@ -293,34 +351,34 @@ components = [
   {
     "component" => "mruby-regexp engine + Unicode tables (lib/regexp/**)",
     "role" => "embedded (libspinel_rt.a: re_compile/re_exec/re_utf8/unicase/re_spinel)",
-    "source_reference" => "matz/spinel @ #{pin_commit} lib/regexp (mruby-regexp; headers say 'See Copyright Notice in mruby.h')",
-    "license" => "mruby MIT (expected; exact notice not present in pinned tree)",
-    "notice_status" => mruby_notice_missing ? "UNRESOLVED — mruby copyright/license text absent from pinned tree" : "present",
+    "source_reference" => "matz/spinel @ #{pin_commit} lib/regexp (mruby-regexp#{mruby_header_note})",
+    "license" => mruby_license,
+    "notice_status" => mruby_notice_status,
     "release_blocker" => mruby_notice_missing
   },
   {
     "component" => "mruby-bigint (lib/sp_bigint.c, lib/mruby_bigint.inc, lib/sp_bigint.h, lib/mruby_shim.h)",
     "role" => "embedded (libspinel_rt.a: sp_bigint.o)",
-    "source_reference" => "matz/spinel @ #{pin_commit}; mruby-bigint (headers say 'See Copyright Notice in mruby.h')",
-    "license" => "mruby MIT (expected; exact notice not present in pinned tree)",
-    "notice_status" => mruby_notice_missing ? "UNRESOLVED — mruby copyright/license text absent from pinned tree" : "present",
+    "source_reference" => "matz/spinel @ #{pin_commit}; mruby-bigint#{mruby_bigint_header_note}",
+    "license" => mruby_license,
+    "notice_status" => mruby_notice_status,
     "release_blocker" => mruby_notice_missing
   },
   {
     "component" => "mruby fp_uscale-derived float conversion (lib/sp_dtoa.c, lib/mruby_dtoa.inc)",
     "role" => "embedded (libspinel_rt.a: sp_dtoa.o)",
     "source_reference" => "matz/spinel @ #{pin_commit}; header says from mruby's fp_uscale.c (Russ Cox)",
-    "license" => "UNRESOLVED — no license/copyright notice in file; mruby notice absent",
+    "license" => dtoa_license,
     "notice_status" => "UNRESOLVED — per-file provenance/license review required before redistribution",
     "release_blocker" => true
   },
   {
     "component" => "Spinel bundled json package (packages/json/json.rb + sp_json.o)",
     "role" => "embedded (generated C json.rb + linked packages/json/sp_json.o)",
-    "source_reference" => "matz/spinel @ #{pin_commit} packages/json; DESIGN.md references ruby/json 2.18.0 API and gem-derived parts",
-    "license" => "UNRESOLVED — no LICENSE/COPYING in packages/json; provenance references ruby/json",
-    "notice_status" => "UNRESOLVED — establish per-file provenance/license and ruby/json notice obligations before redistribution",
-    "release_blocker" => json_license_files.empty? || json_references_ruby_json
+    "source_reference" => json_source_reference,
+    "license" => json_license,
+    "notice_status" => json_notice_status,
+    "release_blocker" => json_blocker
   },
   {
     "component" => "Spinel builtins compiled into generated C (builtins/enumerable.rb)",
@@ -389,7 +447,8 @@ inventory = {
   "linked_package_objects" => [
     {
       "path" => "packages/json/sp_json.o",
-      "sha256" => sha.call(File.join(src, "packages/json/sp_json.o")),
+      "resolved_path" => sanitize.call(json_linked_object[:path]),
+      "sha256" => sha.call(json_linked_object[:path]),
       "source_files" => ["packages/json/sp_json.c", "packages/json/sp_json.h", "packages/json/json.rb"]
     }
   ],

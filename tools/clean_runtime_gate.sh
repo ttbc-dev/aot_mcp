@@ -19,6 +19,7 @@
 set -euo pipefail
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+tool_root=$ROOT
 RUBY=${RUBY:-ruby}
 source "$ROOT/tools/dist_layout.sh"
 
@@ -48,6 +49,64 @@ abs_path() {
         *) printf '%s/%s\n' "$ROOT" "$1" ;;
     esac
 }
+clear_stale_outputs_for() {
+    # Must run before any rejection path in this wrapper (usage errors,
+    # manifest, unsafe-member, tarball or tree-binding checks) so previous
+    # evidence can never be mistaken for a fresh gate result. Mirrors the
+    # Ruby gate's own cleanup list.
+    local dir=$1 rep=$2
+    if [ -n "$rep" ]; then rm -f -- "$rep"; fi
+    [ -n "$dir" ] || return 0
+    rm -f -- \
+        "$dir/clean-runtime-details.json" \
+        "$dir/clean-runtime-client.json" \
+        "$dir/clean-runtime-inspect.log" \
+        "$dir/clean-runtime-negative-controls.log" \
+        "$dir/embedded-inventory.json"
+    return 0
+}
+clear_stale_outputs() {
+    clear_stale_outputs_for "$out_dir" "$report_path"
+}
+early_cleanup() {
+    # Best-effort cleanup for exits before the mode branch resolves paths.
+    # Standalone resolves CLI/default paths against the wrapper repo root.
+    # From-env cleans absolute CLI destinations and absolute or
+    # DIST_REPO_ROOT-resolvable DIST_* destinations; only relative from-env
+    # paths with DIST_REPO_ROOT unset remain unresolvable.
+    local e_out="" e_report="" d_out d_rep root_hint
+    if [ "$mode" = from-env ]; then
+        case "${out_dir:-}" in /*) clear_stale_outputs_for "$out_dir" "" ;; esac
+        case "${report_path:-}" in /*) clear_stale_outputs_for "" "$report_path" ;; esac
+        d_out="${DIST_OUT_DIR:-}"
+        d_rep="${DIST_GATE_REPORT:-}"
+        root_hint="${DIST_REPO_ROOT:-}"
+        if [ -n "$root_hint" ]; then
+            if [ -z "$d_out" ]; then d_out=".tmp/clean-runtime"; fi
+            case "$d_out" in /*) ;; *) d_out="$root_hint/$d_out" ;; esac
+            if [ -z "$d_rep" ]; then d_rep="$d_out/gate-clean-runtime.json"; fi
+            case "$d_rep" in /*) ;; *) d_rep="$root_hint/$d_rep" ;; esac
+            clear_stale_outputs_for "$d_out" "$d_rep"
+        else
+            case "$d_out" in /*) clear_stale_outputs_for "$d_out" "" ;; esac
+            case "$d_rep" in /*) clear_stale_outputs_for "" "$d_rep" ;; esac
+        fi
+        return 0
+    fi
+    e_out=$(abs_path "${out_dir:-}")
+    if [ -n "${report_path:-}" ]; then
+        e_report=$(abs_path "$report_path")
+    elif [ -n "$e_out" ]; then
+        e_report="$e_out/gate-clean-runtime.json"
+    fi
+    clear_stale_outputs_for "$e_out" "$e_report"
+    return 0
+}
+fail_usage() {
+    early_cleanup
+    echo "clean-runtime-gate: FAIL - $1" >&2
+    exit 2
+}
 
 mode=standalone
 tarball=""
@@ -61,25 +120,42 @@ spinel_src="${SPINEL_SRC:-}"
 spinel_prefix="${SPINEL_PREFIX:-}"
 
 args=("$@")
+argc=$#
 if [ "${1:-}" = "--from-env" ]; then
     mode=from-env
     shift
 fi
+# Pre-scan raw arguments for output destinations so a usage error during
+# the strict parse below can still clear stale evidence at the requested
+# paths (best effort; a relative from-env DIST_OUT_DIR without
+# DIST_REPO_ROOT cannot be resolved and stays uncleaned). The guarded
+# expansion keeps empty arrays safe under bash 3.2 + set -u.
+if [ "$argc" -gt 0 ]; then
+    prescan=(${args[@]+"${args[@]}"})
+    i=0
+    while [ $i -lt ${#prescan[@]} ]; do
+        case "${prescan[$i]}" in
+            --out) if [ $((i + 1)) -lt ${#prescan[@]} ]; then out_dir=${prescan[$((i + 1))]}; fi; i=$((i + 2)) ;;
+            --report) if [ $((i + 1)) -lt ${#prescan[@]} ]; then report_path=${prescan[$((i + 1))]}; fi; i=$((i + 2)) ;;
+            *) i=$((i + 1)) ;;
+        esac
+    done
+fi
 while [ $# -gt 0 ]; do
     case "$1" in
         --require) require_mode=1; shift ;;
-        --out) out_dir=${2:?--out requires a value}; shift 2 ;;
-        --report) report_path=${2:?--report requires a value}; shift 2 ;;
-        --manifest) manifest_in=${2:?--manifest requires a value}; shift 2 ;;
-        --deadline) deadline=${2:?--deadline requires a value}; shift 2 ;;
-        --sdk-lib) sdk_lib=${2:?--sdk-lib requires a value}; shift 2 ;;
-        --spinel-src) spinel_src=${2:?--spinel-src requires a value}; shift 2 ;;
-        --spinel-prefix) spinel_prefix=${2:?--spinel-prefix requires a value}; shift 2 ;;
+        --out) [ $# -ge 2 ] || fail_usage "--out requires a value"; out_dir=$2; shift 2 ;;
+        --report) [ $# -ge 2 ] || fail_usage "--report requires a value"; report_path=$2; shift 2 ;;
+        --manifest) [ $# -ge 2 ] || fail_usage "--manifest requires a value"; manifest_in=$2; shift 2 ;;
+        --deadline) [ $# -ge 2 ] || fail_usage "--deadline requires a value"; deadline=$2; shift 2 ;;
+        --sdk-lib) [ $# -ge 2 ] || fail_usage "--sdk-lib requires a value"; sdk_lib=$2; shift 2 ;;
+        --spinel-src) [ $# -ge 2 ] || fail_usage "--spinel-src requires a value"; spinel_src=$2; shift 2 ;;
+        --spinel-prefix) [ $# -ge 2 ] || fail_usage "--spinel-prefix requires a value"; spinel_prefix=$2; shift 2 ;;
         --) shift; break ;;
-        -*) echo "clean-runtime-gate: FAIL - unknown option $1" >&2; exit 2 ;;
+        -*) fail_usage "unknown option $1" ;;
         *)
             if [ "$mode" = standalone ] && [ -z "$tarball" ]; then tarball=$1; shift;
-            else echo "clean-runtime-gate: FAIL - unexpected argument $1" >&2; exit 2; fi ;;
+            else fail_usage "unexpected argument $1"; fi ;;
     esac
 done
 
@@ -87,11 +163,18 @@ work_tmp=$(mktemp -d "${TMPDIR:-/tmp}/ruby-mcp-clean-runtime.XXXXXX")
 work_tmp=$(cd "$work_tmp" && pwd -P)
 trap 'rm -rf "$work_tmp"' EXIT
 
-if [ -z "$spinel_src" ]; then spinel_src=$("$ROOT/tools/spinel_pin.sh" --src); fi
-if [ -z "$spinel_prefix" ]; then spinel_prefix=$("$ROOT/tools/spinel_pin.sh" --prefix); fi
-
 if [ "$mode" = from-env ]; then
-    : "${DIST_REPO_ROOT:?--from-env requires DIST_REPO_ROOT}"
+    early_cleanup
+    if [ -z "${DIST_REPO_ROOT:-}" ]; then
+        echo "clean-runtime-gate: FAIL - --from-env requires DIST_REPO_ROOT" >&2
+        exit 1
+    fi
+    ROOT=$(cd "$DIST_REPO_ROOT" 2>/dev/null && pwd -P) || {
+        echo "clean-runtime-gate: FAIL - DIST_REPO_ROOT is not a directory: $DIST_REPO_ROOT" >&2; exit 1; }
+    out_dir=$(abs_path "${DIST_OUT_DIR:-$out_dir}")
+    if [ -n "${DIST_GATE_REPORT:-}" ]; then report_path=$(abs_path "$DIST_GATE_REPORT"); fi
+    if [ -z "$report_path" ]; then report_path="$out_dir/gate-clean-runtime.json"; fi
+    clear_stale_outputs
     : "${DIST_TARBALL:?--from-env requires DIST_TARBALL}"
     : "${DIST_BINARY:?--from-env requires DIST_BINARY}"
     : "${DIST_TARBALL_SHA256:?--from-env requires DIST_TARBALL_SHA256}"
@@ -102,9 +185,10 @@ if [ "$mode" = from-env ]; then
     : "${DIST_PLATFORM_SYSTEM:?--from-env requires DIST_PLATFORM_SYSTEM}"
     : "${DIST_PLATFORM_MACHINE:?--from-env requires DIST_PLATFORM_MACHINE}"
     : "${DIST_PINS_FILE:?--from-env requires DIST_PINS_FILE}"
-    ROOT=$(cd "$DIST_REPO_ROOT" && pwd -P)
     tarball=$(abs_path "$DIST_TARBALL")
     binary=$(abs_path "$DIST_BINARY")
+    source_root=$(cd "$(dirname "$binary")/.." 2>/dev/null && pwd -P) || {
+        echo "clean-runtime-gate: FAIL - candidate source root unresolved for $binary" >&2; exit 1; }
     tar_sha=$DIST_TARBALL_SHA256
     bin_sha=$DIST_BINARY_SHA256
     tree_sha=$DIST_SOURCE_TREE_SHA256
@@ -113,17 +197,15 @@ if [ "$mode" = from-env ]; then
     system_name=$DIST_PLATFORM_SYSTEM
     machine=$DIST_PLATFORM_MACHINE
     pins_file=$(abs_path "$DIST_PINS_FILE")
-    out_dir=$(abs_path "${DIST_OUT_DIR:-$out_dir}")
-    if [ -n "${DIST_GATE_REPORT:-}" ]; then report_path=$(abs_path "$DIST_GATE_REPORT"); fi
     if [ -n "${DIST_CANDIDATE_MANIFEST:-}" ]; then manifest_in=$(abs_path "$DIST_CANDIDATE_MANIFEST"); fi
-    if [ -z "$report_path" ]; then report_path="$out_dir/gate-clean-runtime.json"; fi
 else
+    out_dir=$(abs_path "$out_dir")
+    report_path=$(abs_path "${report_path:-$out_dir/gate-clean-runtime.json}")
+    clear_stale_outputs
     [ -n "$tarball" ] || { echo "clean-runtime-gate: FAIL - usage: clean_runtime_gate.sh <tarball> [--manifest PATH] [--require]" >&2; exit 2; }
     tarball=$(cd "$(dirname "$tarball")" && pwd -P)/$(basename "$tarball")
     [ -f "$tarball" ] || { echo "clean-runtime-gate: FAIL - no such tarball: $tarball" >&2; exit 1; }
     manifest_in=$(abs_path "$manifest_in")
-    out_dir=$(abs_path "$out_dir")
-    report_path=$(abs_path "${report_path:-$out_dir/gate-clean-runtime.json}")
     pins_file="$ROOT/docs/pins/toolchain.json"
     version=$(sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' "$ROOT/lib/ruby_mcp/version.rb" | head -1)
     [ -n "$version" ] || { echo "clean-runtime-gate: FAIL - cannot read RubyMCP::VERSION" >&2; exit 1; }
@@ -149,6 +231,7 @@ else
     tar -xzf "$tarball" -C "$extract"
     top=$(dist_resolve_top "$extract" clean-runtime-gate) || exit 1
     plain_entries_gate "$top" clean-runtime-gate || exit 1
+    source_root="$top"
     binary="$top/bin/mcp-example-server"
     pkg_manifest="$top/manifest.json"
     [ -x "$binary" ] || { echo "clean-runtime-gate: FAIL - $binary missing or not executable" >&2; exit 1; }
@@ -181,8 +264,19 @@ else
     "${manifest_args[@]}" || exit 1
 fi
 
+# Resolve the pinned Spinel source/prefix from the repository containing
+# this wrapper (not DIST_REPO_ROOT, which may be overridden) after stale
+# output cleanup so a resolver failure still cannot leave stale evidence.
+if [ -z "$spinel_src" ]; then spinel_src=$("$tool_root/tools/spinel_pin.sh" --src); fi
+if [ -z "$spinel_prefix" ]; then spinel_prefix=$("$tool_root/tools/spinel_pin.sh" --prefix); fi
+
 [ -f "$tarball" ] || { echo "clean-runtime-gate: FAIL - tarball absent: $tarball" >&2; exit 1; }
 [ -f "$binary" ] || { echo "clean-runtime-gate: FAIL - binary absent: $binary" >&2; exit 1; }
+[ -d "$source_root/lib" ] && [ -d "$source_root/examples" ] || {
+    echo "clean-runtime-gate: FAIL - candidate source root missing lib/examples: $source_root" >&2; exit 1; }
+actual_tree_sha=$(tree_digest "$source_root")
+[ "$actual_tree_sha" = "$tree_sha" ] || {
+    echo "clean-runtime-gate: FAIL - candidate source tree SHA256 $actual_tree_sha != bound $tree_sha" >&2; exit 1; }
 mkdir -p "$out_dir" "$(dirname "$report_path")"
 
 gate_args=(
@@ -202,6 +296,7 @@ gate_args=(
     --platform-machine "$machine"
     --pins "$pins_file"
     --repo-root "$ROOT"
+    --source-root "$source_root"
     --spinel-src "$spinel_src"
     --spinel-prefix "$spinel_prefix"
     --sdk-lib "$sdk_lib"

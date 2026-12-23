@@ -54,7 +54,8 @@ while !argv.empty?
        "--deadline", "--tarball-sha256", "--binary-sha256",
        "--source-tree-sha256", "--source-git-commit", "--version",
        "--platform-system", "--platform-machine", "--pins", "--repo-root",
-       "--spinel-src", "--spinel-prefix", "--sdk-lib", "--candidate-manifest"
+       "--source-root", "--spinel-src", "--spinel-prefix", "--sdk-lib",
+       "--candidate-manifest"
     value = argv.shift
     fail_usage("#{arg} requires a value") if value.nil?
     opts[arg] = value
@@ -65,7 +66,7 @@ end
 %w[--binary --tarball --work-dir --out-dir --report --deadline
    --tarball-sha256 --binary-sha256 --source-tree-sha256
    --source-git-commit --version --platform-system --platform-machine
-   --pins --repo-root --spinel-src --spinel-prefix].each do |k|
+   --pins --repo-root --source-root --spinel-src --spinel-prefix].each do |k|
   fail_usage("missing #{k}") unless opts.key?(k)
 end
 require_mode = flags.include?("--require")
@@ -76,6 +77,7 @@ work_dir = File.expand_path(opts["--work-dir"])
 out_dir = File.expand_path(opts["--out-dir"])
 report_path = File.expand_path(opts["--report"])
 repo_root = File.expand_path(opts["--repo-root"])
+source_root = File.expand_path(opts["--source-root"])
 pins_path = File.expand_path(opts["--pins"])
 spinel_src = File.expand_path(opts["--spinel-src"])
 spinel_prefix = File.expand_path(opts["--spinel-prefix"])
@@ -112,6 +114,7 @@ machine = opts["--platform-machine"]
 
 fail_usage("binary absent: #{binary}") unless File.file?(binary)
 fail_usage("tarball absent: #{tarball}") unless File.file?(tarball)
+fail_usage("candidate source root absent: #{source_root}") unless File.directory?(source_root)
 actual_bin_sha = CleanRuntime.sha256_file(binary)
 fail_usage("binary SHA256 #{actual_bin_sha} != supplied #{binary_sha}") unless actual_bin_sha == binary_sha
 actual_tar_sha = CleanRuntime.sha256_file(tarball)
@@ -312,6 +315,7 @@ else
     "--spinel-prefix", spinel_prefix,
     "--pins", pins_path,
     "--repo-root", repo_root,
+    "--source-root", source_root,
     "--out", inventory_out
   ]
   inv_result = CleanRuntime.run_bounded(

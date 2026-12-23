@@ -13,11 +13,17 @@
 #     developer vars; cwd/relative source access fails; stdout
 #     contamination rejected)
 #   - hanging subprocess (deadline + process-group kill, no orphan)
+#   - embedded inventory source-root binding, resolved linked-object
+#     digest and license/notice boolean consistency
+#   - stale gate output cleanup on rejected standalone/from-env runs
+#   - recorded results-doc counts/blocker mapping matching JSON artifacts
 #
 # Prints "clean_runtime_test: PASS" and exits 0 only when every control
 # holds.
 
+require "digest"
 require "fileutils"
+require "json"
 require "open3"
 require "rbconfig"
 require "shellwords"
@@ -28,14 +34,27 @@ ROOT = File.expand_path("../..", __dir__)
 FAILED = []
 RUBY_BIN = RbConfig.ruby
 INSPECT = File.join(ROOT, "tools/inspect_package.sh")
+GATE_SH = File.join(ROOT, "tools/clean_runtime_gate.sh")
+INVENTORY_RB = File.join(ROOT, "tools/embedded_inventory.rb")
 
 def report(name, ok, detail = nil)
   puts format("  %s %s%s", ok ? "ok  " : "FAIL", name, detail ? " — #{detail}" : "")
   FAILED << name unless ok
 end
 
+DIST_ENV_KEYS = %w[
+  DIST_REPO_ROOT DIST_TARBALL DIST_BINARY DIST_TARBALL_SHA256
+  DIST_BINARY_SHA256 DIST_SOURCE_TREE_SHA256 DIST_SOURCE_GIT_COMMIT
+  DIST_VERSION DIST_PLATFORM_SYSTEM DIST_PLATFORM_MACHINE DIST_PINS_FILE
+  DIST_CANDIDATE_MANIFEST DIST_OUT_DIR DIST_CHECK_NAME DIST_CHECK_DIR
+  DIST_GATE_REPORT DIST_CHECK_DEADLINE
+].freeze
+
 def run_cmd(env, *cmd, chdir: ROOT, stdin_data: "")
-  out, err, status = Open3.capture3(env, *cmd, chdir: chdir, stdin_data: stdin_data)
+  # Do not inherit a parent dist_verify/gate DIST_* environment into
+  # fixture invocations: tests that need DIST_* set them explicitly.
+  isolated_env = DIST_ENV_KEYS.to_h { |key| [key, nil] }.merge(env)
+  out, err, status = Open3.capture3(isolated_env, *cmd, chdir: chdir, stdin_data: stdin_data)
   [out, err, status]
 end
 
@@ -87,6 +106,125 @@ def fabricate_tarball(dir, binary_body: :from, binary_path: nil, missing_binary:
   out, err, st = run_cmd({}, "tar", "-czf", tarball, "-C", dir, PKG_NAME)
   abort "clean_runtime_test: tar failed: #{err}" unless st.success? && out.empty?
   tarball
+end
+
+def tree_digest_ruby(dir)
+  files = Dir.chdir(dir) do
+    Dir.glob("{lib,examples}/**/*").select { |f| File.file?(f) }.sort
+  end
+  lines = files.map { |f| "#{Digest::SHA256.file(File.join(dir, f)).hexdigest}  #{f}\n" }.join
+  Digest::SHA256.hexdigest(lines)
+end
+
+def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, json_references_ruby_json:)
+  src = File.join(dir, "spinel-src")
+  prefix = File.join(dir, "spinel-prefix")
+  source_root = File.join(dir, "candidate-source")
+  repo_root = File.join(dir, "checkout")
+  log = File.join(dir, "spinel-cwds.log")
+  binary = File.join(dir, "fake-binary")
+  pins = File.join(dir, "pins.json")
+
+  [File.join(src, "lib/regexp"), File.join(src, "builtins"),
+   File.join(src, "packages/json"), File.join(src, "include"),
+   File.join(prefix, "bin"), File.join(prefix, "lib/spinel/lib"),
+   File.join(prefix, "lib/spinel/packages/json"),
+   File.join(source_root, "lib"), File.join(source_root, "examples"),
+   File.join(repo_root, "lib"), File.join(repo_root, "examples")].each { |d| FileUtils.mkdir_p(d) }
+
+  File.write(File.join(src, "LICENSE"),
+             "MIT License\nCopyright (c) 2024- Yukihiro Matsumoto (matz@ruby.or.jp)\n")
+  File.write(File.join(src, "lib/regexp/re_compile.c"),
+             "/* See Copyright Notice in mruby.h */\n")
+  File.write(File.join(src, "builtins/enumerable.rb"), "# builtins\n")
+  File.write(File.join(src, "packages/json/json.rb"), "# json\n")
+  File.write(File.join(src, "packages/json/sp_json.c"), "/* sp_json */\n")
+  File.write(File.join(src, "packages/json/sp_json.h"), "/* sp_json */\n")
+  File.write(File.join(src, "packages/json/DESIGN.md"),
+             json_references_ruby_json ? "API follows ruby/json 2.18.0\n" : "JSON package design notes\n")
+  File.write(File.join(src, "include/mruby.h"), "Copyright (c) mruby developers\n") if mruby_notice_present
+  File.write(File.join(src, "packages/json/LICENSE"), "MIT License\n") if json_license_present
+  File.write(File.join(src, "packages/json/sp_json.o"), "SRC_JSON_OBJECT\n")
+  File.write(File.join(prefix, "lib/spinel/packages/json/sp_json.o"), "PREFIX_JSON_OBJECT\n")
+
+  dummy = File.join(dir, "dummy.o")
+  File.write(dummy, "dummy\n")
+  archive = File.join(prefix, "lib/spinel/lib/libspinel_rt.a")
+  _o, e, st = run_cmd({}, "ar", "rc", archive, dummy)
+  abort "clean_runtime_test: ar failed: #{e}" unless st.success?
+
+  File.write(File.join(source_root, "lib/ruby_mcp.rb"), "# candidate source\n")
+  File.write(File.join(source_root, "examples/stdio_server.rb"), "# candidate source\n")
+  File.write(File.join(repo_root, "lib/ruby_mcp.rb"), "# checkout source\n")
+  File.write(File.join(repo_root, "examples/stdio_server.rb"), "# checkout source\n")
+
+  _o, e, st = run_cmd({}, "git", "-C", src, "init", "-q")
+  abort "clean_runtime_test: git init failed: #{e}" unless st.success?
+  _o, e, st = run_cmd({}, "git", "-C", src, "add", "-A")
+  abort "clean_runtime_test: git add failed: #{e}" unless st.success?
+  _o, e, st = run_cmd({}, "git", "-C", src, "-c", "user.email=test@example.com",
+                      "-c", "user.name=test", "-c", "commit.gpgsign=false",
+                      "commit", "-q", "-m", "init")
+  abort "clean_runtime_test: git commit failed: #{e}" unless st.success?
+  commit = run_cmd({}, "git", "-C", src, "rev-parse", "HEAD")[0].strip
+
+  File.write(pins, JSON.generate({ "spinel" => { "commit" => commit, "ref" => "master-test" } }))
+  File.write(binary, "is not a supported JSON value\nSPINEL_GC_STRESS\n")
+
+  spinel = File.join(prefix, "bin/spinel")
+  File.write(spinel, <<~RUBY)
+    #!#{RUBY_BIN}
+    log = ENV.fetch("FAKE_SPINEL_LOG")
+    if ARGV.include?("--version")
+      puts "spinel unreleased (" + ENV.fetch("FAKE_SPINEL_PIN")[0, 8] + ") [fake cc]"
+      exit 0
+    end
+    if ARGV.include?("--print-build")
+      File.open(log, "a") { |f| f.puts(Dir.pwd) }
+      puts "cflag -ffp-contract=off"
+      puts "link " + ENV.fetch("FAKE_SPINEL_PREFIX") + "/lib/spinel/packages/json/sp_json.o"
+      puts "runtime " + ENV.fetch("FAKE_SPINEL_PREFIX") + "/lib/spinel/lib/libspinel_rt.a"
+      puts "lib -lm"
+      puts "define -DSP_INT_OVERFLOW_MODE_RAISE"
+      exit 0
+    end
+    if ARGV.include?("-c")
+      File.open(log, "a") { |f| f.puts(Dir.pwd) }
+      out = ARGV[ARGV.index("-o") + 1]
+      File.write(out,
+        "#line 1 \\"examples/stdio_server.rb\\"\n" \
+        "#line 1 \\"" + ENV.fetch("FAKE_SPINEL_SRC") + "/builtins/enumerable.rb\\"\n" \
+        "#line 1 \\"" + ENV.fetch("FAKE_SPINEL_SRC") + "/packages/json/json.rb\\"\n")
+      exit 0
+    end
+    warn "unexpected args: " + ARGV.inspect
+    exit 2
+  RUBY
+  FileUtils.chmod(0o755, spinel)
+
+  { src: src, prefix: prefix, source_root: source_root, repo_root: repo_root,
+    log: log, binary: binary, pins: pins, commit: commit }
+end
+
+def run_inventory(fixture, dir, out_name)
+  out = File.join(dir, out_name)
+  env = {
+    "FAKE_SPINEL_LOG" => fixture[:log],
+    "FAKE_SPINEL_PIN" => fixture[:commit],
+    "FAKE_SPINEL_PREFIX" => fixture[:prefix],
+    "FAKE_SPINEL_SRC" => fixture[:src],
+    "FAKE_SPINEL_SOURCE_ROOT" => fixture[:source_root]
+  }
+  _o, err, st = run_cmd(env, RUBY_BIN, INVENTORY_RB,
+                        "--binary", fixture[:binary],
+                        "--spinel-src", fixture[:src],
+                        "--spinel-prefix", fixture[:prefix],
+                        "--pins", fixture[:pins],
+                        "--repo-root", fixture[:repo_root],
+                        "--source-root", fixture[:source_root],
+                        "--out", out)
+  doc = File.file?(out) ? JSON.parse(File.read(out)) : nil
+  [st, err, doc]
 end
 
 Dir.mktmpdir("clean-runtime-controls") do |dir|
@@ -285,6 +423,246 @@ Dir.mktmpdir("clean-runtime-controls") do |dir|
   else
     report("hanging subprocess times out and leaves no orphan", false, "cc failed: #{e.lines.first&.strip}")
   end
+end
+
+Dir.mktmpdir("clean-runtime-inventory") do |dir|
+  resolved = build_inventory_fixture(File.join(dir, "resolved").tap { |d| FileUtils.mkdir_p(d) },
+                                     mruby_notice_present: true,
+                                     json_license_present: true,
+                                     json_references_ruby_json: false)
+  st, err, inv = run_inventory(resolved, dir, "inventory-resolved.json")
+  cwd_lines = File.file?(resolved[:log]) ? File.readlines(resolved[:log], chomp: true).uniq : []
+  cwd_ok = !cwd_lines.empty? &&
+           cwd_lines.all? { |l| File.realpath(l) == File.realpath(resolved[:source_root]) }
+  report("embedded inventory compiles and labels the verified candidate source root",
+         st.success? && inv && cwd_ok &&
+         inv["generated_c_sources"].include?("repo:examples/stdio_server.rb") &&
+         inv["generated_c_sources"].include?("spinel:builtins/enumerable.rb") &&
+         inv["generated_c_sources"].include?("spinel:packages/json/json.rb"),
+         "exit=#{st.exitstatus} cwds=#{cwd_lines.map { |l| File.basename(l) }.inspect} err=#{err.lines.first&.strip}")
+
+  prefix_obj = File.join(resolved[:prefix], "lib/spinel/packages/json/sp_json.o")
+  src_obj = File.join(resolved[:src], "packages/json/sp_json.o")
+  linked = inv && inv["linked_package_objects"]&.first
+  report("linked package object digest is measured from resolved link path",
+         linked &&
+         linked["sha256"] == Digest::SHA256.file(prefix_obj).hexdigest &&
+         linked["sha256"] != Digest::SHA256.file(src_obj).hexdigest &&
+         linked["resolved_path"] == "<spinel-prefix>/lib/spinel/packages/json/sp_json.o",
+         linked ? "sha=#{linked['sha256'][0, 12]} path=#{linked['resolved_path']}" : "no inventory")
+
+  mruby_components = inv ? inv["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint") } : []
+  json_component = inv ? inv["embedded_components"].find { |c| c["component"].include?("bundled json") } : nil
+  resolved_license_ok = mruby_components.size == 2 &&
+                        mruby_components.all? { |c| c["license"].include?("notice text present") &&
+                                                  c["notice_status"] == "present" && c["release_blocker"] == false } &&
+                        json_component &&
+                        json_component["license"].start_with?("package-local") &&
+                        json_component["notice_status"].start_with?("package-local") &&
+                        json_component["release_blocker"] == false &&
+                        inv["release_blockers"].none? { |b| b.include?("mruby-regexp") || b.include?("mruby-bigint") || b.include?("bundled json") }
+
+  unresolved = build_inventory_fixture(File.join(dir, "unresolved").tap { |d| FileUtils.mkdir_p(d) },
+                                       mruby_notice_present: false,
+                                       json_license_present: false,
+                                       json_references_ruby_json: true)
+  st2, err2, inv2 = run_inventory(unresolved, dir, "inventory-unresolved.json")
+  mruby_components2 = inv2 ? inv2["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint") } : []
+  json_component2 = inv2 ? inv2["embedded_components"].find { |c| c["component"].include?("bundled json") } : nil
+  unresolved_license_ok = mruby_components2.size == 2 &&
+                          mruby_components2.all? { |c| c["license"].include?("not present") &&
+                                                    c["notice_status"].include?("UNRESOLVED") && c["release_blocker"] == true } &&
+                          json_component2 &&
+                          json_component2["license"].include?("UNRESOLVED") &&
+                          json_component2["notice_status"].include?("UNRESOLVED") &&
+                          json_component2["release_blocker"] == true
+  report("embedded inventory license strings follow detection booleans",
+         st.success? && st2.success? && resolved_license_ok && unresolved_license_ok,
+         "resolved=#{resolved_license_ok} unresolved=#{unresolved_license_ok} err=#{(err2.lines.first || err.lines.first)&.strip}")
+end
+
+Dir.mktmpdir("clean-runtime-stale") do |dir|
+  stale_names = %w[clean-runtime-details.json clean-runtime-client.json
+                   clean-runtime-inspect.log clean-runtime-negative-controls.log
+                   embedded-inventory.json]
+
+  seed_stale = lambda do |out_dir, report_path|
+    FileUtils.mkdir_p(out_dir)
+    (stale_names.map { |n| File.join(out_dir, n) } + [report_path]).each { |p| File.write(p, "stale\n") }
+  end
+  stale_gone = lambda do |out_dir, report_path|
+    (stale_names.map { |n| File.join(out_dir, n) } + [report_path]).none? { |p| File.exist?(p) }
+  end
+
+  out_missing = File.join(dir, "out-missing")
+  report_missing = File.join(dir, "gate-missing.json")
+  seed_stale.call(out_missing, report_missing)
+  _o, err_missing, st_missing = run_cmd({}, "bash", GATE_SH,
+                                        File.join(dir, "#{PKG_NAME}.tar.gz"),
+                                        "--out", out_missing, "--report", report_missing)
+  missing_ok = !st_missing.success? && stale_gone.call(out_missing, report_missing)
+
+  sym_dir = File.join(dir, "symlink-run")
+  FileUtils.mkdir_p(sym_dir)
+  sym_tar = fabricate_tarball(sym_dir, symlink_binary: true)
+  out_sym = File.join(dir, "out-symlink")
+  report_sym = File.join(dir, "gate-symlink.json")
+  seed_stale.call(out_sym, report_sym)
+  _o, err_sym, st_sym = run_cmd({}, "bash", GATE_SH, sym_tar,
+                                "--out", out_sym, "--report", report_sym)
+  sym_ok = !st_sym.success? && err_sym.include?("unsafe archive member") &&
+           stale_gone.call(out_sym, report_sym)
+
+  fake_repo = File.join(dir, "fake-repo")
+  FileUtils.mkdir_p(File.join(fake_repo, "tools"))
+  marker = File.join(dir, "fake-gate-args.txt")
+  File.write(File.join(fake_repo, "tools/clean_runtime_gate.rb"),
+             "File.write(#{marker.inspect}, ARGV.join(\"\\n\"))\n")
+  source_root = File.join(dir, "candidate-source")
+  [File.join(source_root, "lib"), File.join(source_root, "examples"),
+   File.join(source_root, "bin")].each { |d| FileUtils.mkdir_p(d) }
+  File.write(File.join(source_root, "lib/ruby_mcp.rb"), "# x\n")
+  File.write(File.join(source_root, "examples/stdio_server.rb"), "# x\n")
+  File.write(File.join(source_root, "bin/mcp-example-server"), "binary\n")
+  tar_env = File.join(dir, "env-candidate.tar.gz")
+  File.write(tar_env, "tar\n")
+  pins_env = File.join(dir, "env-pins.json")
+  File.write(pins_env, "{}\n")
+  tree_sha = tree_digest_ruby(source_root)
+  env = {
+    "DIST_REPO_ROOT" => fake_repo,
+    "DIST_TARBALL" => tar_env,
+    "DIST_BINARY" => File.join(source_root, "bin/mcp-example-server"),
+    "DIST_TARBALL_SHA256" => "a" * 64,
+    "DIST_BINARY_SHA256" => "b" * 64,
+    "DIST_SOURCE_TREE_SHA256" => tree_sha,
+    "DIST_SOURCE_GIT_COMMIT" => "c" * 40,
+    "DIST_VERSION" => "0.0.0",
+    "DIST_PLATFORM_SYSTEM" => "Darwin",
+    "DIST_PLATFORM_MACHINE" => "arm64",
+    "DIST_PINS_FILE" => pins_env,
+    "DIST_OUT_DIR" => File.join(dir, "out-env"),
+    "DIST_GATE_REPORT" => File.join(dir, "gate-env.json"),
+    "SPINEL_SRC" => File.join(dir, "unused-spinel-src"),
+    "SPINEL_PREFIX" => File.join(dir, "unused-spinel-prefix"),
+    "RUBY" => RUBY_BIN
+  }
+  seed_stale.call(env["DIST_OUT_DIR"], env["DIST_GATE_REPORT"])
+  _o, err_env, st_env = run_cmd(env.merge("DIST_SOURCE_TREE_SHA256" => "0" * 64),
+                                "bash", GATE_SH, "--from-env")
+  env_mismatch_ok = !st_env.success? && err_env.include?("candidate source tree SHA256") &&
+                    !File.exist?(marker) && stale_gone.call(env["DIST_OUT_DIR"], env["DIST_GATE_REPORT"])
+
+  seed_stale.call(env["DIST_OUT_DIR"], env["DIST_GATE_REPORT"])
+  _o, err_env2, st_env2 = run_cmd(env, "bash", GATE_SH, "--from-env")
+  args_text = File.file?(marker) ? File.read(marker) : ""
+  env_wire_ok = st_env2.success? &&
+                args_text.include?("--source-root\n#{File.realpath(source_root)}") &&
+                args_text.include?("--repo-root\n#{File.realpath(fake_repo)}")
+
+  out_usage = File.join(dir, "out-usage")
+  report_usage = File.join(dir, "gate-usage.json")
+  seed_stale.call(out_usage, report_usage)
+  _o, _err_usage, st_usage = run_cmd({}, "bash", GATE_SH,
+                                     File.join(dir, "#{PKG_NAME}.tar.gz"),
+                                     "--out", out_usage, "--report", report_usage,
+                                     "--bogus")
+  usage_ok = !st_usage.success? && stale_gone.call(out_usage, report_usage)
+
+  out_env_usage = File.join(dir, "out-env-usage")
+  report_env_usage = File.join(dir, "gate-env-usage.json")
+  seed_stale.call(out_env_usage, report_env_usage)
+  _o, _err_env_usage, st_env_usage = run_cmd(
+    { "DIST_REPO_ROOT" => nil,
+      "DIST_OUT_DIR" => out_env_usage, "DIST_GATE_REPORT" => report_env_usage,
+      "RUBY" => RUBY_BIN },
+    "bash", GATE_SH, "--from-env"
+  )
+  env_usage_ok = !st_env_usage.success? && stale_gone.call(out_env_usage, report_env_usage)
+
+  # from-env usage error with absolute CLI --out/--report (no DIST_REPO_ROOT)
+  out_cli_usage = File.join(dir, "out-cli-usage")
+  report_cli_usage = File.join(dir, "gate-cli-usage.json")
+  seed_stale.call(out_cli_usage, report_cli_usage)
+  _o, _err_cli_usage, st_cli_usage = run_cmd(
+    { "RUBY" => RUBY_BIN }, "bash", GATE_SH, "--from-env",
+    "--out", out_cli_usage, "--report", report_cli_usage, "--bogus"
+  )
+  cli_usage_ok = !st_cli_usage.success? && stale_gone.call(out_cli_usage, report_cli_usage)
+
+  # nonexistent DIST_REPO_ROOT with absolute DIST_OUT_DIR/DIST_GATE_REPORT
+  out_bad_root = File.join(dir, "out-bad-root")
+  report_bad_root = File.join(dir, "gate-bad-root.json")
+  seed_stale.call(out_bad_root, report_bad_root)
+  _o, err_bad_root, st_bad_root = run_cmd(
+    { "DIST_REPO_ROOT" => File.join(dir, "no-such-repo"),
+      "DIST_OUT_DIR" => out_bad_root, "DIST_GATE_REPORT" => report_bad_root,
+      "RUBY" => RUBY_BIN },
+    "bash", GATE_SH, "--from-env"
+  )
+  bad_root_ok = !st_bad_root.success? && err_bad_root.include?("DIST_REPO_ROOT is not a directory") &&
+                stale_gone.call(out_bad_root, report_bad_root)
+
+  # DIST_REPO_ROOT set + relative DIST_OUT_DIR/DIST_GATE_REPORT + usage error
+  rel_out = File.join(fake_repo, "rel-out")
+  rel_report = File.join(rel_out, "gate.json")
+  seed_stale.call(rel_out, rel_report)
+  _o, _err_rel, st_rel = run_cmd(
+    { "DIST_REPO_ROOT" => fake_repo, "DIST_OUT_DIR" => "rel-out",
+      "DIST_GATE_REPORT" => "rel-out/gate.json", "RUBY" => RUBY_BIN },
+    "bash", GATE_SH, "--from-env", "--bogus"
+  )
+  rel_usage_ok = !st_rel.success? && stale_gone.call(rel_out, rel_report)
+
+  # zero arguments under bash 3.2 + set -u: usage exit 2, default stale cleared
+  default_out = File.join(ROOT, ".tmp/clean-runtime")
+  default_report = File.join(default_out, "gate-clean-runtime.json")
+  seed_stale.call(default_out, default_report)
+  _o, err_zero, st_zero = run_cmd({}, "bash", GATE_SH)
+  zero_ok = st_zero.exitstatus == 2 && err_zero.include?("usage: clean_runtime_gate.sh") &&
+            stale_gone.call(default_out, default_report)
+
+  report("stale clean-runtime gate outputs are removed on rejected runs",
+         missing_ok && sym_ok && env_mismatch_ok && env_wire_ok && usage_ok && env_usage_ok &&
+         cli_usage_ok && bad_root_ok && rel_usage_ok && zero_ok,
+         "missing=#{missing_ok} symlink=#{sym_ok} env_mismatch=#{env_mismatch_ok} env_wire=#{env_wire_ok} usage=#{usage_ok} env_usage=#{env_usage_ok} cli_usage=#{cli_usage_ok} bad_root=#{bad_root_ok} rel_usage=#{rel_usage_ok} zero=#{zero_ok} err=#{[err_env, err_env2, err_zero].map { |e| e.lines.first.to_s.strip }.reject(&:empty?).join(' | ')}")
+end
+
+begin
+  results_doc = File.read(File.join(ROOT, "docs/results/2026-12-23-clean-runtime-provenance.md"))
+  inv_doc = File.read(File.join(ROOT, "docs/embedded-component-inventory.md"))
+  base = File.join(ROOT, "docs/results/2026-12-23-clean-runtime-provenance")
+  linux_json = JSON.parse(File.read(File.join(base, "linux-embedded-inventory.json")))
+  macos_json = JSON.parse(File.read(File.join(base, "embedded-inventory.json")))
+  macos15_json = JSON.parse(File.read(File.join(base, "macos15-embedded-inventory.json")))
+  rows = results_doc.lines.select { |l| l.start_with?("| `embedded-component-inventory` |") }
+  linux_row = rows.find { |l| l.include?("stripped binary:") }
+  local_row = rows.find { |l| l.include?("42 runtime archive members") }
+  macos15_row = rows.find { |l| l.include?("unstripped binary:") }
+  linux_count = linux_json["runtime_archive"]["members"].size
+  local_count = macos_json["runtime_archive"]["members"].size
+  macos15_count = macos15_json["runtime_archive"]["members"].size
+  member_ok = linux_count == 41 && local_count == 42 && macos15_count == 42 &&
+              linux_row && linux_row.include?("#{linux_count} runtime archive members") &&
+              !linux_row.include?("42 runtime archive members") &&
+              local_row && local_row.include?("#{local_count} runtime archive members") &&
+              macos15_row && macos15_row.include?("#{macos15_count} runtime members")
+  report("recorded runtime member counts in results doc match JSON artifacts",
+         member_ok, "linux=#{linux_count} local=#{local_count} macos15=#{macos15_count}")
+  blocker_ok = inv_doc.include?("five component-level") &&
+               inv_doc.include?("embedded_build_path_metadata") &&
+               inv_doc.include?("resolved_path") &&
+               results_doc.include?("five component-level") &&
+               results_doc.include?("embedded_build_path_metadata") &&
+               results_doc.include?("resolved_path") &&
+               macos_json["release_blockers"].size == 5 &&
+               linux_json["release_blockers"].size == 5 &&
+               macos15_json["release_blockers"].size == 5
+  report("documented release blockers match machine inventory structure",
+         blocker_ok, "blockers=#{macos_json['release_blockers'].size}")
+rescue StandardError => e
+  report("recorded runtime member counts in results doc match JSON artifacts", false, e.message)
+  report("documented release blockers match machine inventory structure", false, e.message)
 end
 
 if FAILED.empty?
