@@ -368,23 +368,26 @@ CASES = {
     clean_eof?(s, c, "silent frames clean stdout")
   end,
 
+  # Issue #79: completed-ID reuse is a sender obligation the server no
+  # longer detects; the case name is kept for the recorded case list,
+  # while the authored expectation is fresh-request handling.
   "duplicate_ids" => lambda do |s, c, _cmd, _log|
     initialize_frame(s, 1)
-    c.check(result_reply?(s.read_json_line, 1), "initialize before duplicate ids")
+    c.check(result_reply?(s.read_json_line, 1), "initialize before completed-ID reuse")
     request(s, 1, "ping")
-    dup = s.read_json_line
-    c.check(error_reply?(dup, -32_600, true, 1), "reused id rejected -32600 with exact id")
+    c.check(result_reply?(s.read_json_line, 1),
+            "reused completed id accepted as fresh request with exact id")
     request(s, 2, "ping")
     c.check(result_reply?(s.read_json_line, 2), "new integer id accepted")
     request(s, "2", "ping")
     c.check(result_reply?(s.read_json_line, "2"), "string id distinct from integer id")
     request(s, 2, "ping")
-    dup2 = s.read_json_line
-    c.check(error_reply?(dup2, -32_600, true, 2), "reused integer id rejected after string id")
+    c.check(result_reply?(s.read_json_line, 2),
+            "reused integer id accepted as fresh request after string id")
     s.close_stdin
     exit_status = s.wait_exit
-    c.check(exit_status && exit_status.exitstatus == 0, "duplicate ids clean exit 0")
-    clean_eof?(s, c, "duplicate ids clean stdout")
+    c.check(exit_status && exit_status.exitstatus == 0, "completed-ID reuse clean exit 0")
+    clean_eof?(s, c, "completed-ID reuse clean stdout")
   end,
 
   "invalid_frames_and_recovery" => lambda do |s, c, _cmd, _log|

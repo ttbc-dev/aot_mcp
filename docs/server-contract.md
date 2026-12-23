@@ -126,7 +126,7 @@ stateless dispatch support this compatibility policy. Serving a tool
 before readiness never advances session state or bypasses validation or
 consumer authorization. M2 sends no server-initiated requests.
 
-## Execution and request accounting (#42, #46)
+## Execution and request accounting (#42, #46; #79 amendment)
 
 Choose a synchronous, single-reader, single-writer loop. Process one
 frame through validation, handler execution, reply serialization and
@@ -134,41 +134,44 @@ flush before reading the next frame. No internal worker queue, background
 handler, server-initiated request, retry or automatic replay. Kernel pipe
 backpressure applies to pipelined input. One handler runs at a time.
 
-### Identity and bounded history
+### Identity and bounded outstanding accounting (#42, #79)
 
-The session begins with empty active and seen-ID sets. Compare string IDs
-by exact decoded string value and integer IDs by exact integer value.
-`0`, `"0"`, negative integers, empty string and large integers within the
-codec range are distinct as appropriate. Never coerce types or use a
-floating-point representation. Keep an owned immutable key independent
-of caller mutations. Same decoded strings with different JSON escapes
-identify the same ID. Preserve the original decoded value in replies.
+The session begins with no pending ID and no active record. Compare
+string IDs by exact decoded string value and integer IDs by exact integer
+value. `0`, `"0"`, negative integers, empty string and large integers
+within the codec range are distinct as appropriate. Never coerce types or
+use a floating-point representation. Keep an owned immutable key
+independent of caller mutations. Same decoded strings with different JSON
+escapes identify the same ID. Preserve the original decoded value in
+replies.
 
 | event | behavior |
 | --- | --- |
-| Classified request, ID already active or seen | `-32600`, exact ID, no handler invocation; existing active record remains intact. |
-| New classified request | Record ID in bounded seen history even if its method/payload is later rejected (proposed; pending the seen-history gate below). Envelope-invalid frames retain M1 precedence and never create an active record. |
-| Request passes admission | Start one active record containing ID, method and optional valid progress token; token and ID checks are atomic. A second active record at direct session boundary is rejected `-32600` without altering the first. |
-| Reply, exception, cancellation outcome, or fatal write | Release the active record and token exactly once, including failures; retain seen history until close. |
-| Close | Clear both sets and client state. A new connection starts empty. |
+| Classified request, ID already pending or active | `-32600`, exact ID, no handler invocation; existing pending/active record remains intact. |
+| New classified request | Occupy the one bounded pending slot even if its method/payload is later rejected; a second pending request while the slot is occupied is rejected `-32600` without altering the first. Envelope-invalid frames retain M1 precedence and never create a record. |
+| Request passes admission | Consume the pending ID and start one active record containing ID, method and optional valid progress token; token and ID checks are atomic. A second active record at the direct session boundary is rejected `-32600` without altering the first; a stale start for a different ID leaves the pending ID intact. |
+| Request answered without active work | Consume its pending ID exactly once (lifecycle or pre-dispatch rejection) so it cannot start after its reply was written. |
+| Reply, exception, cancellation outcome, or fatal write | Release the active record and token exactly once, including failures. |
+| Close | Clear pending and active state and client state. A new connection starts empty. |
 
-Limits for M2: one active request, at most 4,096 distinct classified
-request IDs per connection and 4 MiB of cumulative owned ID bytes (UTF-8
-string bytes or the byte length of the integer’s canonical decimal
-representation, excluding fixed record overhead).
-No eviction or ID reuse. Exceeding either history limit yields a final
-`-32600` with that ID, then closes the session after flushing; no handler
-invocation. This bounds memory and rejects completed-ID reuse as a
-product policy; the pinned
+The tracker retains only outstanding state: at most one pending ID
+(between record and its start/discard resolution) and at most one active
+record. There is no session-lifetime history of completed IDs, no
+cumulative request count or byte counter, and no session close driven by
+cumulative completed work. A per-ID bound at the direct tracker seam
+(1 MiB, matching the transport frame bound) rejects an over-bound ID
+`-32600` with no id echoed and no state retained; over the wire an ID
+larger than a frame is already rejected as an oversized frame. Frame and
+result bounds are unchanged.
+
+Completed-ID reuse is **not** detected. The pinned
 [basic protocol](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f440e1ea5997b8d47a736435652f99ccb7b5eeed/docs/specification/2025-11-25/basic/index.mdx)
-binds non-reuse to the sender (pc-id-uniqueness, owner M2), so
-server-side rejection of completed IDs is beyond the spec requirement.
-Envelope-invalid frames never produce a classified request and cannot
-grow history; a duplicate ID adds no entry. A newly classified request
-consumes its ID budget even when its method or payload is later rejected.
-These are proposed policy limits for the initial product, not measured
-throughput targets; the burn-on-reject and hard-cap semantics await the
-disposition recorded in the gate table below.
+binds non-reuse to the sender (pc-id-uniqueness, owner M2): a client MUST
+NOT reuse an ID in a session, and a repeated completed ID is processed as
+a fresh request with no lifetime detection or replay protection. Reuse is
+not compliant and the server does not imply idempotence. This amends the
+provisional #40/#42 completed-ID/history policy per the #79 maintainer
+direction (2026-12-23).
 
 ### Cancellation, progress and ping
 
@@ -375,7 +378,7 @@ Additional gates requiring explicit disposition:
 | M1 final-head evidence and approval | #30 closed on 2026-12-21, before the #40 freeze. Preserve every scoped maintainer acceptance verbatim. |
 | Progress-token integer discrepancy | Resolved by #49: the M1 decision, documentation and tests land with the correction; #42 consumes the corrected M1 outcome for token correlation. |
 | Classified-frame boundary seam | Resolved by #51: `Boundary.handle_classified(classified, surface)` is public with authored tests for every classified outcome shape; #44 and #46 consume the seam for the dispatch path. |
-| Seen-history burn and hard cap | Open policy question: a payload-rejected classified request consumes its ID (a corrected retry with the same ID then gets `-32600`), and the 4,096-ID cap ends the session. #42 owns the table semantics; #40 records whether this is the intended product behavior or completed IDs should be evictable, before sign-off. |
+| Seen-history burn and hard cap | Resolved by #79 (maintainer direction 2026-12-23): the lifetime 4,096-ID / 4 MiB history cap and completed-ID rejection are removed as release blockers. Bounded outstanding-request accounting only (one pending ID, one active record); duplicate pending/active IDs are still `-32600`; completed-ID reuse is a sender violation the server no longer detects. |
 | Progress-token uniqueness invariant | "Unique among active requests" is unreachable under the one-active-request model. #40/#42 record whether it is retained for a future interleaved model or removed. |
 | Prompt ping during long work, cancellation and shutdown limits | #42/#46 model, #47 actual wire measurement. #40 records verified model or scoped maintainer acceptance before M2 sign-off. |
 | Pinned tools security requirements (access control, rate limiting, output sanitization) | #44/#46 own validation and sanitized wire outcomes. Local stdio process trust alone is insufficient for arbitrary sensitive tools. Consumer must define access control and rate limits; #40 and #47 must review the enforcement contract and tests or obtain explicit scoped acceptance before sign-off. |

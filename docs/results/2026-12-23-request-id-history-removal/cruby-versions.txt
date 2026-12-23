@@ -1,0 +1,3 @@
+cruby 4.0.10: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+cruby 3.4.13: ruby 3.4.13 (2026-11-19 revision 48857d6f2e) +PRISM [arm64-darwin25]
+spinel: spinel unreleased (22e95820) [apple clang 21.0.0 (cc)]

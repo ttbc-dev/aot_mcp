@@ -31,8 +31,8 @@ module RubyMCP
   #
   # Each serve_stdio call is one connection: it builds a fresh Lifecycle
   # and RequestTracker so no session state crosses connections, and
-  # returns 0 on clean EOF (or a deliberate history-limit close) and 1 on
-  # unrecoverable read failure, write/flush failure or broken pipe.
+  # returns 0 on clean EOF and 1 on unrecoverable read failure,
+  # write/flush failure or broken pipe.
   class Server
     attr_reader :registry
 
@@ -171,18 +171,13 @@ module RubyMCP
       nil
     end
 
-    # A classified request: record its ID in bounded seen history first
-    # (burn-on-reject), then apply lifecycle admission, then dispatch the
-    # admitted method.
+    # A classified request: record its pending ID first, then apply
+    # lifecycle admission, then dispatch the admitted method.
     def handle_request(transport, lifecycle, tracker, dispatch, request)
       recorded = tracker.record(request)
       rklass = exact_class(recorded)
       if Session::RequestTracker::Rejected.equal?(rklass)
         write_error(transport, recorded.code, recorded.id)
-        if recorded.close_after_flush?
-          close_session(lifecycle, tracker)
-          return 0
-        end
         return nil
       elsif Session::RequestTracker::Closed.equal?(rklass)
         close_session(lifecycle, tracker)
@@ -315,10 +310,6 @@ module RubyMCP
 
     def handle_start_rejection(transport, lifecycle, tracker, rejected)
       write_error(transport, rejected.code, rejected.id)
-      if rejected.close_after_flush?
-        close_session(lifecycle, tracker)
-        return 0
-      end
       nil
     end
 

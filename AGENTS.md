@@ -103,10 +103,15 @@ are marked accordingly.
   4.0.10 frozen-string-literal oracle) and pinned Spinel `22e95820`
   native binaries on macOS arm64 and Linux x86-64, with the pinned
   ruby-sdk and MCP Inspector 2.13.0 as harness-only real clients. M2's
-  carried conditions (synchronous ping limit, completed-ID
-  reuse/history cap, consumer security responsibilities) stay named
-  limits and are never silently upgraded. M3 produces candidates only —
-  no tag, release, license adoption or API freeze before M4.
+  carried conditions (synchronous ping limit, consumer security
+  responsibilities) stay named limits and are never silently upgraded;
+  issue #79 removed the lifetime completed-ID history cap and rejection
+  (bounded outstanding-request accounting only, completed-ID reuse
+  documented as a sender violation with no server lifetime detection),
+  and final #63/#64/#65 evidence must come from candidate artifacts
+  rebuilt after #79 under #62's immutable binding. M3 produces
+  candidates only — no tag, release, license adoption or API freeze
+  before M4.
 - Do not expand scope: no HTTP transports, OAuth, MCP client,
   Resources/Prompts/sampling support, or multi-protocol-generation
   support unless an issue explicitly says so.

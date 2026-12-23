@@ -1,0 +1,1 @@
+{"mode":"binary","binary":"build/dist/mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server","platform":"darwin25/arm64","ruby_driver":"4.0.10","valid_requests":4300,"cumulative_id_bytes":4545190,"exit_status":0,"replies":4302,"output_bytes":5083900,"rss_kb_min":5024,"rss_kb_max":5728,"rss_kb_samples":[5024,5584,5712,5728,5728]}

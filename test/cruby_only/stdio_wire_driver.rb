@@ -434,16 +434,17 @@ CASES = {
     request(s, 5, "ping")
     c.check(rpc_result?(s.read_json_line(ORDINARY_TIMEOUT), 5), "ping consumes id 5")
     call_frame(s, 5, "counting")
-    dup = s.read_json_line(ORDINARY_TIMEOUT)
-    c.check(rpc_error?(dup, -32_600, 5), "reused id rejected without handler invocation")
+    reused = s.read_json_line(ORDINARY_TIMEOUT)
+    c.check(rpc_result?(reused, 5) && text_result?(reused["result"], "calls:1"),
+            "reused completed id 5 accepted as fresh request and invokes handler")
     call_frame(s, 6, "counting")
     first = s.read_json_line(ORDINARY_TIMEOUT)
-    c.check(rpc_result?(first, 6) && text_result?(first["result"], "calls:1"),
-            "first real invocation is call 1 (no earlier invocation)")
+    c.check(rpc_result?(first, 6) && text_result?(first["result"], "calls:2"),
+            "next real invocation is call 2")
     call_frame(s, 7, "counting")
     second = s.read_json_line(ORDINARY_TIMEOUT)
-    c.check(rpc_result?(second, 7) && text_result?(second["result"], "calls:2"),
-            "second real invocation is call 2")
+    c.check(rpc_result?(second, 7) && text_result?(second["result"], "calls:3"),
+            "third real invocation is call 3")
     s.close_stdin
     status = s.wait_exit
     c.check(status && status.exitstatus == 0, "invocation controls clean exit 0")
@@ -532,23 +533,26 @@ CASES = {
     clean_eof?(s, c, "frame recovery clean stdout")
   end,
 
+  # Issue #79: completed-ID reuse is a sender obligation the server no
+  # longer detects; the case name is kept for the recorded case list,
+  # while the authored expectation is fresh-request handling.
   "duplicate_ids_and_types" => lambda do |s, c, _cmd, _log|
-    handshake(s, c, "duplicate ids")
+    handshake(s, c, "completed-ID reuse")
     request(s, 2, "ping")
     c.check(rpc_result?(s.read_json_line(ORDINARY_TIMEOUT), 2), "id 2 first use accepted")
     request(s, 2, "ping")
-    dup = s.read_json_line(ORDINARY_TIMEOUT)
-    c.check(rpc_error?(dup, -32_600, 2), "reused id 2 rejected -32600 exact id")
+    reused = s.read_json_line(ORDINARY_TIMEOUT)
+    c.check(rpc_result?(reused, 2), "reused id 2 accepted as fresh request with exact id")
     request(s, 3, "ping")
     c.check(rpc_result?(s.read_json_line(ORDINARY_TIMEOUT), 3), "new integer id accepted")
     request(s, "3", "ping")
     c.check(rpc_result?(s.read_json_line(ORDINARY_TIMEOUT), "3"), "string id \"3\" distinct from integer 3")
     request(s, "3", "ping")
-    dup_str = s.read_json_line(ORDINARY_TIMEOUT)
-    c.check(rpc_error?(dup_str, -32_600, "3"), "reused string id rejected")
+    reused_str = s.read_json_line(ORDINARY_TIMEOUT)
+    c.check(rpc_result?(reused_str, "3"), "reused string id accepted as fresh request")
     s.close_stdin
     status = s.wait_exit
-    c.check(status && status.exitstatus == 0, "duplicate ids clean exit 0")
+    c.check(status && status.exitstatus == 0, "completed-ID reuse clean exit 0")
   end,
 
   "cancellation_race" => lambda do |s, c, _cmd, _log|

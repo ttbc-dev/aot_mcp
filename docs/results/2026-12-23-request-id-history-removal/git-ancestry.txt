@@ -1,0 +1,17 @@
+base..build: true
+build..head: true
+tools/package.sh last change commit: 8afa0276ecd5b862187a96af6c5b4c289cdaf3aa
+diff names e9ab46c..HEAD:
+docs/results/2026-12-23-request-id-history-removal.md
+docs/results/2026-12-23-request-id-history-removal/dist-evidence.log
+docs/results/2026-12-23-request-id-history-removal/dist-inspect.log
+docs/results/2026-12-23-request-id-history-removal/dist-verify-recorded-manifest.log
+docs/results/2026-12-23-request-id-history-removal/dist-verify.log
+docs/results/2026-12-23-request-id-history-removal/evidence-aggregate.json
+docs/results/2026-12-23-request-id-history-removal/long-session-rss-cruby-3.4.13.json
+docs/results/2026-12-23-request-id-history-removal/long-session-rss-cruby-4.0.10.json
+docs/results/2026-12-23-request-id-history-removal/long-session-rss-native-darwin-arm64.json
+docs/results/2026-12-23-request-id-history-removal/package-manifest.json
+docs/results/2026-12-23-request-id-history-removal/verification-manifest-recheck.json
+docs/results/2026-12-23-request-id-history-removal/verification-manifest.json
+test/cruby_only/long_session_rss.rb

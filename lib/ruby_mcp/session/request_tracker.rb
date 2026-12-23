@@ -5,14 +5,15 @@ require_relative "../protocol/payload"
 
 module RubyMCP
   module Session
-    # M2-C request accounting and notification routing (issue #42).
+    # M2-C request accounting and notification routing (issue #42),
+    # amended by issue #79 to bounded outstanding-request accounting only.
     # Transport-, lifecycle- and registry-independent session state for
     # one connection, implementing docs/server-contract.md "Execution
     # and request accounting".
     #
     # A serving loop drives the explicit transitions:
     #
-    #   tracker.record(request)                 # classified Request seen-history
+    #   tracker.record(request)                 # classified Request -> pending ID
     #   tracker.start(request, progress_token:) # admitted request -> active work
     #   tracker.discard(request)                # answered without active work
     #   tracker.finish(request.id)              # release active work exactly once
@@ -20,15 +21,25 @@ module RubyMCP
     #   tracker.route_response(response)        # consume response-shaped frames
     #   tracker.close                           # connection end clears all state
     #
+    # The tracker retains only outstanding state: at most one pending ID
+    # (between record and its start/discard resolution) and at most one
+    # active request. It keeps no session-lifetime history of completed
+    # IDs and no cumulative request count or byte counter, so nothing
+    # accumulates across requests and no session close is driven by
+    # cumulative completed work.
+    #
     # record is the classified-request transition: every classified
-    # Request consumes its ID budget even when a later lifecycle, method
-    # or payload check rejects it. start registers the one active record
-    # only after admission. The pending ID a record leaves behind is
-    # consumed exactly once — by a start attempt, or by discard when the
-    # serving loop answers the request without active work — so an
-    # already-answered request can never start a record afterwards. One
-    # tracker belongs to one connection; close clears active, seen IDs
-    # and owned bytes, and a new connection uses a new tracker.
+    # Request needs its pending slot even when a later lifecycle, method
+    # or payload check rejects it. A duplicate pending or active ID is
+    # rejected -32600 without mutating the existing record. The pending
+    # ID a record leaves behind is consumed exactly once — by a start
+    # attempt, or by discard when the serving loop answers the request
+    # without active work — so an already-answered request can never
+    # start a record afterwards. Completed-ID reuse is not detected: the
+    # pinned specification binds non-reuse to the sender, and the server
+    # promises no lifetime detection or replay protection. One tracker
+    # belongs to one connection; close clears pending and active state,
+    # and a new connection uses a new tracker.
     #
     # The M2-A execution model is synchronous: one active request, no
     # worker queue, no background handler, no server-initiated requests.
@@ -39,8 +50,11 @@ module RubyMCP
     # emitted. See docs/session-request-accounting.md for the documented
     # wire-level limitations and open gate dispositions.
     class RequestTracker
-      MAX_SEEN_IDS = 4_096
-      MAX_SEEN_ID_BYTES = 4 * 1024 * 1024
+      # Defensive per-ID bound at the direct seam, matching the
+      # transport's 1 MiB frame bound: an ID larger than a whole frame
+      # cannot arrive over the wire. Exceeding it is rejected -32600 with
+      # no id echoed and no state retained; it never closes the session.
+      MAX_ID_BYTES = 1_048_576
       NON_CANCELLABLE = "non-cancellable"
 
       # Frozen snapshot of the active request. id, method_name and
@@ -71,7 +85,7 @@ module RubyMCP
         end
       end
 
-      # A newly classified Request was recorded in bounded seen history.
+      # A newly classified Request now owns the one pending ID slot.
       class Recorded
         attr_reader :id
 
@@ -100,27 +114,21 @@ module RubyMCP
       end
 
       # An admission/accounting rejection. code is the JSON-RPC error
-      # code the serving loop should build (-32600 duplicate/seen/busy/
-      # limit/unreadable); id is the owned exact ID (or nil when
-      # unreadable); close_after_flush is true only for the final
-      # history-limit rejection.
+      # code the serving loop should build (-32600 duplicate/pending/
+      # active/unreadable/over-bound); id is the owned exact ID (or nil
+      # when unreadable or over-bound). No rejection closes the session.
       class Rejected
         attr_reader :code, :id, :reason
 
-        def initialize(code:, id:, reason:, close_after_flush: false)
+        def initialize(code:, id:, reason:)
           @code = code
           @id = id
           @reason = reason
-          @close_after_flush = close_after_flush
           freeze
         end
 
         def accepted?
           false
-        end
-
-        def close_after_flush?
-          @close_after_flush
         end
       end
 
@@ -189,12 +197,7 @@ module RubyMCP
 
       def initialize
         @active = nil
-        @seen_strings = {}
-        @seen_integers = {}
-        @pending_strings = {}
-        @pending_integers = {}
-        @seen_count = 0
-        @seen_bytes = 0
+        @pending_id = nil
         @closed = false
       end
 
@@ -208,32 +211,28 @@ module RubyMCP
         !@active.nil?
       end
 
+      def pending?
+        !@pending_id.nil?
+      end
+
+      def pending_id
+        @pending_id
+      end
+
       def closed?
         @closed
       end
 
-      def seen_count
-        @seen_count
-      end
-
-      def seen_bytes
-        @seen_bytes
-      end
-
-      # Whether an exact ID has been recorded on this connection (active,
-      # pending or completed). No reuse/eviction.
-      def seen?(id)
-        owned = own_id(id)
-        return false if owned.nil?
-
-        seen_key?(@seen_strings, @seen_integers, owned)
-      end
-
       # --- transitions ------------------------------------------------
 
-      # Record a classified Request in bounded seen history. Called for
-      # every classified Request before later lifecycle/method/payload
-      # checks so a rejected request still consumes its ID budget.
+      # Record a classified Request in the one bounded pending slot.
+      # Called for every classified Request before later lifecycle/
+      # method/payload checks so a rejected request still consumes its
+      # pending ID until the serving loop discards it. A duplicate
+      # pending or active ID, an unreadable ID or an over-bound ID is
+      # rejected -32600 without mutating outstanding state. No completed
+      # ID is retained: an ID from an earlier resolved request is
+      # recorded as a fresh request.
       def record(request)
         unless Protocol::Envelope::Request.equal?(exact_class(request))
           raise ArgumentError, "record requires a classified Envelope::Request"
@@ -249,28 +248,39 @@ module RubyMCP
           )
         end
 
-        if seen_key?(@seen_strings, @seen_integers, owned)
+        if id_bytes(owned) > MAX_ID_BYTES
           return Rejected.new(
             code: Protocol::Envelope::INVALID_REQUEST,
-            id: owned,
-            reason: "duplicate request id"
+            id: nil,
+            reason: "request id exceeds the per-id byte bound"
           )
         end
 
-        bytes = id_bytes(owned)
-        if @seen_count + 1 > MAX_SEEN_IDS || @seen_bytes + bytes > MAX_SEEN_ID_BYTES
+        if !@pending_id.nil? && same_id?(@pending_id, owned)
           return Rejected.new(
             code: Protocol::Envelope::INVALID_REQUEST,
             id: owned,
-            reason: "request id history limit exceeded",
-            close_after_flush: true
+            reason: "duplicate pending request id"
           )
         end
 
-        add_key(@seen_strings, @seen_integers, owned)
-        add_key(@pending_strings, @pending_integers, owned)
-        @seen_count += 1
-        @seen_bytes += bytes
+        unless @pending_id.nil?
+          return Rejected.new(
+            code: Protocol::Envelope::INVALID_REQUEST,
+            id: owned,
+            reason: "a request is already pending"
+          )
+        end
+
+        if !@active.nil? && same_id?(@active.id, owned)
+          return Rejected.new(
+            code: Protocol::Envelope::INVALID_REQUEST,
+            id: owned,
+            reason: "duplicate active request id"
+          )
+        end
+
+        @pending_id = owned
         Recorded.new(id: owned)
       end
 
@@ -279,8 +289,8 @@ module RubyMCP
       # validator outcome (or nil); M1 owns the wire token-type rule (D-14)
       # and the tracker does not re-check it. A non-String/Integer token is
       # a programmer error (ArgumentError), not a wire rejection. The
-      # pending ID is consumed by this attempt; rejected starts leave the
-      # ID in seen history.
+      # pending ID is consumed by this attempt only when it matches; a
+      # stale start for a different ID leaves the pending ID intact.
       def start(request, progress_token: nil)
         unless Protocol::Envelope::Request.equal?(exact_class(request))
           raise ArgumentError, "start requires a classified Envelope::Request"
@@ -296,7 +306,15 @@ module RubyMCP
           )
         end
 
-        unless pending_key?(@pending_strings, @pending_integers, owned)
+        if id_bytes(owned) > MAX_ID_BYTES
+          return Rejected.new(
+            code: Protocol::Envelope::INVALID_REQUEST,
+            id: nil,
+            reason: "request id exceeds the per-id byte bound"
+          )
+        end
+
+        if @pending_id.nil? || !same_id?(@pending_id, owned)
           return Rejected.new(
             code: Protocol::Envelope::INVALID_REQUEST,
             id: owned,
@@ -304,9 +322,9 @@ module RubyMCP
           )
         end
 
-        # The ID is consumed by this admission attempt even when a check
-        # below rejects it.
-        remove_key(@pending_strings, @pending_integers, owned)
+        # The pending ID is consumed by this admission attempt even when a
+        # check below rejects it.
+        @pending_id = nil
 
         if !@active.nil?
           # One-active-request model: a second active request is rejected
@@ -346,13 +364,12 @@ module RubyMCP
 
       # Consume the pending ID of a recorded request the serving loop
       # answers without active work — a lifecycle rejection or a
-      # pre-dispatch payload rejection. The pending tables exist only
-      # between record and the request's resolution; without this
-      # transition such an ID would stay startable after its reply was
-      # already written. Seen history is retained (burn-on-reject is
-      # unchanged). A closed tracker, an unreadable ID or an ID that is
-      # not pending (never recorded, already started or already
-      # discarded) is a silent no-op; an active record is never touched.
+      # pre-dispatch payload rejection. Without this transition such an
+      # ID would stay startable after its reply was already written. A
+      # closed tracker, an unreadable ID or an ID that is not the
+      # pending one (never recorded, already started, already discarded,
+      # or a different request) is a silent no-op; the pending and
+      # active records are never touched otherwise.
       def discard(request)
         unless Protocol::Envelope::Request.equal?(exact_class(request))
           raise ArgumentError, "discard requires a classified Envelope::Request"
@@ -360,12 +377,11 @@ module RubyMCP
         return Ignored.new(reason: "closed") if @closed
 
         owned = own_id(request.id)
-        if owned.nil? ||
-           !pending_key?(@pending_strings, @pending_integers, owned)
+        if owned.nil? || @pending_id.nil? || !same_id?(@pending_id, owned)
           return Ignored.new(reason: "no pending request id")
         end
 
-        remove_key(@pending_strings, @pending_integers, owned)
+        @pending_id = nil
         Ignored.new(reason: "pending request id discarded")
       end
 
@@ -419,16 +435,11 @@ module RubyMCP
         Ignored.new(reason: "unsolicited response consumed")
       end
 
-      # Connection end: clear active, seen history and owned ID bytes.
-      # The tracker stays closed; a new connection uses a new tracker.
+      # Connection end: clear pending and active state. The tracker stays
+      # closed; a new connection uses a new tracker.
       def close
         @active = nil
-        @seen_strings = {}
-        @seen_integers = {}
-        @pending_strings = {}
-        @pending_integers = {}
-        @seen_count = 0
-        @seen_bytes = 0
+        @pending_id = nil
         @closed = true
         nil
       end
@@ -545,38 +556,6 @@ module RubyMCP
         return false unless ::String.equal?(klass) && encodable_string?(value)
 
         ::String.instance_method(:==).bind(value).call(expected)
-      end
-
-      def seen_key?(strings, integers, id)
-        if ::String.equal?(exact_class(id))
-          strings.key?(id)
-        else
-          integers.key?(id)
-        end
-      end
-
-      def pending_key?(strings, integers, id)
-        if ::String.equal?(exact_class(id))
-          strings.key?(id)
-        else
-          integers.key?(id)
-        end
-      end
-
-      def add_key(strings, integers, id)
-        if ::String.equal?(exact_class(id))
-          strings[id] = true
-        else
-          integers[id] = true
-        end
-      end
-
-      def remove_key(strings, integers, id)
-        if ::String.equal?(exact_class(id))
-          strings.delete(id)
-        else
-          integers.delete(id)
-        end
       end
     end
   end

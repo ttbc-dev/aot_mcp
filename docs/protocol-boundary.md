@@ -163,7 +163,7 @@ A production registry with indexing and registration lifecycle is M2's;
 - **Single page**: `tools/list` ignores `cursor` (shape-checked) and
   never emits `nextCursor`; pagination state is M2.
 - **No session state**: `initialize` answers identically every time; a
-  second `initialize`, duplicate in-flight ids, cancellation and
+  second `initialize`, duplicate pending/active ids, cancellation and
   progress correlation are M2 (protocol-core.md §10).
 
 ## Hand-off to M2
@@ -188,7 +188,7 @@ re-implement any M1 decision:
    remain one-call conveniences; a session must not re-run classification
    to reach the seam. stdout carries only MCP messages.
 4. **Session state (M2-only, before/after the boundary)**: initialize-once
-   (`pc-req-dup-init`), in-flight id uniqueness (`pc-id-uniqueness`),
+   (`pc-req-dup-init`), pending/active id uniqueness (`pc-id-uniqueness`),
    `notifications/cancelled` routing (the boundary validates its shape
    but holds no state), progress-token correlation, era/session
    bookkeeping.

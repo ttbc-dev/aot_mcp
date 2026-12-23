@@ -74,7 +74,7 @@ frames are never answered, well-formed or malformed (§4, §9 D-2).
 | Case | Rule | Class | Expected outcome | Reference |
 | --- | --- | --- | --- | --- |
 | `pc-id-echo` | every response echoes the request `id` verbatim — string, integer, `0`, negative, empty string, integers beyond 2^53 | NORMATIVE | byte-exact id in the reply | spec "MUST include the same ID"; M0-B `id_*`/`id_echo` cells |
-| `pc-id-uniqueness` | sender MUST NOT reuse an id in-session; a duplicate **in-flight** id is rejected `-32600` | POLICY (owner: M2) | duplicate in-flight id → `-32600`; M1 carries no session state | spec "MUST NOT have been previously used"; SDK `register_in_flight` parity |
+| `pc-id-uniqueness` | sender MUST NOT reuse an id in-session; a duplicate **pending or active** id is rejected `-32600`; completed-ID reuse is a sender violation the server does not detect | POLICY (owner: M2) | duplicate pending/active id → `-32600`; bounded outstanding accounting only, no lifetime history or completed-ID rejection; M1 carries no session state | spec "MUST NOT have been previously used"; SDK `register_in_flight` parity; issue #79 maintainer direction (2026-12-23) |
 | `pc-id-format` | no format restriction on string ids beyond being a JSON string | POLICY | any string id is valid and echoed (SDK passes `id_validation_pattern: nil`); invalid-UTF-8 inside an id is a parse-layer failure | SDK `valid_id?` with nil pattern |
 | `pc-id-magnitude` | integer ids preserved exactly by the codec | NORMATIVE | integers within the codec's range echo exactly; the codec (M1-C) defines the integer bound and rejects non-integral numbers | M0-B `parse_i64*`/`bignum`/`wire_request_2pow53_p1` cells |
 
@@ -241,11 +241,15 @@ above plus this narrative; fixtures in `protocol-core/cases.jsonl`.
   request; notification methods have no request handler, so it is
   Method not found (SDK parity, M0-E `unknown_method`). Fixture:
   `pc-sil-notify-method-with-id`.
-- **D-5 — Duplicate in-flight request id → `-32600` (M2).** The spec
-  binds the uniqueness rule to the sender and leaves receiver behavior
-  open; the SDK refuses duplicates (`register_in_flight`) and ruby-mcp
-  follows: a repeated live id cannot route request-scoped traffic back
-  unambiguously. M1 keeps no session state, so M2 owns enforcement.
+- **D-5 — Duplicate pending/active request id → `-32600` (M2;
+  amended by #79).** The spec binds non-reuse to the sender and leaves
+  receiver behavior open. ruby-mcp rejects a repeated *pending or
+  active* id `-32600` (a live id cannot route request-scoped traffic
+  back unambiguously) but retains no session-lifetime history of
+  completed IDs: completed-ID reuse is a sender violation and the
+  server promises no lifetime detection or replay protection (issue #79
+  maintainer direction, 2026-12-23). M1 keeps no session state, so M2
+  owns the bounded outstanding-request accounting.
 - **D-6 — Required `initialize` fields.** `params.protocolVersion`
   (string), `params.capabilities` (object), and
   `params.clientInfo.name`/`version` are required by
@@ -329,7 +333,7 @@ responsibilities with the contract expectations already stated:
 | Item | M2 expectation |
 | --- | --- |
 | Lifecycle state | `initialize` once per session (`-32600` on a second), era/session bookkeeping, `notifications/initialized` handling |
-| In-flight registry | request-id uniqueness (`-32600` on collision), `notifications/cancelled` routing, progress-token correlation |
+| Outstanding request accounting | exact pending/active id uniqueness (`-32600` on duplicate pending/active collision), no session-lifetime completed-ID history, `notifications/cancelled` routing, progress-token correlation |
 | `ping` serving | answer `ping` with `{}` promptly — **required** |
 | Registry/dispatch | tool registration at startup, `tools/list`/`tools/call` dispatch honoring §7's channels |
 | stdio transport | LF framing, bound, EOF semantics per M0-C evidence; stdout carries only MCP messages |

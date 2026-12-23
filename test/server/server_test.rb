@@ -5,9 +5,10 @@
 # example consumer tools (echo/status/word_count, third tool in its own
 # file) over in-memory streams on CRuby and the pinned native runtime:
 # lifecycle commit ordering, routing of invalid/notification/response/
-# request frames, request accounting and limits, invocation counts,
+# request frames, bounded request accounting, invocation counts,
 # session isolation and termination semantics. No real pipes here — the
-# external pipe driver covers the consumer entry point.
+# external pipe driver covers the consumer entry point; the long-session
+# wire regression lives in test/server/long_session_test.rb.
 
 require "json"
 require_relative "../support/assertions"
@@ -433,24 +434,27 @@ owned = counting.calls[0]
 assert_equal(true, owned.frozen?, "handler arguments deeply frozen")
 assert_equal(true, owned["text"].frozen?, "handler nested argument frozen")
 
-# Duplicate/seen ID rejection happens before dispatch (no handler call).
-dup_input = init_frame(1) +
-            call_frame(2, "echo", { "text" => "first" }) +
-            call_frame(2, "echo", { "text" => "second" }) +
-            ping_frame(0) +
-            ping_frame("0") +
-            ping_frame(0)
-status, output = serve_bytes(count_server, dup_input)
-assert_equal(0, status, "duplicate id session status")
-replies = decoded(output, "duplicate ids")
-assert_equal(6, replies.length, "duplicate id reply count")
+# Issue #79 contract change: completed-ID reuse is a sender violation
+# that the server no longer detects (no session-lifetime ID history).
+# A repeated ID after its reply was flushed is processed as a fresh
+# request; string "0" and integer 0 stay distinct.
+reuse_input = init_frame(1) +
+              call_frame(2, "echo", { "text" => "first" }) +
+              call_frame(2, "echo", { "text" => "second" }) +
+              ping_frame(0) +
+              ping_frame("0") +
+              ping_frame(0)
+status, output = serve_bytes(count_server, reuse_input)
+assert_equal(0, status, "completed-ID reuse session status")
+replies = decoded(output, "completed-ID reuse")
+assert_equal(6, replies.length, "completed-ID reuse reply count")
 assert_result(replies[1], 2, "first call id 2")
-dup = assert_error(replies[2], -32_600, 2, "duplicate id rejected")
-assert_equal("Invalid Request", dup["message"], "duplicate id pinned message")
+reused = assert_result(replies[2], 2, "completed id 2 reuse accepted as fresh request")
+assert_equal("counted", reused["content"][0]["text"], "reused id invokes handler again")
 assert_result(replies[3], 0, "integer id 0 accepted")
 assert_result(replies[4], "0", "string id \"0\" distinct from integer 0")
-assert_error(replies[5], -32_600, 0, "repeated integer id rejected")
-assert_equal(2, counting.calls.length, "duplicate ID never invoked handler (only the two valid calls)")
+assert_result(replies[5], 0, "repeated integer id 0 accepted as fresh request")
+assert_equal(3, counting.calls.length, "completed-ID reuse invoked handler (one prior valid call + two reused-id calls)")
 
 # --- progress token admission across the admitted surface ------------
 
@@ -496,25 +500,6 @@ assert_error(replies[5], -32_602, 6, "fractional progress token rejected")
 assert_error(replies[6], -32_602, 7, "null progress token rejected")
 assert_result(replies[7], 8, "valid call after token rejections")
 assert_equal(3, token_handler.calls.length, "invalid token never invokes handler")
-
-# --- request history limit closes after final flush --------------------
-
-limit_frames = +""
-id = 0
-while id < 4097
-  limit_frames << ping_frame(id)
-  id += 1
-end
-limit_frames << ping_frame(99_999)
-
-status, output = serve_bytes(example_server, limit_frames)
-assert_equal(0, status, "history limit close is clean status 0")
-replies = decoded(output, "history limit")
-assert_equal(4097, replies.length, "history limit stops after final error")
-assert_result(replies[0], 0, "first recorded ping")
-assert_result(replies[4095], 4095, "4096th recorded ping")
-final_err = assert_error(replies[4096], -32_600, 4096, "history limit final error")
-assert_equal("Invalid Request", final_err["message"], "history limit pinned message")
 
 # --- session isolation across connections ------------------------------
 

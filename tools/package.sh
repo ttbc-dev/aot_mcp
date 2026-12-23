@@ -198,10 +198,14 @@ serverInfo.version the server reports are derived from it.
 
 Support boundary
 ----------------
-Synchronous single-reader/single-writer stdio server only. No HTTP,
-OAuth, client features, Resources/Prompts/sampling/tasks, and no other
-protocol generation. Tool access control, rate limits and result sizing
-are consumer responsibilities.
+Synchronous single-reader/single-writer stdio server only. Request IDs
+are accounted only while pending or active: a client MUST NOT reuse an
+ID in a session, and the server promises no lifetime duplicate detection
+or replay protection (reuse is a sender violation, not compliant
+behavior and not idempotent). No HTTP, OAuth, client features,
+Resources/Prompts/sampling/tasks, and no other protocol generation. Tool
+access control, rate limits and result sizing are consumer
+responsibilities.
 EOF
 
 cat > "$staging/NOTICE.txt" <<'EOF'
