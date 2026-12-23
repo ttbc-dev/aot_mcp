@@ -331,6 +331,27 @@ def parse_positive_int(raw, name, default:, min: 1, max: 10_000)
   value
 end
 
+def clear_stale_outputs(out_dir, report_path)
+  out_dir = out_dir.to_s
+  report_path = report_path.to_s
+  unless out_dir.empty?
+    out_dir_abs = File.expand_path(out_dir)
+    [
+      File.join(out_dir_abs, "measurement-details.json"),
+      File.join(out_dir_abs, "measurement-negative-controls.log"),
+      File.join(out_dir_abs, "measurement-run.log"),
+      File.join(out_dir_abs, "measurement-run.err"),
+      File.join(out_dir_abs, "measurement-raw.json"),
+      File.join(out_dir_abs, "bulk-session.jsonl"),
+      File.join(out_dir_abs, "gate-measurement.json")
+    ].each { |path| File.delete(path) if File.file?(path) }
+  end
+  unless report_path.empty?
+    report_abs = File.expand_path(report_path)
+    File.delete(report_abs) if File.file?(report_abs)
+  end
+end
+
 def run_gate(opts)
   env = ENV
   tarball = opts[:tarball] || env["DIST_TARBALL"].to_s
@@ -345,6 +366,9 @@ def run_gate(opts)
   pins_file = opts[:pins_file] || env["DIST_PINS_FILE"].to_s
   out_dir = opts[:out] || env["DIST_OUT_DIR"].to_s
   report_path = opts[:report] || env["DIST_GATE_REPORT"].to_s
+  # Stale evidence must never survive a failed/rejected run, including a
+  # usage/validation rejection before any measurement starts.
+  clear_stale_outputs(out_dir, report_path)
   require_mode = opts[:require]
   deadline = if opts[:deadline]
     parse_positive_int(opts[:deadline], "deadline", default: 300, min: 1, max: 3600)
@@ -398,12 +422,6 @@ def run_gate(opts)
   neg_log = File.join(out_dir, "measurement-negative-controls.log")
   run_log = File.join(out_dir, "measurement-run.log")
   run_err = File.join(out_dir, "measurement-run.err")
-  # Stale evidence must never survive a failed/rejected run.
-  [report_path, details_path, neg_log, run_log, run_err,
-   File.join(out_dir, "measurement-raw.json"),
-   File.join(out_dir, "bulk-session.jsonl")].each do |path|
-    File.delete(path) if File.file?(path)
-  end
 
   actual_bin_sha = sha256_file(binary)
   fail_usage("binary SHA256 #{actual_bin_sha} != supplied #{binary_sha}") unless actual_bin_sha == binary_sha
@@ -563,10 +581,32 @@ def run_gate(opts)
   exit(code)
 end
 
+def standalone_cleanup_targets(argv)
+  out = ".tmp/measure-gate"
+  report = nil
+  i = 0
+  while i < argv.length
+    arg = argv[i]
+    if arg == "--out" && argv[i + 1]
+      out = argv[i + 1]
+      i += 2
+    elsif arg == "--report" && argv[i + 1]
+      report = argv[i + 1]
+      i += 2
+    else
+      i += 1
+    end
+  end
+  [out, report]
+end
+
 def standalone_main(argv)
   tarball = nil
   opts = { require: false, out: ".tmp/measure-gate", manifest: nil, report: nil,
            deadline: nil, samples: nil, warmup: nil, bulk_calls: nil, python: nil }
+  cleanup_out, cleanup_report = standalone_cleanup_targets(argv)
+  clear_stale_outputs(cleanup_out, File.join(File.expand_path(cleanup_out), "gate-measurement.json"))
+  clear_stale_outputs("", cleanup_report) if cleanup_report
   i = 0
   while i < argv.length
     arg = argv[i]
@@ -807,6 +847,7 @@ if ARGV.include?("--self-test")
 elsif ARGV.include?("--from-env")
   argv = ARGV.reject { |a| a == "--from-env" }
   opts = { require: false }
+  clear_stale_outputs(ENV["DIST_OUT_DIR"].to_s, ENV["DIST_GATE_REPORT"].to_s)
   i = 0
   while i < argv.length
     case argv[i]

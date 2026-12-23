@@ -345,6 +345,73 @@ Dir.mktmpdir("measurement-test") do |dir|
          err.include?("--binary SHA256 != tarball binary SHA256"),
          err.lines.first.to_s.strip)
 
+  # 7b. Invalid CLI arguments reject before any measurement and remove a
+  # pre-existing stale report (INV-001).
+  stale_args_report = File.join(dir, "stale-args-report.json")
+  invalid_arg_cases = [
+    [["--profile", "product", "--samples=0"], "--samples"],
+    [["--profile", "product", "--samples=abc"], "--samples"],
+    [["--profile", "product", "--warmup=-1"], "--warmup"],
+    [["--profile", "product", "--bulk-calls=0"], "--bulk-calls"],
+    [["--profile", "product", "--deadline=0"], "--deadline"]
+  ]
+  invalid_args_ok = true
+  invalid_arg_details = []
+  invalid_arg_cases.each do |arg_list, needle|
+    File.write(stale_args_report, "{\"stale\":true}\n")
+    _o, err, st = run_cmd({}, PYTHON, MEASURE, *arg_list, "--out", stale_args_report)
+    ok = !st.success? && !File.exist?(stale_args_report) && err.include?(needle)
+    invalid_args_ok &&= ok
+    invalid_arg_details << "#{needle}=#{ok}"
+  end
+  report("invalid CLI args rejected and stale report removed", invalid_args_ok,
+         invalid_arg_details.join(" "))
+
+  # 7c. Unsafe archive members (symlink/traversal) are rejected BEFORE
+  # extraction writes anything, in both product and slice profiles (INV-002).
+  evil_script = File.join(dir, "make-evil-tar.py")
+  File.write(evil_script, <<~PY)
+    import io, sys, tarfile
+    mode, out = sys.argv[1], sys.argv[2]
+    with tarfile.open(out, "w:gz") as tf:
+        if mode == "traversal":
+            info = tarfile.TarInfo("../measure-escape.txt")
+            data = b"pwned"
+            info.size = len(data)
+            tf.addfile(info, io.BytesIO(data))
+        else:
+            info = tarfile.TarInfo("mcp-example-server-0.0.0-test/bin/link")
+            info.type = tarfile.SYMTYPE
+            info.linkname = "/etc/passwd"
+            tf.addfile(info)
+  PY
+  symlink_tar = File.join(dir, "evil-symlink.tar.gz")
+  traversal_tar = File.join(dir, "evil-traversal.tar.gz")
+  _o, e1, s1 = run_cmd({}, PYTHON, evil_script, "symlink", symlink_tar)
+  _o, e2, s2 = run_cmd({}, PYTHON, evil_script, "traversal", traversal_tar)
+  abort "measurement_test: evil tar build failed: #{e1}#{e2}" unless s1.success? && s2.success?
+  unsafe_report = File.join(dir, "unsafe-report.json")
+  _o, err, st = run_cmd({}, PYTHON, MEASURE,
+                        "--profile", "product", "--binary", good_bin,
+                        "--session", product_session_path, "--tarball", symlink_tar,
+                        "--out", unsafe_report, "--samples", "1", "--warmup", "0",
+                        "--bulk-calls", "2", "--deadline", "5",
+                        "--expected-version", "0.0.0")
+  report("unsafe archive member rejected before extraction (product symlink)",
+         !st.success? && !File.exist?(unsafe_report) &&
+         err.include?("unsafe archive member"),
+         err.lines.first.to_s.strip)
+  slice_unsafe_report = File.join(dir, "slice-unsafe-report.json")
+  _o, err, st = run_cmd({}, PYTHON, MEASURE,
+                        "--profile", "slice", "--binary", good_bin,
+                        "--session", product_session_path, "--tarball", traversal_tar,
+                        "--out", slice_unsafe_report, "--samples", "1",
+                        "--bulk-calls", "2")
+  report("unsafe archive member rejected before extraction (slice traversal)",
+         !st.success? && !File.exist?(slice_unsafe_report) &&
+         err.include?("unsafe archive member"),
+         err.lines.first.to_s.strip)
+
   _o, err, st = run_cmd({}, PYTHON, MEASURE,
                         "--profile", "product", "--binary", good_bin,
                         "--session", product_session_path, "--tarball", good_tar,
@@ -391,6 +458,40 @@ Dir.mktmpdir("measurement-test") do |dir|
          !st.success? && !File.exist?(gate_report) && !File.exist?(gate_details) &&
          err.include?("binary SHA256"),
          "exit=#{st.exitstatus}")
+
+  # 8b. Earlier usage/validation rejections also clear stale gate evidence
+  # before exiting (INV-001).
+  gate_early_dir = File.join(dir, "gate-early-reject")
+  FileUtils.mkdir_p(gate_early_dir)
+  gate_early_report = File.join(gate_early_dir, "gate-measurement.json")
+  gate_early_details = File.join(gate_early_dir, "measurement-details.json")
+  gate_early_env = env.merge("DIST_OUT_DIR" => gate_early_dir,
+                             "DIST_GATE_REPORT" => gate_early_report)
+  early_gate_cases = [
+    ["missing DIST_VERSION", { "DIST_VERSION" => nil }, "DIST_VERSION"],
+    ["samples < 30", { "MEASURE_SAMPLES" => "29" }, "measurement contract"],
+    ["malformed tarball SHA", { "DIST_TARBALL_SHA256" => "not-a-sha" }, "DIST_TARBALL_SHA256"]
+  ]
+  early_gate_ok = true
+  early_gate_details = []
+  early_gate_cases.each do |label, overrides, needle|
+    File.write(gate_early_report, "{\"stale\":true}\n")
+    File.write(gate_early_details, "{\"stale\":true}\n")
+    _o, err, st = run_cmd(gate_early_env.merge(overrides), RUBY_BIN, GATE, "--from-env")
+    ok = !st.success? && !File.exist?(gate_early_report) &&
+         !File.exist?(gate_early_details) && err.include?(needle)
+    early_gate_ok &&= ok
+    early_gate_details << "#{label}=#{ok}"
+  end
+  File.write(gate_early_report, "{\"stale\":true}\n")
+  File.write(gate_early_details, "{\"stale\":true}\n")
+  _o, err, st = run_cmd(gate_early_env, RUBY_BIN, GATE, "--from-env", "--bogus")
+  unknown_ok = !st.success? && !File.exist?(gate_early_report) &&
+               !File.exist?(gate_early_details) && err.include?("unknown --from-env argument")
+  early_gate_ok &&= unknown_ok
+  early_gate_details << "unknown option=#{unknown_ok}"
+  report("stale evidence cleared on rejected invocation before validation",
+         early_gate_ok, early_gate_details.join(" "))
 
   # 9. Self-tests: unit conversion, summary missing readings and report
   # validator mutations.

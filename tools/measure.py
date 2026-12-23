@@ -40,6 +40,7 @@ import signal
 import statistics
 import subprocess
 import sys
+import tarfile
 import tempfile
 import threading
 import time
@@ -101,6 +102,42 @@ class MeasureError(RuntimeError):
 
 class SampleTimeout(RuntimeError):
     pass
+
+
+def mkstemp_path(prefix: str, dir: str) -> str:
+    """Create an empty temp file and return its path with the fd closed.
+
+    tempfile.mkstemp returns an open descriptor; leaving it to the garbage
+    collector leaks descriptors across the many fresh-process samples.
+    """
+    fd, path = tempfile.mkstemp(prefix=prefix, dir=dir)
+    os.close(fd)
+    return path
+
+
+def remove_stale_output(path: str) -> None:
+    try:
+        os.unlink(path)
+    except FileNotFoundError:
+        pass
+
+
+def preclear_out_argument(argv: list[str]) -> None:
+    """Remove a pre-existing --out report even when argparse itself rejects
+    the invocation before run_product/run_slice is entered."""
+    out_arg = None
+    i = 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg == "--out" and i + 1 < len(argv):
+            out_arg = argv[i + 1]
+            i += 2
+            continue
+        if arg.startswith("--out="):
+            out_arg = arg.split("=", 1)[1]
+        i += 1
+    if out_arg:
+        remove_stale_output(os.path.abspath(out_arg))
 
 
 def display_path(path: str) -> str:
@@ -496,7 +533,7 @@ class InteractiveSession:
         self.errors: list[str] = []
         self._buf = b""
         self._eof = False
-        self._err_path = tempfile.mkstemp(prefix="measure-stderr-", dir=workdir)[1]
+        self._err_path = mkstemp_path("measure-stderr-", workdir)
         self._err_file = open(self._err_path, "wb")
         self.proc = subprocess.Popen(
             argv,
@@ -647,8 +684,8 @@ class InteractiveSession:
 
 
 def run_batch_sample(argv: list[str], stdin_path: str | None, deadline_s: float, workdir: str) -> dict:
-    out_path = tempfile.mkstemp(prefix="measure-stdout-", dir=workdir)[1]
-    err_path = tempfile.mkstemp(prefix="measure-stderr-", dir=workdir)[1]
+    out_path = mkstemp_path("measure-stdout-", workdir)
+    err_path = mkstemp_path("measure-stderr-", workdir)
     start = time.perf_counter()
     stdin_handle = open(stdin_path, "rb") if stdin_path else subprocess.DEVNULL
     try:
@@ -804,6 +841,45 @@ def load_pins(pins_path: str | None) -> dict:
     }
 
 
+def unsafe_archive_member(name: str) -> bool:
+    """Absolute, empty, or empty/./.. component member path (same rule as
+    tools/dist_layout.sh unsafe_member)."""
+    if name == "" or name.startswith("/"):
+        return True
+    rest = name[:-1] if name.endswith("/") and name != "/" else name
+    for comp in rest.split("/"):
+        if comp in ("", ".", ".."):
+            return True
+    return False
+
+
+def validate_tarball_members(tarball_path: str) -> None:
+    """Inspect the archive BEFORE extraction (same contract as
+    tools/dist_layout.sh unsafe_members_gate): only relative plain file and
+    directory members are allowed, so traversal or link/device members can
+    never be materialized outside the extraction directory."""
+    try:
+        with tarfile.open(tarball_path, "r:gz") as tf:
+            for member in tf.getmembers():
+                if not (member.isfile() or member.isdir()):
+                    raise MeasureError(
+                        f"unsafe archive member type in listing: {member.name}"
+                    )
+                if unsafe_archive_member(member.name):
+                    raise MeasureError(f"unsafe archive member: {member.name}")
+    except (tarfile.TarError, OSError) as e:
+        raise MeasureError(f"cannot read tarball {tarball_path}: {e}") from e
+
+
+def extract_validated_tarball(tarball_path: str, dest: str) -> None:
+    validate_tarball_members(tarball_path)
+    try:
+        subprocess.run(["tar", "-xzf", tarball_path, "-C", dest], check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    except (subprocess.CalledProcessError, OSError) as e:
+        raise MeasureError(f"cannot extract tarball: {e}") from e
+
+
 def validate_archive_layout(ext: str) -> str:
     top_entries = os.listdir(ext)
     if len(top_entries) != 1:
@@ -842,6 +918,11 @@ def parse_product_session_file(session_path: str) -> None:
 
 
 def run_product(args: argparse.Namespace) -> int:
+    out_abs = os.path.abspath(args.out) if args.out else None
+    if out_abs:
+        # Stale evidence must never survive a failed run, including a
+        # rejected/invalid argument invocation.
+        remove_stale_output(out_abs)
     if args.samples is not None:
         n_samples = args.samples
     else:
@@ -871,17 +952,10 @@ def run_product(args: argparse.Namespace) -> int:
         print(f"measure: FAIL - --deadline must be within (0, 3600] seconds (got {deadline_s})", file=sys.stderr)
         return 1
 
-    if args.out:
-        out_abs = os.path.abspath(args.out)
-        # Stale evidence must never survive a failed run.
-        try:
-            os.unlink(out_abs)
-        except FileNotFoundError:
-            pass
+    if out_abs:
         work = os.path.dirname(out_abs)
         os.makedirs(work, exist_ok=True)
     else:
-        out_abs = None
         work = tempfile.mkdtemp(prefix="measure-")
         atexit.register(shutil.rmtree, work, True)
 
@@ -909,11 +983,7 @@ def run_product(args: argparse.Namespace) -> int:
                 )
             ext = tempfile.mkdtemp(prefix="measure-extract-")
             atexit.register(shutil.rmtree, ext, True)
-            try:
-                subprocess.run(["tar", "-xzf", tarball_path, "-C", ext], check=True,
-                               stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-            except (subprocess.CalledProcessError, OSError) as e:
-                raise MeasureError(f"cannot extract tarball: {e}") from e
+            extract_validated_tarball(tarball_path, ext)
             top = validate_archive_layout(ext)
             extracted_bin = os.path.join(top, "bin", "mcp-example-server")
             if not os.path.isfile(extracted_bin):
@@ -987,16 +1057,12 @@ def run_product(args: argparse.Namespace) -> int:
 
         version = args.expected_version
         if not version:
-            # Derive from the extracted package manifest when present.
+            # Derive from the already validated/extracted package manifest.
             if tarball_path:
-                with tempfile.TemporaryDirectory(prefix="measure-manifest-") as ext2:
-                    subprocess.run(["tar", "-xzf", tarball_path, "-C", ext2], check=True,
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-                    top2 = validate_archive_layout(ext2)
-                    manifest_path = os.path.join(top2, "manifest.json")
-                    if os.path.isfile(manifest_path):
-                        with open(manifest_path, encoding="utf-8") as f:
-                            version = json.load(f).get("artifact", {}).get("version")
+                manifest_path = os.path.join(top, "manifest.json")
+                if os.path.isfile(manifest_path):
+                    with open(manifest_path, encoding="utf-8") as f:
+                        version = json.load(f).get("artifact", {}).get("version")
         if not version:
             raise MeasureError("product profile requires --expected-version (or package manifest artifact.version)")
 
@@ -1379,10 +1445,9 @@ def run_slice(args: argparse.Namespace) -> int:
     if args.tarball:
         with tempfile.TemporaryDirectory(prefix="measure-extract-") as ext:
             try:
-                subprocess.run(["tar", "-xzf", args.tarball, "-C", ext], check=True)
-            except (subprocess.CalledProcessError, OSError) as e:
-                print(f"measure: FAIL - cannot extract tarball {args.tarball}: {e}",
-                      file=sys.stderr)
+                extract_validated_tarball(args.tarball, ext)
+            except MeasureError as e:
+                print(f"measure: FAIL - {e}", file=sys.stderr)
                 return 1
             try:
                 top = validate_archive_layout(ext)
@@ -1650,6 +1715,19 @@ def self_test() -> int:
                          [json.dumps({"jsonrpc": "2.0", "id": i, "result": text_result(f"echo:bulk-{i}")}) for i in range(1, 3)]) + "\n",
                version, 3)["ok"])
 
+    # Temp capture descriptors must be closed on every sample path.
+    fd_dir = "/proc/self/fd" if os.path.isdir("/proc/self/fd") else "/dev/fd"
+    with tempfile.TemporaryDirectory(prefix="measure-fd-") as fd_work:
+        before_fds = len(os.listdir(fd_dir))
+        for _ in range(8):
+            run_batch_sample([sys.executable, "-c", "pass"], None, 5.0, fd_work)
+            sess = InteractiveSession([sys.executable, "-c", ""], 5.0, fd_work)
+            sess.finish()
+        after_fds = len(os.listdir(fd_dir))
+        report("sample runners do not leak file descriptors",
+               after_fds <= before_fds + 2,
+               f"before={before_fds} after={after_fds}")
+
     print(f"measure self-test: {passed} ok / {failed} bad")
     return 0 if failed == 0 else 1
 
@@ -1657,6 +1735,7 @@ def self_test() -> int:
 def main() -> int:
     if "--self-test" in sys.argv[1:]:
         return self_test()
+    preclear_out_argument(sys.argv[1:])
     ap = argparse.ArgumentParser()
     ap.add_argument("--profile", choices=["product", "slice"], default="product")
     ap.add_argument("--binary", default=None)
