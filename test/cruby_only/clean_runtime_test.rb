@@ -169,7 +169,22 @@ def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, j
   commit = run_cmd({}, "git", "-C", src, "rev-parse", "HEAD")[0].strip
 
   File.write(pins, JSON.generate({ "spinel" => { "commit" => commit, "ref" => "master-test" } }))
-  File.write(binary, "is not a supported JSON value\nSPINEL_GC_STRESS\n")
+  binary_c = File.join(dir, "fake-binary.c")
+  File.write(binary_c, <<~C)
+    const char marker_json[] = "is not a supported JSON value";
+    const char marker_runtime[] = "SPINEL_GC_STRESS";
+    int sp_json_val(void) { return 1; }
+    int re_compile(void) { return 2; }
+    int sp_bigint_new_str(void) { return 3; }
+    int main(void) {
+      return (sp_json_val() + re_compile() + sp_bigint_new_str() +
+              (int)marker_json[0] + (int)marker_runtime[0]) == 0;
+    }
+  C
+  cc_bin = run_cmd({}, "sh", "-c", "command -v cc")[0].strip
+  abort "clean_runtime_test: cc not found for inventory fixture" if cc_bin.empty?
+  _o, e, st = run_cmd({}, cc_bin, "-o", binary, binary_c)
+  abort "clean_runtime_test: cc failed for inventory fixture: #{e}" unless st.success?
 
   spinel = File.join(prefix, "bin/spinel")
   File.write(spinel, <<~RUBY)
@@ -488,6 +503,34 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
   report("embedded inventory license strings follow detection booleans",
          st.success? && st2.success? && st3.success? && resolved_license_ok && unresolved_license_ok && no_ref_ok,
          "resolved=#{resolved_license_ok} unresolved=#{unresolved_license_ok} no_ref=#{no_ref_ok} err=#{(err3.lines.first || err2.lines.first || err.lines.first)&.strip}")
+
+  fake_nm_dir = File.join(dir, "fake-nm-bin")
+  FileUtils.mkdir_p(fake_nm_dir)
+  File.write(File.join(fake_nm_dir, "nm"),
+             "#!/bin/sh\necho 'nm: unrecognized file format' >&2\nexit 1\n")
+  FileUtils.chmod(0o755, File.join(fake_nm_dir, "nm"))
+  fail_out = File.join(dir, "inventory-nm-failure.json")
+  fail_env = {
+    "FAKE_SPINEL_LOG" => resolved[:log],
+    "FAKE_SPINEL_PIN" => resolved[:commit],
+    "FAKE_SPINEL_PREFIX" => resolved[:prefix],
+    "FAKE_SPINEL_SRC" => resolved[:src],
+    "FAKE_SPINEL_SOURCE_ROOT" => resolved[:source_root],
+    "PATH" => "#{fake_nm_dir}:#{ENV['PATH']}"
+  }
+  _o, fail_err, fail_st = run_cmd(
+    fail_env, RUBY_BIN, INVENTORY_RB,
+    "--binary", resolved[:binary],
+    "--spinel-src", resolved[:src],
+    "--spinel-prefix", resolved[:prefix],
+    "--pins", resolved[:pins],
+    "--repo-root", resolved[:repo_root],
+    "--source-root", resolved[:source_root],
+    "--out", fail_out
+  )
+  report("embedded inventory fails closed on symbol inspection failure",
+         !fail_st.success? && fail_err.include?("symbol inspection failed"),
+         "exit=#{fail_st.exitstatus} err=#{fail_err.lines.first&.strip}")
 end
 
 Dir.mktmpdir("clean-runtime-stale") do |dir|

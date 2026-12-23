@@ -189,34 +189,41 @@ generated_sources.sort!
 end
 
 # 3. Binary symbol checks — embedded runtime/json present, compiler-only
-#    build dependencies absent. Linux candidates are stripped by the
-#    pinned toolchain (`file` reports "stripped"), so nm has no static
-#    symbols there: the exact build/link ingredients, runtime archive
-#    member list and generated-C source list carry the embedded-content
-#    evidence, and dynamic symbols (nm -D) still cover the build-only
-#    dependency absence check. macOS candidates are unstripped and are
-#    checked directly by symbol name.
-nm_out, nm_err, nm_st = capture("nm", binary)
-symbol_names = if nm_st.success?
-  nm_out.lines.filter_map do |line|
+#    build dependencies absent. Fail closed: nm/nm -D invocation errors are
+#    never treated as "stripped". A candidate counts as stripped only when
+#    a stripped signal is observed (`file` says stripped, nm reports no
+#    symbols, or nm -D reports no dynamic symbol table) AND no required
+#    embedded symbol is present; then the exact build/link ingredients,
+#    runtime archive member list, generated-C source list and embedded
+#    string markers carry the embedded-content evidence, dynamic symbols
+#    must still be available for the build-only dependency absence check,
+#    and an unrecognized/partial symbol table is a FAIL.
+parse_nm_symbols = lambda do |out|
+  out.lines.filter_map do |line|
     next unless line.match?(/\A[0-9a-fA-F]+\s+[A-Za-z]\s/)
     parts = line.strip.split(/\s+/)
     next if parts.empty?
     parts.last
   end
-else
-  []
 end
-dyn_out, _dyn_err, dyn_st = capture("nm", "-D", binary)
-dyn_names = if dyn_st.success?
-  dyn_out.lines.filter_map do |line|
-    parts = line.strip.split(/\s+/)
-    next if parts.empty?
-    parts.last
-  end
-else
-  []
+file_out, file_err, file_st = begin
+  capture("file", "-b", binary)
+rescue Errno::ENOENT
+  fail!("file(1) unavailable; cannot classify candidate binary as stripped or unstripped")
 end
+file_indicates_stripped = file_st.success? && file_out.downcase.include?("stripped")
+nm_out, nm_err, nm_st = begin
+  capture("nm", binary)
+rescue Errno::ENOENT
+  fail!("nm(1) unavailable; cannot inspect candidate symbols")
+end
+symbol_names = nm_st.success? ? parse_nm_symbols.call(nm_out) : []
+dyn_out, dyn_err, dyn_st = begin
+  capture("nm", "-D", binary)
+rescue Errno::ENOENT
+  fail!("nm -D unavailable; cannot inspect candidate dynamic symbols")
+end
+dyn_names = dyn_st.success? ? parse_nm_symbols.call(dyn_out) : []
 all_symbol_names = (symbol_names + dyn_names).uniq
 has_symbol = ->(name) { all_symbol_names.any? { |s| s == name || s == "_#{name}" } }
 binary_bytes = File.binread(binary)
@@ -227,17 +234,27 @@ embedded_markers = {
                       binary_bytes.include?("SPINEL_GC_VERIFY")
 }
 required_symbols = ["sp_json_val", "re_compile", "sp_bigint_new_str"]
-present_count = required_symbols.count { |sym| has_symbol.call(sym) }
-stripped = present_count.zero?
+present_symbols = required_symbols.select { |sym| has_symbol.call(sym) }
+stripped = present_symbols.empty?
+stripped_signals = []
 embedded_symbols = {}
 if stripped
+  stripped_signals << "file reports stripped" if file_indicates_stripped
+  stripped_signals << "nm reports no symbols" if nm_err.to_s.include?("no symbols")
+  stripped_signals << "nm -D reports no dynamic symbol table" if dyn_err.to_s.include?("no dynamic symbol table")
+  if stripped_signals.empty?
+    fail!("symbol inspection failed: no embedded symbols parsed and no stripped signal " \
+          "(nm status=#{nm_st.exitstatus.inspect}, nm -D status=#{dyn_st.exitstatus.inspect}, " \
+          "file=#{file_st.success? ? file_out.strip : file_err.to_s.strip.lines.first.to_s.strip})")
+  end
+  fail!("stripped candidate binary exposes no dynamic symbol table; cannot verify build-only dependency absence") if dyn_names.empty?
   required_symbols.each { |sym| embedded_symbols[sym] = "not-inspected-stripped" }
   fail!("stripped candidate binary lacks JSON/runtime embedded string markers") unless
     embedded_markers["json_package"] && embedded_markers["spinel_runtime"]
 else
   required_symbols.each do |sym|
     present = has_symbol.call(sym)
-    fail!("expected embedded symbol #{sym} missing from candidate binary") unless present
+    fail!("partial symbol inspection: missing embedded symbol #{sym} on an unstripped candidate binary") unless present
     embedded_symbols[sym] = present
   end
 end
@@ -457,6 +474,7 @@ inventory = {
   "build_only_components" => build_only,
   "binary_symbol_checks" => {
     "stripped" => stripped,
+    "stripped_signals" => stripped ? stripped_signals : [],
     "nm_symbol_count" => symbol_names.size,
     "dynamic_symbol_count" => dyn_names.size,
     "embedded_present" => embedded_symbols,

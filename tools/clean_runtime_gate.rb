@@ -194,7 +194,7 @@ record = lambda do |name, status, detail|
     "verified_source_git_commit" => artifact_commit
   }
   checks << { "name" => name, "status" => status }.merge(binding)
-  details["checks"][name] = { "status" => status }.merge(detail || {})
+  details["checks"][name] = (detail || {}).merge("status" => status)
   puts "clean-runtime-gate: #{name}: #{status}#{detail && detail['reason'] ? " (#{detail['reason']})" : ''}"
 end
 
@@ -332,7 +332,7 @@ else
   end
   detail = {
     "reason" => inv_status == "PASS" ? nil : File.binread(inventory_stderr).lines.first.to_s.strip,
-    "status" => inv_doc && inv_doc["status"],
+    "inventory_status" => inv_doc && inv_doc["status"],
     "runtime_objects" => inv_doc && inv_doc.dig("runtime_archive", "members")&.size,
     "generated_c_sources" => inv_doc && inv_doc["generated_c_sources"]&.size,
     "release_blockers" => inv_doc && inv_doc["release_blockers"],
