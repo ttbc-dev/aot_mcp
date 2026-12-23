@@ -82,11 +82,11 @@ distribution commits included: #79 (request-ID lifetime cap removal),
       --out .tmp/m3-readiness/m3-readiness-report.json --require
     ```
   - Local macOS arm64 evidence assembly (after `make dist` and the same
-    three-hook `dist_verify.sh --out .tmp/m3g-local-verify` command):
+    three-hook `dist_verify.sh --out .tmp/m3g4-local-verify` command):
     ```sh
     ruby tools/native_test.rb --require \
-      --report .tmp/m3g-local-native-test-report.json \
-      --out .tmp/m3g-local-native-test
+      --report .tmp/m3g4-local-native-test-report.json \
+      --out .tmp/m3g4-local-native-test
     ruby tools/dist_evidence.rb \
       --manifest docs/results/2026-12-23-m3-readiness/local/manifest.json \
       --inventory docs/results/2026-12-23-m3-readiness/evidence-inventory.json \
@@ -140,12 +140,14 @@ distribution commits included: #79 (request-ID lifetime cap removal),
   and leave the packaged `lib/**` + `examples/**` source tree
   `021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2`
   unchanged.
-- Authored inputs/provenance: all new tooling is original plain
-  Ruby/shell/Python; no third-party code copied. New for #66:
+- Authored inputs/provenance: all new tooling is original code — plain
+  Ruby/shell/Python plus the minimal original C launcher
+  `tools/rss_helper.c` (compiled by `cc` as harness-only measurement
+  tooling on Linux); no third-party code copied. New for #66:
   `tools/m3_readiness_gate.rb`, `test/cruby_only/m3_readiness_test.rb`,
-  and the optional `--report` JSON output of `tools/native_test.rb`;
-  `THIRD_PARTY.md` is unchanged because no third-party material was
-  added. Existing authored wire/clean-runtime/measurement harnesses are
+  the optional `--report` JSON output of `tools/native_test.rb`, and
+  `tools/rss_helper.c`; `THIRD_PARTY.md` is unchanged because no
+  third-party material was added. Existing authored wire/clean-runtime/measurement harnesses are
   recorded in their M3-D/E/F result docs and `THIRD_PARTY.md`.
 
 ## Candidate artifacts (not committed; identity in manifests)
@@ -343,6 +345,15 @@ is inferred.
      response timestamp before process teardown; regression asserts
      `initialize_ms <= wall_ms` for cold-start-initialize samples, and
      evidence was regenerated (CI run 51463265852 PASS).
+  8. **🔵 Local reproduction temp paths / provenance**: updated the
+     documented local commands to the recorded `.tmp/m3g4-*` paths and
+     listed the original C launcher `tools/rss_helper.c` in provenance.
+  9. **🟡 Stale local tarball identity in prose**: corrected the local
+     validation paragraph to tracked tarball `a3a1ad8b…` (matching
+     `local/manifest.json` and `local/evidence-aggregate.json`).
+  10. **🔴 `make m3-readiness` target paths**: fixed by the per-platform
+      archive layout in 99f9340 (`local/`, `macos15/`, `linux/`);
+      `make m3-readiness` now reproduces PASS from tracked evidence.
   No finding was silently waived; all review threads are addressed with
   tests or tracked evidence.
 
