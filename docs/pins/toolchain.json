@@ -120,6 +120,13 @@
       "harness_gem_version": "2.5.0",
       "harness_gem_note": "Runtime dep of the SDK's client (>= 2.4 per mcp.gemspec at the pin); harness-side only — the slice has no gem dependencies. Resolved by tools/sdk_pin.sh and cross-validated by tools/check.rb."
     },
+    "mcp_inspector": {
+      "package": "@modelcontextprotocol/inspector",
+      "version": "2.13.0",
+      "registry_integrity": "sha512-k+eCnlMFWTVRops5+vGljX74f+eb7XsvTCB3ODWuEKXhIwKL2cLcnwsO3vOfXIp0gczjc1kzl8lS5+cwvGPYdA==",
+      "registry_shasum": "93cc4898cdd8c1f5a7fc97176dc9251720b36781",
+      "role": "independent real MCP client #2 (harness-only Node/npm CLI, stdio legacy-compatible mode); never a product dependency"
+    },
     "specification": {
       "repository": "https://github.com/modelcontextprotocol/modelcontextprotocol",
       "commit": "f440e1ea5997b8d47a736435652f99ccb7b5eeed"

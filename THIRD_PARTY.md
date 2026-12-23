@@ -26,6 +26,7 @@ distinct from third-party licensing.
 | `modelcontextprotocol/ruby-sdk` | `87cb94cc` (2026-12-12) | MIT→Apache-2.0 transition; gemspec Apache-2.0; non-spec docs CC-BY-4.0 |
 | `modelcontextprotocol/modelcontextprotocol` (spec + schema) | `f440e1ea` (2026-12-10) | same transition; specifications under their own terms — verify per file before reuse |
 | `modelcontextprotocol/conformance` | `96a6f947` (2026-11-10) | verify per file before reuse |
+| `modelcontextprotocol/inspector` (npm `@modelcontextprotocol/inspector` 2.13.0, `registry_integrity`/`registry_shasum` pinned in `docs/pins/toolchain.json`) | harness-only independent real MCP client #2 (issue #63); installed into `.tmp/` by the harness, never copied into or shipped with the product | LICENSE states the same MIT→Apache-2.0 transition as the ruby-sdk (new contributions Apache-2.0, unconsented MIT contributions remain MIT, docs CC-BY-4.0); no code is reused in this repository |
 | `matz/spinel` | `master-22e95820` → `22e95820` (untagged; previously tag `2026.11.29` → `355f03cb`) | MIT |
 
 ## Distributed binary embedded components (not copied into this repository)

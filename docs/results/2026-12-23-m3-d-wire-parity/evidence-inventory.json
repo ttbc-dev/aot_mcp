@@ -1,0 +1,241 @@
+{
+  "schema": "ruby-mcp-evidence-inventory/1",
+  "cases": [
+    {
+      "name": "build-manifest",
+      "required": true
+    },
+    {
+      "name": "inspect",
+      "required": true
+    },
+    {
+      "name": "clean-smoke",
+      "required": true
+    },
+    {
+      "name": "cruby-source",
+      "required": true
+    },
+    {
+      "name": "clean-runtime",
+      "required": true
+    },
+    {
+      "name": "wire-parity",
+      "required": true
+    },
+    {
+      "name": "wire:cruby-3.4.13:lifecycle_and_ping",
+      "required": true
+    },
+    {
+      "name": "wire:cruby-3.4.13:protocol_version_negotiation",
+      "required": true
+    },
+    {
+      "name": "wire:cruby-3.4.13:tools_list_schema",
+      "required": true
+    },
+    {
+      "name": "wire:cruby-3.4.13:heterogeneous_calls",
+      "required": true
+    },
+    {
+      "name": "wire:cruby-3.4.13:input_validation_and_error_channels",
+      "required": true
+    },
+    {
+      "name": "wire:cruby-3.4.13:exact_ids_and_types",
+      "required": true
+    },
+    {
+      "name": "wire:cruby-3.4.13:silence_and_cleanup",
+      "required": true
+    },
+    {
+      "name": "wire:cruby-3.4.13:frame_recovery_and_limits",
+      "required": true
+    },
+    {
+      "name": "wire:cruby-3.4.13:unsupported_features_and_subset",
+      "required": true
+    },
+    {
+      "name": "wire:cruby-3.4.13:documented_synchronous_ordering",
+      "required": true
+    },
+    {
+      "name": "wire:cruby-4.0.10:lifecycle_and_ping",
+      "required": true
+    },
+    {
+      "name": "wire:cruby-4.0.10:protocol_version_negotiation",
+      "required": true
+    },
+    {
+      "name": "wire:cruby-4.0.10:tools_list_schema",
+      "required": true
+    },
+    {
+      "name": "wire:cruby-4.0.10:heterogeneous_calls",
+      "required": true
+    },
+    {
+      "name": "wire:cruby-4.0.10:input_validation_and_error_channels",
+      "required": true
+    },
+    {
+      "name": "wire:cruby-4.0.10:exact_ids_and_types",
+      "required": true
+    },
+    {
+      "name": "wire:cruby-4.0.10:silence_and_cleanup",
+      "required": true
+    },
+    {
+      "name": "wire:cruby-4.0.10:frame_recovery_and_limits",
+      "required": true
+    },
+    {
+      "name": "wire:cruby-4.0.10:unsupported_features_and_subset",
+      "required": true
+    },
+    {
+      "name": "wire:cruby-4.0.10:documented_synchronous_ordering",
+      "required": true
+    },
+    {
+      "name": "wire:native:lifecycle_and_ping",
+      "required": true
+    },
+    {
+      "name": "wire:native:protocol_version_negotiation",
+      "required": true
+    },
+    {
+      "name": "wire:native:tools_list_schema",
+      "required": true
+    },
+    {
+      "name": "wire:native:heterogeneous_calls",
+      "required": true
+    },
+    {
+      "name": "wire:native:input_validation_and_error_channels",
+      "required": true
+    },
+    {
+      "name": "wire:native:exact_ids_and_types",
+      "required": true
+    },
+    {
+      "name": "wire:native:silence_and_cleanup",
+      "required": true
+    },
+    {
+      "name": "wire:native:frame_recovery_and_limits",
+      "required": true
+    },
+    {
+      "name": "wire:native:unsupported_features_and_subset",
+      "required": true
+    },
+    {
+      "name": "wire:native:documented_synchronous_ordering",
+      "required": true
+    },
+    {
+      "name": "parity:lifecycle_and_ping",
+      "required": true
+    },
+    {
+      "name": "parity:protocol_version_negotiation",
+      "required": true
+    },
+    {
+      "name": "parity:tools_list_schema",
+      "required": true
+    },
+    {
+      "name": "parity:heterogeneous_calls",
+      "required": true
+    },
+    {
+      "name": "parity:input_validation_and_error_channels",
+      "required": true
+    },
+    {
+      "name": "parity:exact_ids_and_types",
+      "required": true
+    },
+    {
+      "name": "parity:silence_and_cleanup",
+      "required": true
+    },
+    {
+      "name": "parity:frame_recovery_and_limits",
+      "required": true
+    },
+    {
+      "name": "parity:unsupported_features_and_subset",
+      "required": true
+    },
+    {
+      "name": "parity:documented_synchronous_ordering",
+      "required": true
+    },
+    {
+      "name": "negative-controls:dist-wire",
+      "required": true
+    },
+    {
+      "name": "negative-controls:m2h-wire",
+      "required": true
+    },
+    {
+      "name": "client-sdk:cruby-3.4.13",
+      "required": true
+    },
+    {
+      "name": "client-sdk:cruby-4.0.10",
+      "required": true
+    },
+    {
+      "name": "client-sdk:native",
+      "required": true
+    },
+    {
+      "name": "client-inspector:cruby-3.4.13",
+      "required": true
+    },
+    {
+      "name": "client-inspector:cruby-4.0.10",
+      "required": true
+    },
+    {
+      "name": "client-inspector:native",
+      "required": true
+    },
+    {
+      "name": "clean-runtime-env",
+      "required": true
+    },
+    {
+      "name": "clean-runtime-real-client",
+      "required": true
+    },
+    {
+      "name": "native-dependency-abi",
+      "required": true
+    },
+    {
+      "name": "embedded-component-inventory",
+      "required": true
+    },
+    {
+      "name": "clean-runtime-negative-controls",
+      "required": true
+    }
+  ]
+}

@@ -165,6 +165,18 @@ def check_pins
     # missing pins key is a FAIL — nil == nil must never report PASS.
     report(status.success? && got == want, "sdk_pin.sh #{flag} == pins ruby_sdk#{flag == '--commit' ? '.commit' : flag.sub('--gem-', '.harness_gem_')}", got)
   end
+  # Pinned independent MCP Inspector (M3-D, issue #63): the package,
+  # exact version, npm registry integrity and shasum are pinned in the
+  # same source-of-truth file so the harness never trusts an unpinned
+  # npx/installed version.
+  inspector = pins.dig("research", "mcp_inspector")
+  inspector_ok = inspector.is_a?(Hash) &&
+                 inspector["package"] == "@modelcontextprotocol/inspector" &&
+                 inspector["version"].is_a?(String) && !inspector["version"].empty? &&
+                 inspector["registry_integrity"].to_s.start_with?("sha512-") &&
+                 inspector["registry_shasum"].to_s.match?(/\A[0-9a-f]{40}\z/)
+  report(inspector_ok, "mcp_inspector pin structure",
+         inspector_ok ? nil : "package/version/registry_integrity/registry_shasum malformed")
 rescue JSON::ParserError => e
   report(false, "pins structure", e.message)
 end
@@ -232,7 +244,16 @@ def check_tool_selftests
     # Clean-runtime, dependency/ABI and embedded-provenance negative
     # controls (M3-E, issue #64): fabricated packages/fixtures, no real
     # toolchain needed.
-    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/clean_runtime_test.rb"]
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/clean_runtime_test.rb"],
+    # M3-D cross-runtime wire matrix and independent-client harness
+    # negative controls (issue #63): authored verifier predicates reject
+    # wrong/missing IDs, wrong error channels, schema/result mismatches,
+    # extra replies, silent failures and timeouts — no real toolchain or
+    # client checkout needed.
+    [{}, RUBY, "tools/dist_wire_driver.rb", "--self-test"],
+    [{}, RUBY, "tools/inspector_client.rb", "--self-test"],
+    [{}, RUBY, "tools/wire_parity_gate.rb", "--self-test"],
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/wire_parity_test.rb"]
   ]
   tools.each do |entry|
     env, cmd, script, *args = entry

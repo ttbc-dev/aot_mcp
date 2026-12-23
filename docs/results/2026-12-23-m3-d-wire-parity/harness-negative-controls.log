@@ -1,0 +1,80 @@
+== dist_wire_driver --self-test ==
+  ok   rpc_result? accepts a good result frame
+  ok   rpc_result? rejects wrong id
+  ok   rpc_result? rejects id type change
+  ok   rpc_result? rejects result+error
+  ok   rpc_result? rejects invalid result
+  ok   rpc_result? rejects wrong version
+  ok   rpc_result? rejects a missing reply (nil)
+  ok   rpc_error? accepts a good error frame
+  ok   rpc_error? rejects wrong code
+  ok   rpc_error? rejects wrong id
+  ok   rpc_error? rejects present id when omitted expected
+  ok   rpc_error? rejects malformed error object
+  ok   rpc_error? rejects result+error
+  ok   rpc_error? rejects null id member
+  ok   initialize_result? accepts exact result
+  ok   initialize_result? rejects wrong negotiated version
+  ok   initialize_result? rejects extra capabilities
+  ok   initialize_result? rejects missing instructions
+  ok   initialize_result? rejects wrong server version
+  ok   tools_list_result? accepts exact declarations
+  ok   tools_list_result? rejects emitted cursor
+  ok   tools_list_result? rejects missing tool declaration
+  ok   tools_list_result? rejects unexpected extra tool declaration
+  ok   tools_list_result? rejects schema mismatch
+  ok   text_result? rejects wrong text
+  ok   text_result? rejects an isError result
+  ok   tool_error_result? rejects isError false
+  ok   tool_error_result? rejects unexpected structuredContent
+  ok   structured_result? accepts exact structuredContent
+  ok   structured_result? rejects structuredContent mismatch
+  ok   structured_result? rejects isError true
+  ok   rpc_result? rejects an error-channel frame
+  ok   rpc_error? rejects a result-channel frame
+  ok   text_result? rejects a result carrying structuredContent
+  ok   canonicalization ignores object member order
+  ok   canonicalization preserves array order
+  ok   canonicalization preserves scalar types
+  ok   missing reply fails every expectation within the deadline
+  ok   unexpected extra reply fails the silence expectation
+  ok   hanging child yields no reply and is bounded
+  ok   undelivered write raises WriteTimeout within the deadline
+  ok   unexpected extra reply after expected reply fails quiet window
+dist wire driver self-test: 42 ok / 0 bad
+== inspector_client --self-test ==
+  ok   initialize predicate accepts negotiated 2025-11-25 exact result
+  ok   initialize predicate rejects negotiated-version mismatch
+  ok   initialize predicate rejects server version mismatch
+  ok   initialize predicate rejects extra capabilities
+  ok   tools list predicate accepts exact declarations
+  ok   tools list predicate rejects schema mismatch
+  ok   call predicate accepts exact text result
+  ok   call predicate rejects wrong result text
+  ok   call predicate accepts exact structured result
+  ok   call predicate rejects wrong structuredContent
+  ok   in-band tool error predicate accepts exact isError result
+  ok   in-band tool error predicate rejects wrong error text
+  ok   error code predicate extracts tool_is_error
+  ok   error code predicate rejects wrong client error code
+  ok   installed package pin/version/integrity accepted
+  ok   installed package integrity mismatch rejected
+  ok   installed package version mismatch rejected
+inspector client self-test: 17 ok / 0 bad
+== wire_parity_gate --self-test ==
+  ok   expected case inventory is the authored M3-D matrix
+  ok   semantic normalization ignores JSON object member order only
+  ok   semantic normalization keeps exact ID type
+  ok   CRuby failure classified as product defect
+  ok   native-only failure classified as compiler divergence
+wire parity gate self-test: 5 ok / 0 bad
+== wire_parity_test ==
+  ok   pinned package + legacy transcript -> PASS with negotiated 2025-11-25
+  ok   wrong negotiated protocolVersion -> FAIL leg
+  ok   tools/list schema mismatch -> FAIL leg
+  ok   tools/call result mismatch -> FAIL leg
+  ok   wrong observed error code/channel -> FAIL leg
+  ok   installed package integrity mismatch without npm -> NOT RUN — npm lock integrity/version does not match pin (entries: node_modules/@modelcontextprotocol/inspector=2.13.0/sha512-mutated); npm unavailable on PATH; cannot install pinned package
+  ok   Inspector invocation timeout bounded -> FAIL leg — elapsed=1.46s
+  ok   gate rejects missing/mismatched candidate identity before checks — wire-parity-gate: FAIL - tarball absent: /nonexistent.tar.gz
+wire_parity_test: PASS

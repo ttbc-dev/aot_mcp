@@ -40,6 +40,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
+        # Compatibility series used by the M3-D wire parity gate (#63).
+        # Installed first and recorded by absolute path; the development
+        # pin below becomes the default interpreter afterward.
+        with:
+          ruby-version: '3.4.13'
+      - name: Record CRuby 3.4.13 path
+        run: echo "RUBY_34=$(which ruby)" >> "$GITHUB_ENV"
+      - uses: ruby/setup-ruby@v1
         # Exact development pin per the M1 runtime policy (#23/#31).
         # Two roles in this job: the CRuby harness that runs the repo's
         # shell/ruby tooling, AND the build host for the pinned Spinel
@@ -52,7 +60,16 @@ jobs:
         with:
           ruby-version: '4.0.10'
       - name: Record resolved ruby
-        run: ruby -v
+        run: |
+          ruby -v
+          echo "RUBY_40=$(which ruby)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        # Harness-only Node/npm runtime for the pinned MCP Inspector
+        # 2.13.0 CLI (issue #63); never a product dependency. The gate
+        # itself verifies the npm package version/integrity against
+        # docs/pins/toolchain.json.
+        with:
+          node-version: '24'
       - name: Fetch pinned Spinel toolchain (docs/pins/toolchain.json)
         run: |
           SRC=$(./tools/spinel_pin.sh --src)
@@ -101,17 +118,27 @@ jobs:
           # leave this step green with zero evidence — require the
           # deterministically named tarball to exist before continuing.
           test -f "$(tools/dist_name.sh)"
-      - name: Verify the one artifact (inspect + clean smoke + manifest binding + CRuby source layout)
+      - name: Record Node/npm harness versions
+        run: |
+          mkdir -p .tmp/evidence
+          {
+            echo "node: $(node --version)"
+            echo "npm: $(npm --version)"
+          } | tee .tmp/evidence/node-versions.txt
+      - name: Verify the one artifact (inspect + clean smoke + manifest binding + CRuby source layout + M3-D wire parity/interop + M3-E clean runtime)
         run: |
           mkdir -p .tmp/evidence
           # Build-once-verify-many: every check runs against the SAME
           # tarball and is bound to its SHA256 in the verification
-          # manifest (issue #61). The clean-runtime/dependency/provenance gate
-          # runs as a bound --check hook (issue #64); packaged wire-matrix/
-          # real-client legs arrive with #63; measurement with #65.
+          # manifest (issue #61). Composable gates on the same extracted
+          # candidate: M3-E clean-runtime/dependency/provenance (#64) and
+          # M3-D cross-runtime wire parity + pinned ruby-sdk/Inspector
+          # clients (#63); measurement with #65.
+          export DIST_WIRE_RUBIES="3.4.13=${RUBY_34};4.0.10=${RUBY_40}"
           ./tools/dist_verify.sh "$(tools/dist_name.sh)" \
             --require \
             --check 'clean-runtime=bash "$DIST_REPO_ROOT/tools/clean_runtime_gate.sh" --from-env --require' \
+            --check 'wire-parity=$RUBY "$DIST_REPO_ROOT/tools/wire_parity_gate.rb" --from-env --require' \
             --out .tmp/evidence 2>&1 | tee .tmp/evidence/dist-verify.log
       - name: Toolchain divergence check (R01 / yield-ensure / I02)
         run: |

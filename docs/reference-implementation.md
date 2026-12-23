@@ -91,6 +91,21 @@ written implementation is the route under test** — the SDK remains the
 behavior reference and the interop client, not a compile target. M0-A
 re-verifies this inventory on the new Spinel candidate.
 
+## MCP Inspector (`modelcontextprotocol/inspector`) — harness-only client
+
+Pinned as npm `@modelcontextprotocol/inspector` **2.13.0** in
+[pins/toolchain.json](pins/toolchain.json) (`research.mcp_inspector`,
+including npm registry integrity and shasum). M3-D (issue #63) exercises
+it as independent real MCP client #2 in CLI stdio legacy-compatible mode
+(`--cli --format json --quiet`) against the packaged product binary and
+the extracted CRuby source entry point. The npm install lives under
+`.tmp/inspector-2.13.0` and is harness-only: it is never a runtime or
+product dependency, and web UI/TUI/modern protocol era/HTTP-SSE-OAuth
+modes stay outside the supported server target (explicit findings, not
+PASS). License status observed in the installed package LICENSE matches
+the ruby-sdk MIT→Apache-2.0 transition; no Inspector code or fixtures are
+copied into this repository.
+
 ## MCP specification and schema
 
 `modelcontextprotocol/modelcontextprotocol` at `f440e1ea` (2026-12-10).
