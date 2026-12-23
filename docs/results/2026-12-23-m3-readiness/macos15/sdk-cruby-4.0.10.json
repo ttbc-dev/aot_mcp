@@ -1,0 +1,36 @@
+{
+  "runtime": "cruby",
+  "ruby": "ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin24]",
+  "sdk_version": "1.13.1",
+  "sdk_commit": "87cb94cc67996bfe15186984e58a128848b20f11",
+  "pinned_sdk_commit": "87cb94cc67996bfe15186984e58a128848b20f11",
+  "sdk_checkout": "/Users/runner/.local/src/ruby-sdk",
+  "harness_dependencies": {
+    "sdk_gem": "mcp",
+    "sdk_version": "1.13.1",
+    "harness_gem": "json_schemer",
+    "harness_gem_version_pinned": "2.5.0",
+    "harness_gem_version_loaded": null
+  },
+  "expected_server_version": "0.0.0",
+  "server_command": [
+    "/Users/runner/hostedtoolcache/Ruby/4.0.10/arm64/bin/ruby",
+    "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.VSmpJA/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
+  ],
+  "negotiated_protocol_version": "2025-11-25",
+  "checks": {
+    "sdk_checkout_is_pin": true,
+    "connect": true,
+    "protocol_version": true,
+    "server_info": true,
+    "capabilities_tools_only": true,
+    "tools_list_three_named": true,
+    "call_echo": true,
+    "call_status_structured": true,
+    "call_word_count": true,
+    "call_bad_args_iserror": true,
+    "call_unknown_tool_fails": true,
+    "close": true
+  },
+  "status": "PASS"
+}

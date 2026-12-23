@@ -3,7 +3,7 @@
 Status: **PASS on both required distribution targets** — macOS 15
 arm64 (CI `blacksmith-6vcpu-macos-15`) and Linux x86-64 (CI
 `blacksmith-2vcpu-ubuntu-2404`) candidates built from one source
-revision `b9b7914b15327330b49e89daa7af24f0b3f31429`; local macOS 26
+revision `72ff0a07bfa758f48586c5bb8547d12f39a1950e`; local macOS 26
 arm64 validation is recorded separately as an additional platform
 observation. This is an M3 **candidate** readiness result only: no tag,
 GitHub release, package publication, license adoption, API freeze or
@@ -20,7 +20,7 @@ distribution commits included: #79 (request-ID lifetime cap removal),
 ## Reproduction
 
 - Date: 2026-12-23
-- Source revision: `b9b7914b15327330b49e89daa7af24f0b3f31429` (clean tree
+- Source revision: `72ff0a07bfa758f48586c5bb8547d12f39a1950e` (clean tree
   at every candidate build; `package.sh` refuses a dirty tree). All
   three recorded candidate builds share source tree SHA256
   `021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2`
@@ -44,8 +44,8 @@ distribution commits included: #79 (request-ID lifetime cap removal),
     Mach-O `minos=26.0 sdk=26.5` (separate observation; not used as the
     required macOS 15 readiness target).
 - CI run:
-  [51459479402](https://github.com/ttbc-dev/ruby-mcp/actions/runs/51459479402)
-  (`workflow_dispatch` on `issue-66-agent` at `b9b7914`, #21 spend
+  [51463265852](https://github.com/ttbc-dev/ruby-mcp/actions/runs/51463265852)
+  (`workflow_dispatch` on `issue-66-agent` at `72ff0a0`, #21 spend
   policy): `native (blacksmith-6vcpu-macos-15)` PASS,
   `native (blacksmith-2vcpu-ubuntu-2404)` PASS, `m3-readiness` PASS.
 - Exact commands:
@@ -88,51 +88,54 @@ distribution commits included: #79 (request-ID lifetime cap removal),
       --report .tmp/m3g-local-native-test-report.json \
       --out .tmp/m3g-local-native-test
     ruby tools/dist_evidence.rb \
-      --manifest docs/results/2026-12-23-m3-readiness/local-verification-manifest.json \
+      --manifest docs/results/2026-12-23-m3-readiness/local/manifest.json \
       --inventory docs/results/2026-12-23-m3-readiness/evidence-inventory.json \
-      --report docs/results/2026-12-23-m3-readiness/local-verification-manifest.json \
-      --report docs/results/2026-12-23-m3-readiness/local-gate-clean-runtime.json \
-      --report docs/results/2026-12-23-m3-readiness/local-gate-wire-parity.json \
-      --report docs/results/2026-12-23-m3-readiness/local-gate-measurement.json \
-      --out docs/results/2026-12-23-m3-readiness/local-evidence-aggregate.json --require
+      --report docs/results/2026-12-23-m3-readiness/local/manifest.json \
+      --report docs/results/2026-12-23-m3-readiness/local/gate-clean-runtime.json \
+      --report docs/results/2026-12-23-m3-readiness/local/gate-wire-parity.json \
+      --report docs/results/2026-12-23-m3-readiness/local/gate-measurement.json \
+      --out docs/results/2026-12-23-m3-readiness/local/evidence-aggregate.json --require
     mise exec ruby@4.0.10 -- make check
     mise exec ruby@3.4.13 -- make check
     RUBYOPT=--enable-frozen-string-literal ruby tools/product_test.rb
     make native-smoke
     ```
   - Tracked readiness report reproduction (post-CI local assembly):
+    the archived evidence keeps each platform's original CI/local
+    filenames inside a per-platform directory (`local/`, `macos15/`,
+    `linux/`) so internal summary/transcript/log references resolve.
+    Download the CI artifacts, copy the platform top-level files into
+    those directories, then re-aggregate against the tracked paths:
     ```sh
-    # download the m3-readiness and both cross-platform-* artifacts from
-    # CI run 51459479402, copy the required report files into
-    # docs/results/2026-12-23-m3-readiness/ (preserving tracked names),
-    # then re-aggregate against the tracked paths so report references
-    # resolve to tracked files:
     d=docs/results/2026-12-23-m3-readiness
-    ruby tools/dist_evidence.rb --manifest $d/macos15-verification-manifest.json \
+    ruby tools/dist_evidence.rb --manifest $d/macos15/manifest.json \
       --inventory $d/evidence-inventory.json \
-      --report $d/macos15-verification-manifest.json \
-      --report $d/macos15-gate-clean-runtime.json \
-      --report $d/macos15-gate-wire-parity.json \
-      --report $d/macos15-gate-measurement.json \
-      --out $d/macos15-evidence-aggregate.json --require
-    ruby tools/dist_evidence.rb --manifest $d/linux-verification-manifest.json \
+      --report $d/macos15/manifest.json \
+      --report $d/macos15/gate-clean-runtime.json \
+      --report $d/macos15/gate-wire-parity.json \
+      --report $d/macos15/gate-measurement.json \
+      --out $d/macos15/evidence-aggregate.json --require
+    ruby tools/dist_evidence.rb --manifest $d/linux/manifest.json \
       --inventory $d/evidence-inventory.json \
-      --report $d/linux-verification-manifest.json \
-      --report $d/linux-gate-clean-runtime.json \
-      --report $d/linux-gate-wire-parity.json \
-      --report $d/linux-gate-measurement.json \
-      --out $d/linux-evidence-aggregate.json --require
+      --report $d/linux/manifest.json \
+      --report $d/linux/gate-clean-runtime.json \
+      --report $d/linux/gate-wire-parity.json \
+      --report $d/linux/gate-measurement.json \
+      --out $d/linux/evidence-aggregate.json --require
     mise exec ruby@4.0.10 -- make m3-readiness
     ```
-    The tracked aggregates are deliberately re-generated against the
-    tracked `docs/results/...` report paths; the CI job's
-    `ci-m3-readiness-report.json` instead binds aggregates generated in
-    the CI checkout with `.tmp/evidence/...` paths, so its aggregate
-    hashes differ even though candidate identity and report contents are
-    the same. Both reports PASS for the same `b9b7914` candidate
-    identity; `m3-readiness-report.json` is the tracked-path report.
+    The tracked aggregates are generated against the tracked
+    `docs/results/.../{macos15,linux}/...` report paths, so their hashes
+    differ from the CI job's own `.tmp/evidence`/`.tmp/m3-artifacts`
+    aggregates: `ci-m3-readiness-report.json` is the CI job artifact
+    (ephemeral paths; candidate identity same, PASS), while
+    `m3-readiness-report.json` and `{macos15,linux}/evidence-aggregate.json`
+    are the tracked-path report/aggregates and are the ones preserving
+    the committed evidence identity. The underlying gate report files
+    were copied byte-for-byte from the CI artifacts; only the aggregate
+    report path strings differ.
 - Harness revision: candidate verification tools and evidence join ran
-  at source commit `b9b7914b15327330b49e89daa7af24f0b3f31429`; subsequent
+  at source commit `72ff0a07bfa758f48586c5bb8547d12f39a1950e`; subsequent
   commits in this PR change only result documentation/evidence files
   and leave the packaged `lib/**` + `examples/**` source tree
   `021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2`
@@ -149,9 +152,9 @@ distribution commits included: #79 (request-ID lifetime cap removal),
 
 | Target / leg | Tarball SHA256 / bytes | Binary SHA256 / bytes | Install bytes | Source tree / commit |
 | --- | --- | --- | --- | --- |
-| Required macOS 15 arm64 (CI) | `4c563a5a90709e7a7a053a85091add8416ab7f779163c90548879c3c48dab27b` / 1,137,641 | `a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d` / 2,707,824 | 2,961,239 | `021212ef0fc3…b975ea2` / `b9b7914b…` |
-| Required Linux x86-64 (CI) | `09629ae8594dd52a45f84816ad04877dfa7c20074cc91d040728e2319fb6f9a2` / 1,480,514 | `c3d750b5ac2d1270a65678f20983e80444695308f4f4385f38c8767a7040ba5f` / 3,729,320 | 3,982,899 | same |
-| Local macOS 26 arm64 (additional) | `e6ff7c780cf8f321cd60a7bf28a0aa2cddb0b3670c2586e00a9a019148b29a2e` / 1,154,064 | `19a9fe5f2779d4bc08c0bfd7ebce8be5a262785bd11cc5f82407a1b874f98b02` / 2,757,696 | 3,011,109 | same |
+| Required macOS 15 arm64 (CI) | `7209a63a12aef4ae4328df67ffe133605edcf30dc494af69461bbd4ee3ff6985` / 1,137,645 | `a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d` / 2,707,824 | 2,961,239 | `021212ef0fc3…b975ea2` / `72ff0a07…` |
+| Required Linux x86-64 (CI) | `c388515dbb7bc2d04b507d7f799bc28f7105cbac56af5e06f1601e18bda47907` / 1,480,771 | `c3d750b5ac2d1270a65678f20983e80444695308f4f4385f38c8767a7040ba5f` / 3,729,320 | 3,982,899 | same |
+| Local macOS 26 arm64 (additional) | `a3a1ad8b69e33708d866d08da1fd987234c8f3542b5e9b0ff3cb914e41d64ed5` / 1,154,096 | `19a9fe5f2779d4bc08c0bfd7ebce8be5a262785bd11cc5f82407a1b874f98b02` / 2,757,696 | 3,011,109 | same |
 
 The packaged `examples/session.jsonl` SHA256 is
 `8b52d225b1ad316f8c0aec1c6505c3c18d0a056d3462cffba9c017d9f2b0cd8f` (559
@@ -169,15 +172,15 @@ the same source tree SHA256, source commit, pins and platform.
 
 | Required evidence | macOS 15 arm64 (CI) | Linux x86-64 (CI) | Evidence |
 | --- | --- | --- | --- |
-| Candidate build + manifest binding | PASS | PASS | [macos15-verification-manifest.json](2026-12-23-m3-readiness/macos15-verification-manifest.json), [linux-verification-manifest.json](2026-12-23-m3-readiness/linux-verification-manifest.json) |
-| Package inspect + clean-smoke + cruby-source | PASS | PASS | same manifests + [macos15-inspect.log](2026-12-23-m3-readiness/macos15-inspect.log), [linux-inspect.log](2026-12-23-m3-readiness/linux-inspect.log) |
-| Clean-runtime gate (5 checks: isolated env/real client/ABI/inventory/negative controls) | PASS | PASS | [macos15-gate-clean-runtime.json](2026-12-23-m3-readiness/macos15-gate-clean-runtime.json), [linux-gate-clean-runtime.json](2026-12-23-m3-readiness/linux-gate-clean-runtime.json) |
-| Wire parity + both pinned clients (10 cases × 3 legs, 10 parity, 6 client legs, negative controls 42+25) | PASS | PASS | [macos15-gate-wire-parity.json](2026-12-23-m3-readiness/macos15-gate-wire-parity.json), [linux-gate-wire-parity.json](2026-12-23-m3-readiness/linux-gate-wire-parity.json) |
-| Product measurements (7 workloads, n=30 + warmup, semantic validation, sizes, RSS bytes/KiB) | PASS | PASS | [macos15-gate-measurement.json](2026-12-23-m3-readiness/macos15-gate-measurement.json), [linux-gate-measurement.json](2026-12-23-m3-readiness/linux-gate-measurement.json) |
-| Native product tests under pinned Spinel (19/19 entries) | PASS | PASS | [macos15-native-test-report.json](2026-12-23-m3-readiness/macos15-native-test-report.json), [linux-native-test-report.json](2026-12-23-m3-readiness/linux-native-test-report.json) |
-| 62-case evidence join (distribution gates) | PASS 62/62 | PASS 62/62 | [macos15-evidence-aggregate.json](2026-12-23-m3-readiness/macos15-evidence-aggregate.json), [linux-evidence-aggregate.json](2026-12-23-m3-readiness/linux-evidence-aggregate.json) |
+| Candidate build + manifest binding | PASS | PASS | [macos15-verification-manifest.json](2026-12-23-m3-readiness/macos15/manifest.json), [linux-verification-manifest.json](2026-12-23-m3-readiness/linux/manifest.json) |
+| Package inspect + clean-smoke + cruby-source | PASS | PASS | same manifests + [macos15-inspect.log](2026-12-23-m3-readiness/macos15/inspect.log), [linux-inspect.log](2026-12-23-m3-readiness/linux/inspect.log) |
+| Clean-runtime gate (5 checks: isolated env/real client/ABI/inventory/negative controls) | PASS | PASS | [macos15-gate-clean-runtime.json](2026-12-23-m3-readiness/macos15/gate-clean-runtime.json), [linux-gate-clean-runtime.json](2026-12-23-m3-readiness/linux/gate-clean-runtime.json) |
+| Wire parity + both pinned clients (10 cases × 3 legs, 10 parity, 6 client legs, negative controls 42+25) | PASS | PASS | [macos15-gate-wire-parity.json](2026-12-23-m3-readiness/macos15/gate-wire-parity.json), [linux-gate-wire-parity.json](2026-12-23-m3-readiness/linux/gate-wire-parity.json) |
+| Product measurements (7 workloads, n=30 + warmup, semantic validation, sizes, RSS bytes/KiB) | PASS | PASS | [macos15-gate-measurement.json](2026-12-23-m3-readiness/macos15/gate-measurement.json), [linux-gate-measurement.json](2026-12-23-m3-readiness/linux/gate-measurement.json) |
+| Native product tests under pinned Spinel (19/19 entries) | PASS | PASS | [macos15-native-test-report.json](2026-12-23-m3-readiness/macos15/native-test-report.json), [linux-native-test-report.json](2026-12-23-m3-readiness/linux/native-test-report.json) |
+| 62-case evidence join (distribution gates) | PASS 62/62 | PASS 62/62 | [macos15-evidence-aggregate.json](2026-12-23-m3-readiness/macos15/evidence-aggregate.json), [linux-evidence-aggregate.json](2026-12-23-m3-readiness/linux/evidence-aggregate.json) |
 | M3-G readiness gate (both required targets, same source/pins/commit) | PASS | PASS | [m3-readiness-report.json](2026-12-23-m3-readiness/m3-readiness-report.json), [m3-readiness-run.log](2026-12-23-m3-readiness/m3-readiness-run.log); CI job report [ci-m3-readiness-report.json](2026-12-23-m3-readiness/ci-m3-readiness-report.json) |
-| CI native workflow auxiliary checks | PASS | PASS | `wire-test` 13/13 native + 13/13 CRuby, `sdk-smoke` PASS (both runtimes), toolchain repros 0 unexpected, `--report` native 19/19: [macos15-wire-test.log](2026-12-23-m3-readiness/macos15-wire-test.log), [macos15-sdk-smoke.log](2026-12-23-m3-readiness/macos15-sdk-smoke.log), [linux-wire-test.log](2026-12-23-m3-readiness/linux-wire-test.log), [linux-sdk-smoke.log](2026-12-23-m3-readiness/linux-sdk-smoke.log) |
+| CI native workflow auxiliary checks | PASS | PASS | `wire-test` 13/13 native + 13/13 CRuby, `sdk-smoke` PASS (both runtimes), toolchain repros 0 unexpected, `--report` native 19/19: [macos15-wire-test.log](2026-12-23-m3-readiness/macos15/wire-test.log), [macos15-sdk-smoke.log](2026-12-23-m3-readiness/macos15/sdk-smoke.log), [linux-wire-test.log](2026-12-23-m3-readiness/linux/wire-test.log), [linux-sdk-smoke.log](2026-12-23-m3-readiness/linux/sdk-smoke.log) |
 
 The readiness gate validates both target labels exactly once, platform
 matches the label, candidate version/pins/source tree match the
@@ -188,14 +191,14 @@ native report matches the candidate source tree/commit/pins/compiler.
 125); stale reports are removed before validation and output is written
 atomically only on success.
 
-Local additional validation (source `b9b7914`, same source tree):
-`local-evidence-aggregate.json` joins 62/62 cases to tarball
-`41ef2e3b…` / binary `19a9fe5f…`; `local-native-test-report.json`
+Local additional validation (source `72ff0a0`, same source tree):
+`local/evidence-aggregate.json` joins 62/62 cases to tarball
+`a3a1ad8b…` / binary `19a9fe5f…`; `local/native-test-report.json`
 records 19/19 native entries; `make check` on CRuby 4.0.10 and 3.4.13
 all green; frozen-string-literal oracle 19/19; local native smoke PASS.
-See [local-verification-manifest.json](2026-12-23-m3-readiness/local-verification-manifest.json),
-[local-evidence-aggregate.json](2026-12-23-m3-readiness/local-evidence-aggregate.json),
-[local-native-test-report.json](2026-12-23-m3-readiness/local-native-test-report.json),
+See [local-verification-manifest.json](2026-12-23-m3-readiness/local/manifest.json),
+[local-evidence-aggregate.json](2026-12-23-m3-readiness/local/evidence-aggregate.json),
+[local-native-test-report.json](2026-12-23-m3-readiness/local/native-test-report.json),
 [check-cruby-4.0.10.txt](2026-12-23-m3-readiness/check-cruby-4.0.10.txt),
 [check-cruby-3.4.13.txt](2026-12-23-m3-readiness/check-cruby-3.4.13.txt),
 [check-cruby-4.0.10-frozen-string-literal.txt](2026-12-23-m3-readiness/check-cruby-4.0.10-frozen-string-literal.txt).
@@ -204,38 +207,39 @@ See [local-verification-manifest.json](2026-12-23-m3-readiness/local-verificatio
 
 From the joined measurement gate reports (`n=30` measured samples + 1
 recorded warmup per workload, milliseconds, peak RSS KiB; raw samples in
-[macos15-measurement-details.json](2026-12-23-m3-readiness/macos15-measurement-details.json),
-[linux-measurement-details.json](2026-12-23-m3-readiness/linux-measurement-details.json),
-[local-measurement-details.json](2026-12-23-m3-readiness/local-measurement-details.json)):
+[macos15-measurement-details.json](2026-12-23-m3-readiness/macos15/measurement-details.json),
+[linux-measurement-details.json](2026-12-23-m3-readiness/linux/measurement-details.json),
+[local-measurement-details.json](2026-12-23-m3-readiness/local/measurement-details.json)):
 
 | Workload (median ms / p95 ms) | macOS 15 arm64 CI | Linux x86-64 CI | Local macOS 26 arm64 |
 | --- | --- | --- | --- |
-| `cold-start-eof` | 1.909 / 2.636 | 0.994 / 1.437 | 3.470 / 4.130 |
-| `cold-start-initialize` | 2.027 / 2.945 | 0.867 / 1.029 | 3.724 / 4.346 |
-| `idle-ping` | 0.058 / 0.079 | 0.021 / 0.048 | 0.057 / 0.094 |
-| `reference-call-echo` | 0.125 / 0.147 | 0.094 / 0.151 | 0.139 / 0.233 |
-| `representative-session` | 2.161 / 2.904 | 1.192 / 1.340 | 5.580 / 7.200 |
-| `initialize-list-one-call` (workload 3) | 2.131 / 2.843 | 1.098 / 1.160 | 4.187 / 5.148 |
-| `repeated-calls` (200 calls) | 7.013 / 8.937 | 6.972 / 7.600 | 13.196 / 15.384 |
+| `cold-start-eof` | 2.165 / 2.525 | 0.931 / 1.014 | 3.636 / 4.157 |
+| `cold-start-initialize` | 2.056 / 2.322 | 0.894 / 0.950 | 3.474 / 3.911 |
+| `idle-ping` | 0.055 / 0.076 | 0.021 / 0.028 | 0.036 / 0.063 |
+| `reference-call-echo` | 0.113 / 0.133 | 0.073 / 0.081 | 0.091 / 0.137 |
+| `representative-session` | 2.474 / 2.802 | 1.235 / 1.305 | 4.435 / 4.868 |
+| `initialize-list-one-call` (workload 3) | 2.444 / 2.980 | 1.149 / 1.196 | 4.268 / 4.858 |
+| `repeated-calls` (200 calls) | 7.434 / 7.736 | 7.284 / 7.489 | 14.005 / 15.659 |
 
 Peak RSS (median): macOS 15 4,160–4,576 KiB; Linux 5,888–6,144 KiB
-(raw unit KiB); local macOS 4,176–4,704 KiB. Sizes/exits: all samples
-exit 0 with empty stderr and semantic validation PASS; 7 workloads per
-platform; artifact sizes are in the table above.
+(raw unit KiB; cold-start-eof 5,888 KiB, other workloads 6,016–6,144
+KiB); local macOS 4,176–4,704 KiB. Sizes/exits: all samples exit 0 with
+empty stderr and semantic validation PASS; 7 workloads per platform;
+artifact sizes are in the table above.
 
 RSS measurement correction: #65's historical Linux peak RSS readings
 (~24.6 MiB, constant across workloads) included the forked CPython
 harness's own RSS via Linux wait4 ru_maxrss inheritance. M3-G adds the
 minimal C launcher `tools/rss_helper.c` on Linux, which forks the
-candidate directly and reports the candidate's ru_maxrss plus
-CLOCK_MONOTONIC target timing (excluding launcher overhead); macOS keeps
-the original direct wait4 path. The regenerated Linux candidate readings
-above are valid 5.9–6.1 MiB distributions (cold-start-eof 5,888 KiB,
-other workloads 6,016–6,144 KiB). The historical #65 Linux figures and
-docs remain preserved but are superseded for readiness by this
-corrected measurement evidence. These remain observations, not
-performance guarantees or budgets; no runtime-overhead or CRuby-consumer
-comparison is inferred.
+candidate directly and records the candidate's ru_maxrss plus
+CLOCK_MONOTONIC target start/end timing (excluding launcher overhead);
+macOS keeps the original direct wait4 path. The regenerated Linux
+candidate readings above are valid 5.9–6.1 MiB distributions. The
+historical #65 Linux figures and docs remain preserved with a
+correction note and are superseded for readiness by this corrected
+measurement evidence. These remain observations, not performance
+guarantees or budgets; no runtime-overhead or CRuby-consumer comparison
+is inferred.
 
 ## Support matrix
 
@@ -298,29 +302,49 @@ comparison is inferred.
   clean-runtime 18 controls per target, measurement 19 controls per
   target, `measure.py --self-test` 52/52, `measure_gate.rb --self-test`
   21/21, `native_test.rb --self-test` 17/17 (including packaged source
-  closure report mapping), `m3_readiness_gate.rb --self-test` 5/5 and
-  `m3_readiness_test.rb` 30/30 CLI controls. Gate results are PASS on
-  both required targets and local macOS.
+  closure report mapping and RSS helper check),
+  `m3_readiness_gate.rb --self-test` 6/6 and `m3_readiness_test.rb`
+  32/32 CLI controls. Gate results are PASS on both required targets and
+  local macOS.
 - Independent review of verifier negative controls and candidate
-  evidence (PR #84 shadow review): findings and dispositions:
-  1. **🔴 `tools/m3_readiness_gate.rb` `--repo` inventory path**:
-     `display_path` was passed to `sha256_file`, resolving relative to
-     cwd. Fixed by hashing the absolute inventory path while keeping a
-     display path in reports; regression test covers running from
-     another cwd with an absolute inventory under `--repo`.
+  evidence (PR #84 shadow review, three review rounds on intermediate
+  commits 0b99610/8717aa1/b9b7914): all findings were fixed and are
+  dispositioned:
+  1. **🔴 `--repo` inventory path**: `display_path` relative path was
+     hashed against cwd. Fixed by hashing the absolute inventory path;
+     regression test covers an absolute inventory under `--repo` run
+     from another cwd.
   2. **🟡 Linux peak RSS constant 24,604 KiB**: invalid product RSS
      observation (forked CPython footprint). Fixed with
      `tools/rss_helper.c` Linux launcher (target wait4 rusage +
-     monotonic target timing excluding launcher overhead), regenerated
-     measurements (Linux 5,888–6,144 KiB), added helper self-tests and
-     documented the correction/superseded historical #65 Linux figures.
-  3. **🔵 Reproduction omitted re-aggregation**: fixed by documenting
-     the exact post-CI `dist_evidence` re-aggregation commands and the
-     CI-vs-tracked aggregate hash difference (same candidate identity,
-     `.tmp` vs tracked report paths).
-  All three threads are addressed with regression coverage and
-  regenerated CI evidence (run 51459479402 PASS). Additional review
-  findings after this update are recorded below before merge.
+     CLOCK_MONOTONIC target timing excluding launcher overhead),
+     regenerated measurements (Linux 5,888–6,144 KiB), added helper
+     self-tests and documented the correction of historical #65 Linux
+     figures.
+  3. **🔵 Reproduction/CI vs tracked aggregate hashes**: fixed by
+     documenting the post-CI re-aggregation commands, the per-platform
+     archive layout, and why the CI job report (`.tmp` paths) and tracked
+     aggregates (tracked paths, same candidate identity and report
+     contents) have different hashes.
+  4. **🔵 Test count 29 vs 30**: corrected to actual current count
+     32/32 after adding `--repo` and native-inventory controls.
+  5. **🔴 Native-report fabricated test entry**: readiness gate now
+     requires `entries_discovered`/case keys to equal the exact
+     `TestDiscovery.entries(root)` discovered product-test set (19/19),
+     rejecting fabricated/missing/extra entries; self-test/CLI negative
+     controls cover single-entry and unexpected-name reports.
+  6. **🟡 Local evidence missing referenced summaries/logs**: fixed by
+     storing each platform's original files inside `local/`,
+     `macos15/`, `linux/` (no renaming), so wire summaries/transcripts,
+     SDK/Inspector summaries, clean-runtime inspect log and embedded
+     inventory references all resolve to tracked sibling files.
+  7. **🔴 macOS cold-start-initialize timing fallback**: response time
+     was read after `finish()` (spawn-to-teardown). Fixed by capturing
+     response timestamp before process teardown; regression asserts
+     `initialize_ms <= wall_ms` for cold-start-initialize samples, and
+     evidence was regenerated (CI run 51463265852 PASS).
+  No finding was silently waived; all review threads are addressed with
+  tests or tracked evidence.
 
 ## Known limitations and unresolved obligations
 
@@ -345,7 +369,7 @@ comparison is inferred.
   inventory: [embedded-component-inventory.md](../embedded-component-inventory.md)
   and target `*-embedded-inventory.json` artifacts.
 - Candidate identity caveat: evidence binds exact source commit
-  `b9b7914` and per-runner artifacts; future unchanged-source rebuild on
+  `72ff0a0` and per-runner artifacts; future unchanged-source rebuild on
   a different OS/toolchain is a new candidate requiring fresh
   verification, and any changed product input invalidates all evidence.
 
@@ -386,11 +410,11 @@ are inputs to M4, not an M3 waiver or adoption here.
 ## Bounded conclusion
 
 M3-G is **PASS** for the two required candidate targets at one
-post-#79 source revision `b9b7914`: macOS 15 arm64 and Linux x86-64
+post-#79 source revision `72ff0a0`: macOS 15 arm64 and Linux x86-64
 artifacts, each SHA256-bound to one tarball/binary/source-tree identity,
 join 62 required gate cases and 19/19 native product tests to the same
 candidate; M3-G readiness gate PASS on both targets in CI
-(`51459479402`) and against tracked evidence; local macOS 26 arm64
+(`51463265852`) and against tracked evidence; local macOS 26 arm64
 validation is also PASS; CRuby 3.4.13/4.0.10 checks and separate
 frozen-string-literal oracle PASS. Not proven or authorized: broader
 protocol/client/OS/ABI surfaces, full synchronous ping/cancellation

@@ -1,0 +1,47 @@
+{
+  "schema": "ruby-mcp-native-test-report/1",
+  "kind": "gate",
+  "recorded_at": "2026-12-23T23:30:50Z",
+  "status": "PASS",
+  "verdict": "PASS",
+  "platform": {
+    "system": "Darwin",
+    "machine": "arm64"
+  },
+  "pins": {
+    "spinel_ref": "master-22e95820",
+    "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+    "cruby_development": "4.0.10",
+    "cruby_minimum_series": "3.4.13",
+    "protocol_revision": "2025-11-25"
+  },
+  "source_git_commit": "72ff0a07bfa758f48586c5bb8547d12f39a1950e",
+  "source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+  "compiler": {
+    "version": "spinel unreleased (22e95820) [apple clang 17.0.0 (cc)]"
+  },
+  "entries_discovered": 19,
+  "cases": {
+    "test/dispatch/tool_dispatch_test.rb": "PASS",
+    "test/protocol/boundary_test.rb": "PASS",
+    "test/protocol/envelope_test.rb": "PASS",
+    "test/protocol/json_codec_test.rb": "PASS",
+    "test/protocol/module_contract_test.rb": "PASS",
+    "test/protocol/payload_test.rb": "PASS",
+    "test/protocol/tool_metadata_test.rb": "PASS",
+    "test/registry/consumer_handlers_test.rb": "PASS",
+    "test/registry/tool_registry_test.rb": "PASS",
+    "test/schema/definition_test.rb": "PASS",
+    "test/schema/validator_spoof_test.rb": "PASS",
+    "test/schema/validator_test.rb": "PASS",
+    "test/server/long_session_test.rb": "PASS",
+    "test/server/output_bound_test.rb": "PASS",
+    "test/server/server_test.rb": "PASS",
+    "test/session/lifecycle_test.rb": "PASS",
+    "test/session/request_tracker_test.rb": "PASS",
+    "test/smoke_test.rb": "PASS",
+    "test/transport/stdio_test.rb": "PASS"
+  },
+  "failures": [],
+  "exit_status": 0
+}
