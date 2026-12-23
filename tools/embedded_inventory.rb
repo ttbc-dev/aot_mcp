@@ -1,0 +1,494 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Embedded-component inventory audit for the packaged native candidate
+# (M3-E, issue #64). Reads the exact pinned Spinel source/prefix and the
+# extracted candidate binary, records what is actually linked/embedded,
+# separates build-only/harness dependencies from distributed material,
+# and records license/copyright/source-reference/notice status. Unresolved
+# provenance or notice obligations are emitted as explicit release
+# blockers; this tool never adopts a project license and never upgrades
+# an unverified notice claim to PASS.
+#
+#   ruby tools/embedded_inventory.rb --binary PATH --spinel-src DIR \
+#     --spinel-prefix DIR --pins docs/pins/toolchain.json \
+#     --repo-root DIR [--source-root DIR] --out FILE
+#
+# --source-root is the candidate source tree to compile/inventory (the
+# gate passes the digest-verified extracted candidate tree); it defaults
+# to --repo-root for direct invocations.
+
+require "digest"
+require "json"
+require "open3"
+require "tmpdir"
+
+def fail!(msg)
+  warn "embedded-inventory: FAIL - #{msg}"
+  exit 1
+end
+
+opts = {}
+argv = ARGV.dup
+while !argv.empty?
+  flag = argv.shift
+  case flag
+  when "--binary", "--spinel-src", "--spinel-prefix", "--pins", "--repo-root", "--source-root", "--out"
+    value = argv.shift
+    fail!("#{flag} requires a value") if value.nil? || value.empty?
+    opts[flag] = value
+  else
+    fail!("unknown argument #{flag}")
+  end
+end
+%w[--binary --spinel-src --spinel-prefix --pins --repo-root --out].each do |k|
+  fail!("missing #{k}") unless opts.key?(k)
+end
+
+binary = File.expand_path(opts["--binary"])
+src = File.expand_path(opts["--spinel-src"])
+prefix = File.expand_path(opts["--spinel-prefix"])
+pins_path = File.expand_path(opts["--pins"])
+repo_root = File.expand_path(opts["--repo-root"])
+source_root = opts["--source-root"] ? File.expand_path(opts["--source-root"]) : repo_root
+out_path = File.expand_path(opts["--out"])
+
+fail!("binary absent: #{binary}") unless File.file?(binary)
+fail!("spinel source tree absent: #{src}") unless File.directory?(src)
+fail!("candidate source root absent: #{source_root}") unless File.directory?(source_root)
+fail!("spinel prefix absent: #{prefix}") unless File.directory?(prefix)
+pins = JSON.parse(File.read(pins_path))
+pin_commit = pins.dig("spinel", "commit").to_s
+pin_ref = pins.dig("spinel", "ref").to_s
+fail!("pins spinel.commit missing") if pin_commit.empty?
+
+def capture(*cmd, chdir: nil)
+  opts = chdir ? { chdir: chdir } : {}
+  out, err, status = Open3.capture3(*cmd, **opts)
+  [out, err, status]
+end
+
+src_commit, _err, st = capture("git", "-C", src, "rev-parse", "HEAD")
+fail!("cannot read spinel source commit") unless st.success?
+src_commit = src_commit.strip
+unless src_commit == pin_commit
+  fail!("spinel source commit #{src_commit} != pin #{pin_commit}")
+end
+
+spinel_bin = File.join(prefix, "bin", "spinel")
+fail!("pinned compiler absent: #{spinel_bin}") unless File.executable?(spinel_bin)
+version_out, _e, st = capture(spinel_bin, "--version")
+fail!("compiler --version failed") unless st.success?
+version_line = version_out.lines.first.to_s.strip
+unless version_line.include?(pin_commit[0, 8])
+  fail!("compiler version output does not carry pin #{pin_commit[0, 8]}: #{version_line}")
+end
+
+sha = ->(path) { Digest::SHA256.file(path).hexdigest }
+require "tmpdir"
+sanitize = lambda do |text|
+  s = text.dup
+  [source_root, repo_root].uniq.sort_by { |p| -p.length }.each { |p| s.gsub!(p, "<repo>") }
+  s.gsub!(src, "<spinel-src>")
+  s.gsub!(prefix, "<spinel-prefix>")
+  s.gsub!(Dir.tmpdir, "<tmp>")
+  s.gsub!(ENV["HOME"].to_s, "~") unless ENV["HOME"].to_s.empty?
+  s
+end
+rel_under = lambda do |path, root|
+  p = File.expand_path(path)
+  r = File.expand_path(root)
+  p == r ? "." : (p.start_with?(r + "/") ? p[(r.length + 1)..] : nil)
+end
+
+# 1. Build/link ingredients from the pinned compiler (no compile).
+print_build_out, print_build_err, st = capture(
+  spinel_bin, "examples/stdio_server.rb", "-I", "lib", "--print-build",
+  chdir: source_root
+)
+fail!("spinel --print-build failed: #{print_build_err}") unless st.success?
+print_build_lines = print_build_out.lines.map { |l| sanitize.call(l.chomp) }
+linked_objects = []
+linked_object_paths = []
+runtime_archive_rel = nil
+system_libs = []
+defines = []
+print_build_out.each_line do |line|
+  line = line.chomp
+  case line
+  when /\Alink (.+)\z/
+    p = Regexp.last_match(1)
+    resolved = File.expand_path(p, source_root)
+    rel = rel_under.call(resolved, src) || rel_under.call(resolved, prefix)
+    fail!("linked package object outside pinned spinel source/prefix: #{sanitize.call(resolved)}") if rel.nil?
+    label = rel.sub(%r{\Alib/spinel/}, "")
+    linked_objects << sanitize.call(label)
+    linked_object_paths << { label: label, path: resolved }
+  when /\Aruntime (.+)\z/
+    p = Regexp.last_match(1)
+    resolved = File.expand_path(p, source_root)
+    rel = rel_under.call(resolved, prefix) || rel_under.call(resolved, src) || sanitize.call(p)
+    runtime_archive_rel = rel.sub(%r{\Alib/spinel/}, "")
+  when /\Alib (.+)\z/
+    system_libs << sanitize.call(Regexp.last_match(1))
+  when /\Adefine (.+)\z/
+    defines << sanitize.call(Regexp.last_match(1))
+  end
+end
+allowed_linked = ["packages/json/sp_json.o"]
+unknown_linked = linked_objects - allowed_linked
+fail!("unexpected linked package object(s) requiring review: #{unknown_linked.join(', ')}") unless unknown_linked.empty?
+fail!("expected packages/json/sp_json.o linked, got #{linked_objects.inspect}") unless linked_objects.include?("packages/json/sp_json.o")
+json_linked_object = linked_object_paths.find { |o| o[:label] == "packages/json/sp_json.o" }
+fail!("linked package object packages/json/sp_json.o not resolved") unless json_linked_object
+fail!("linked package object absent: #{sanitize.call(json_linked_object[:path])}") unless File.file?(json_linked_object[:path])
+fail!("runtime archive not resolved from --print-build") unless runtime_archive_rel
+
+runtime_archive_path = [
+  File.join(prefix, "lib", "spinel", runtime_archive_rel),
+  File.join(prefix, runtime_archive_rel),
+  File.join(src, runtime_archive_rel)
+].find { |p| File.file?(p) }
+fail!("runtime archive absent: #{runtime_archive_rel}") unless runtime_archive_path
+runtime_members_out, _e, st = capture("ar", "t", runtime_archive_path)
+fail!("ar t failed on runtime archive") unless st.success?
+runtime_members = runtime_members_out.lines.map(&:strip).reject(&:empty?)
+
+# 2. Generated C source inventory (which Ruby files are actually
+#    compiled into this binary) — compile-to-C only, no cc step.
+generated_sources = []
+Dir.mktmpdir("embedded-inventory-c") do |tmp|
+  c_path = File.join(tmp, "generated.c")
+  _o, err, st = capture(
+    spinel_bin, "examples/stdio_server.rb", "-I", "lib", "-c", "-o", c_path,
+    chdir: source_root
+  )
+  fail!("spinel -c failed: #{err}") unless st.success? && File.file?(c_path)
+  File.foreach(c_path) do |line|
+    next unless line =~ /\A#line \d+ "([^"]+)"/
+    raw_path = Regexp.last_match(1)
+    next if raw_path == "<spinel-synthesized>"
+    path = File.expand_path(raw_path, source_root)
+    label =
+      if (rel = rel_under.call(path, source_root))
+        "repo:#{rel}"
+      elsif (rel = rel_under.call(path, src))
+        "spinel:#{rel.sub(%r{\Alib/spinel/}, '')}"
+      elsif (rel = rel_under.call(path, prefix))
+        "spinel:#{rel.sub(%r{\Alib/spinel/}, '')}"
+      else
+        fail!("generated C references unexpected source path outside repo/spinel: #{sanitize.call(path)}")
+      end
+    generated_sources << label
+  end
+end
+generated_sources.uniq!
+generated_sources.sort!
+%w[spinel:builtins/enumerable.rb spinel:packages/json/json.rb repo:examples/stdio_server.rb].each do |required|
+  fail!("generated C missing expected source #{required}") unless generated_sources.include?(required)
+end
+
+# 3. Binary symbol checks — embedded runtime/json present, compiler-only
+#    build dependencies absent. Fail closed: nm/nm -D invocation errors are
+#    never treated as "stripped". A candidate counts as stripped only when
+#    a stripped signal is observed (`file` says stripped, nm reports no
+#    symbols, or nm -D reports no dynamic symbol table) AND no required
+#    embedded symbol is present; then the exact build/link ingredients,
+#    runtime archive member list, generated-C source list and embedded
+#    string markers carry the embedded-content evidence, dynamic symbols
+#    must still be available for the build-only dependency absence check,
+#    and an unrecognized/partial symbol table is a FAIL.
+parse_nm_symbols = lambda do |out|
+  out.lines.filter_map do |line|
+    next unless line.match?(/\A[0-9a-fA-F]+\s+[A-Za-z]\s/)
+    parts = line.strip.split(/\s+/)
+    next if parts.empty?
+    parts.last
+  end
+end
+file_out, file_err, file_st = begin
+  capture("file", "-b", binary)
+rescue Errno::ENOENT
+  fail!("file(1) unavailable; cannot classify candidate binary as stripped or unstripped")
+end
+file_desc = file_out.downcase
+file_indicates_stripped = file_st.success? && file_desc.include?("stripped") &&
+                          !file_desc.include?("not stripped")
+nm_out, nm_err, nm_st = begin
+  capture("nm", binary)
+rescue Errno::ENOENT
+  fail!("nm(1) unavailable; cannot inspect candidate symbols")
+end
+symbol_names = nm_st.success? ? parse_nm_symbols.call(nm_out) : []
+dyn_out, dyn_err, dyn_st = begin
+  capture("nm", "-D", binary)
+rescue Errno::ENOENT
+  fail!("nm -D unavailable; cannot inspect candidate dynamic symbols")
+end
+dyn_names = dyn_st.success? ? parse_nm_symbols.call(dyn_out) : []
+all_symbol_names = (symbol_names + dyn_names).uniq
+has_symbol = ->(name) { all_symbol_names.any? { |s| s == name || s == "_#{name}" } }
+binary_bytes = File.binread(binary)
+embedded_markers = {
+  "json_package" => binary_bytes.include?("is not a supported JSON value") ||
+                    binary_bytes.include?("not allowed as object key in JSON"),
+  "spinel_runtime" => binary_bytes.include?("SPINEL_GC_STRESS") ||
+                      binary_bytes.include?("SPINEL_GC_VERIFY")
+}
+required_symbols = ["sp_json_val", "re_compile", "sp_bigint_new_str"]
+present_symbols = required_symbols.select { |sym| has_symbol.call(sym) }
+stripped = present_symbols.empty?
+stripped_signals = []
+embedded_symbols = {}
+if stripped
+  stripped_signals << "file reports stripped" if file_indicates_stripped
+  stripped_signals << "nm reports no symbols" if nm_err.to_s.include?("no symbols")
+  stripped_signals << "nm -D reports no dynamic symbol table" if dyn_err.to_s.include?("no dynamic symbol table")
+  if stripped_signals.empty?
+    fail!("symbol inspection failed: no embedded symbols parsed and no stripped signal " \
+          "(nm status=#{nm_st.exitstatus.inspect}, nm -D status=#{dyn_st.exitstatus.inspect}, " \
+          "file=#{file_st.success? ? file_out.strip : file_err.to_s.strip.lines.first.to_s.strip})")
+  end
+  fail!("stripped candidate binary exposes no dynamic symbol table; cannot verify build-only dependency absence") if dyn_names.empty?
+  required_symbols.each { |sym| embedded_symbols[sym] = "not-inspected-stripped" }
+  fail!("stripped candidate binary lacks JSON/runtime embedded string markers") unless
+    embedded_markers["json_package"] && embedded_markers["spinel_runtime"]
+else
+  required_symbols.each do |sym|
+    present = has_symbol.call(sym)
+    fail!("partial symbol inspection: missing embedded symbol #{sym} on an unstripped candidate binary") unless present
+    embedded_symbols[sym] = present
+  end
+end
+forbidden_patterns = {
+  "prism_compiler" => /(^|_)pm_(parser|parse|node)/,
+  "rbs_compiler" => /(^|_)rbs_/,
+  "openssl_system_lib" => /(^|_)(SSL_|EVP_|OPENSSL_)/,
+  "ffi_system_lib" => /(^|_)ffi_/
+}
+forbidden_symbols = {}
+forbidden_patterns.each do |label, re|
+  hits = all_symbol_names.select { |s| s.match?(re) }.first(5)
+  forbidden_symbols[label] = hits
+  fail!("build-only dependency symbols found in target binary (#{label}): #{hits.join(', ')}") unless hits.empty?
+end
+
+# 4. Component inventory with license/notice status. File lists are the
+#    exact files in the pinned Spinel tree; object members are the exact
+#    archive members linked into the target binary.
+spinel_license_path = File.join(src, "LICENSE")
+fail!("spinel LICENSE absent") unless File.file?(spinel_license_path)
+spinel_license_text = File.read(spinel_license_path)
+spinel_copyright = spinel_license_text.lines.find { |l| l.start_with?("Copyright") }.to_s.strip
+
+mruby_files = %w[
+  lib/regexp/re_compile.c lib/regexp/re_exec.c lib/regexp/re_utf8.c
+  lib/regexp/unicase.c lib/regexp/re_internal.h lib/regexp/re_ctype.h
+  lib/regexp/re_cased.h lib/regexp/re_script.h lib/regexp/re_prop.h
+  lib/regexp/unicase.h lib/sp_bigint.c lib/sp_bigint.h lib/mruby_bigint.inc
+  lib/mruby_dtoa.inc lib/sp_dtoa.c
+]
+mruby_files_present = mruby_files.any? { |f| File.file?(File.join(src, f)) }
+mruby_referenced = mruby_files.any? do |f|
+  path = File.join(src, f)
+  File.file?(path) && File.read(path).include?("See Copyright Notice in mruby.h")
+end
+mruby_notice_candidates = Dir.glob(File.join(src, "{LICENSE*,COPYING*,NOTICE*}")) +
+                          Dir.glob(File.join(src, "{include,lib}/**/mruby.h"))
+mruby_notice_present = mruby_notice_candidates.any? do |path|
+  File.file?(path) && File.read(path).match?(/mruby developers|Copyright.*mruby/i)
+end
+mruby_notice_missing = mruby_files_present && !mruby_notice_present
+mruby_header_note = mruby_referenced ? "; headers say 'See Copyright Notice in mruby.h'" : ""
+mruby_bigint_header_note = mruby_referenced ? " (headers say 'See Copyright Notice in mruby.h')" : ""
+mruby_license = if mruby_notice_missing
+  "mruby MIT (expected; exact notice not present in pinned tree)"
+elsif mruby_notice_present
+  "mruby MIT (notice text present in pinned tree)"
+else
+  "mruby MIT (no mruby notice reference or notice text found in pinned tree)"
+end
+mruby_notice_status = if mruby_notice_missing
+  "UNRESOLVED — mruby copyright/license text absent from pinned tree"
+elsif mruby_notice_present
+  "present"
+else
+  "no mruby notice reference found in pinned tree"
+end
+dtoa_license = if mruby_notice_missing
+  "UNRESOLVED — no license/copyright notice in file; mruby notice absent"
+else
+  "UNRESOLVED — no license/copyright notice in file; mruby notice present in pinned tree"
+end
+
+json_package_dir = File.join(src, "packages", "json")
+json_license_files = Dir.glob(File.join(json_package_dir, "{LICENSE*,COPYING*,BSDL,NOTICE*}")).sort
+json_design = File.join(json_package_dir, "DESIGN.md")
+json_references_ruby_json = File.file?(json_design) &&
+                            File.read(json_design).include?("ruby/json")
+json_blocker = json_license_files.empty? || json_references_ruby_json
+json_license_names = json_license_files.map { |f| File.basename(f) }
+json_license_note = if json_license_files.empty?
+  "no LICENSE/COPYING in packages/json"
+else
+  "package license/notice file(s) present: #{json_license_names.join(', ')}"
+end
+json_reference_note = json_references_ruby_json ?
+  "provenance references ruby/json" : "DESIGN.md does not reference ruby/json"
+json_license = if json_blocker
+  "UNRESOLVED — #{json_license_note}; #{json_reference_note}"
+else
+  "package-local license/notice present (#{json_license_names.join(', ')}); #{json_reference_note}"
+end
+json_notice_status = if json_blocker
+  "UNRESOLVED — establish per-file provenance/license and ruby/json notice obligations before redistribution"
+else
+  "package-local license/notice present; include its copyright and permission notice in distributed NOTICE"
+end
+json_source_reference = if json_references_ruby_json
+  "matz/spinel @ #{pin_commit} packages/json; DESIGN.md references ruby/json 2.18.0 API and gem-derived parts"
+else
+  "matz/spinel @ #{pin_commit} packages/json"
+end
+
+components = [
+  {
+    "component" => "ruby-mcp product library + reference consumer (repo lib/**, examples/**)",
+    "role" => "embedded (compiled Ruby source -> generated C)",
+    "source_reference" => "this repository (artifact_source_git_commit in package manifest)",
+    "license" => "UNDECIDED — ALL RIGHTS RESERVED (M4 #69)",
+    "notice_status" => "candidate-only; no redistribution authorization",
+    "release_blocker" => true
+  },
+  {
+    "component" => "Spinel runtime core (lib/sp_*.c objects)",
+    "role" => "embedded (libspinel_rt.a)",
+    "source_reference" => "matz/spinel @ #{pin_commit} (LICENSE)",
+    "license" => "MIT (#{spinel_copyright})",
+    "notice_status" => "Spinel LICENSE present in pinned tree; include copyright + permission notice in distributed NOTICE",
+    "release_blocker" => false
+  },
+  {
+    "component" => "mruby-regexp engine + Unicode tables (lib/regexp/**)",
+    "role" => "embedded (libspinel_rt.a: re_compile/re_exec/re_utf8/unicase/re_spinel)",
+    "source_reference" => "matz/spinel @ #{pin_commit} lib/regexp (mruby-regexp#{mruby_header_note})",
+    "license" => mruby_license,
+    "notice_status" => mruby_notice_status,
+    "release_blocker" => mruby_notice_missing
+  },
+  {
+    "component" => "mruby-bigint (lib/sp_bigint.c, lib/mruby_bigint.inc, lib/sp_bigint.h, lib/mruby_shim.h)",
+    "role" => "embedded (libspinel_rt.a: sp_bigint.o)",
+    "source_reference" => "matz/spinel @ #{pin_commit}; mruby-bigint#{mruby_bigint_header_note}",
+    "license" => mruby_license,
+    "notice_status" => mruby_notice_status,
+    "release_blocker" => mruby_notice_missing
+  },
+  {
+    "component" => "mruby fp_uscale-derived float conversion (lib/sp_dtoa.c, lib/mruby_dtoa.inc)",
+    "role" => "embedded (libspinel_rt.a: sp_dtoa.o)",
+    "source_reference" => "matz/spinel @ #{pin_commit}; header says from mruby's fp_uscale.c (Russ Cox)",
+    "license" => dtoa_license,
+    "notice_status" => "UNRESOLVED — per-file provenance/license review required before redistribution",
+    "release_blocker" => true
+  },
+  {
+    "component" => "Spinel bundled json package (packages/json/json.rb + sp_json.o)",
+    "role" => "embedded (generated C json.rb + linked packages/json/sp_json.o)",
+    "source_reference" => json_source_reference,
+    "license" => json_license,
+    "notice_status" => json_notice_status,
+    "release_blocker" => json_blocker
+  },
+  {
+    "component" => "Spinel builtins compiled into generated C (builtins/enumerable.rb)",
+    "role" => "embedded (generated C)",
+    "source_reference" => "matz/spinel @ #{pin_commit} builtins/enumerable.rb",
+    "license" => "MIT (#{spinel_copyright})",
+    "notice_status" => "covered by Spinel LICENSE notice",
+    "release_blocker" => false
+  }
+]
+
+build_only = [
+  { "component" => "Spinel compiler binary (prefix/bin/spinel)", "why" => "build tool; not embedded in target binary" },
+  { "component" => "libprism (vendor/prism, prism 1.9.0)", "why" => "compiler parser dependency; no prism symbols in target binary" },
+  { "component" => "RBS (vendor/rbs, rbs 4.0.1)", "why" => "compiler build/runtime tooling; no rbs symbols in target binary" },
+  { "component" => "CRuby 4.0.10 build host", "why" => "Makefile shell-outs while building the compiler; not embedded" },
+  { "component" => "OpenSSL 3 / libffi (Makefile probes; packages/openssl, packages/ffi)", "why" => "compiler/bundled package build-time probes; not linked into this candidate (no symbols, dependency allowlist passes)" },
+  { "component" => "ruby-sdk 87cb94cc + json_schemer 2.5.0", "why" => "real-client observer/harness tooling; not distributed in the candidate artifact" },
+  { "component" => "build tooling (cc, ar, tar, git, sha256sum/shasum, file, otool/ldd/readelf/nm)", "why" => "build/verification harness only" }
+]
+
+# 5. Candidate hygiene observation: absolute build-host source paths in
+#    method/backtrace metadata strings (not a runtime file access; the
+#    clean-runtime run proves the isolated binary works with no source
+#    tree in cwd/env).
+path_metadata = {
+  "repo_root_occurrences" => binary_bytes.scan(Regexp.new(Regexp.escape(repo_root + "/"))).size,
+  "spinel_prefix_occurrences" => binary_bytes.scan(Regexp.new(Regexp.escape(prefix + "/"))).size,
+  "spinel_src_occurrences" => binary_bytes.scan(Regexp.new(Regexp.escape(src + "/"))).size,
+  "home_occurrences" => ENV["HOME"].to_s.empty? ? 0 : binary_bytes.scan(Regexp.new(Regexp.escape(ENV["HOME"].to_s + "/"))).size,
+  "note" => "absolute build-host paths appear in method/backtrace metadata strings; not runtime file accesses (isolated clean-env run needs no source tree), but normalize or document before public release"
+}
+
+release_blockers = components.select { |c| c["release_blocker"] }.map do |c|
+  "#{c['component']}: #{c['notice_status']}"
+end
+
+inventory = {
+  "schema" => "ruby-mcp-embedded-inventory/1",
+  "recorded_at" => Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+  "binary" => { "sha256" => sha.call(binary), "bytes" => File.size(binary) },
+  "spinel" => {
+    "ref" => pin_ref,
+    "commit" => pin_commit,
+    "source_tree_commit_verified" => src_commit == pin_commit,
+    "compiler_version" => sanitize.call(version_line),
+    "license" => {
+      "path" => "LICENSE",
+      "sha256" => sha.call(spinel_license_path),
+      "copyright" => spinel_copyright
+    }
+  },
+  "build_ingredients" => {
+    "print_build" => print_build_lines,
+    "linked_package_objects" => linked_objects,
+    "runtime_archive" => runtime_archive_rel,
+    "system_libs" => system_libs,
+    "defines" => defines
+  },
+  "generated_c_sources" => generated_sources,
+  "runtime_archive" => {
+    "path" => sanitize.call(runtime_archive_path),
+    "sha256" => sha.call(runtime_archive_path),
+    "members" => runtime_members
+  },
+  "linked_package_objects" => [
+    {
+      "path" => "packages/json/sp_json.o",
+      "resolved_path" => sanitize.call(json_linked_object[:path]),
+      "sha256" => sha.call(json_linked_object[:path]),
+      "source_files" => ["packages/json/sp_json.c", "packages/json/sp_json.h", "packages/json/json.rb"]
+    }
+  ],
+  "embedded_components" => components,
+  "build_only_components" => build_only,
+  "binary_symbol_checks" => {
+    "stripped" => stripped,
+    "stripped_signals" => stripped ? stripped_signals : [],
+    "nm_symbol_count" => symbol_names.size,
+    "dynamic_symbol_count" => dyn_names.size,
+    "embedded_present" => embedded_symbols,
+    "embedded_string_markers" => embedded_markers,
+    "build_only_absent" => forbidden_symbols,
+    "note" => stripped ? "stripped binary: static symbols unavailable; embedded content bound by build/link ingredients, runtime archive members and generated-C source list; string markers confirm runtime/json presence" : "unstripped binary: embedded symbols verified directly"
+  },
+  "embedded_build_path_metadata" => path_metadata,
+  "release_blockers" => release_blockers,
+  "status" => release_blockers.empty? ? "PASS" : "BLOCKERS_RECORDED"
+}
+
+File.write(out_path, JSON.pretty_generate(inventory) + "\n")
+puts "embedded-inventory: #{inventory['status']} (binary #{inventory['binary']['sha256'][0, 12]}…, #{runtime_members.size} runtime objects, #{generated_sources.size} generated-C sources, #{release_blockers.size} release blocker(s))"
+release_blockers.each { |b| puts "  blocker: #{b}" }

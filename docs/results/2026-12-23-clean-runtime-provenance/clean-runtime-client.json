@@ -1,0 +1,39 @@
+{
+  "status": "PASS",
+  "sdk_version": "1.13.1",
+  "sdk_commit": "87cb94cc67996bfe15186984e58a128848b20f11",
+  "pinned_sdk_commit": "87cb94cc67996bfe15186984e58a128848b20f11",
+  "binary_sha256": "8195456cf819ca66526690f9afe7a99053c7f02d183321735e8ddb234614954e",
+  "target_exit_status": {
+    "exitstatus": 0,
+    "termsig": null,
+    "signaled": false,
+    "success": true
+  },
+  "stdout_lines": 9,
+  "stderr_bytes": 0,
+  "checks": {
+    "sdk_checkout_is_pin": true,
+    "binary_in_isolated_dir": true,
+    "relay_script_present": true,
+    "run_cwd_outside_checkout": true,
+    "connect": true,
+    "protocol_version": true,
+    "server_info": true,
+    "capabilities_tools_only": true,
+    "tools_list_three_named": true,
+    "call_echo": true,
+    "call_status_structured": true,
+    "call_word_count": true,
+    "unknown_tool_error_frame": true,
+    "recover_after_protocol_error": true,
+    "bad_args_iserror": true,
+    "recover_after_tool_error": true,
+    "client_close": true,
+    "pure_stdout": true,
+    "stdout_frame_count": true,
+    "stderr_empty": true,
+    "target_clean_exit": true
+  },
+  "error": null
+}

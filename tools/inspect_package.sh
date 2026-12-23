@@ -101,6 +101,105 @@ dep_gate() {
     return "$fail"
 }
 
+# darwin_deployment_gate — read `otool -l` output on stdin and gate the
+# Mach-O deployment facts: require LC_BUILD_VERSION (platform 1 = macOS,
+# minos, sdk) or the older LC_VERSION_MIN_MACOSX, and reject load commands
+# that can inject build-host paths or extra dylib kinds outside the
+# dependency allowlist (LC_RPATH / weak / reexport / lazy / upward dylib).
+# An unparseable or missing deployment record is a FAIL, never a silent
+# pass: the tested OS/ABI floor is part of the claim.
+darwin_deployment_gate() {
+    local line cmd="" platform="" minos="" sdk="" vmin="" seen_build=0 seen_min=0 fail=0
+    while IFS= read -r line; do
+        line=${line#"${line%%[![:space:]]*}"}
+        case "$line" in
+            cmd\ LC_BUILD_VERSION*) seen_build=1; cmd=build; continue ;;
+            cmd\ LC_VERSION_MIN_MACOSX*) seen_min=1; cmd=min; continue ;;
+            cmd\ LC_RPATH*) echo "inspect: FAIL - LC_RPATH load command present (build-host path risk)" >&2; fail=1; cmd=""; continue ;;
+            cmd\ LC_LOAD_WEAK_DYLIB*|cmd\ LC_REEXPORT_DYLIB*|cmd\ LC_LAZY_LOAD_DYLIB*|cmd\ LC_LOAD_UPWARD_DYLIB*)
+                echo "inspect: FAIL - unexpected dylib load command: $line" >&2; fail=1; cmd=""; continue ;;
+            cmd\ *) cmd=""; continue ;;
+        esac
+        case "$cmd" in
+            build)
+                case "$line" in
+                    platform\ *) platform=${line#platform } ;;
+                    minos\ *) minos=${line#minos } ;;
+                    sdk\ *) sdk=${line#sdk } ;;
+                esac ;;
+            min)
+                case "$line" in
+                    version\ *) vmin=${line#version } ;;
+                esac ;;
+        esac
+    done
+    if [ "$seen_build" -eq 1 ]; then
+        [ "$platform" = "1" ] || { echo "inspect: FAIL - Mach-O platform is ${platform:-<missing>} (expected 1 = macOS)" >&2; fail=1; }
+        [ -n "$minos" ] || { echo "inspect: FAIL - LC_BUILD_VERSION has no minos" >&2; fail=1; }
+        [ -n "$sdk" ] || { echo "inspect: FAIL - LC_BUILD_VERSION has no sdk" >&2; fail=1; }
+        if [ "$fail" -eq 0 ]; then
+            echo "deployment: platform=macOS minos=$minos sdk=$sdk"
+        fi
+    elif [ "$seen_min" -eq 1 ]; then
+        [ -n "$vmin" ] || { echo "inspect: FAIL - LC_VERSION_MIN_MACOSX has no version" >&2; fail=1; }
+        if [ "$fail" -eq 0 ]; then
+            echo "deployment: platform=macOS minos=$vmin sdk=unspecified"
+        fi
+    else
+        echo "inspect: FAIL - no LC_BUILD_VERSION or LC_VERSION_MIN_MACOSX load command; cannot determine macOS deployment requirement" >&2
+        fail=1
+    fi
+    return "$fail"
+}
+
+# linux_loader_gate MODE — read loader metadata on stdin.
+#   interp : lines of `readelf -l` output; require a single
+#            ld-linux-x86-64.so.2 program interpreter (basename policy).
+#   needed : NEEDED/RPATH/RUNPATH names from `readelf -d`; RPATH or
+#            RUNPATH FAILs (build-host path risk), NEEDED must be inside
+#            the Linux allowlist.
+linux_loader_gate() {
+    local mode=$1 line name interp="" count=0 fail=0
+    case "$mode" in
+        interp)
+            while IFS= read -r line; do
+                case "$line" in
+                    *"Requesting program interpreter:"*)
+                        interp=${line#*Requesting program interpreter: }
+                        interp=${interp%%]*}
+                        count=$((count+1)) ;;
+                esac
+            done
+            if [ "$count" -ne 1 ] || [ -z "$interp" ]; then
+                echo "inspect: FAIL - expected exactly one ELF program interpreter, found $count (${interp:-none})" >&2
+                return 1
+            fi
+            case "${interp##*/}" in
+                ld-linux-x86-64.so.2) echo "interpreter: $interp" ;;
+                *) echo "inspect: FAIL - disallowed ELF interpreter: $interp" >&2; return 1 ;;
+            esac
+            ;;
+        needed)
+            while IFS= read -r line; do
+                [ -n "$line" ] || continue
+                case "$line" in
+                    RPATH*|RUNPATH*|*"(RPATH)"*|*"(RUNPATH)"*)
+                        echo "inspect: FAIL - $line present (build-host path risk)" >&2; fail=1; continue ;;
+                esac
+                name=$(printf '%s' "$line" | sed -e 's/^[[:space:]]*//' -e 's/.*\[//' -e 's/\].*$//')
+                [ -n "$name" ] || continue
+                case "$name" in
+                    linux-vdso.so.1|libm.so.6|libc.so.6|ld-linux-x86-64.so.2) ;;
+                    *) echo "inspect: FAIL - disallowed NEEDED dependency: $name" >&2; fail=1 ;;
+                esac
+            done
+            [ "$fail" -eq 0 ] && echo "needed gate: PASS - all NEEDED entries within allowlist"
+            return "$fail"
+            ;;
+        *) echo "inspect: FAIL - linux_loader_gate unknown mode $mode" >&2; return 1 ;;
+    esac
+}
+
 # whitelist_gate MODE TOP-NAME — read `tar -tzf` entries on stdin,
 # require every entry to be part of the canonical layout anchored at
 # TOP-NAME, and require the required files to be present. A match at any
@@ -422,8 +521,117 @@ EOF
     expect_abi fail linux x86_64 "ELF 64-bit LSB executable, aarch64, version 1 (SYSV)" "abi: ELF aarch64 rejected"
     expect_abi fail darwin arm64 "ELF 64-bit LSB executable, x86-64" "abi: ELF on darwin rejected"
     expect_abi fail freebsd amd64 "ELF 64-bit LSB executable, x86-64" "abi: unsupported host rejected"
+    expect_deploy() { # expect_deploy <want:pass|fail> <label> <<< otool -l text
+        local want=$1 label=$2
+        if [ "$want" = pass ]; then
+            if darwin_deployment_gate >/dev/null 2>&1; then echo "  ok   $label"; pass=$((pass+1));
+            else echo "  FAIL $label (deployment gate rejected a valid record)"; fail=$((fail+1)); fi
+        else
+            if darwin_deployment_gate >/dev/null 2>&1; then echo "  FAIL $label (deployment gate accepted a bad record)"; fail=$((fail+1));
+            else echo "  ok   $label"; pass=$((pass+1)); fi
+        fi
+    }
+    expect_linux() { # expect_linux <mode> <want:pass|fail> <label> <<< lines
+        local mode=$1 want=$2 label=$3
+        if [ "$want" = pass ]; then
+            if linux_loader_gate "$mode" >/dev/null 2>&1; then echo "  ok   $label"; pass=$((pass+1));
+            else echo "  FAIL $label (linux loader gate rejected valid metadata)"; fail=$((fail+1)); fi
+        else
+            if linux_loader_gate "$mode" >/dev/null 2>&1; then echo "  FAIL $label (linux loader gate accepted bad metadata)"; fail=$((fail+1));
+            else echo "  ok   $label"; pass=$((pass+1)); fi
+        fi
+    }
+    expect_deploy pass "darwin deployment: LC_BUILD_VERSION macOS 15.0" <<'EOF'
+Load command 9
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform 1
+    minos 15.0
+      sdk 15.0
+   ntools 1
+EOF
+    expect_deploy fail "darwin deployment: missing deployment load command rejected" <<'EOF'
+Load command 9
+      cmd LC_SEGMENT_64
+  cmdsize 72
+EOF
+    expect_deploy fail "darwin deployment: LC_RPATH rejected" <<'EOF'
+      cmd LC_BUILD_VERSION
+ platform 1
+    minos 15.0
+      sdk 15.0
+      cmd LC_RPATH
+         path /Users/build/lib
+EOF
+    expect_deploy fail "darwin deployment: non-macOS platform rejected" <<'EOF'
+      cmd LC_BUILD_VERSION
+ platform 2
+    minos 15.0
+      sdk 15.0
+EOF
+    expect_linux interp pass "linux interpreter: ld-linux-x86-64.so.2 accepted" <<'EOF'
+      INTERP         0x0000000000000318 0x0000000000000318 0x0000000000000318
+          [Requesting program interpreter: /lib64/ld-linux-x86-64.so.2]
+EOF
+    expect_linux interp fail "linux interpreter: missing interpreter rejected" <<'EOF'
+      INTERP         0x0000000000000318 0x0000000000000318 0x0000000000000318
+EOF
+    expect_linux interp fail "linux interpreter: disallowed interpreter rejected" <<'EOF'
+          [Requesting program interpreter: /opt/dev/ld-linux.so]
+EOF
+    expect_linux needed pass "linux NEEDED: allowlist entries accepted" <<'EOF'
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+EOF
+    expect_linux needed fail "linux NEEDED: disallowed library rejected" <<'EOF'
+ 0x0000000000000001 (NEEDED)             Shared library: [libssl.so.3]
+EOF
+    expect_linux needed fail "linux NEEDED: RPATH rejected" <<'EOF'
+ 0x000000000000000f (RPATH)              Library rpath: [/opt/build/lib]
+EOF
     echo "inspect self-test: $pass ok / $fail bad"
     [ "$fail" -eq 0 ]
+}
+
+# linux_deployment_facts TMP BIN_REL — capture ELF architecture, loader,
+# NEEDED/RPATH and maximum GLIBC symbol version requirement. Requires
+# readelf: an uninspectable loader/ABI record is a FAIL, never a skip.
+linux_deployment_facts() {
+    local tmp=$1 rel=$2 hdr dyn ver max_glibc
+    command -v readelf >/dev/null 2>&1 || {
+        echo "inspect: FAIL - readelf unavailable; cannot inspect ELF loader/ABI requirements" >&2
+        return 1
+    }
+    hdr=$(cd "$tmp" && readelf -h "$rel" 2>&1) || {
+        echo "inspect: FAIL - readelf -h failed on $rel" >&2; return 1; }
+    printf '%s\n' "$hdr" | grep -q 'Class:.*ELF64' || {
+        echo "inspect: FAIL - not ELF64" >&2; return 1; }
+    printf '%s\n' "$hdr" | grep -q 'Data:.*little endian' || {
+        echo "inspect: FAIL - not little-endian ELF" >&2; return 1; }
+    printf '%s\n' "$hdr" | grep -q 'Machine:.*X86-64' || {
+        echo "inspect: FAIL - not x86-64 ELF" >&2; return 1; }
+    local etype
+    etype=$(printf '%s\n' "$hdr" | sed -n 's/^[[:space:]]*Type:[[:space:]]*\(.*\)$/\1/p' | head -1)
+    echo "architecture: ELF64 little-endian x86-64 (type ${etype:-unknown})"
+
+    local loader
+    loader=$(cd "$tmp" && readelf -l "$rel" 2>&1) || {
+        echo "inspect: FAIL - readelf -l failed on $rel" >&2; return 1; }
+    printf '%s\n' "$loader" | linux_loader_gate interp || return 1
+
+    dyn=$(cd "$tmp" && readelf -d "$rel" 2>&1) || {
+        echo "inspect: FAIL - readelf -d failed on $rel" >&2; return 1; }
+    printf '%s\n' "$dyn" | grep -E '\((NEEDED|RPATH|RUNPATH)\)' \
+        | linux_loader_gate needed || return 1
+
+    ver=$(cd "$tmp" && readelf --version-info "$rel" 2>&1) || {
+        echo "inspect: FAIL - readelf --version-info failed on $rel" >&2; return 1; }
+    max_glibc=$(printf '%s\n' "$ver" | grep -oE 'GLIBC_[0-9]+(\.[0-9]+)+' | sort -uV | tail -1 || true)
+    if [ -n "$max_glibc" ]; then
+        echo "glibc_symbol_version_max: $max_glibc"
+    else
+        echo "glibc_symbol_version_max: none"
+    fi
 }
 
 if [ "${1:-}" = "--self-test" ]; then
@@ -493,10 +701,17 @@ case "$platform" in
         fi
         (cd "$tmp" && otool -L "$rel") | tee "$deps"
         dep_gate otool < "$deps" || exit 1
+        otool_l="$tmp/otool-l.txt"
+        (cd "$tmp" && otool -l "$rel") > "$otool_l"
+        darwin_deployment_gate < "$otool_l" || exit 1
         ;;
     Linux)
+        linux_deployment_facts "$tmp" "$rel" || exit 1
         if command -v ldd >/dev/null 2>&1; then
-            (cd "$tmp" && ldd "$rel") | tee "$deps"
+            ldd_rc=0
+            (cd "$tmp" && ldd "$rel") > "$deps" 2>&1 || ldd_rc=$?
+            cat "$deps"
+            [ "$ldd_rc" -eq 0 ] || { echo "inspect: FAIL - ldd exited $ldd_rc (unresolved or uninspectable binary)" >&2; exit 1; }
             dep_gate ldd < "$deps" || exit 1
         elif command -v objdump >/dev/null 2>&1; then
             echo "ldd absent; objdump NEEDED (unresolved detection unavailable):"
