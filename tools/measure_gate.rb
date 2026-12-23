@@ -446,7 +446,7 @@ def run_gate(opts)
   python_ok = system(python, "-c", "import sys", out: File::NULL, err: File::NULL)
 
   if !python_ok
-    record.call("measurement", "NOT RUN", { "reason" => "#{python} unavailable" })
+    record.call("measurement-run", "NOT RUN", { "reason" => "#{python} unavailable" })
     record.call("measurement-negative-controls", "NOT RUN", { "reason" => "#{python} unavailable" })
   else
     # 1. Negative controls (fabricated fake servers/packages; no real
@@ -521,7 +521,7 @@ def run_gate(opts)
       File.delete(run_log) if File.file?(run_log)
       File.delete(run_err) if File.file?(run_err)
     end
-    record.call("measurement", mstatus, {
+    record.call("measurement-run", mstatus, {
       "reason" => mreason,
       "details_file" => mstatus == "PASS" ? "measurement-details.json" : nil
     })
