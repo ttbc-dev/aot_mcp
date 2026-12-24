@@ -356,7 +356,7 @@ components = [
     "component" => "ruby-mcp product library + reference consumer (repo lib/**, examples/**)",
     "role" => "embedded (compiled Ruby source -> generated C)",
     "source_reference" => "this repository (artifact_source_git_commit in package manifest)",
-    "license" => "UNDECIDED — ALL RIGHTS RESERVED (M4 #69)",
+    "license" => "MIT OR Apache-2.0 policy recorded (TTBC); implementation pending #69 — ALL RIGHTS RESERVED until then",
     "notice_status" => "candidate-only; no redistribution authorization",
     "release_blocker" => true
   },

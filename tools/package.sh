@@ -212,11 +212,13 @@ cat > "$staging/NOTICE.txt" <<'EOF'
 ruby-mcp example distribution — attribution and license status
 ==============================================================
 
-License status: UNDECIDED — ALL RIGHTS RESERVED.
-This is a candidate distribution artifact (M3). No license is adopted
-and no publication happens in M3; license adoption is an M4 decision
-(docs/licensing.md). Redistribution beyond the maintaining organization
-is not authorized while this notice stands.
+License status: POLICY RECORDED — IMPLEMENTATION PENDING (#69); ALL RIGHTS RESERVED.
+The maintainer decision for original ruby-mcp code is MIT OR Apache-2.0
+(dual, copyright holder TTBC; docs/licensing.md and the M4 release
+contract). LICENSE/NOTICE files and embedded provenance/notice clearance
+remain #69 work; this is a candidate distribution artifact (M3/M4
+preparation), no publication happens here, and redistribution beyond the
+maintaining organization is not authorized while this notice stands.
 
 Embedded components (audited in docs/embedded-component-inventory.md;
 provenance per THIRD_PARTY.md / docs/licensing.md; exact build/link

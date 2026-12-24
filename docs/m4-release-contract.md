@@ -35,7 +35,10 @@ resolution (including the unresolved mruby notice and bundled `json`
 items) and archive notice checks — is **#69 work and still open**. Until
 #69 closes with evidence, the repository/artifacts remain unlicensed/all
 rights reserved as recorded in [docs/licensing.md](licensing.md), and
-release is blocked (see §6).
+release is blocked (see §6). Living documentation and generated candidate
+NOTICE/inventory text must describe this as a recorded policy decision
+pending #69 implementation (MIT OR Apache-2.0, TTBC; all rights reserved
+until #69 closes), never as an undecided license.
 
 ## 2. M3-G hand-off reconciliation
 

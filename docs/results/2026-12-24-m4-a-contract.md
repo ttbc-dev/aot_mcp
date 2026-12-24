@@ -3,15 +3,19 @@
 Status: PASS (contract, release checklist, issue graph and freeze/approval
 rules committed) on CRuby 4.0.10 and 3.4.13 `make check`; CRuby 4.0.10
 frozen-string-literal product oracle PASS; native product tests **NOT RUN**
-for this issue (docs/contract-only change: no `lib/`, `test/`, `examples/`
-or packaging code changed — the M3-G native evidence at `fba0d61` stands).
+for this issue (contract/docs change with license-status notice text only:
+no `lib/`, `test/` or `examples/` product code changed — `tools/package.sh`
+and `tools/embedded_inventory.rb` license-status strings were aligned to the
+recorded policy; the M3-G native evidence at `fba0d61` remains historical
+and changed packaging input requires #73 rebuild/reverification).
 Repository visibility remains **PRIVATE**; no tag, release, asset upload,
 license-file adoption, history rewrite or publication occurred.
 
 Issue: #67 — M4-A: Define the initial OSS release contract and approval
 gates. Verified source revision `8217312` (main after PR #84 merged;
 this contract, checklist and result record are committed after it with
-no product/test/packaging changes). Prerequisite hand-off: M3-G
+no product/test code changes — generated NOTICE/inventory license-status
+text aligned to the recorded policy). Prerequisite hand-off: M3-G
 readiness result [2026-12-23-m3-readiness.md](2026-12-23-m3-readiness.md)
 (merged via PR #84 at `8217312`).
 
@@ -70,23 +74,26 @@ New check transcripts normalize the local home-directory prefix to
 | Release scope/version proposal/channels | bounded v0.1.0 proposal; GitHub source + native example archives only; RubyGems and other registries excluded; exact assets/published vs unpublished defined | contract §1/§3: v0.1.0 (`v0.1.0` tag), deterministic example tarballs + checksums/manifest/notices, repo/evidence public only after #70 audit; harness/private/M0 slice/unlisted assets excluded | PASS | [m4-release-contract.md](../m4-release-contract.md) |
 | API stability/breaking-change/disclosure policy | v0.x breaking changes documented in release notes; supported vs experimental modules defined in #68; disclosure requirements explicit | contract §4: 0.y breaking changes with migration notes, supported surface frozen in #68, wire/runtime/OS/ABI/limits/attribution disclosure required | PASS | [m4-release-contract.md](../m4-release-contract.md) |
 | Hard blockers and fail-closed rules | missing license decision/rights, unsafe history, unverified platform/asset/stale evidence, unresolved required M3 condition, missing approval or failed automation prevents release | contract §6 enumerates six blocker classes; contract §2/§6 record unresolved mruby/json/notice/build-path/license-file items and open #69/#70 as blockers; no silent waiver | PASS | [m4-release-contract.md](../m4-release-contract.md) |
+| Living license guidance matches recorded policy | README, licensing doc, embedded inventory, contract and generated candidate NOTICE/inventory state MIT OR Apache-2.0/TTBC policy pending #69 (no "undecided" wording) | updated README, embedded inventory, contract caveat, package NOTICE template and embedded_inventory license string; historical M3 results/contract preserved | PASS | [README.md](../../README.md), [embedded-component-inventory.md](../embedded-component-inventory.md), [package.sh](../../tools/package.sh), [embedded_inventory.rb](../../tools/embedded_inventory.rb) |
 | Freeze rules, maintainer checkpoints and approval owner/timing | preparation separated from final maintainer-approved execution; exact candidate/asset freeze; checkpoints for license/copyright, public-history audit, CI runner switch, exact tag/manifest, visibility/publishing; approval owner/timing explicit; repository private while preparing | contract §7/§8: preparation #67–#72, candidate freeze/#73 preflight, post-approval asset freeze, explicit maintainer checkpoints table + exact approval required before irreversible ops; checklist has explicit STOP gate; repo visibility check PRIVATE | PASS | [m4-release-contract.md](../m4-release-contract.md), [m4-release-checklist.md](../m4-release-checklist.md), [repo-visibility.json](2026-12-24-m4-a-contract/repo-visibility.json) |
 | Roadmap/AGENTS updated with M4 contract scope/status | issue graph, scope, blockers, approval gate recorded without claiming release authorization | updated M4 roadmap section + AGENTS scope management | PASS | [roadmap.md](../roadmap.md), [AGENTS.md](../../AGENTS.md) |
 | `ruby tools/check.rb` (CRuby 4.0.10) | all green including doc links | all green | PASS | [check-cruby-4.0.10.txt](2026-12-24-m4-a-contract/check-cruby-4.0.10.txt) |
 | `ruby tools/check.rb` (CRuby 3.4.13) | all green | all green | PASS | [check-cruby-3.4.13.txt](2026-12-24-m4-a-contract/check-cruby-3.4.13.txt) |
 | CRuby 4.0.10 frozen-string-literal oracle | 19/19 product entries PASS (separate language oracle) | 19/19 PASS | PASS | [check-cruby-4.0.10-frozen-string-literal.txt](2026-12-24-m4-a-contract/check-cruby-4.0.10-frozen-string-literal.txt) |
-| Native product tests for #67 | not required (docs/contract only; no lib/test/packaging change) | not executed for this issue; M3-G native evidence at `fba0d61` stands | NOT RUN | [2026-12-23-m3-readiness.md](2026-12-23-m3-readiness.md) |
-| No publication/visibility change | repository remains private; zero tags; zero GitHub releases/assets; no LICENSE files adopted | GitHub API snapshot: visibility PRIVATE, `tags: []`, `releases: []` (zero assets); no LICENSE files added; diff is docs/contract only | PASS | [repo-visibility.json](2026-12-24-m4-a-contract/repo-visibility.json), [repo-publication-state.json](2026-12-24-m4-a-contract/repo-publication-state.json) |
+| Native product tests for #67 | not required (contract/docs and license-status notice text only; no lib/test/examples behavior change) | not executed for this issue; M3-G native evidence at `fba0d61` remains historical, and changed packaging notice text requires #73 candidate rebuild/reverification | NOT RUN | [2026-12-23-m3-readiness.md](2026-12-23-m3-readiness.md) |
+| No publication/visibility change | repository remains private; zero tags; zero GitHub releases/assets; no LICENSE files adopted | GitHub API snapshot: visibility PRIVATE, `tags: []`, `releases: []` (zero assets); no LICENSE files added; diff is contract/docs/evidence + generated notice/inventory license-status text only | PASS | [repo-visibility.json](2026-12-24-m4-a-contract/repo-visibility.json), [repo-publication-state.json](2026-12-24-m4-a-contract/repo-publication-state.json) |
 
 Statuses: PASS / FAIL / COMPILE-FAIL / TIMEOUT / NOT RUN. No native result
 is claimed for #67; no release/publication result is claimed here.
 
 ## Compatibility and maintenance cost
 
-- Contract-only issue: no `lib/`, `test/`, `examples/`, Makefile, CI or
-  packaging code changed; no new dependency. The contract becomes the
-  governing release document for #68–#73 and the checklist becomes the
-  preflight/approval record for #73.
+- Contract/docs issue with license-status notice text: no `lib/`, `test/`,
+  `examples/`, Makefile or CI code changed; only generated NOTICE/inventory
+  license-status strings in `tools/package.sh` and
+  `tools/embedded_inventory.rb` were aligned to the recorded policy; no new
+  dependency. The contract becomes the governing release document for
+  #68–#73 and the checklist becomes the preflight/approval record for #73.
 - Maintainer policy inputs are recorded with their issue-comment sources;
   implementation/audit work remains in #68 (API freeze), #69
   (LICENSE/NOTICE/provenance, embedded mruby/json blockers), #70
