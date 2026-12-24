@@ -11,7 +11,12 @@ The normative contract remains [protocol-core.md](protocol-core.md)
 (§§6–7, §9 D-7/D-8/D-11), [protocol-payloads.md](protocol-payloads.md),
 [protocol-boundary.md](protocol-boundary.md) and
 [server-contract.md](server-contract.md) "Static registry and consumer
-boundary".
+boundary". The v0.x public API is frozen in
+[api-reference.md](api-reference.md) and
+[ADR 0006](decisions/0006-v0x-public-consumer-api-freeze.md): for
+`ToolDispatch`, only `.new` and `#handle_classified` are public contract;
+`#registry`, `#surface`, `#handler_adapter` and the `HandlerAdapter`
+class are internal implementation seams.
 
 ## Interface
 

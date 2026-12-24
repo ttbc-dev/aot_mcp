@@ -11,8 +11,11 @@ remains [server-contract.md](server-contract.md); the M1 boundary is
 [protocol-boundary.md](protocol-boundary.md) and the M2 modules are
 [session-lifecycle.md](session-lifecycle.md),
 [session-request-accounting.md](session-request-accounting.md) and
-[tool-dispatch.md](tool-dispatch.md). Public API is provisional until
-M4.
+[tool-dispatch.md](tool-dispatch.md). The v0.x public API is frozen in
+[api-reference.md](api-reference.md) and
+[ADR 0006](decisions/0006-v0x-public-consumer-api-freeze.md); the
+`Server#registry` accessor and private serving-loop methods are
+internal implementation surface.
 
 ## Interface
 

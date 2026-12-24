@@ -129,6 +129,14 @@ are marked accordingly.
   public CI/release mechanics and final publication). No tag, release,
   license adoption, API freeze or repository visibility change is
   authorized in M3.
+- Issue #68 (2026-12-24) froze the v0.x public Ruby consumer API in
+  [docs/api-reference.md](docs/api-reference.md) and
+  [docs/decisions/0006-v0x-public-consumer-api-freeze.md](docs/decisions/0006-v0x-public-consumer-api-freeze.md)
+  (public vs internal surface, explicit errors, ownership/mutation,
+  0.x compatibility policy; product source `lib/**`/`examples/**`
+  unchanged). New consumer-facing work must use only the documented
+  surface; changes to it require a reviewed decision and release-note
+  migration entry. #69–#73 remain open.
 - M4 preparation follows the reviewed
   [docs/m4-release-contract.md](docs/m4-release-contract.md) and
   [docs/m4-release-checklist.md](docs/m4-release-checklist.md) (issue

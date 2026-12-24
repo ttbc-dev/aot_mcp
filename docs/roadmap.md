@@ -10,10 +10,11 @@ of 2026-12-21 (issues #23–#31); the M2 hand-off contract is
 (M2-H gate evidence 2026-12-21; M3-G readiness gate PASS 2026-12-23).
 **M4 is the active milestone** and starts from the reviewed M4-A release
 contract ([m4-release-contract.md](m4-release-contract.md), issue #67);
-implementation/audit gates #68–#73 remain open and the repository stays
-private while preparing. Issue #30, required to close with reconciled
-evidence or an explicit maintainer-approved hand-off before M2
-activation, closed on 2026-12-21.
+#68 frozen the v0.x public consumer API; implementation/audit gates
+#69–#73 remain open and the repository stays private while preparing.
+Issue #30, required to close with reconciled evidence or an explicit
+maintainer-approved hand-off before M2 activation, closed on
+2026-12-21.
 
 ## M0 — Feasibility Validation (complete)
 
@@ -186,9 +187,15 @@ M4 execution graph:
   required before any visibility change, tag, release or publication).
 
 Evidence status (2026-12-24): #67 M4-A contract, checklist, issue graph
-and freeze/approval gates recorded; the implementation/audit gates
-#68–#73 remain open. Release scope/claims map to issues with prerequisites
-and hard blockers (missing license/rights, unsafe history, unverified
+and freeze/approval gates recorded; #68 M4-B froze and documented the
+v0.x public consumer API ([api-reference.md](api-reference.md),
+[ADR 0006](decisions/0006-v0x-public-consumer-api-freeze.md); evidence
+[results/2026-12-24-m4-b-api-freeze.md](results/2026-12-24-m4-b-api-freeze.md))
+with documented-API-only contract tests on both supported CRuby series
+and pinned Spinel, and explicit public/internal surface and 0.x
+breaking-change policy; no product source (`lib/**`, `examples/**`)
+changed. The remaining implementation/audit gates #69–#73 stay open.
+Release scope/claims map to issues with prerequisites and hard blockers (missing license/rights, unsafe history, unverified
 asset/platform or unresolved required M3 condition prevents release).
 The repository remains private; M4 preparation does not authorize
 publication.
