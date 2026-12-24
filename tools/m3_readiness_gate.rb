@@ -118,7 +118,7 @@ module M3Readiness
     path
   end
 
-  def validate_aggregate(doc, path, label, target, candidate, expected_repo, inventory_abs, inventory_display, expected_inventory)
+  def validate_aggregate(doc, path, label, target, candidate, expected_repo, inventory_abs, inventory_display, expected_inventory, root, repo_commit)
     where = "aggregate #{label}"
     raise Error, "#{where} schema #{doc['schema'].inspect} != #{AGGREGATE_SCHEMA}" unless doc["schema"] == AGGREGATE_SCHEMA
     raise Error, "#{where} kind #{doc['kind'].inspect} != \"aggregate\"" unless doc["kind"] == "aggregate"
@@ -136,6 +136,15 @@ module M3Readiness
     end
     raise Error, "#{where} candidate source_tree_sha256 malformed" unless sha256?(candidate_block["source_tree_sha256"])
     raise Error, "#{where} candidate artifact_source_git_commit malformed" unless commit?(candidate_block["artifact_source_git_commit"])
+    begin
+      _o, st = Open3.capture2e("git", "-C", root, "merge-base", "--is-ancestor",
+                                candidate_block["artifact_source_git_commit"], repo_commit)
+    rescue SystemCallError => e
+      raise Error, "#{where} cannot verify candidate commit ancestry: #{e.message}"
+    end
+    unless st.success?
+      raise Error, "#{where} candidate artifact_source_git_commit #{candidate_block['artifact_source_git_commit']} is not in checkout history (HEAD #{repo_commit})"
+    end
     raise Error, "#{where} candidate version #{candidate_block['version'].inspect} != #{expected_repo['version'].inspect}" unless candidate_block["version"] == expected_repo["version"]
     unless candidate_block["platform_system"] == target["system"] && candidate_block["platform_machine"] == target["machine"]
       raise Error, "#{where} candidate platform #{candidate_block['platform_system']}/#{candidate_block['platform_machine']} != #{target['system']}/#{target['machine']}"
@@ -263,6 +272,13 @@ module M3Readiness
     expected_repo = expected_repo(root)
     expected_entries = TestDiscovery.entries(root)
     raise Error, "no product test entries discovered under #{root}/test" if expected_entries.empty?
+    repo_commit = begin
+      out, st = Open3.capture2e("git", "-C", root, "rev-parse", "HEAD")
+      st.success? ? out.strip : ""
+    rescue SystemCallError
+      ""
+    end
+    raise Error, "cannot resolve checkout git HEAD for #{root}; candidate commit cannot be bound" unless commit?(repo_commit)
 
     supplied = {}
     targets.each do |label, paths|
@@ -303,7 +319,7 @@ module M3Readiness
       target = TARGETS[label]
       agg_info = validate_aggregate(agg_doc, display_path(aggregate_path, root), label, target,
                                     agg_doc["candidate"], expected_repo, inventory_path, inventory_display,
-                                    expected_inventory)
+                                    expected_inventory, root, repo_commit)
       native_doc = parse_json(native_path, "native report #{label}")
       native_info = validate_native_report(native_doc, display_path(native_path, root), label,
                                            target, agg_doc["candidate"], expected_repo, expected_entries)
@@ -343,12 +359,6 @@ module M3Readiness
     end
     unless commits.values.uniq.size == 1
       raise Error, "targets disagree on artifact source commit: #{commits.inspect} — cross-candidate evidence"
-    end
-    repo_commit = begin
-      out, status = Open3.capture2e("git", "-C", root, "rev-parse", "HEAD")
-      status.success? ? out.strip : ""
-    rescue SystemCallError
-      ""
     end
     report = {
       "schema" => SCHEMA,
@@ -483,6 +493,17 @@ module M3Readiness
       File.write(File.join(root, "examples/stdio_server.rb"), "# fixture\n")
       pins_src = File.join(ROOT, "docs/pins/toolchain.json")
       FileUtils.cp(pins_src, File.join(root, "docs/pins/toolchain.json"))
+      out, st = Open3.capture2e("git", "-C", root, "init", "-q")
+      raise "self-test git init failed: #{out}" unless st.success?
+      out, st = Open3.capture2e("git", "-C", root, "add", "-A")
+      raise "self-test git add failed: #{out}" unless st.success?
+      out, st = Open3.capture2e("git", "-C", root, "-c", "user.email=test@example.com",
+                                "-c", "user.name=test", "-c", "commit.gpgsign=false",
+                                "commit", "-q", "-m", "fixture")
+      raise "self-test git commit failed: #{out}" unless st.success?
+      commit, st = Open3.capture2e("git", "-C", root, "rev-parse", "HEAD")
+      raise "self-test git rev-parse failed" unless st.success?
+      commit = commit.strip
       repo = expected_repo(root)
       inv = { "build-manifest" => true, "measurement" => true }
       inv_path = File.join(dir, "inventory.json")
@@ -490,7 +511,6 @@ module M3Readiness
                  JSON.pretty_generate({ "schema" => "ruby-mcp-evidence-inventory/1",
                                         "cases" => inv.keys.map { |n| { "name" => n, "required" => true } } }) + "\n")
       inv_sha = sha256_file(inv_path)
-      commit = "a" * 40
       mk_agg = lambda do |system, machine, tarball, binary|
         {
           "schema" => AGGREGATE_SCHEMA, "kind" => "aggregate", "verdict" => "PASS",

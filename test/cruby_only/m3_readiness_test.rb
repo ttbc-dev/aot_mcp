@@ -41,6 +41,10 @@ def run_gate(*args, env: {}, chdir: ROOT)
   [out, err, status]
 end
 
+def run_cmd(env, *cmd, chdir: ROOT)
+  Open3.capture3(env, *cmd, chdir: chdir)
+end
+
 def source_tree_digest(root)
   files = Dir.chdir(root) do
     Dir.glob("{lib,examples}/**/*", File::FNM_DOTMATCH)
@@ -75,7 +79,17 @@ Dir.mktmpdir("m3-readiness-test") do |dir|
   pins = DistCandidate.expected_pins(File.join(repo, "docs/pins/toolchain.json"))
   version = "0.0.0"
   tree = source_tree_digest(repo)
-  commit = "a" * 40
+  _o, e, st = run_cmd({}, "git", "-C", repo, "init", "-q")
+  abort "m3_readiness_test: git init failed: #{e}" unless st.success?
+  _o, e, st = run_cmd({}, "git", "-C", repo, "add", "-A")
+  abort "m3_readiness_test: git add failed: #{e}" unless st.success?
+  _o, e, st = run_cmd({}, "git", "-C", repo, "-c", "user.email=test@example.com",
+                      "-c", "user.name=test", "-c", "commit.gpgsign=false",
+                      "commit", "-q", "-m", "fixture")
+  abort "m3_readiness_test: git commit failed: #{e}" unless st.success?
+  commit, _e, st = run_cmd({}, "git", "-C", repo, "rev-parse", "HEAD")
+  abort "m3_readiness_test: git rev-parse failed" unless st.success?
+  commit = commit.strip
   cases = %w[build-manifest inspect measurement]
   inventory = {
     "schema" => "ruby-mcp-evidence-inventory/1",
@@ -311,6 +325,25 @@ Dir.mktmpdir("m3-readiness-test") do |dir|
   report("native/cross-candidate commit disagreement rejected",
          st.exitstatus == 1 && !File.exist?(out_path) &&
          err.include?("source_git_commit"),
+         err.lines.first.to_s.strip)
+
+  # 7b. Arbitrary/non-ancestor candidate commit rejected even when all
+  # bindings and the native report agree (no arbitrary commit bypass).
+  fake_commit = "f" * 40
+  fake_agg = make_agg.call("Linux", "x86_64", "3" * 64, "4" * 64, tweak: lambda do |d|
+    d["candidate"]["artifact_source_git_commit"] = fake_commit
+    d["checks"].each { |c| c["verified_source_git_commit"] = fake_commit }
+  end)
+  fake_nat = make_native.call("Linux", "x86_64", tweak: lambda do |d|
+    d["source_git_commit"] = fake_commit
+  end)
+  fake_agg_path = write_doc.call("fake-commit-agg.json", fake_agg)
+  fake_nat_path = write_doc.call("fake-commit-native.json", fake_nat)
+  File.write(out_path, "{\"stale\":true}\n")
+  _o, err, st = run_gate(*base_args.call(lin_agg: fake_agg_path, lin_nat: fake_nat_path, extra: ["--require"]))
+  report("arbitrary candidate commit not in checkout history rejected",
+         st.exitstatus == 1 && !File.exist?(out_path) &&
+         err.include?("not in checkout history"),
          err.lines.first.to_s.strip)
 
   # 8. Duplicate/unknown target labels usage errors remove stale output.
