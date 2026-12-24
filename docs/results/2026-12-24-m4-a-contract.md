@@ -49,8 +49,8 @@ readiness result [2026-12-23-m3-readiness.md](2026-12-23-m3-readiness.md)
 ```sh
 mise exec ruby@4.0.10 -- ruby tools/check.rb
 mise exec ruby@3.4.13 -- ruby tools/check.rb
-RUBY="$(mise exec ruby@4.0.10 -- which ruby)" \
-  RUBYOPT=--enable-frozen-string-literal "$RUBY" tools/product_test.rb
+RUBYOPT=--enable-frozen-string-literal \
+  "$(mise exec ruby@4.0.10 -- which ruby)" tools/product_test.rb
 gh repo view ttbc-dev/ruby-mcp --json nameWithOwner,isPrivate,visibility
 ```
 

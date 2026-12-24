@@ -103,11 +103,23 @@ commit/tree.
 ## 4. Public API, compatibility and disclosure policy
 
 - **Supported vs experimental surface**: #68 defines and freezes the
-  supported public Ruby consumer API (`RubyMCP::Server` lifecycle,
-  registry/sealing, handler signature, metadata/schema/result/error and
-  stdio contract) and lists internal/experimental modules (core
-  internals, compiler workarounds, experiments/helpers) with no stability
-  guarantee. Documented API examples must use only the supported surface.
+  supported public Ruby consumer API. Candidate supported surface
+  carried from M3 and subject to #68's reviewed freeze/name decision:
+  `RubyMCP::Server` (constructor, `register`, `seal`, `sealed?`,
+  `serve_stdio`), `RubyMCP::ToolRegistry`, `RubyMCP::ToolDispatch`,
+  `RubyMCP::Transport::Stdio`, `RubyMCP::Session::Lifecycle`,
+  `RubyMCP::Session::RequestTracker`, `RubyMCP::Protocol::{JSONCodec,
+  Envelope, Payload, Boundary}`, `RubyMCP::Schema::{Definition,
+  Validator}`, `RubyMCP::VERSION`, and the documented example consumer
+  pattern (`examples/stdio_server.rb` + `examples/stdio_server/tools/*`).
+  Internal/experimental (no stability guarantee; not part of the public
+  contract): private/internal helper methods and classes, compiler
+  workarounds, `experiments/**` (including historical M0 slice),
+  `probes/**`, test harness/fixtures, `tools/**` harness, historical
+  `docs/results/**`, private TTBC material and harness-only dependencies.
+  #68 must record the authoritative list and any changes in its reviewed
+  API freeze; documented API examples must use only the supported
+  surface.
 - **v0.x stability / breaking changes**: breaking changes are permitted
   during 0.x but MUST be documented in release notes/CHANGELOG with
   migration notes; patch releases preserve the same 0.x line's documented
