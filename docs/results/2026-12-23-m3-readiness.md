@@ -166,7 +166,7 @@ reproducible via `make dist` on the matching runner/toolchain.
 
 ## Required gates joined per target
 
-Each target's `*-evidence-aggregate.json` joins the verification
+Each target's `local/`, `macos15/` or `linux/evidence-aggregate.json` joins the verification
 manifest and the three gate reports against the 62-case required
 inventory (`evidence-inventory.json`) — no cross-candidate, missing,
 unexpected or non-PASS case is accepted. Each native report is bound to
@@ -378,7 +378,8 @@ is inferred.
   build-host absolute paths in method/backtrace metadata strings (not
   runtime file accesses, but normalize or explicitly accept). Full
   inventory: [embedded-component-inventory.md](../embedded-component-inventory.md)
-  and target `*-embedded-inventory.json` artifacts.
+  and target `local/`, `macos15/` and `linux/embedded-inventory.json`
+  artifacts.
 - Candidate identity caveat: evidence binds exact source commit
   `72ff0a0` and per-runner artifacts; future unchanged-source rebuild on
   a different OS/toolchain is a new candidate requiring fresh
@@ -412,11 +413,12 @@ are inputs to M4, not an M3 waiver or adoption here.
   three-hook `dist_verify.sh --require`; `native_test.rb --require
   --report`; `dist_evidence.rb --require`; both target legs; then
   `m3_readiness_gate.rb --require` / `make m3-readiness`). Preserve the
-  recorded identity manifests (`*-verification-manifest.json`,
-  `*-evidence-aggregate.json`, `m3-readiness-report.json` and the
-  in-archive `manifest.json` identity fields; candidate tarballs are not
-  committed) and re-run this full evidence chain for any future
-  source/tag; do not claim these hashes certify changed source.
+  recorded identity manifests (`{local,macos15,linux}/manifest.json`,
+  `evidence-aggregate.json` and `embedded-inventory.json`, root
+  `m3-readiness-report.json`, and the in-archive `manifest.json` identity
+  fields; candidate tarballs are not committed) and re-run this full
+  evidence chain for any future source/tag; do not claim these hashes
+  certify changed source.
 
 ## Bounded conclusion
 

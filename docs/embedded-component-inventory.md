@@ -17,11 +17,11 @@ verified extracted candidate source root.
 Related: [licensing.md](licensing.md), [THIRD_PARTY.md](../THIRD_PARTY.md),
 [pins/toolchain.json](pins/toolchain.json).
 
-M3-G readiness evidence (2026-12-23-m3-readiness, source `b9b7914`)
+M3-G readiness evidence (2026-12-23-m3-readiness, source `72ff0a0`)
 reconfirms this same embedded component inventory and blocker set on
 the CI macOS 15 arm64 and Linux x86-64 readiness candidates and the local
-macOS 26 observation (see `linux-embedded-inventory.json`,
-`macos15-embedded-inventory.json`, `local-embedded-inventory.json` in
+macOS 26 observation (see `linux/embedded-inventory.json`,
+`macos15/embedded-inventory.json`, `local/embedded-inventory.json` under
 that results directory). The historical `ad4c10d` inventory artifacts
 cited below remain preserved unchanged; no blocker is cleared by M3-G.
 
