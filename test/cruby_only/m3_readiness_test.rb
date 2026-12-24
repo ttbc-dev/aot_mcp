@@ -182,6 +182,54 @@ Dir.mktmpdir("m3-readiness-test") do |dir|
          (JSON.parse(File.read(outside_out)) rescue {})["status"] == "PASS",
          err.lines.first.to_s.strip)
 
+  # 1c. Targets inside --repo from another cwd: hashing must use the
+  # validated absolute paths, not display_path relative to the caller's cwd
+  # (must neither ENOENT nor hash a same-named cwd decoy).
+  repo_ev = File.join(repo, "evidence")
+  FileUtils.mkdir_p(repo_ev)
+  in_repo_am = File.join(repo_ev, "am.json")
+  in_repo_nm = File.join(repo_ev, "nm.json")
+  in_repo_al = File.join(repo_ev, "al.json")
+  in_repo_nl = File.join(repo_ev, "nl.json")
+  File.write(in_repo_am, JSON.pretty_generate(make_agg.call("Darwin", "arm64", "1" * 64, "2" * 64)) + "\n")
+  File.write(in_repo_nm, JSON.pretty_generate(make_native.call("Darwin", "arm64")) + "\n")
+  File.write(in_repo_al, JSON.pretty_generate(make_agg.call("Linux", "x86_64", "3" * 64, "4" * 64)) + "\n")
+  File.write(in_repo_nl, JSON.pretty_generate(make_native.call("Linux", "x86_64")) + "\n")
+  in_repo_args = ["--repo", repo, "--inventory", inside_inv,
+                  "--target", "darwin-arm64=#{in_repo_am},#{in_repo_nm}",
+                  "--target", "linux-x86_64=#{in_repo_al},#{in_repo_nl}",
+                  "--require"]
+  in_repo_out = File.join(dir, "in-repo-out.json")
+  _o, err, st = run_gate(*in_repo_args, "--out", in_repo_out, chdir: dir)
+  in_repo_doc = File.file?(in_repo_out) ? (JSON.parse(File.read(in_repo_out)) rescue nil) : nil
+  expected_hashes = {
+    "darwin-arm64" => [in_repo_am, in_repo_nm],
+    "linux-x86_64" => [in_repo_al, in_repo_nl]
+  }
+  no_decoy_ok = st.success? && in_repo_doc.is_a?(Hash) && expected_hashes.all? do |label, (agg, nat)|
+    art = in_repo_doc.dig("artifacts", label)
+    art && art.dig("aggregate", "path") == "evidence/#{File.basename(agg)}" &&
+      art.dig("aggregate", "sha256") == Digest::SHA256.file(agg).hexdigest &&
+      art.dig("native_report", "path") == "evidence/#{File.basename(nat)}" &&
+      art.dig("native_report", "sha256") == Digest::SHA256.file(nat).hexdigest
+  end
+  decoy_ev = File.join(dir, "evidence")
+  FileUtils.mkdir_p(decoy_ev)
+  %w[am.json nm.json al.json nl.json].each do |name|
+    File.write(File.join(decoy_ev, name), "{\"decoy\": true}\n")
+  end
+  decoy_out = File.join(dir, "in-repo-decoy-out.json")
+  _o, err2, st2 = run_gate(*in_repo_args, "--out", decoy_out, chdir: dir)
+  decoy_doc = File.file?(decoy_out) ? (JSON.parse(File.read(decoy_out)) rescue nil) : nil
+  decoy_ok = st2.success? && decoy_doc.is_a?(Hash) && expected_hashes.all? do |label, (agg, nat)|
+    art = decoy_doc.dig("artifacts", label)
+    art && art.dig("aggregate", "sha256") == Digest::SHA256.file(agg).hexdigest &&
+      art.dig("native_report", "sha256") == Digest::SHA256.file(nat).hexdigest
+  end
+  report("targets under --repo from another cwd hash validated files not cwd decoys",
+         no_decoy_ok && decoy_ok,
+         no_decoy_ok && decoy_ok ? "paths=repo-relative hashes=repo-files" : (err.lines.first || err2.lines.first).to_s.strip)
+
   # 2. Stale output removed on failure and on invalid usage.
   File.write(out_path, "{\"stale\":true}\n")
   _o, err, st = run_gate(*base_args.call(extra: ["--require", "--bogus"]))

@@ -328,7 +328,7 @@ runtime-overhead or CRuby-consumer comparison is inferred.
   RSS helper checks skipped), `measure_gate.rb --self-test` 21/21,
   `native_test.rb --self-test` 22/22 (including packaged source closure
   report mapping and stale `--report` clearing), `m3_readiness_gate.rb`
-  `--self-test` 6/6 and `m3_readiness_test.rb` 33/33 CLI controls. Gate
+  `--self-test` 6/6 and `m3_readiness_test.rb` 34/34 CLI controls. Gate
   results are PASS on both required targets and local macOS. Counts are
   for the current harness after the review fixes below; the archived
   candidate-run logs record the corresponding PASS lines from the
@@ -353,8 +353,8 @@ runtime-overhead or CRuby-consumer comparison is inferred.
      aggregates (tracked paths, same candidate identity and report
      contents) have different hashes.
   4. **🔵 Test count 29 vs 30**: corrected to actual current count
-     33/33 after adding `--repo`, native-inventory and commit-ancestry
-     controls.
+     34/34 after adding `--repo`, native-inventory, commit-ancestry
+     and target-under-repo cwd controls.
   5. **🔴 Native-report fabricated test entry**: readiness gate now
      requires `entries_discovered`/case keys to equal the exact
      `TestDiscovery.entries(root)` discovered product-test set (19/19),
@@ -397,7 +397,7 @@ runtime-overhead or CRuby-consumer comparison is inferred.
   15. **🔴 Readiness gate commit ancestry**: gate now requires each
       candidate `artifact_source_git_commit` to be an ancestor of the
       checkout HEAD (and source tree matches), rejecting arbitrary
-      fabricated commits; negative control added (33/33 CLI controls).
+      fabricated commits; negative control added (34/34 CLI controls).
   16. **🔵 Embedded inventory scope wording**: historical M3-E inventory
       artifacts are now scoped explicitly to the three `ad4c10d`
       candidates, with the M3-G `fba0d61` artifacts referenced separately.
@@ -425,6 +425,12 @@ runtime-overhead or CRuby-consumer comparison is inferred.
       bound to `fba0d61`, and that reported control counts are for the
       current harness (archived candidate-run logs preserve the
       then-current PASS lines).
+  22. **🔴 Readiness-gate `--repo` hashing from another cwd**: aggregate
+      and native-report verification now hashes the resolved absolute
+      paths validated by `parse_json` while keeping `display_path`
+      values only as repo-relative report labels; regression control
+      covers targets inside `--repo` from another cwd, with and without
+      same-named cwd decoys (34/34 CLI controls).
   No finding was silently waived; all review threads are addressed with
   tests or tracked evidence.
 

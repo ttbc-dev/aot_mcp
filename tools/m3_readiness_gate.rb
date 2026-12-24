@@ -118,7 +118,7 @@ module M3Readiness
     path
   end
 
-  def validate_aggregate(doc, path, label, target, candidate, expected_repo, inventory_abs, inventory_display, expected_inventory, root, repo_commit)
+  def validate_aggregate(doc, path, path_display, label, target, candidate, expected_repo, inventory_abs, inventory_display, expected_inventory, root, repo_commit)
     where = "aggregate #{label}"
     raise Error, "#{where} schema #{doc['schema'].inspect} != #{AGGREGATE_SCHEMA}" unless doc["schema"] == AGGREGATE_SCHEMA
     raise Error, "#{where} kind #{doc['kind'].inspect} != \"aggregate\"" unless doc["kind"] == "aggregate"
@@ -204,13 +204,13 @@ module M3Readiness
       "version" => candidate_block["version"],
       "pins" => candidate_block["pins"],
       "distribution_cases" => checks.size,
-      "aggregate_path" => path,
+      "aggregate_path" => path_display,
       "aggregate_sha256" => sha256_file(path),
       "inventory" => { "path" => inventory_display, "sha256" => want_sha }
     }
   end
 
-  def validate_native_report(doc, path, label, target, candidate, expected_repo, expected_entries)
+  def validate_native_report(doc, path, path_display, label, target, candidate, expected_repo, expected_entries)
     where = "native report #{label}"
     raise Error, "#{where} schema #{doc['schema'].inspect} != #{NATIVE_SCHEMA}" unless doc["schema"] == NATIVE_SCHEMA
     raise Error, "#{where} status #{doc['status'].inspect} != \"PASS\"" unless doc["status"] == "PASS"
@@ -257,7 +257,7 @@ module M3Readiness
       "entries" => entries,
       "source_tree_sha256" => doc["source_tree_sha256"],
       "source_git_commit" => doc["source_git_commit"],
-      "native_report_path" => path,
+      "native_report_path" => path_display,
       "native_report_sha256" => sha256_file(path)
     }
   end
@@ -317,11 +317,13 @@ module M3Readiness
       end
       agg_doc = parse_json(aggregate_path, "aggregate #{label}")
       target = TARGETS[label]
-      agg_info = validate_aggregate(agg_doc, display_path(aggregate_path, root), label, target,
-                                    agg_doc["candidate"], expected_repo, inventory_path, inventory_display,
+      agg_info = validate_aggregate(agg_doc, aggregate_path, display_path(aggregate_path, root),
+                                    label, target, agg_doc["candidate"], expected_repo,
+                                    inventory_path, inventory_display,
                                     expected_inventory, root, repo_commit)
       native_doc = parse_json(native_path, "native report #{label}")
-      native_info = validate_native_report(native_doc, display_path(native_path, root), label,
+      native_info = validate_native_report(native_doc, native_path,
+                                           display_path(native_path, root), label,
                                            target, agg_doc["candidate"], expected_repo, expected_entries)
       commits[label] = agg_doc["candidate"]["artifact_source_git_commit"]
       target_results[label] = {
