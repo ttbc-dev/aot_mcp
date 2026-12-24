@@ -153,20 +153,15 @@ def build_rss_helper() -> str:
     return helper
 
 
-def read_rss_report(path: str | None) -> dict | None:
-    """Read the helper report: max_rss_raw, CLOCK_MONOTONIC start/end ns."""
+def read_rss_report(path: str | None) -> int | None:
+    """Read the helper's target ru_maxrss raw reading (positive int)."""
     if not path or not os.path.isfile(path):
         return None
     try:
-        parts = open(path, encoding="utf-8").read().split()
-        max_rss = int(parts[0])
-        start_ns = int(parts[1])
-        end_ns = int(parts[2])
-    except (OSError, ValueError, IndexError):
+        value = int(open(path, encoding="utf-8").read().strip())
+    except (OSError, ValueError):
         return None
-    if max_rss <= 0 or start_ns <= 0 or end_ns < start_ns:
-        return None
-    return {"max_rss_raw": max_rss, "start_ns": start_ns, "end_ns": end_ns}
+    return value if value > 0 else None
 
 
 def preclear_out_argument(argv: list[str]) -> None:
@@ -715,14 +710,13 @@ class InteractiveSession:
             os.unlink(self._err_path)
         except OSError:
             pass
-        helper_report = read_rss_report(self._rss_path) if self._rss_path else None
+        helper_rss = read_rss_report(self._rss_path) if self._rss_path else None
         if self._rss_path:
             try:
                 os.unlink(self._rss_path)
             except OSError:
                 pass
-        max_rss_raw = helper_report["max_rss_raw"] if helper_report else (None if self._rss_helper else ru.ru_maxrss)
-        helper_start_ns = helper_report["start_ns"] if helper_report else None
+        max_rss_raw = helper_rss if helper_rss is not None else (None if self._rss_helper else ru.ru_maxrss)
         try:
             self.proc.stdout.close()
         except OSError:
@@ -733,7 +727,6 @@ class InteractiveSession:
             "exit": exit_code,
             "timed_out": bool(timed),
             "max_rss_raw": max_rss_raw,
-            "helper_start_ns": helper_start_ns,
             "stderr_bytes": stderr_bytes,
             "stdout_lines": len(self.stdout_lines),
             "raw_errors": list(self.errors),
@@ -798,10 +791,8 @@ def run_batch_sample(argv: list[str], stdin_path: str | None, deadline_s: float,
         except UnicodeDecodeError:
             stdout_text = stdout_bytes.decode("utf-8", errors="replace")
             decode_errors = ["stdout contained invalid UTF-8"]
-        helper_report = read_rss_report(rss_path) if rss_helper else None
-        if helper_report:
-            wall_ms = (helper_report["end_ns"] - helper_report["start_ns"]) / 1e6
-        max_rss_raw = helper_report["max_rss_raw"] if helper_report else (None if rss_helper else ru.ru_maxrss)
+        helper_rss = read_rss_report(rss_path) if rss_helper else None
+        max_rss_raw = helper_rss if helper_rss is not None else (None if rss_helper else ru.ru_maxrss)
         return {
             "wall_ms": round(wall_ms, 3),
             "exit": exit_code,
@@ -1329,13 +1320,8 @@ def run_product(args: argparse.Namespace) -> int:
                             sess.write_line(init_frame)
                             sess.read_line()
                             response_perf = time.perf_counter()
-                            response_monotonic_ns = time.monotonic_ns()
                             run = sess.finish()
-                            helper_start_ns = run.get("helper_start_ns")
-                            if helper_start_ns:
-                                timing_ms = (response_monotonic_ns - helper_start_ns) / 1e6
-                            else:
-                                timing_ms = (response_perf - sess.start) * 1000.0
+                            timing_ms = (response_perf - sess.start) * 1000.0
                         elif mode == "ping":
                             sess.write_line(init_frame)
                             sess.read_line()
@@ -1523,18 +1509,18 @@ def run_sample_legacy(argv: list[str], stdin_path: str | None, deadline_s: float
         if stdin_path is None:
             proc = subprocess.Popen(
                 spawn, stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                start_new_session=True)
         else:
             with open(stdin_path, "rb") as stdin:
                 proc = subprocess.Popen(
                     spawn, stdin=stdin,
-                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        _status, exit_code, ru, _timed = wait4_deadline(proc, deadline_s, pgroup=False)
-        helper_report = read_rss_report(rss_path) if rss_helper else None
-        max_rss_raw = helper_report["max_rss_raw"] if helper_report else (None if rss_helper else ru.ru_maxrss)
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    start_new_session=True)
+        _status, exit_code, ru, _timed = wait4_deadline(proc, deadline_s, pgroup=True)
+        helper_rss = read_rss_report(rss_path) if rss_helper else None
+        max_rss_raw = helper_rss if helper_rss is not None else (None if rss_helper else ru.ru_maxrss)
         wall_ms = (time.perf_counter() - start) * 1000.0
-        if helper_report:
-            wall_ms = (helper_report["end_ns"] - helper_report["start_ns"]) / 1e6
         return {
             "wall_ms": round(wall_ms, 3),
             "exit": exit_code,
@@ -1918,9 +1904,16 @@ def self_test() -> int:
                                 helper_work, rss_helper=helper)["exit"] == 3)
         sleep_sample = run_batch_sample([sys.executable, "-c", "import time; time.sleep(0.05)"],
                                         None, 5.0, helper_work, rss_helper=helper)
-        report("RSS helper timing excludes launcher overhead and tracks target duration",
+        report("helper-launched target duration is wall-time bounded",
                sleep_sample["wall_ms"] >= 45.0 and sleep_sample["wall_ms"] < 1000.0,
                f"wall_ms={sleep_sample['wall_ms']}")
+        legacy_started = time.perf_counter()
+        legacy = run_sample_legacy([sys.executable, "-c", "import time; time.sleep(5)"],
+                                   None, 0.3, helper_work, helper)
+        legacy_elapsed = time.perf_counter() - legacy_started
+        report("legacy slice timeout kills helper process group within deadline",
+               legacy_elapsed < 3.0 and legacy["exit"] != 0,
+               f"elapsed={legacy_elapsed:.2f}s exit={legacy['exit']}")
 
     print(f"measure self-test: {passed} ok / {failed} bad")
     return 0 if failed == 0 else 1
