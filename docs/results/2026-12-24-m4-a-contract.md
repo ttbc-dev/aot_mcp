@@ -12,12 +12,15 @@ Repository visibility remains **PRIVATE**; no tag, release, asset upload,
 license-file adoption, history rewrite or publication occurred.
 
 Issue: #67 — M4-A: Define the initial OSS release contract and approval
-gates. Verified source revision `8217312` (main after PR #84 merged;
-this contract, checklist and result record are committed after it with
-no product/test code changes — generated NOTICE/inventory license-status
-text aligned to the recorded policy). Prerequisite hand-off: M3-G
-readiness result [2026-12-23-m3-readiness.md](2026-12-23-m3-readiness.md)
-(merged via PR #84 at `8217312`).
+gates. Tested revision: PR #85 (`issue-67-agent`) working tree based on
+`e9f0509f5cbd74df1791711b7f81366d48d3377c` with this change's
+contract/docs/evidence and generated NOTICE/inventory license-status text
+edits applied (PR base main `82173122419f0b27a78ae55dd23e4d6b13533de5`,
+after PR #84 merged). The `make check` transcripts below were captured
+from that PR working tree, not from `8217312`. Prerequisite hand-off:
+M3-G readiness result
+[2026-12-23-m3-readiness.md](2026-12-23-m3-readiness.md) (merged via
+PR #84 at `8217312`).
 
 ## Reproduction
 

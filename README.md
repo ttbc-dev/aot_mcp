@@ -4,8 +4,10 @@ An MCP library for Ruby, designed with simplicity, explicit behavior, and
 native compilation compatibility in mind.
 
 **Status: M1 protocol core complete (2026-12-21); M2 stdio tool server
-modules implemented, M2 gate (#47) pending.** M0 feasibility validation
-completed 2026-12-16 with verdict CONDITIONAL GO
+complete (M2-H gate evidence 2026-12-21); M3 compatibility and
+distribution readiness PASS (2026-12-23); M4 initial OSS release
+preparation active (#67 contract; #68–#73 open, repository private).**
+M0 feasibility validation completed 2026-12-16 with verdict CONDITIONAL GO
 ([ADR 0005](docs/decisions/0005-m0-verdict-conditional-go.md)). M1
 delivered the in-memory protocol core — JSON codec, envelope
 classification and error envelopes, method payload contracts, schema
