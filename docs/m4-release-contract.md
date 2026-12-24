@@ -230,6 +230,17 @@ change may proceed:
   Agents and automated release jobs may prepare, verify, report and
   propose; they never self-approve or perform publication/visibility
   changes based solely on an issue or checklist.
+- **Maintainer checkpoints (explicit human review/approval before release)**:
+
+  | Checkpoint | Maintainer responsibility / required record | Timing |
+  | --- | --- | --- |
+  | License / copyright / notices | Confirm the MIT OR Apache-2.0 (TTBC) decisions, copyright holder, NOTICE/attribution separation; review #69 evidence that LICENSE files, per-file provenance and embedded Spinel/mruby/json notices are complete and consistent; no unknown/conflicting rights | Before #73 preflight GO and before any archive/source publication; #69 closure is a prerequisite to #70/#71/#72 |
+  | Public-history / provenance audit | Review the #70 public-surface/history/artifact audit; approve any restricted remediation and explicitly approve any irreversible history rewrite/deletion/redaction operation; confirm no unresolved exposure blocker remains | Before visibility change and #73 GO; sensitive findings reviewed privately, never copied into public issues/evidence |
+  | CI runner switch and release automation | Approve the #72 standard GitHub-hosted runner configuration (verify actual target architectures, least privilege, no secrets in public test gates) and confirm no active Blacksmith runner remains; review dry-run and negative-control evidence | Before #73 GO and before public-release execution; current #21 spend policy applies during preparation |
+  | Exact source / tag / version / release manifest | Confirm `v0.1.0` and exact tag, freeze commit/tree, version source, asset filenames, manifest fields and SHA256 digests; review #73 GO/BLOCKED recommendation and independent preflight review | At #73 candidate freeze; any later input change requires new freeze/evidence and reapproval |
+  | Visibility change and publishing | Give explicit approval naming exact version/tag/source commit, visibility change, release assets/digests and channels; authorize only supported GitHub mechanisms; no automatic visibility/publication or new external channel | Immediately before irreversible/public execution; absent approval => BLOCKED and repository stays private |
+  | Post-release verification | Review the recorded publication result and verification evidence (repo public, tag target, asset SHA256s, quickstart/entry point/package, docs/license links, public CI green); approve any follow-up release rather than mutating published assets | After authorized execution; record under `docs/results/` and update roadmap/README |
+
 - **Approval timing**:
   1. **Policy decisions** — recorded for release scope/version proposal,
      channels, v0.x breaking-change policy, license/copyright/NOTICE
