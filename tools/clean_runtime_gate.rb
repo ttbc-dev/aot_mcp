@@ -333,7 +333,7 @@ else
   detail = {
     "reason" => inv_status == "PASS" ? nil : File.binread(inventory_stderr).lines.first.to_s.strip,
     "inventory_status" => inv_doc && inv_doc["status"],
-    "runtime_objects" => inv_doc && inv_doc.dig("runtime_archive", "members")&.size,
+    "runtime_objects" => inv_doc && CleanRuntime.runtime_object_count(inv_doc),
     "generated_c_sources" => inv_doc && inv_doc["generated_c_sources"]&.size,
     "release_blockers" => inv_doc && inv_doc["release_blockers"],
     "inventory_file" => "embedded-inventory.json"

@@ -430,6 +430,44 @@ module NativeTest
                   doc["platform"].is_a?(Hash) && doc["compiler"]["version"].to_s.include?("fake-spinel"),
                   "report JSON records source tree/pins/cases/compiler for PASS")
 
+      # Rejected invocations must clear a pre-existing --report before
+      # argument/deadline validation so stale PASS evidence never survives.
+      stale_report = File.join(st, "stale-report.json")
+      File.write(stale_report, "{\"status\":\"PASS\"}\n")
+      rc = self.main(["--report", stale_report, "--bogus"])
+      report.call(rc == 2 && !File.exist?(stale_report),
+                  "unknown flag clears pre-existing --report (no stale PASS)")
+      File.write(stale_report, "{\"status\":\"PASS\"}\n")
+      _o, _e, cli_st = Open3.capture3(RbConfig.ruby, File.expand_path(__FILE__),
+                                      "--report", stale_report, "--root")
+      report.call(cli_st.exitstatus == 2 && !File.exist?(stale_report),
+                  "missing option value clears pre-existing --report")
+      File.write(stale_report, "{\"status\":\"PASS\"}\n")
+      old_deadline = ENV["NATIVE_TEST_COMPILE_DEADLINE"]
+      begin
+        ENV["NATIVE_TEST_COMPILE_DEADLINE"] = "bogus"
+        rc = self.main(["--report", stale_report])
+      ensure
+        if old_deadline.nil?
+          ENV.delete("NATIVE_TEST_COMPILE_DEADLINE")
+        else
+          ENV["NATIVE_TEST_COMPILE_DEADLINE"] = old_deadline
+        end
+      end
+      report.call(rc == 2 && !File.exist?(stale_report),
+                  "invalid deadline clears pre-existing --report")
+      File.write(stale_report, "{\"status\":\"PASS\"}\n")
+      loader = 'load ARGV.shift; module NativeTest; def self.self_test; 0; end; end; exit NativeTest.main(["--self-test", "--report", ARGV.shift])'
+      _o, _e, st_self = Open3.capture3(RbConfig.ruby, "-e", loader,
+                                      File.expand_path(__FILE__), stale_report)
+      report.call(st_self.exitstatus.zero? && !File.exist?(stale_report),
+                  "--self-test --report clears pre-existing --report")
+      dir_report = File.join(st, "report-dir")
+      FileUtils.mkdir_p(dir_report)
+      rc_dir = self.main(["--report", dir_report, "--bogus"])
+      report.call(rc_dir == 2 && File.directory?(dir_report),
+                  "non-file --report path does not crash rejected invocation")
+
       # Source closure maps repo layout to packaged layout (session
       # rename; repo-only examples/README.md excluded).
       clear.call
@@ -453,7 +491,31 @@ module NativeTest
     fail_count.zero?
   end
 
+  def self.preclear_report_argument(argv)
+    value_flags = ["--spinel", "--root", "--out"]
+    i = 0
+    while i < argv.length
+      arg = argv[i]
+      if arg == "--report"
+        value = argv[i + 1]
+        if value && !value.empty?
+          begin
+            FileUtils.rm_f(File.expand_path(value))
+          rescue SystemCallError
+            nil
+          end
+        end
+        i += 2
+      elsif value_flags.include?(arg)
+        i += 2
+      else
+        i += 1
+      end
+    end
+  end
+
   def self.main(argv)
+    preclear_report_argument(argv)
     return self_test ? 0 : 1 if argv.delete("--self-test")
 
     require_mode = argv.delete("--require") ? true : false
@@ -495,7 +557,6 @@ module NativeTest
       return 2
     end
 
-    FileUtils.rm_f(report) if report
     spinel = resolve_spinel(spinel, root)
     result = run(root: root, spinel: spinel, outdir: outdir,
                  compile_deadline: compile_deadline, run_deadline: run_deadline,

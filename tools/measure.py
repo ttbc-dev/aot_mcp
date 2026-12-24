@@ -123,6 +123,14 @@ def remove_stale_output(path: str) -> None:
         pass
 
 
+def rss_helper_cc() -> str | None:
+    """Resolve the C compiler used only by the Linux RSS helper."""
+    cc = os.environ.get("MEASURE_CC", "cc")
+    if "/" in cc:
+        return cc if os.path.isfile(cc) and os.access(cc, os.X_OK) else None
+    return shutil.which(cc)
+
+
 def build_rss_helper() -> str:
     """Compile tools/rss_helper.c into a fresh temp dir and return its path.
 
@@ -135,7 +143,7 @@ def build_rss_helper() -> str:
     if not os.path.isfile(source):
         raise MeasureError(f"RSS helper source missing: {source}")
     cc = os.environ.get("MEASURE_CC", "cc")
-    cc_path = shutil.which(cc) if "/" not in cc else (cc if os.path.isfile(cc) and os.access(cc, os.X_OK) else None)
+    cc_path = rss_helper_cc()
     if not cc_path:
         raise MeasureError(f"C compiler unavailable for RSS helper: {cc!r}")
     dir_ = tempfile.mkdtemp(prefix="measure-rss-helper-")
@@ -1893,27 +1901,36 @@ def self_test() -> int:
                after_fds <= before_fds + 2,
                f"before={before_fds} after={after_fds}")
 
-    with tempfile.TemporaryDirectory(prefix="measure-helper-") as helper_work:
-        helper = build_rss_helper()
-        sample = run_batch_sample([sys.executable, "-c", "pass"], None, 5.0, helper_work,
-                                  rss_helper=helper)
-        report("RSS helper reports positive child ru_maxrss", isinstance(sample["max_rss_raw"], int) and sample["max_rss_raw"] > 0,
-               f"raw={sample['max_rss_raw']!r}")
-        report("RSS helper preserves non-zero child exit",
-               run_batch_sample([sys.executable, "-c", "raise SystemExit(3)"], None, 5.0,
-                                helper_work, rss_helper=helper)["exit"] == 3)
-        sleep_sample = run_batch_sample([sys.executable, "-c", "import time; time.sleep(0.05)"],
-                                        None, 5.0, helper_work, rss_helper=helper)
-        report("helper-launched target duration is wall-time bounded",
-               sleep_sample["wall_ms"] >= 45.0 and sleep_sample["wall_ms"] < 1000.0,
-               f"wall_ms={sleep_sample['wall_ms']}")
-        legacy_started = time.perf_counter()
-        legacy = run_sample_legacy([sys.executable, "-c", "import time; time.sleep(5)"],
-                                   None, 0.3, helper_work, helper)
-        legacy_elapsed = time.perf_counter() - legacy_started
-        report("legacy slice timeout kills helper process group within deadline",
-               legacy_elapsed < 3.0 and legacy["exit"] != 0,
-               f"elapsed={legacy_elapsed:.2f}s exit={legacy['exit']}")
+    if not sys.platform.startswith("linux"):
+        print("  skip RSS helper checks (Linux-only helper; not used on this platform)")
+    elif not rss_helper_cc():
+        print("  skip RSS helper checks (C compiler unavailable)")
+    else:
+        with tempfile.TemporaryDirectory(prefix="measure-helper-") as helper_work:
+            try:
+                helper = build_rss_helper()
+            except MeasureError as e:
+                report("RSS helper builds", False, str(e))
+            else:
+                sample = run_batch_sample([sys.executable, "-c", "pass"], None, 5.0, helper_work,
+                                          rss_helper=helper)
+                report("RSS helper reports positive child ru_maxrss", isinstance(sample["max_rss_raw"], int) and sample["max_rss_raw"] > 0,
+                       f"raw={sample['max_rss_raw']!r}")
+                report("RSS helper preserves non-zero child exit",
+                       run_batch_sample([sys.executable, "-c", "raise SystemExit(3)"], None, 5.0,
+                                        helper_work, rss_helper=helper)["exit"] == 3)
+                sleep_sample = run_batch_sample([sys.executable, "-c", "import time; time.sleep(0.05)"],
+                                                None, 5.0, helper_work, rss_helper=helper)
+                report("helper-launched target duration is wall-time bounded",
+                       sleep_sample["wall_ms"] >= 45.0 and sleep_sample["wall_ms"] < 1000.0,
+                       f"wall_ms={sleep_sample['wall_ms']}")
+                legacy_started = time.perf_counter()
+                legacy = run_sample_legacy([sys.executable, "-c", "import time; time.sleep(5)"],
+                                           None, 0.3, helper_work, helper)
+                legacy_elapsed = time.perf_counter() - legacy_started
+                report("legacy slice timeout kills helper process group within deadline",
+                       legacy_elapsed < 3.0 and legacy["exit"] != 0,
+                       f"elapsed={legacy_elapsed:.2f}s exit={legacy['exit']}")
 
     print(f"measure self-test: {passed} ok / {failed} bad")
     return 0 if failed == 0 else 1

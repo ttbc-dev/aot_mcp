@@ -132,16 +132,29 @@ distribution commits included: #79 (request-ID lifetime cap removal),
     (ephemeral paths; candidate identity same, PASS), while
     `m3-readiness-report.json` and `{macos15,linux}/evidence-aggregate.json`
     are the tracked-path report/aggregates and are the ones preserving
-    the committed evidence identity. The underlying gate report files
-    were copied byte-for-byte from the CI artifacts; only the aggregate
-    report path strings differ.
+    the committed evidence identity. The underlying per-target gate
+    report files (`manifest.json` and `gate-*.json`) were copied
+    byte-for-byte from the CI artifacts. Re-aggregating against the
+    tracked paths rewrote the aggregate report path strings and
+    `recorded_at` (`2026-12-24T00:51:45Z` for the tracked aggregates vs
+    `2026-12-24T00:49:22Z` recorded in the CI readiness report), so the
+    tracked aggregate JSON hashes differ from the CI job's ephemeral
+    aggregates as well; candidate identity and check verifications are
+    unchanged.
 - Harness revision: candidate artifacts and their per-target evidence
   were produced at source commit
   `fba0d6110451ff98a1200bd1c418d0d8bfadded3` (CI run 51473833332); the
   later readiness-gate hardening commit `c4a7069` (candidate commit
-  ancestry binding) was verified against those same CI artifacts, and
-  subsequent commits in this PR change only result
-  documentation/evidence files. The packaged `lib/**` + `examples/**`
+  ancestry binding) was verified against those same CI artifacts.
+  Subsequent review-fix commits in this PR also change harness/test
+  files (`tools/native_test.rb`, `tools/measure.py`,
+  `tools/clean_runtime_lib.rb`, `tools/clean_runtime_gate.rb`,
+  `test/cruby_only/clean_runtime_test.rb`,
+  `test/cruby_only/measurement_test.rb`) and result docs/evidence; the
+  candidate artifacts and per-target evidence remain bound to `fba0d61`
+  (the M3-G Darwin details `runtime_objects` field is corrected in place
+  to 41 to match the already-recorded 41 object members; no candidate
+  binary or packaged source changed). The packaged `lib/**` + `examples/**`
   source tree remains
   `021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2`.
 - Authored inputs/provenance: all new tooling is original code — plain
@@ -309,13 +322,17 @@ runtime-overhead or CRuby-consumer comparison is inferred.
 - Verifier/harness negative controls exercised in this candidate run:
   `dist_evidence` 38+ self-tests, `dist_verify` 44 controls,
   `dist_wire_driver` 42 controls, M2-H wire 25 controls,
-  clean-runtime 18 controls per target, measurement 19 controls per
-  target, `measure.py --self-test` 53/53 (including RSS helper and
-  legacy timeout checks), `measure_gate.rb --self-test` 21/21,
-  `native_test.rb --self-test` 17/17 (including packaged source closure
-  report mapping), `m3_readiness_gate.rb --self-test` 6/6 and
-  `m3_readiness_test.rb` 33/33 CLI controls. Gate results are PASS on
-  both required targets and local macOS.
+  clean-runtime 19 controls per target, measurement 19 controls per
+  target, `measure.py --self-test` 53/53 on Linux CI (including RSS
+  helper and legacy timeout checks) and 49/49 on Darwin legs (Linux-only
+  RSS helper checks skipped), `measure_gate.rb --self-test` 21/21,
+  `native_test.rb --self-test` 22/22 (including packaged source closure
+  report mapping and stale `--report` clearing), `m3_readiness_gate.rb`
+  `--self-test` 6/6 and `m3_readiness_test.rb` 33/33 CLI controls. Gate
+  results are PASS on both required targets and local macOS. Counts are
+  for the current harness after the review fixes below; the archived
+  candidate-run logs record the corresponding PASS lines from the
+  `fba0d61` run with its then-current control counts.
 - Independent review of verifier negative controls and candidate
   evidence (PR #84 shadow review across review rounds): all findings
   were fixed and are dispositioned:
@@ -381,6 +398,33 @@ runtime-overhead or CRuby-consumer comparison is inferred.
       candidate `artifact_source_git_commit` to be an ancestor of the
       checkout HEAD (and source tree matches), rejecting arbitrary
       fabricated commits; negative control added (33/33 CLI controls).
+  16. **🔵 Embedded inventory scope wording**: historical M3-E inventory
+      artifacts are now scoped explicitly to the three `ad4c10d`
+      candidates, with the M3-G `fba0d61` artifacts referenced separately.
+  17. **🔵 Aggregate hash difference description**: docs now state that
+      re-aggregation rewrote report paths and `recorded_at` (so aggregate
+      JSON hashes differ from CI job aggregates) while the underlying
+      gate report files were copied byte-for-byte.
+  18. **🟡 Darwin `runtime_objects` count**: clean-runtime gate now
+      counts `.o` object members only, excluding Darwin's `__.SYMDEF
+      SORTED` archive metadata; M3-G local/macos15 details corrected
+      from 42 to 41 with a cross-artifact consistency control.
+  19. **🔴 `measure.py --self-test` compiler requirement**: RSS helper
+      self-tests now run only on Linux with an available compiler and
+      print an explicit skip otherwise; an unavailable `MEASURE_CC` no
+      longer raises an uncaught error from `make check`.
+  20. **🔴 `native_test.rb --report` stale output**: `--report PATH` is
+      pre-cleared before argument/deadline validation and before the
+      `--self-test` shortcut so rejected invocations (unknown flag,
+      missing option value, invalid deadline) cannot leave a stale PASS
+      report and non-file report paths do not crash argument handling;
+      regression controls added (22/22 self-tests).
+  21. **🔵 Harness revision provenance wording**: the results doc now
+      states that later review-fix commits also change harness/test
+      files while candidate artifacts and per-target evidence remain
+      bound to `fba0d61`, and that reported control counts are for the
+      current harness (archived candidate-run logs preserve the
+      then-current PASS lines).
   No finding was silently waived; all review threads are addressed with
   tests or tracked evidence.
 

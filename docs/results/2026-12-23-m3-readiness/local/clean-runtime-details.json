@@ -83,7 +83,7 @@
     "embedded-component-inventory": {
       "reason": null,
       "inventory_status": "BLOCKERS_RECORDED",
-      "runtime_objects": 42,
+      "runtime_objects": 41,
       "generated_c_sources": 24,
       "release_blockers": [
         "ruby-mcp product library + reference consumer (repo lib/**, examples/**): candidate-only; no redistribution authorization",
