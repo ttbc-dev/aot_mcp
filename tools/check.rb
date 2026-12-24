@@ -201,6 +201,21 @@ def check_dist_name
          "dist_name.sh version == RubyMCP::VERSION", "resolver=#{resolver.inspect} constant=#{constant.inspect}")
 end
 
+# Ordinary CRuby consumption of the frozen public consumer API
+# (M4-B, issue #68): a separate process with --disable-gems and only the
+# checkout lib/ on the load path drives a documented-API-only consumer,
+# and the same check enforces static loading / no metaprogramming in
+# lib/. Runs under the interpreter under test.
+def check_public_api_consumption
+  out, status = Open3.capture2e(
+    { "RUBY" => RUBY }, RUBY,
+    File.join(ROOT, "test/cruby_only/public_api_consumption_test.rb"),
+    chdir: ROOT
+  )
+  report(status.success?, "public API CRuby consumption (--disable-gems)",
+         status.success? ? nil : out.lines.last&.strip)
+end
+
 def check_doc_links
   docs = Dir.glob(File.join(ROOT, "{README,AGENTS,CONTRIBUTING,THIRD_PARTY}.md")) +
          Dir.glob(File.join(ROOT, "docs/**/*.md")) +
@@ -284,6 +299,7 @@ check_product_tests
 check_pins
 check_dist_name
 check_tool_selftests
+check_public_api_consumption
 check_doc_links
 
 puts

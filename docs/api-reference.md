@@ -1,0 +1,330 @@
+# RubyMCP v0.x public API reference
+
+Status: **frozen for the v0.x line**, 2026-12-24
+([issue #68](https://github.com/ttbc-dev/ruby-mcp/issues/68)).
+Reference revision: `v0.1` (first authored version; applies to the
+`v0.1.0` release proposal and subsequent 0.x releases unless a later
+release-note migration entry says otherwise). The reviewed decision is
+[ADR 0006](decisions/0006-v0x-public-consumer-api-freeze.md). The
+normative wire/protocol behavior remains
+[protocol-core.md](protocol-core.md); the server behavior contract is
+[server-contract.md](server-contract.md).
+
+This file is the **authoritative list of supported public surface**.
+Every constant, class, module, method, outcome or attribute that is not
+explicitly listed under "Supported public surface" below is **internal**
+and has no stability guarantee — even when Ruby leaves it visible or
+callable. Internal methods may be removed or changed without a release
+note entry.
+
+`RubyMCP::VERSION` is currently `0.0.0` in the repository and is updated
+to the approved release version by M4-G (#73) before the release
+candidate is frozen. The value is not a stability guarantee of this
+reference; the reference revision (`v0.1`) is.
+
+## Compatibility policy
+
+- **v0.x stability**: breaking changes are permitted during 0.x but must
+  be documented in the release notes/CHANGELOG with migration notes.
+  Patch releases preserve the documented behavior of the same 0.x line;
+  minor releases may contain breaking changes. This follows
+  [m4-release-contract.md](m4-release-contract.md) §4.
+- **Runtime/platform support**: CRuby 3.4.x and 4.0.x (tested patches in
+  [pins/toolchain.json](pins/toolchain.json); separate CRuby 4.0.10
+  `--enable-frozen-string-literal` language oracle per
+  [ADR 0004](decisions/0004-runtime-compatibility-and-oracles.md)) and
+  the pinned Spinel native targets (macOS 15 arm64 and Ubuntu 24.04
+  x86-64). No support claim is made outside those; passing on one oracle
+  never implies another.
+- **Independent implementation**: no compatibility with the official
+  MCP Ruby SDK, any other MCP SDK, or an unverified Ruby runtime is
+  claimed. The pinned Ruby SDK and MCP Inspector are harness-only real
+  clients.
+- **Protocol subset**: MCP 2025-11-25 stdio tools server only.
+  `initialize`, `notifications/initialized`, `ping`, `tools/list`,
+  `tools/call`, `notifications/cancelled` (observed, non-interrupting),
+  text content only, single-page `tools/list`, no tasks. No HTTP/SSE,
+  OAuth, client features, resources/prompts/sampling, or newer protocol
+  generation.
+- **Same source, static structure**: one Ruby source runs on CRuby and
+  compiles with the pinned Spinel. `lib/` contains no `eval`,
+  `method_missing` dispatch, runtime code generation, dynamic require,
+  `autoload`, reflection-driven handler lookup or engine-specific fork.
+  Runtime dependencies: zero (only Ruby stdlib `json`).
+- **Execution model and limits**: synchronous single-reader/
+  single-writer stdio serving. `ping` during long/blocked handler work,
+  cancellation during work, and EOF observation while a handler runs
+  are not prompt/concurrent; there is no library-enforced handler
+  deadline. Completed request-ID reuse is not detected (a client MUST
+  NOT reuse an ID in a session; the server offers no lifetime replay
+  protection). Consumers own access control, rate limits and result
+  sizing. These are disclosed support limits, not features to upgrade
+  silently.
+
+## Consumer entry point and representations
+
+### Loading
+
+```ruby
+# With lib/ on the load path:
+require "ruby_mcp"
+
+# Or, in-tree/relative consumer:
+require_relative "lib/ruby_mcp"
+```
+
+`lib/ruby_mcp.rb` is the only supported top-level entry file. Loads are
+static `require_relative` declarations plus the stdlib `json` require.
+
+### `RubyMCP::VERSION`
+
+A `String` in `x.y.z` form. Used by the example server as
+`serverInfo.version` and by packaging as the authoritative version
+source (`lib/ruby_mcp/version.rb`).
+
+### `RubyMCP::Server`
+
+| Method | Contract |
+| --- | --- |
+| `Server.new(server_info:, instructions: nil)` | Validates `server_info` (or a `Payload::Implementation`) and optional `instructions` eagerly through M1 `InitializeResult` construction and the 1 MiB initialize-result bound. Invalid metadata raises `ArgumentError` before any MCP message is read or written. Creates an empty registry. |
+| `#register(declaration, handler)` | Atomically validates the Tool declaration and handler contract before changing state. Returns `nil` on success; raises the documented `ToolRegistry::*Error` subclasses on rejection with state unchanged. |
+| `#seal` | Seals the registry against registration; repeated calls are harmless and return `nil`. Rechecks the complete `tools/list` preflight. |
+| `#sealed?` | Returns `true` after seal, `false` before. |
+| `#serve_stdio(input: $stdin, output: $stdout)` | Serves exactly one connection until EOF or a fatal I/O failure. Requires a sealed registry (`ArgumentError` otherwise, before reading input). Uses a fresh `Session::Lifecycle` and `Session::RequestTracker` per call. Returns `0` on clean EOF and `1` on unrecoverable read failure, write/flush failure, short write or broken pipe. Writes only complete JSON-RPC envelopes followed by one LF; writes nothing for notifications, inbound responses, or an unterminated EOF tail; never writes diagnostics to stdout. |
+
+`#registry` and all private methods are internal.
+
+The injectable `input` stream must implement
+`readpartial(max_bytes)` (raise `EOFError` at end of input); `output`
+must implement `write(String)` returning the number of bytes written
+and `flush`. The defaults are `$stdin`/`$stdout`. Streams are consumer-
+supplied plumbing, not a wire protocol extension.
+
+### Handler contract
+
+A handler is any statically instantiated object with one public
+`call(arguments)` method:
+
+- Signature: one positional argument slot (`arity == 1`, or optional/
+  variadic with at most one required positional parameter) and no
+  required keyword parameter. Private `call`, zero/two-required-
+  positional signatures, and required-keyword signatures are rejected
+  with `ToolRegistry::InvalidHandlerError`.
+- `arguments` is the M1-validated, deeply frozen module-owned copy of
+  the admitted argument tree. Missing `arguments` is normalized to a
+  fresh frozen `{}` per invocation. Mutating it anywhere raises
+  `FrozenError` and never reaches the caller's frame.
+- Return either a `CallToolResult`-shaped `Hash` or a
+  `RubyMCP::Protocol::Payload::CallToolResult` value.
+- Raise `StandardError` to report a tool-execution failure. The server
+  maps it to the in-band `isError: true` result with the fixed text
+  `Tool execution failed`; exception class/message/backtrace never
+  reach the wire.
+- Consumer classes are plain objects (they do not need to subclass a
+  library class). Handlers are held by reference; the consumer owns
+  their state. One handler runs at a time in the synchronous loop.
+  Handlers must not write to stdout; use stderr for diagnostics.
+- Rejecting an invalid handler or declaration is atomic: neither the
+  registry index nor the insertion-ordered metadata changes.
+
+### Tool declaration / metadata representation
+
+`register` takes a Tool declaration `Hash` with String keys. Supported
+members:
+
+| Member | Rule |
+| --- | --- |
+| `name` | Required String, 1–128 characters, only `[A-Za-z0-9_.-]`; unique within one registry. |
+| `title`, `description` | Optional Strings. |
+| `inputSchema` | Required object-root JSON Schema declaration in the bounded 2020-12 subset. |
+| `outputSchema` | Optional object-root declaration in the same subset. |
+| `annotations` | Optional object: `title` String; booleans `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint` (explicit `false` preserved). |
+| `icons` | Optional array of `{ "src" => String, "mimeType"?, "sizes"?, "theme"? }` (`theme` `"light"`/`"dark"`). |
+| `execution` | Optional; only `taskSupport: "forbidden"` (or absent/`{}`) is accepted. Task-augmented execution is outside the subset and fails explicitly. |
+| `_meta` | Optional object with String keys; values passed through uninterpreted. |
+
+Unknown Tool/annotation/execution members and unsupported schema
+keywords/dialects fail explicitly (`UnsupportedDeclarationError`), never
+silently ignored. Malformed shapes fail with `InvalidDeclarationError`.
+The registry owns a deep canonical, deeply frozen copy of the accepted
+metadata (`Payload::ToolMetadata`) — later caller mutation of the
+declaration cannot change `tools/list` or lookup results.
+
+`Payload::ToolMetadata` exposes the frozen canonical view:
+`name`, `title`, `description`, `input_schema`, `output_schema`,
+`annotations`, `icons`, `execution`, `meta` and `to_h` (wire-ready
+String keys, absent optionals omitted).
+
+### Schema representation and bounds
+
+`inputSchema` and `outputSchema` use the library's bounded JSON Schema
+2020-12 subset ([protocol-core.md](protocol-core.md) §8):
+
+- Accepted assertion keywords: `type` (including union arrays),
+  `properties`, `required`, `additionalProperties` (boolean or
+  subschema), `items` (single subschema), `enum`, `const`, `minimum`,
+  `maximum`, `minLength`, `maxLength`, `minItems`, `maxItems`.
+- Tolerated annotations: `title`, `description`, `default`, and root
+  `$schema` (the canonical 2020-12 URI). Any other keyword or dialect is
+  rejected explicitly.
+- Declaration bounds: maximum depth 64, 10,000 subschemas, JSON
+  container depth 256, 100,000 JSON values. Tool schema roots must be
+  objects declaring `type: "object"`.
+- Instance validation bounds: 5,000 work units, at most 100 errors,
+  instance depth 100, evaluation depth 64. Over-bound evaluation fails
+  closed (`BudgetExceeded` / sanitized `-32603`), never truncates
+  silently.
+
+### `CallToolResult` representation and errors
+
+A handler returns either a Hash with these String keys or the
+equivalent frozen `Payload::CallToolResult` object:
+
+| Member | Rule |
+| --- | --- |
+| `content` | Required array of text blocks. Supported block: `{ "type" => "text", "text" => String }` with optional typed `annotations` (`audience` array of `"user"`/`"assistant"`, `priority` number 0..1, `lastModified` String) and optional `_meta` object. `image`/`audio`/`resource_link`/`resource` are explicit unsupported variants. |
+| `structuredContent` | Optional JSON object. Required and must conform to `outputSchema` on a non-error result when the tool declares `outputSchema`. Explicit `isError: true` results are exempt. |
+| `isError` | Optional boolean; explicit `false` preserved. |
+| `_meta` | Optional object with String keys. |
+
+Wire channel mapping (fixed by the protocol boundary):
+
+| Condition | Reply |
+| --- | --- |
+| Schema-invalid arguments | Result `isError: true` + text `Invalid arguments for tool <name>: <instance_path> (<keyword>)`; handler not invoked. |
+| Handler raises `StandardError` | Result `isError: true` + text `Tool execution failed`; no exception detail on the wire. |
+| Malformed result, unsupported content variant, missing/nonconforming `structuredContent` with `outputSchema`, or unencodable result | Sanitized `-32603` (`Internal error`); invalid value never serialized. |
+| Unknown tool name, malformed `tools/call` params, task-augmented call, invalid `tools/list` cursor, unknown method | `-32602` / `-32601` protocol error with exact ID, no `data`; handler not invoked. |
+| Notification (any method/payload) or inbound response-shaped frame | Silence (zero bytes). |
+
+## Supported public surface
+
+### Primary consumer surface
+
+| Symbol | Supported entry points |
+| --- | --- |
+| `RubyMCP::VERSION` | constant (String `x.y.z`). |
+| `RubyMCP::Server` | `.new(server_info:, instructions: nil)`, `#register(declaration, handler)`, `#seal`, `#sealed?`, `#serve_stdio(input: $stdin, output: $stdout)`; handler contract and metadata/result representations above. |
+| `RubyMCP::ToolRegistry` | `.new`, `#register`, `#seal`, `#sealed?`, `#list`, `#lookup`, `#names`, `#size`, `#list_result`; constants `MAX_TOOLS = 256`, `MAX_LIST_BYTES = 1_048_576`; error classes `Error`, `SealedError`, `DuplicateNameError`, `InvalidDeclarationError`, `UnsupportedDeclarationError`, `InvalidHandlerError`, `LimitExceededError` (`SealedError` etc. are `Error` subclasses). |
+| Example consumer pattern | [examples/stdio_server.rb](../examples/stdio_server.rb) plus [examples/stdio_server/tools/](../examples/stdio_server/tools/) (`echo`, `status`, `word_count`). Adding a tool requires a new class with `call(arguments)` and one `register` line in the consumer entry point; no protocol/transport/registry edits. |
+
+`ToolRegistry` behavior: insertion order is stable; `#list` is a frozen
+Array of canonical frozen `Payload::ToolMetadata`; `#lookup` returns
+the canonical metadata on exact-name hit or `nil`; `#names` is a frozen
+Array of names in insertion order; `#size` is the tool count;
+`#list_result` returns the validated single-page
+`Payload::ListToolsResult` without `nextCursor`. Registration rejects
+duplicate names, invalid/unsupported declarations, invalid handlers,
+over-256 tools and a `tools/list` result over 1 MiB atomically.
+`#handler_for` is an internal dispatch seam and is not part of this
+contract.
+
+### Supported library building blocks (advanced)
+
+The following modules are supported for advanced in-process integration
+and are frozen under the same v0.x policy at the method/constant level
+listed here. In each module only the listed entry points, documented
+outcome/value readers and listed constants are supported; all other
+helpers are internal.
+
+| Module | Supported entry points / constants / outcomes |
+| --- | --- |
+| `RubyMCP::ToolDispatch` | `.new(registry:, server_info:, instructions: nil)`, `#handle_classified(classified)` (returns `Protocol::Boundary::Reply` or `Silence`). Requires a real sealed `ToolRegistry` and valid server metadata; raises `ArgumentError` otherwise. `#registry`, `#surface`, `#handler_adapter` and `ToolDispatch::HandlerAdapter` are internal implementation seams. |
+| `RubyMCP::Transport::Stdio` | `.new(input:, output:)`, `#read_outcome` (returns `Frame` with `#text`, `OversizeFrame`, `InvalidEncoding` with `#reason`, `EndOfInput`, or `ReadFailure`), `#write_message(message)` (returns `nil`; raises `InvalidOutput` before writing for an invalid message and `WriteFailure` on short write/write/flush failure; never retries after a possibly partial write); constants `MAX_FRAME_BYTES = 1_048_576`, `READ_CHUNK_BYTES = 4_096`, `MAX_OUTPUT_BYTES = 8_388_608`; error classes `Error`, `InvalidOutput < Error`, `WriteFailure < Error`. `#pending_bytesize` is an internal diagnostic. |
+| `RubyMCP::Session::Lifecycle` | `.new(server_info:, instructions: nil)`, `#admit_request(request)`, `#commit_initialize(pending)`, `#route_notification(notification)`, `#route_response(response)`, `#close`; queries `#state`, `#fresh?`, `#initialize_accepted?`, `#ready?`, `#closed?`, `#negotiated_version`, `#client_info`, `#client_capabilities`; constants `FRESH`, `INITIALIZE_ACCEPTED`, `READY`, `CLOSED`, `MAX_INITIALIZE_RESULT_BYTES = 1_048_576`, `DUPLICATE_INITIALIZE_MESSAGE = "Server already initialized"`; outcome classes `Admitted`, `InitializePending`, `Result`, `Error`, `Silent`, `Closed` with their documented readers/predicates (`method_name`, `result`, `code`, `id`, `message`, `reason`, `accepted?`, `pending?`, `silent?`, `negotiated_version`, `offered_version`, `client_info`, `client_capabilities`). Transitions accept only their classified `Envelope` outcome and raise `ArgumentError` otherwise. |
+| `RubyMCP::Session::RequestTracker` | `.new`, `#record(request)`, `#start(request, progress_token: nil)`, `#discard(request)`, `#finish(id)`, `#route_notification(notification)`, `#route_response(response)`, `#close`; queries `#active`, `#active?`, `#pending?`, `#pending_id`, `#closed?`; constants `MAX_ID_BYTES = 1_048_576`, `NON_CANCELLABLE = "non-cancellable"`; outcome classes `ActiveRequest`, `Recorded`, `Started`, `Rejected`, `Released`, `NotActive`, `Ignored`, `CancellationObserved`, `Closed` with documented readers/predicates (`id`, `active`, `code`, `reason`, `method_name`, `progress_token`, `cancellation_requested?`, `execution_policy`, `accepted?`, `silent?`). `ActiveRequest#with_cancellation_requested` and direct construction of outcome classes are internal. |
+| `RubyMCP::Protocol::JSONCodec` / `RubyMCP::Protocol::CodecError` | `JSONCodec.decode(input)`, `JSONCodec.encode(value)`, constants `MAX_DEPTH = 100`, `MAX_VALUE_COUNT = 1_000_000`; malformed/unencodable input raises `RubyMCP::Protocol::CodecError` (not a `JSON::*` class). |
+| `RubyMCP::Protocol::Envelope` | Constants `PARSE_ERROR`, `INVALID_REQUEST`, `METHOD_NOT_FOUND`, `INVALID_PARAMS`, `INTERNAL_ERROR`, `MESSAGES`, `RPC_PREFIX`, `JSONRPC_VERSION`; `classify(value)`, `process(text)`, `result_envelope(id, result)`, `error_envelope(code, message = nil, id: nil, data: nil)`, `parse_error`, `invalid_request(id: nil)`, `method_not_found(id)`, `invalid_params(id, data: nil)`, `internal_error(id, data: nil)`, `reply_json(envelope)`; outcome classes `Request` (`id`, `method_name`, `params`), `Notification` (`method_name`, `params`), `InboundResponse` (`well_formed?`, `id`, `result`, `error`), `Invalid` (`code`, `reason`, `id`, `reply`). |
+| `RubyMCP::Protocol::Payload` | Constants `PROTOCOL_VERSION = "2025-11-25"`, `MAX_TOOL_NAME_LENGTH = 128`; `contract_for(method_name)`; validators/builders `validate_initialize_params`, `build_initialize_result`, `validate_initialize_result`, `validate_initialized_params`, `validate_cancelled_params`, `validate_ping_params`, `build_empty_result`, `validate_empty_result`, `validate_list_tools_params`, `build_list_tools_result`, `validate_list_tools_result`, `validate_tool`, `build_tool`, `validate_call_tool_params`, `build_call_tool_result`, `validate_call_tool_result`; outcome classes `MethodContract` (`method_name`, `kind`, `request?`, `notification?`), `UnsupportedMethod` (`method_name`), `InvalidParams` (`path`, `reason`), `InvalidResult` (`path`, `reason`), `Unsupported` (`path`, `reason`); typed payload value classes `Icon`, `Implementation`, `Annotations`, `ToolAnnotations`, `TextContent`, `InitializeParams`, `InitializeResult`, `InitializedParams`, `CancelledParams`, `PingParams`, `EmptyResult`, `ListToolsParams`, `ListToolsResult`, `ToolMetadata`, `CallToolParams`, `CallToolResult` with documented readers and `to_h`. Direct construction of these value/outcome classes is internal unless documented as a builder input; use validators/builders. |
+| `RubyMCP::Protocol::Boundary` | Constants `ARGUMENT_ERROR_PREFIX`, `HANDLER_ERROR_TEXT`, `SILENCE_NOTIFICATION`, `SILENCE_INBOUND_RESPONSE`; `handle_text(text, surface)`, `handle_value(value, surface)`, `handle_classified(classified, surface)`; outcome classes `Reply` (`envelope`, `json`, `error?`) and `Silence` (`reason`); `Handler` (subclass and implement `invoke(name, arguments)`; default raises `HandlerContractError`); `HandlerContractError < StandardError`; `Surface.new(server_info:, tools:, handler:, instructions: nil)` with readers `server_info`, `instructions`, `tools`, `handler` (eagerly validates tool declarations, unique names, metadata and handler class). |
+| `RubyMCP::Schema::Definition` | Constant `DIALECT = "https://json-schema.org/draft/2020-12/schema"`, bounds `MAX_DEPTH = 64`, `MAX_SUBSCHEMAS = 10_000`, `MAX_JSON_DEPTH = 256`, `MAX_JSON_VALUES = 100_000`; `declare(value)`, `declare_tool_root(value)`; outcomes `Accepted` (`schema`), `Invalid` (`path`, `reason`), `Unsupported` (`path`, `reason`). |
+| `RubyMCP::Schema::Validator` | Constants `MAX_EVALUATION_DEPTH = 64`, `MAX_INSTANCE_DEPTH = 100`, `MAX_WORK = 5_000`, `MAX_ERRORS = 100`; `validate(declaration, instance)`, `validate_tool(declaration, instance)`; outcomes `Valid`, `Invalid` (`errors`), `Error` (`instance_path`, `schema_path`, `keyword`, `reason`), `InvalidDefinition` (`path`, `reason`, `kind`), `BudgetExceeded` (`unit`, `limit`, `path`, `reason`). |
+
+## Public errors
+
+Expected protocol failures are **returned as typed outcomes or wire
+replies**, not raised as exceptions. Exceptions are reserved for
+programmer/configuration errors, local I/O failures at the transport
+boundary, and explicit registry rejection:
+
+| Exception class | Raised by | Meaning |
+| --- | --- | --- |
+| `ArgumentError` | `Server.new` / `#serve_stdio`; `ToolDispatch.new`; `Lifecycle` transitions with a non-`Envelope` outcome; `RequestTracker` transitions with the wrong outcome class or a non-String/Integer progress token; `Boundary::Surface.new`; `Envelope`/`JSONCodec` builders given invalid arguments. | Misconfiguration or programmer error, not a wire condition. |
+| `RubyMCP::ToolRegistry::SealedError` | `register` after `seal` | Registry is sealed. |
+| `RubyMCP::ToolRegistry::DuplicateNameError` | `register` with an existing name | Tool names are unique per registry. |
+| `RubyMCP::ToolRegistry::InvalidDeclarationError` | `register` with malformed metadata/schema | Declaration failed M1 validation; state unchanged. |
+| `RubyMCP::ToolRegistry::UnsupportedDeclarationError` | `register` with valid but unsupported metadata/schema feature | Explicit subset rejection; state unchanged. |
+| `RubyMCP::ToolRegistry::InvalidHandlerError` | `register` with an object lacking the public `call(arguments)` contract | Handler contract rejected; state unchanged. |
+| `RubyMCP::ToolRegistry::LimitExceededError` | `register`/`seal` exceeding 256 tools or 1 MiB `tools/list` | Bounded registry/list limit; state unchanged. |
+| `RubyMCP::Protocol::CodecError` | `Protocol::JSONCodec.decode` / `encode` and builders that eagerly encode | Malformed/unencodable JSON value; diagnostic message is not wire text. |
+| `RubyMCP::Protocol::Boundary::HandlerContractError` | default `Boundary::Handler#invoke`; internal adapter miss | Unimplemented/missing boundary handler; mapped in-band by the boundary when invoked through a reply path. |
+| `RubyMCP::Transport::Stdio::InvalidOutput` / `WriteFailure` | direct `Transport::Stdio#write_message` | Invalid/oversized/unencodable outgoing message or I/O failure. `Server#serve_stdio` catches these and returns `1`. |
+
+All `ToolRegistry::*Error` classes above are subclasses of
+`RubyMCP::ToolRegistry::Error`; rescue `Error` to handle any registry
+rejection. `Transport::Stdio::InvalidOutput` and `WriteFailure` are
+subclasses of `Transport::Stdio::Error`. `Boundary::NonJsonValue` is
+internal.
+
+## Ownership and mutation guarantees
+
+| Value | Ownership / mutation behavior |
+| --- | --- |
+| Registered tool metadata | Registry stores a deep canonical frozen `Payload::ToolMetadata` isolated from the caller's Hash at every depth (`inputSchema`, `outputSchema`, annotations, icons, `_meta`). Mutating the original Hash after `register` changes nothing; mutating the returned object raises `FrozenError`. |
+| `ToolRegistry#list` / `#names` | Frozen Arrays; elements are canonical frozen metadata/name Strings. |
+| Handler arguments | Deeply frozen module-owned copy per invocation; absent arguments become a fresh frozen `{}`. A handler cannot mutate the caller's frame or a previous call's arguments. |
+| Handler result | Validated and copied into a frozen reply/result boundary before serialization; retaining and mutating a returned Hash after `call` cannot change a built reply. Invalid results are never serialized. |
+| `Server` configuration | `server_info`/`instructions` are validated eagerly and used to build the initialize result; invalid metadata fails at construction. Treat configuration as immutable after construction. |
+| Session/request state | `Lifecycle` and `RequestTracker` own frozen copies of client info/capabilities, IDs, method names and progress tokens; caller mutation of request params/IDs cannot change tracked state. `close` clears per-connection state and is terminal for that instance; a new `serve_stdio` call builds fresh state. |
+| Schema declarations / instances | `Definition::Accepted#schema` is a deep-frozen owned copy; `Validator` never mutates the declaration or instance and evaluates a module-owned canonical copy. |
+| Boundary `Reply` / `Silence` / payload outcomes | Frozen objects; a `Reply` envelope is a deep-frozen copy that always re-serializes through `#json`. |
+| Streams | Consumer-supplied `input`/`output` remain consumer-owned; the transport copies/bounds outgoing messages and never retains unbounded input. |
+
+## Internal surface (not supported)
+
+Everything not listed under "Supported public surface" is internal,
+including but not limited to:
+
+- `RubyMCP::Server#registry` and all private methods of every class;
+- `RubyMCP::ToolRegistry#handler_for` and private helpers;
+- `RubyMCP::ToolDispatch#registry`, `#surface`, `#handler_adapter` and
+  `ToolDispatch::HandlerAdapter`;
+- `RubyMCP::Transport::Stdio#pending_bytesize` and private framing
+  helpers;
+- `RubyMCP::Session::RequestTracker::ActiveRequest#with_cancellation_requested`
+  and direct construction of outcome classes;
+- `RubyMCP::Protocol::Boundary.isolate_json`,
+  `Boundary::NonJsonValue`, `Boundary::Surface#tool_named`,
+  `Boundary::Surface#tool_names`, and private boundary helpers;
+- `RubyMCP::Protocol::Payload`/`Schema::Definition`/`Schema::Validator`
+  private helpers and unlisted constants (keyword/member lists, `TYPES`,
+  `Run`, `KEYWORD_ORDER`, etc.);
+- `experiments/**` (including the historical M0 slice), `probes/**`,
+  `test/**`, `tools/**` verification harness, historical
+  `docs/results/**`, compiler workarounds and harness-only dependencies
+  (Ruby SDK, MCP Inspector, `json_schemer`, Spinel toolchain/libprism/
+  RBS). They are evidence/tooling, not product API.
+
+## Verification and references
+
+- Authored public API contract test (product test set; compiled and run
+  natively by the pinned Spinel gate):
+  [test/api/public_api_test.rb](../test/api/public_api_test.rb).
+- CRuby ordinary-consumption check (`--disable-gems`, external process,
+  static loading policy):
+  [test/cruby_only/public_api_consumption_test.rb](../test/cruby_only/public_api_consumption_test.rb).
+- Release/evidence context and the reviewed freeze decision:
+  [ADR 0006](decisions/0006-v0x-public-consumer-api-freeze.md),
+  [m4-release-contract.md](m4-release-contract.md),
+  [results/2026-12-24-m4-b-api-freeze.md](results/2026-12-24-m4-b-api-freeze.md).
+- Behavior notes for each module remain in
+  [protocol-core.md](protocol-core.md),
+  [protocol-boundary.md](protocol-boundary.md),
+  [protocol-payloads.md](protocol-payloads.md),
+  [server-contract.md](server-contract.md),
+  [server-composition.md](server-composition.md),
+  [session-lifecycle.md](session-lifecycle.md),
+  [session-request-accounting.md](session-request-accounting.md) and
+  [tool-dispatch.md](tool-dispatch.md). Where an older implementation
+  note describes a helper now classified internal, this reference and
+  ADR 0006 govern the public contract.

@@ -6,7 +6,8 @@ native compilation compatibility in mind.
 **Status: M1 protocol core complete (2026-12-21); M2 stdio tool server
 complete (M2-H gate evidence 2026-12-21); M3 compatibility and
 distribution readiness PASS (2026-12-23); M4 initial OSS release
-preparation active (#67 contract; #68–#73 open, repository private).**
+preparation active (#67 contract and #68 v0.x consumer API freeze
+committed; #69–#73 open, repository private).**
 M0 feasibility validation completed 2026-12-16 with verdict CONDITIONAL GO
 ([ADR 0005](docs/decisions/0005-m0-verdict-conditional-go.md)). M1
 delivered the in-memory protocol core — JSON codec, envelope
@@ -16,8 +17,12 @@ that composes them — against the frozen contract in
 [docs/protocol-core.md](docs/protocol-core.md). M2 adds the session
 lifecycle, request accounting, sealed tool registry, validated dispatch,
 bounded LF stdio transport and the product server composition behind a
-provisional `RubyMCP::Server` API with a runnable example server
-([docs/server-composition.md](docs/server-composition.md)). The M2-H
+`RubyMCP::Server` API with a runnable example server
+([docs/server-composition.md](docs/server-composition.md)). The v0.x
+public consumer API is frozen by [ADR 0006](docs/decisions/0006-v0x-public-consumer-api-freeze.md)
+and [docs/api-reference.md](docs/api-reference.md) (#68); 0.x breaking
+changes are permitted but must be recorded in release notes with
+migration notes. The M2-H
 wire gate evidence — an authored spec-derived wire matrix with negative
 controls on both runtimes and real pinned ruby-sdk client interop on
 both platforms — is recorded
@@ -83,7 +88,7 @@ fork of it, and not endorsed by the MCP project.
 | Area | State |
 | --- | --- |
 | MCP protocol core (M1) | Implemented in memory — codec, envelope, payload, schema, boundary ([protocol-boundary.md](docs/protocol-boundary.md)); evidence [results/2026-12-21-m1-h-integration.md](docs/results/2026-12-21-m1-h-integration.md) |
-| MCP stdio server (M2) | Lifecycle, bounded outstanding-request accounting (no lifetime completed-ID history, #79), registry, validated dispatch, bounded stdio transport and `RubyMCP::Server` composition implemented with a runnable example server ([server-composition.md](docs/server-composition.md); evidence [results/2026-12-21-m2-g-composition.md](docs/results/2026-12-21-m2-g-composition.md), [results/2026-12-23-request-id-history-removal.md](docs/results/2026-12-23-request-id-history-removal.md)). Provisional API; wire matrix and real-client interop evidence recorded ([results/2026-12-21-m2-h-wire-gate.md](docs/results/2026-12-21-m2-h-wire-gate.md)); the synchronous execution limits are accepted for v0.1.0. No HTTP/OAuth/client/resources/prompts/sampling/tasks |
+| MCP stdio server (M2) | Lifecycle, bounded outstanding-request accounting (no lifetime completed-ID history, #79), registry, validated dispatch, bounded stdio transport and `RubyMCP::Server` composition implemented with a runnable example server ([server-composition.md](docs/server-composition.md); evidence [results/2026-12-21-m2-g-composition.md](docs/results/2026-12-21-m2-g-composition.md), [results/2026-12-23-request-id-history-removal.md](docs/results/2026-12-23-request-id-history-removal.md)). Public consumer API frozen for v0.x by [ADR 0006](docs/decisions/0006-v0x-public-consumer-api-freeze.md) and [docs/api-reference.md](docs/api-reference.md) (#68); wire matrix and real-client interop evidence recorded ([results/2026-12-21-m2-h-wire-gate.md](docs/results/2026-12-21-m2-h-wire-gate.md)); the synchronous execution limits are accepted for v0.1.0. No HTTP/OAuth/client/resources/prompts/sampling/tasks |
 | Scaffold checks (`make check`) | Passing on CRuby 4.0.10 (development pin; supported series 3.4.x/4.0.x, out-of-series runtimes fail) — see [docs/results/2026-12-17-m1-runtime-migration.md](docs/results/2026-12-17-m1-runtime-migration.md) |
 | Native (Spinel) compilation | Verified on macOS arm64 — the pinned toolchain builds and runs the product tests (same results doc; see also [docs/results/2026-12-15-cross-platform.md](docs/results/2026-12-15-cross-platform.md)); Linux x86-64 covered by the required native CI leg, which runs on merge to main and manual `workflow_dispatch` — not per-PR (#21 cost gate) |
 | License | **MIT OR Apache-2.0** recorded maintainer policy decision for original ruby-mcp code (copyright holder TTBC); LICENSE/NOTICE files and provenance/notice audit pending #69 — repository remains private and all rights reserved until then ([docs/licensing.md](docs/licensing.md)) |
@@ -106,8 +111,10 @@ Details in [docs/roadmap.md](docs/roadmap.md); the M0 validation plan is
 The bundled consumer entry point is
 [examples/stdio_server.rb](examples/stdio_server.rb) (three tools:
 `echo`, `status` with structured content, and `word_count` from its own
-file). `RubyMCP::Server` and the consumer API are **provisional until
-M4**; only the MCP 2025-11-25 server surface above is implemented — no
+file). The `RubyMCP::Server` consumer API is **frozen for v0.x**
+([docs/api-reference.md](docs/api-reference.md), [ADR 0006](docs/decisions/0006-v0x-public-consumer-api-freeze.md);
+0.x breaking changes are documented in release notes with migration
+notes). Only the MCP 2025-11-25 server surface above is implemented — no
 HTTP transport, OAuth, client, resources, prompts, sampling or tasks.
 
 ```sh

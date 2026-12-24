@@ -1,0 +1,4 @@
+Spinel: $HOME/.local/spinel-master-22e95820/bin/spinel
+Version: spinel unreleased (22e95820) [apple clang 21.0.0 (cc)]
+Binary SHA256: 0be86c3ac1f719f941fcbafe3465c2a911301c72084d62d2755140d13c9490fa
+Commit: 22e9582018369e9156ac36a2ccf599dede7916c3
