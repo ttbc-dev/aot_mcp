@@ -123,6 +123,55 @@ def remove_stale_output(path: str) -> None:
         pass
 
 
+def rss_helper_cc() -> str | None:
+    """Resolve the C compiler used only by the Linux RSS helper."""
+    cc = os.environ.get("MEASURE_CC", "cc")
+    if "/" in cc:
+        return cc if os.path.isfile(cc) and os.access(cc, os.X_OK) else None
+    return shutil.which(cc)
+
+
+def build_rss_helper() -> str:
+    """Compile tools/rss_helper.c into a fresh temp dir and return its path.
+
+    Linux wait4 ru_maxrss inherits the Python harness's pre-exec RSS;
+    the minimal launcher keeps only its own tiny footprint and reports
+    the target process's real rusage. Harness-only compiler dependency
+    (cc); failure is explicit MeasureError, never a silently wrong RSS.
+    """
+    source = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rss_helper.c")
+    if not os.path.isfile(source):
+        raise MeasureError(f"RSS helper source missing: {source}")
+    cc = os.environ.get("MEASURE_CC", "cc")
+    cc_path = rss_helper_cc()
+    if not cc_path:
+        raise MeasureError(f"C compiler unavailable for RSS helper: {cc!r}")
+    dir_ = tempfile.mkdtemp(prefix="measure-rss-helper-")
+    atexit.register(shutil.rmtree, dir_, True)
+    helper = os.path.join(dir_, "rss_helper")
+    proc = subprocess.run(
+        [cc_path, "-O2", "-o", helper, source],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    )
+    if proc.returncode != 0 or not os.path.isfile(helper):
+        raise MeasureError(
+            f"cannot build RSS helper with {cc_path}: "
+            + proc.stderr.decode("utf-8", errors="replace").strip()[:300]
+        )
+    return helper
+
+
+def read_rss_report(path: str | None) -> int | None:
+    """Read the helper's target ru_maxrss raw reading (positive int)."""
+    if not path or not os.path.isfile(path):
+        return None
+    try:
+        value = int(open(path, encoding="utf-8").read().strip())
+    except (OSError, ValueError):
+        return None
+    return value if value > 0 else None
+
+
 def preclear_out_argument(argv: list[str]) -> None:
     """Remove a pre-existing --out report even when argparse itself rejects
     the invocation before run_product/run_slice is entered."""
@@ -546,7 +595,7 @@ class InteractiveSession:
     temp file so it cannot deadlock. Every failure path kills the whole
     process group and reaps the child."""
 
-    def __init__(self, argv: list[str], deadline_s: float, workdir: str):
+    def __init__(self, argv: list[str], deadline_s: float, workdir: str, rss_helper: str | None = None):
         self.start = time.perf_counter()
         self.deadline_at = self.start + deadline_s
         self.deadline_s = deadline_s
@@ -555,10 +604,13 @@ class InteractiveSession:
         self.errors: list[str] = []
         self._buf = b""
         self._eof = False
+        self._rss_helper = rss_helper
+        self._rss_path = mkstemp_path("measure-rss-", workdir) if rss_helper else None
         self._err_path = mkstemp_path("measure-stderr-", workdir)
         self._err_file = open(self._err_path, "wb")
+        spawn = [rss_helper, self._rss_path, *argv] if rss_helper else argv
         self.proc = subprocess.Popen(
-            argv,
+            spawn,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=self._err_file,
@@ -666,6 +718,13 @@ class InteractiveSession:
             os.unlink(self._err_path)
         except OSError:
             pass
+        helper_rss = read_rss_report(self._rss_path) if self._rss_path else None
+        if self._rss_path:
+            try:
+                os.unlink(self._rss_path)
+            except OSError:
+                pass
+        max_rss_raw = helper_rss if helper_rss is not None else (None if self._rss_helper else ru.ru_maxrss)
         try:
             self.proc.stdout.close()
         except OSError:
@@ -675,7 +734,7 @@ class InteractiveSession:
             "wall_ms": round(wall_ms, 3),
             "exit": exit_code,
             "timed_out": bool(timed),
-            "max_rss_raw": ru.ru_maxrss,
+            "max_rss_raw": max_rss_raw,
             "stderr_bytes": stderr_bytes,
             "stdout_lines": len(self.stdout_lines),
             "raw_errors": list(self.errors),
@@ -699,22 +758,29 @@ class InteractiveSession:
             os.unlink(self._err_path)
         except OSError:
             pass
+        if self._rss_path:
+            try:
+                os.unlink(self._rss_path)
+            except OSError:
+                pass
         try:
             self.proc.stdout.close()
         except OSError:
             pass
 
 
-def run_batch_sample(argv: list[str], stdin_path: str | None, deadline_s: float, workdir: str) -> dict:
+def run_batch_sample(argv: list[str], stdin_path: str | None, deadline_s: float, workdir: str, rss_helper: str | None = None) -> dict:
     out_path = mkstemp_path("measure-stdout-", workdir)
     err_path = mkstemp_path("measure-stderr-", workdir)
+    rss_path = mkstemp_path("measure-rss-", workdir) if rss_helper else None
+    spawn = [rss_helper, rss_path, *argv] if rss_helper else argv
     start = time.perf_counter()
     stdin_handle = open(stdin_path, "rb") if stdin_path else subprocess.DEVNULL
     try:
         out_f = open(out_path, "wb")
         err_f = open(err_path, "wb")
         proc = subprocess.Popen(
-            argv,
+            spawn,
             stdin=stdin_handle,
             stdout=out_f,
             stderr=err_f,
@@ -733,11 +799,13 @@ def run_batch_sample(argv: list[str], stdin_path: str | None, deadline_s: float,
         except UnicodeDecodeError:
             stdout_text = stdout_bytes.decode("utf-8", errors="replace")
             decode_errors = ["stdout contained invalid UTF-8"]
+        helper_rss = read_rss_report(rss_path) if rss_helper else None
+        max_rss_raw = helper_rss if helper_rss is not None else (None if rss_helper else ru.ru_maxrss)
         return {
             "wall_ms": round(wall_ms, 3),
             "exit": exit_code,
             "timed_out": bool(timed),
-            "max_rss_raw": ru.ru_maxrss,
+            "max_rss_raw": max_rss_raw,
             "stderr_bytes": stderr_bytes,
             "stdout_text": stdout_text,
             "raw_errors": decode_errors,
@@ -748,7 +816,10 @@ def run_batch_sample(argv: list[str], stdin_path: str | None, deadline_s: float,
                 stdin_handle.close()
         except OSError:
             pass
-        for path in (out_path, err_path):
+        cleanup_paths = [out_path, err_path]
+        if rss_path:
+            cleanup_paths.append(rss_path)
+        for path in cleanup_paths:
             try:
                 os.unlink(path)
             except OSError:
@@ -1010,6 +1081,12 @@ def run_product(args: argparse.Namespace) -> int:
     tarball_path = None
 
     try:
+        # Linux wait4 ru_maxrss inherits the Python parent's pre-exec RSS;
+        # the C launcher keeps RSS and timing attached to the target. On
+        # Darwin direct wait4 already reports the target's RSS, and
+        # Python's monotonic clock differs from C CLOCK_MONOTONIC, so the
+        # original direct path is preserved there.
+        rss_helper = build_rss_helper() if sys.platform.startswith("linux") else None
         expected_binary_hex = normalize_sha(args.expected_binary_sha256) if args.expected_binary_sha256 else None
         expected_tarball_hex = normalize_sha(args.expected_tarball_sha256) if args.expected_tarball_sha256 else None
         expected_session_hex = normalize_sha(args.expected_session_sha256) if args.expected_session_sha256 else None
@@ -1244,15 +1321,15 @@ def run_product(args: argparse.Namespace) -> int:
             samples = []
             for phase, count, bucket in (("warmup", warmup, warmups), ("measured", n_samples, samples)):
                 for idx in range(count):
-                    sess = InteractiveSession([binary], deadline_s, work)
+                    sess = InteractiveSession([binary], deadline_s, work, rss_helper=rss_helper)
                     timing_ms = None
                     try:
                         if mode == "initialize":
                             sess.write_line(init_frame)
-                            t0 = time.perf_counter()
                             sess.read_line()
-                            timing_ms = (time.perf_counter() - sess.start) * 1000.0
-                            _ = t0
+                            response_perf = time.perf_counter()
+                            run = sess.finish()
+                            timing_ms = (response_perf - sess.start) * 1000.0
                         elif mode == "ping":
                             sess.write_line(init_frame)
                             sess.read_line()
@@ -1271,7 +1348,8 @@ def run_product(args: argparse.Namespace) -> int:
                             timing_ms = (time.perf_counter() - t0) * 1000.0
                         else:
                             raise MeasureError(f"unknown interactive mode {mode}")
-                        run = sess.finish()
+                        if mode != "initialize":
+                            run = sess.finish()
                     except SampleTimeout:
                         sess.abort()
                         raise MeasureError(f"workload '{name}' sample timed out after {deadline_s}s")
@@ -1318,7 +1396,7 @@ def run_product(args: argparse.Namespace) -> int:
             samples = []
             for phase, count, bucket in (("warmup", warmup, warmups), ("measured", n_samples, samples)):
                 for idx in range(count):
-                    run = run_batch_sample([binary], stdin_path, deadline_s, work)
+                    run = run_batch_sample([binary], stdin_path, deadline_s, work, rss_helper=rss_helper)
                     validation = validator(run["stdout_text"])
                     sample = make_sample(run, rss_unit, timing_key, run["wall_ms"], validation, deadline_s)
                     if not sample["validation"]["ok"]:
@@ -1430,24 +1508,38 @@ def make_slice_bulk_session(path: str, n_calls: int) -> None:
             f.write(json.dumps(frame, separators=(",", ":")) + "\n")
 
 
-def run_sample_legacy(argv: list[str], stdin_path: str | None, deadline_s: float) -> dict:
+def run_sample_legacy(argv: list[str], stdin_path: str | None, deadline_s: float,
+                      workdir: str | None = None, rss_helper: str | None = None) -> dict:
+    rss_path = mkstemp_path("measure-rss-", workdir or tempfile.gettempdir()) if rss_helper else None
+    spawn = [rss_helper, rss_path, *argv] if rss_helper else argv
     start = time.perf_counter()
-    if stdin_path is None:
-        proc = subprocess.Popen(
-            argv, stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    else:
-        with open(stdin_path, "rb") as stdin:
+    try:
+        if stdin_path is None:
             proc = subprocess.Popen(
-                argv, stdin=stdin,
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    _status, exit_code, ru, _timed = wait4_deadline(proc, deadline_s, pgroup=False)
-    wall_ms = (time.perf_counter() - start) * 1000.0
-    return {
-        "wall_ms": round(wall_ms, 3),
-        "exit": exit_code,
-        "max_rss_raw": ru.ru_maxrss,
-    }
+                spawn, stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                start_new_session=True)
+        else:
+            with open(stdin_path, "rb") as stdin:
+                proc = subprocess.Popen(
+                    spawn, stdin=stdin,
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    start_new_session=True)
+        _status, exit_code, ru, _timed = wait4_deadline(proc, deadline_s, pgroup=True)
+        helper_rss = read_rss_report(rss_path) if rss_helper else None
+        max_rss_raw = helper_rss if helper_rss is not None else (None if rss_helper else ru.ru_maxrss)
+        wall_ms = (time.perf_counter() - start) * 1000.0
+        return {
+            "wall_ms": round(wall_ms, 3),
+            "exit": exit_code,
+            "max_rss_raw": max_rss_raw,
+        }
+    finally:
+        if rss_path:
+            try:
+                os.unlink(rss_path)
+            except OSError:
+                pass
 
 
 def summarize_legacy(samples: list[dict]) -> dict:
@@ -1499,6 +1591,11 @@ def run_slice(args: argparse.Namespace) -> int:
     else:
         work = tempfile.mkdtemp(prefix="measure-")
         atexit.register(shutil.rmtree, work, True)
+    try:
+        rss_helper = build_rss_helper() if sys.platform.startswith("linux") else None
+    except MeasureError as e:
+        print(f"measure: FAIL - {e}", file=sys.stderr)
+        return 1
     bulk_session = os.path.join(work, "bulk-session.jsonl")
     make_slice_bulk_session(bulk_session, args.bulk_calls)
 
@@ -1591,7 +1688,7 @@ def run_slice(args: argparse.Namespace) -> int:
         }
 
     for name, spec in workloads.items():
-        samples = [run_sample_legacy(spec["argv"], spec["stdin"], 30) for _ in range(n_samples)]
+        samples = [run_sample_legacy(spec["argv"], spec["stdin"], 30, work, rss_helper) for _ in range(n_samples)]
         bad = sorted({s["exit"] for s in samples if s["exit"] != 0})
         if bad:
             print(f"measure: FAIL - workload '{name}' had non-zero exit(s): "
@@ -1803,6 +1900,37 @@ def self_test() -> int:
         report("sample runners do not leak file descriptors",
                after_fds <= before_fds + 2,
                f"before={before_fds} after={after_fds}")
+
+    if not sys.platform.startswith("linux"):
+        print("  skip RSS helper checks (Linux-only helper; not used on this platform)")
+    elif not rss_helper_cc():
+        print("  skip RSS helper checks (C compiler unavailable)")
+    else:
+        with tempfile.TemporaryDirectory(prefix="measure-helper-") as helper_work:
+            try:
+                helper = build_rss_helper()
+            except MeasureError as e:
+                report("RSS helper builds", False, str(e))
+            else:
+                sample = run_batch_sample([sys.executable, "-c", "pass"], None, 5.0, helper_work,
+                                          rss_helper=helper)
+                report("RSS helper reports positive child ru_maxrss", isinstance(sample["max_rss_raw"], int) and sample["max_rss_raw"] > 0,
+                       f"raw={sample['max_rss_raw']!r}")
+                report("RSS helper preserves non-zero child exit",
+                       run_batch_sample([sys.executable, "-c", "raise SystemExit(3)"], None, 5.0,
+                                        helper_work, rss_helper=helper)["exit"] == 3)
+                sleep_sample = run_batch_sample([sys.executable, "-c", "import time; time.sleep(0.05)"],
+                                                None, 5.0, helper_work, rss_helper=helper)
+                report("helper-launched target duration is wall-time bounded",
+                       sleep_sample["wall_ms"] >= 45.0 and sleep_sample["wall_ms"] < 1000.0,
+                       f"wall_ms={sleep_sample['wall_ms']}")
+                legacy_started = time.perf_counter()
+                legacy = run_sample_legacy([sys.executable, "-c", "import time; time.sleep(5)"],
+                                           None, 0.3, helper_work, helper)
+                legacy_elapsed = time.perf_counter() - legacy_started
+                report("legacy slice timeout kills helper process group within deadline",
+                       legacy_elapsed < 3.0 and legacy["exit"] != 0,
+                       f"elapsed={legacy_elapsed:.2f}s exit={legacy['exit']}")
 
     print(f"measure self-test: {passed} ok / {failed} bad")
     return 0 if failed == 0 else 1

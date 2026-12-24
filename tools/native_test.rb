@@ -8,7 +8,7 @@
 # outputs, honest NOT RUN.
 #
 #   ruby tools/native_test.rb [--require] [--spinel PATH] [--root DIR]
-#                             [--out DIR] [--self-test]
+#                             [--out DIR] [--report PATH] [--self-test]
 #
 #   SPINEL                        compiler override — an explicit path,
 #                                 a relative path, or a PATH-searchable
@@ -27,7 +27,9 @@
 # "<name>: PASS" sentinel — the process status is checked, never the
 # sentinel alone.
 
+require "digest"
 require "fileutils"
+require "json"
 require "open3"
 require "rbconfig"
 require_relative "test_discovery"
@@ -57,8 +59,100 @@ module NativeTest
       .any? { |dir| File.executable?(File.join(dir, spinel)) }
   end
 
+  def self.system_name
+    @system_name ||= `uname -s`.strip
+  end
+
+  def self.machine
+    @machine ||= `uname -m`.strip
+  end
+
+  def self.git_commit(root)
+    out, status = Open3.capture2e("git", "-C", root, "rev-parse", "HEAD")
+    status.success? ? out.strip : ""
+  rescue SystemCallError
+    ""
+  end
+
+  # Candidate source-tree closure exactly as packaged by tools/package.sh:
+  # lib/** unchanged, examples/stdio_server.rb and
+  # examples/stdio_server/tools/*.rb unchanged, and
+  # examples/stdio_server/session.jsonl staged at examples/session.jsonl
+  # (examples/README.md and other repo-only example docs are not part of
+  # the packaged source closure). Same sorted "sha256  path" listing
+  # hashed again as tools/dist_verify.sh tree_digest and
+  # tools/package.sh source_tree_sha; this makes the native-test report
+  # comparable to the candidate artifact source_tree_sha256.
+  def self.source_tree_pairs(root)
+    pairs = []
+    lib_files = Dir.chdir(root) do
+      Dir.glob("lib/**/*", File::FNM_DOTMATCH)
+         .select { |f| File.lstat(f).file? rescue false }
+         .sort
+    end
+    lib_files.each { |rel| pairs << [rel, rel] }
+    pairs << ["examples/stdio_server.rb", "examples/stdio_server.rb"] if File.file?(File.join(root, "examples/stdio_server.rb"))
+    tools = Dir.chdir(root) { Dir.glob("examples/stdio_server/tools/*.rb").sort }
+    tools.each do |rel|
+      pairs << [rel, rel] if File.file?(File.join(root, rel))
+    end
+    session = "examples/stdio_server/session.jsonl"
+    if File.file?(File.join(root, session))
+      pairs << ["examples/session.jsonl", session]
+    end
+    pairs.sort_by { |packaged, _source| packaged }
+  end
+
+  def self.source_tree_sha256(root)
+    listing = source_tree_pairs(root).map do |packaged, source|
+      "#{Digest::SHA256.file(File.join(root, source)).hexdigest}  #{packaged}\n"
+    end.join
+    Digest::SHA256.hexdigest(listing)
+  end
+
+  def self.pins_for(root)
+    require_relative "dist_candidate_check"
+    DistCandidate.expected_pins(File.join(root, "docs/pins/toolchain.json"))
+  rescue StandardError
+    nil
+  end
+
+  def self.write_report(path, root, result, compiler_version, entries_count)
+    FileUtils.mkdir_p(File.dirname(path))
+    doc = {
+      "schema" => "ruby-mcp-native-test-report/1",
+      "kind" => "gate",
+      "recorded_at" => Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+      "status" => result[:verdict],
+      "verdict" => result[:verdict],
+      "platform" => { "system" => system_name, "machine" => machine },
+      "pins" => pins_for(root),
+      "source_git_commit" => git_commit(root),
+      "source_tree_sha256" => source_tree_sha256(root),
+      "compiler" => { "version" => compiler_version.to_s },
+      "entries_discovered" => entries_count,
+      "cases" => result[:cases] || {},
+      "failures" => (result[:cases] || {}).select { |_entry, status| status != "PASS" }.keys.sort,
+      "exit_status" => result[:exit]
+    }
+    tmp = "#{path}.tmp"
+    File.write(tmp, JSON.pretty_generate(doc) + "\n")
+    File.rename(tmp, path)
+    true
+  rescue SystemCallError, JSON::GeneratorError => e
+    warn "native product tests: FAIL - cannot write report #{path}: #{e.message}"
+    false
+  end
+
+  def self.finish(result, root, report, compiler_version, entries_count)
+    if report && !write_report(report, root, result, compiler_version, entries_count)
+      result[:exit] = 1
+    end
+    result
+  end
+
   # Returns { verdict: "PASS"|"FAIL"|"NOT RUN", exit:, cases: }.
-  def self.run(root:, spinel:, outdir:, compile_deadline:, run_deadline:, require:)
+  def self.run(root:, spinel:, outdir:, compile_deadline:, run_deadline:, require:, report: nil)
     FileUtils.mkdir_p(outdir)
     puts "platform: #{RUBY_PLATFORM} (#{`uname -sm`.strip})"
 
@@ -71,15 +165,17 @@ module NativeTest
          "#{excluded.empty? ? "" : " (#{excluded.size} cruby_only excluded)"}"
     if entries.empty?
       puts "native product tests: FAIL - no product test entries discovered under #{root}/test"
-      return { verdict: "FAIL", exit: 1, cases: {} }
+      return finish({ verdict: "FAIL", exit: 1, cases: {} }, root, report, nil, 0)
     end
 
     unless available?(spinel)
       puts "native product tests: NOT RUN - #{spinel || "unresolved pin"} absent"
-      return { verdict: "NOT RUN", exit: require ? 1 : 0, cases: {} }
+      return finish({ verdict: "NOT RUN", exit: require ? 1 : 0, cases: {} },
+                    root, report, nil, entries.size)
     end
     version_out, _ = Open3.capture2e(spinel, "--version")
-    puts "spinel: #{version_out.strip.empty? ? spinel : version_out.strip}"
+    compiler_version = version_out.strip.empty? ? spinel : version_out.strip
+    puts "spinel: #{compiler_version}"
     puts "compiler path: #{spinel}"
 
     cases = {}
@@ -119,7 +215,8 @@ module NativeTest
 
     fails = cases.count { |_e, s| s != "PASS" }
     puts "native product tests: #{cases.size - fails} PASS / #{fails} FAIL"
-    { verdict: fails.zero? ? "PASS" : "FAIL", exit: fails.zero? ? 0 : 1, cases: cases }
+    result = { verdict: fails.zero? ? "PASS" : "FAIL", exit: fails.zero? ? 0 : 1, cases: cases }
+    finish(result, root, report, compiler_version, entries.size)
   end
 
   # Run the fresh binary from the repo root — the same cwd convention
@@ -162,7 +259,9 @@ module NativeTest
       root = File.join(st, "root")
       outdir = File.join(st, "out")
       fake = File.join(st, "fake-spinel")
-      FileUtils.mkdir_p(File.join(root, "test"))
+      FileUtils.mkdir_p(File.join(root, "docs", "pins"))
+      FileUtils.cp(File.join(ROOT, "docs", "pins", "toolchain.json"),
+                   File.join(root, "docs", "pins", "toolchain.json"))
 
       File.write(fake, <<~SH)
         #!/bin/sh
@@ -316,13 +415,107 @@ module NativeTest
                    compile_deadline: 5, run_deadline: 5, require: true)
       report.call(r[:verdict] == "NOT RUN" && r[:exit] == 1,
                   "missing compiler + --require -> NOT RUN, exit 1")
+
+      report_path = File.join(st, "native-report.json")
+      r = self.run(root: root, spinel: fake, outdir: outdir,
+                   compile_deadline: 5, run_deadline: 5, require: true, report: report_path)
+      doc = File.file?(report_path) ? (JSON.parse(File.read(report_path)) rescue nil) : nil
+      report.call(r[:verdict] == "PASS" && doc.is_a?(Hash) &&
+                  doc["schema"] == "ruby-mcp-native-test-report/1" &&
+                  doc["status"] == "PASS" &&
+                  doc["cases"].is_a?(Hash) && doc["cases"].values.all?("PASS") &&
+                  doc["entries_discovered"] == doc["cases"].size &&
+                  doc["source_tree_sha256"].to_s.match?(/\A[0-9a-f]{64}\z/) &&
+                  doc["pins"].is_a?(Hash) && doc["pins"].size == 5 &&
+                  doc["platform"].is_a?(Hash) && doc["compiler"]["version"].to_s.include?("fake-spinel"),
+                  "report JSON records source tree/pins/cases/compiler for PASS")
+
+      # Rejected invocations must clear a pre-existing --report before
+      # argument/deadline validation so stale PASS evidence never survives.
+      stale_report = File.join(st, "stale-report.json")
+      File.write(stale_report, "{\"status\":\"PASS\"}\n")
+      rc = self.main(["--report", stale_report, "--bogus"])
+      report.call(rc == 2 && !File.exist?(stale_report),
+                  "unknown flag clears pre-existing --report (no stale PASS)")
+      File.write(stale_report, "{\"status\":\"PASS\"}\n")
+      _o, _e, cli_st = Open3.capture3(RbConfig.ruby, File.expand_path(__FILE__),
+                                      "--report", stale_report, "--root")
+      report.call(cli_st.exitstatus == 2 && !File.exist?(stale_report),
+                  "missing option value clears pre-existing --report")
+      File.write(stale_report, "{\"status\":\"PASS\"}\n")
+      old_deadline = ENV["NATIVE_TEST_COMPILE_DEADLINE"]
+      begin
+        ENV["NATIVE_TEST_COMPILE_DEADLINE"] = "bogus"
+        rc = self.main(["--report", stale_report])
+      ensure
+        if old_deadline.nil?
+          ENV.delete("NATIVE_TEST_COMPILE_DEADLINE")
+        else
+          ENV["NATIVE_TEST_COMPILE_DEADLINE"] = old_deadline
+        end
+      end
+      report.call(rc == 2 && !File.exist?(stale_report),
+                  "invalid deadline clears pre-existing --report")
+      File.write(stale_report, "{\"status\":\"PASS\"}\n")
+      loader = 'load ARGV.shift; module NativeTest; def self.self_test; 0; end; end; exit NativeTest.main(["--self-test", "--report", ARGV.shift])'
+      _o, _e, st_self = Open3.capture3(RbConfig.ruby, "-e", loader,
+                                      File.expand_path(__FILE__), stale_report)
+      report.call(st_self.exitstatus.zero? && !File.exist?(stale_report),
+                  "--self-test --report clears pre-existing --report")
+      dir_report = File.join(st, "report-dir")
+      FileUtils.mkdir_p(dir_report)
+      rc_dir = self.main(["--report", dir_report, "--bogus"])
+      report.call(rc_dir == 2 && File.directory?(dir_report),
+                  "non-file --report path does not crash rejected invocation")
+
+      # Source closure maps repo layout to packaged layout (session
+      # rename; repo-only examples/README.md excluded).
+      clear.call
+      write.call("examples/stdio_server.rb", "# consumer\n")
+      write.call("examples/stdio_server/tools/echo_tool.rb", "# tool\n")
+      write.call("examples/stdio_server/session.jsonl", "{\"session\":true}\n")
+      write.call("examples/README.md", "repo-only docs\n")
+      expected_pairs = [
+        ["examples/session.jsonl", File.join(root, "examples/stdio_server/session.jsonl")],
+        ["examples/stdio_server.rb", File.join(root, "examples/stdio_server.rb")],
+        ["examples/stdio_server/tools/echo_tool.rb", File.join(root, "examples/stdio_server/tools/echo_tool.rb")]
+      ]
+      expected_listing = expected_pairs.sort_by(&:first).map do |packaged, source|
+        "#{Digest::SHA256.file(source).hexdigest}  #{packaged}\n"
+      end.join
+      report.call(source_tree_sha256(root) == Digest::SHA256.hexdigest(expected_listing),
+                  "source closure digest matches packaged layout (session rename, README excluded)")
     end
 
     puts "native-test self-test: #{pass} ok / #{fail_count} bad"
     fail_count.zero?
   end
 
+  def self.preclear_report_argument(argv)
+    value_flags = ["--spinel", "--root", "--out"]
+    i = 0
+    while i < argv.length
+      arg = argv[i]
+      if arg == "--report"
+        value = argv[i + 1]
+        if value && !value.empty?
+          begin
+            FileUtils.rm_f(File.expand_path(value))
+          rescue SystemCallError
+            nil
+          end
+        end
+        i += 2
+      elsif value_flags.include?(arg)
+        i += 2
+      else
+        i += 1
+      end
+    end
+  end
+
   def self.main(argv)
+    preclear_report_argument(argv)
     return self_test ? 0 : 1 if argv.delete("--self-test")
 
     require_mode = argv.delete("--require") ? true : false
@@ -340,13 +533,15 @@ module NativeTest
     spinel = nil
     root = ROOT
     outdir = nil
+    report = nil
     until argv.empty?
       case argv.first
       when "--spinel" then spinel = take.call("--spinel")
       when "--root" then root = File.expand_path(take.call("--root"))
       when "--out" then outdir = take.call("--out")
+      when "--report" then report = File.expand_path(take.call("--report"))
       else
-        warn "usage: native_test.rb [--require] [--spinel PATH] [--root DIR] [--out DIR] [--self-test]"
+        warn "usage: native_test.rb [--require] [--spinel PATH] [--root DIR] [--out DIR] [--report PATH] [--self-test]"
         return 2
       end
     end
@@ -365,7 +560,7 @@ module NativeTest
     spinel = resolve_spinel(spinel, root)
     result = run(root: root, spinel: spinel, outdir: outdir,
                  compile_deadline: compile_deadline, run_deadline: run_deadline,
-                 require: require_mode)
+                 require: require_mode, report: report)
     result[:exit]
   end
 end

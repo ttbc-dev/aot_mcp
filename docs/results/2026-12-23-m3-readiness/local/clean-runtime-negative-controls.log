@@ -1,0 +1,19 @@
+  ok   inspect rejects unexpected runtime dependency — inspect: FAIL - disallowed dependency: <tmp>/evil/libevil.dylib
+  ok   inspect rejects wrong target format — inspect: FAIL - binary format does not match host darwin-arm64: ASCII text
+  ok   inspect rejects missing executable — inspect: FAIL - missing mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server
+  ok   inspect rejects invalid package (symlink member) — inspect: FAIL - unsafe archive member type in listing: lrwxr-xr-x  0 shin   staff       0 12月 24 09:37 mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server -> /bin/sh
+  ok   relay spawns target with exact clean env only — exit=0 keys=["HOME", "PATH", "TMPDIR"] leaked=[] err=
+  ok   developer-path/source-tree reliance fails isolated run — target exited 3
+  ok   authored recovery oracle accepts real product transcript
+  ok   oracle rejects stdout contamination
+  ok   oracle rejects missing post-error recovery reply
+  ok   oracle rejects wrong error code
+  ok   hanging subprocess times out and leaves no orphan — timed_out=true signaled=true alive=false
+  ok   embedded inventory compiles and labels the verified candidate source root — exit=0 cwds=["candidate-source"] err=
+  ok   linked package object digest is measured from resolved link path — sha=49f1467adf2f path=<spinel-prefix>/lib/spinel/packages/json/sp_json.o
+  ok   embedded inventory license strings follow detection booleans — resolved=true unresolved=true no_ref=true err=
+  ok   embedded inventory fails closed on symbol inspection failure — exit=1 err=embedded-inventory: FAIL - symbol inspection failed: no embedded symbols parsed and no stripped signal (nm status=1, nm -D status=1, file=Mach-O 64-bit executable arm64)
+  ok   stale clean-runtime gate outputs are removed on rejected runs — missing=true symlink=true env_mismatch=true env_wire=true usage=true env_usage=true cli_usage=true bad_root=true rel_usage=true rel_cli_usage=true zero=true err=clean-runtime-gate: FAIL - candidate source tree SHA256 d125d8da7a9009b6b1c3ea53450ab709257f19868bb45178fd542bb3ba32469d != bound 0000000000000000000000000000000000000000000000000000000000000000 | clean-runtime-gate: FAIL - usage: clean_runtime_gate.sh <tarball> [--manifest PATH] [--require]
+  ok   recorded runtime member counts in results doc match JSON artifacts — linux=41 local=42 macos15=42
+  ok   documented release blockers match machine inventory structure — blockers=5 provenance=true
+clean_runtime_test: PASS

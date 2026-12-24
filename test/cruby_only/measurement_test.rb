@@ -220,7 +220,8 @@ Dir.mktmpdir("measurement-test") do |dir|
                         s["validation"]["ok"] == true && s["validation"]["errors"] == [] &&
                         s["max_rss_raw"].to_i > 0 &&
                         s["rss_bytes"] == s["max_rss_raw"] * expected_scale &&
-                        s["wall_ms"].is_a?(Numeric)
+                        s["wall_ms"].is_a?(Numeric) &&
+                        (wname != "cold-start-initialize" || s["initialize_ms"] <= s["wall_ms"])
                     end
                 end &&
                 doc["workloads"]["repeated-calls"]["calls"] == 3 &&
@@ -565,8 +566,33 @@ Dir.mktmpdir("measurement-test") do |dir|
   # 9. Self-tests: unit conversion, summary missing readings and report
   # validator mutations.
   _o, err, st = run_cmd({}, PYTHON, MEASURE, "--self-test")
+  _o_no_cc, err_no_cc, st_no_cc = run_cmd(
+    { "MEASURE_CC" => File.join(dir, "absent-cc") }, PYTHON, MEASURE, "--self-test"
+  )
+  host_linux = RbConfig::CONFIG["host_os"].to_s.include?("linux")
+  expected_normal = if host_linux
+                      "RSS helper reports positive child ru_maxrss"
+                    else
+                      "skip RSS helper checks (Linux-only helper"
+                    end
+  expected_no_cc = if host_linux
+                     "skip RSS helper checks (C compiler unavailable)"
+                   else
+                     "skip RSS helper checks (Linux-only helper"
+                   end
+  self_test_ok = st.success? && st_no_cc.success? &&
+                 _o.include?(expected_normal) && _o_no_cc.include?(expected_no_cc)
+  self_test_detail = if self_test_ok
+                       "platform=#{RbConfig::CONFIG['host_os']}"
+                     elsif !st.success?
+                       err.lines.last.to_s.strip
+                     elsif !st_no_cc.success?
+                       err_no_cc.lines.last.to_s.strip
+                     else
+                       "missing expected platform/compiler skip or helper output"
+                     end
   report("measure.py self-test (RSS units, summaries, semantic validators)",
-         st.success?, err.lines.last.to_s.strip)
+         self_test_ok, self_test_detail)
   _o, err, st = run_cmd({}, RUBY_BIN, GATE, "--self-test")
   report("measure_gate.rb self-test (missing readings/identity rejected)",
          st.success?, err.lines.last.to_s.strip)

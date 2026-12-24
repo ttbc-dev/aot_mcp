@@ -720,6 +720,21 @@ begin
               macos15_row && macos15_row.include?("#{macos15_count} runtime members")
   report("recorded runtime member counts in results doc match JSON artifacts",
          member_ok, "linux=#{linux_count} local=#{local_count} macos15=#{macos15_count}")
+  m3_dir = File.join(ROOT, "docs/results/2026-12-23-m3-readiness")
+  m3_runtime_counts = %w[local macos15 linux].map do |leg|
+    inv = JSON.parse(File.read(File.join(m3_dir, leg, "embedded-inventory.json")))
+    det = JSON.parse(File.read(File.join(m3_dir, leg, "clean-runtime-details.json")))
+    members = inv["runtime_archive"]["members"]
+    expected = members.count { |m| m.end_with?(".o") }
+    actual = det.dig("checks", "embedded-component-inventory", "runtime_objects")
+    [leg, actual, expected, members.size]
+  end
+  m3_runtime_ok = CleanRuntime.runtime_object_count(
+    { "runtime_archive" => { "members" => ["__.SYMDEF SORTED", "a.o", "b.o"] } }
+  ) == 2 && m3_runtime_counts.all? { |_leg, actual, expected, _total| actual == expected && actual == 41 }
+  report("M3-G runtime_objects counts object members, not archive index entries",
+         m3_runtime_ok,
+         m3_runtime_counts.map { |leg, actual, expected, total| "#{leg}=#{actual}/#{expected}(members=#{total})" }.join(" "))
   local_has_resolved = macos_json["linked_package_objects"].all? { |o| o.key?("resolved_path") }
   linux_has_resolved = linux_json["linked_package_objects"].all? { |o| o.key?("resolved_path") }
   macos15_has_resolved = macos15_json["linked_package_objects"].all? { |o| o.key?("resolved_path") }

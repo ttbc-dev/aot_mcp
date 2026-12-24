@@ -104,6 +104,15 @@ module CleanRuntime
     result.timed_out && result.status&.signaled?
   end
 
+  # Count runtime archive object members only. `ar t` includes archive
+  # index entries on some platforms (Darwin's `__.SYMDEF SORTED`), which
+  # are metadata, not linked runtime objects.
+  def runtime_object_count(inventory)
+    members = inventory.is_a?(Hash) ? inventory.dig("runtime_archive", "members") : nil
+    return nil unless members.is_a?(Array)
+    members.count { |m| m.is_a?(String) && m.end_with?(".o") }
+  end
+
   # Parse stdout lines as pure MCP JSON-RPC frames: every line must be a
   # JSON object with jsonrpc "2.0" and exactly one of result / error.
   def parse_mcp_stdout(text)

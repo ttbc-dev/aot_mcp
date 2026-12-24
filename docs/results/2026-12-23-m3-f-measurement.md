@@ -6,6 +6,15 @@ candidate for macOS arm64 (local host and macOS 15 CI) and Linux x86-64
 budgets**. Historical M0-F slice measurements remain separately labeled
 below and are not mixed with the product candidate figures.
 
+> **M3-G correction note (2026-12-23, #66):** later review found that
+> this historical M3-F Linux peak RSS readings (~24.6 MiB, constant
+> across workloads) included the forked CPython measurement parent's RSS
+> via Linux `wait4` inheritance. M3-G regenerated measurements with the
+> minimal Linux C launcher `tools/rss_helper.c`; see
+> [2026-12-23-m3-readiness.md](2026-12-23-m3-readiness.md). The original
+> M3-F observations/files above are preserved unchanged as historical
+> evidence and are superseded for distribution readiness by M3-G.
+
 Issue: #65 — M3-F: Measure product package size, startup and runtime
 resource usage. Candidate source revision
 `16f75d9e77ea396e8f802b5d739a87c66d7e3790` (clean tree at every candidate build; includes #79 request-ID

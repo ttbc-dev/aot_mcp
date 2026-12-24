@@ -1,0 +1,39 @@
+{
+  "schema": "ruby-mcp-dist-manifest/1",
+  "kind": "verification",
+  "recorded_at": "2026-12-24T00:35:33Z",
+  "platform": {"system": "Darwin", "machine": "arm64"},
+  "version": "0.0.0",
+  "pins": {"spinel_ref": "master-22e95820", "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3", "cruby_development": "4.0.10", "cruby_minimum_series": "3.4.13", "protocol_revision": "2025-11-25"},
+  "build_command": "/Users/runner/.local/spinel-master-22e95820/bin/spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+  "source_git_commit": "fba0d6110451ff98a1200bd1c418d0d8bfadded3",
+  "artifact_source_git_commit": "fba0d6110451ff98a1200bd1c418d0d8bfadded3",
+  "artifact_source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+  "artifact": {
+    "tarball": "build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz",
+    "tarball_sha256": "37b5e997ac6065d2ff671c303e55e8bf65c3dd7dca02fa673dfb022272059ea0",
+    "tarball_bytes": 1137647,
+    "binary_sha256": "a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d",
+    "binary_bytes": 2707824
+  },
+  "integrity": {
+    "tarball_sha256_before": "37b5e997ac6065d2ff671c303e55e8bf65c3dd7dca02fa673dfb022272059ea0",
+    "tarball_sha256_after": "37b5e997ac6065d2ff671c303e55e8bf65c3dd7dca02fa673dfb022272059ea0",
+    "binary_sha256_before": "a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d",
+    "binary_sha256_after": "a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d",
+    "source_tree_sha256_before": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+    "source_tree_sha256_after": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+    "unchanged": true
+  },
+  "candidate_manifest": null,
+  "required": true,
+  "checks": [
+    {"name": "build-manifest", "status": "PASS", "verified_tarball_sha256": "37b5e997ac6065d2ff671c303e55e8bf65c3dd7dca02fa673dfb022272059ea0", "verified_binary_sha256": "a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d", "verified_source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2", "verified_source_git_commit": "fba0d6110451ff98a1200bd1c418d0d8bfadded3"},
+    {"name": "inspect", "status": "PASS", "verified_tarball_sha256": "37b5e997ac6065d2ff671c303e55e8bf65c3dd7dca02fa673dfb022272059ea0", "verified_binary_sha256": "a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d", "verified_source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2", "verified_source_git_commit": "fba0d6110451ff98a1200bd1c418d0d8bfadded3"},
+    {"name": "clean-smoke", "status": "PASS", "verified_tarball_sha256": "37b5e997ac6065d2ff671c303e55e8bf65c3dd7dca02fa673dfb022272059ea0", "verified_binary_sha256": "a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d", "verified_source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2", "verified_source_git_commit": "fba0d6110451ff98a1200bd1c418d0d8bfadded3"},
+    {"name": "cruby-source", "status": "PASS", "verified_tarball_sha256": "37b5e997ac6065d2ff671c303e55e8bf65c3dd7dca02fa673dfb022272059ea0", "verified_binary_sha256": "a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d", "verified_source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2", "verified_source_git_commit": "fba0d6110451ff98a1200bd1c418d0d8bfadded3"},
+    {"name": "clean-runtime", "status": "PASS", "verified_tarball_sha256": "37b5e997ac6065d2ff671c303e55e8bf65c3dd7dca02fa673dfb022272059ea0", "verified_binary_sha256": "a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d", "verified_source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2", "verified_source_git_commit": "fba0d6110451ff98a1200bd1c418d0d8bfadded3"},
+    {"name": "wire-parity", "status": "PASS", "verified_tarball_sha256": "37b5e997ac6065d2ff671c303e55e8bf65c3dd7dca02fa673dfb022272059ea0", "verified_binary_sha256": "a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d", "verified_source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2", "verified_source_git_commit": "fba0d6110451ff98a1200bd1c418d0d8bfadded3"},
+    {"name": "measurement", "status": "PASS", "verified_tarball_sha256": "37b5e997ac6065d2ff671c303e55e8bf65c3dd7dca02fa673dfb022272059ea0", "verified_binary_sha256": "a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d", "verified_source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2", "verified_source_git_commit": "fba0d6110451ff98a1200bd1c418d0d8bfadded3"}
+  ]
+}

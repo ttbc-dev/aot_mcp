@@ -1,0 +1,127 @@
+{
+  "schema": "ruby-mcp-m3-readiness-report/1",
+  "kind": "gate",
+  "recorded_at": "2026-12-24T00:56:23Z",
+  "status": "PASS",
+  "verdict": "PASS",
+  "version": "0.0.0",
+  "source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+  "pins": {
+    "spinel_ref": "master-22e95820",
+    "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+    "cruby_development": "4.0.10",
+    "cruby_minimum_series": "3.4.13",
+    "protocol_revision": "2025-11-25"
+  },
+  "required_targets": [
+    "darwin-arm64",
+    "linux-x86_64"
+  ],
+  "artifact_source_git_commit": "fba0d6110451ff98a1200bd1c418d0d8bfadded3",
+  "repo_git_commit": "c4a706906d9c2398ef0e8cd7d10140324f0aa412",
+  "inventory": {
+    "path": "docs/results/2026-12-23-m3-readiness/evidence-inventory.json",
+    "sha256": "387e8d00e45d844352424965eb06329b3d0073298213b4ee36ac6d1e4ab2281a"
+  },
+  "targets": {
+    "darwin-arm64": {
+      "status": "PASS",
+      "platform": {
+        "system": "Darwin",
+        "machine": "arm64"
+      },
+      "version": "0.0.0",
+      "tarball_sha256": "37b5e997ac6065d2ff671c303e55e8bf65c3dd7dca02fa673dfb022272059ea0",
+      "binary_sha256": "a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d",
+      "source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+      "artifact_source_git_commit": "fba0d6110451ff98a1200bd1c418d0d8bfadded3",
+      "distribution_cases": 62,
+      "native_test_entries": 19,
+      "pins": {
+        "spinel_ref": "master-22e95820",
+        "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+        "cruby_development": "4.0.10",
+        "cruby_minimum_series": "3.4.13",
+        "protocol_revision": "2025-11-25"
+      }
+    },
+    "linux-x86_64": {
+      "status": "PASS",
+      "platform": {
+        "system": "Linux",
+        "machine": "x86_64"
+      },
+      "version": "0.0.0",
+      "tarball_sha256": "1bfa3bce18e59aece9ccba973231dbcf4483c5d68f067dda871076d4d3e7da0a",
+      "binary_sha256": "c3d750b5ac2d1270a65678f20983e80444695308f4f4385f38c8767a7040ba5f",
+      "source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+      "artifact_source_git_commit": "fba0d6110451ff98a1200bd1c418d0d8bfadded3",
+      "distribution_cases": 62,
+      "native_test_entries": 19,
+      "pins": {
+        "spinel_ref": "master-22e95820",
+        "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+        "cruby_development": "4.0.10",
+        "cruby_minimum_series": "3.4.13",
+        "protocol_revision": "2025-11-25"
+      }
+    }
+  },
+  "artifacts": {
+    "darwin-arm64": {
+      "aggregate": {
+        "path": "docs/results/2026-12-23-m3-readiness/macos15/evidence-aggregate.json",
+        "sha256": "e1bad6a12c6c7b3b9c728ed7ae6c3d36cf8f5ac82acbcdc4ad849ddb205e6c94"
+      },
+      "native_report": {
+        "path": "docs/results/2026-12-23-m3-readiness/macos15/native-test-report.json",
+        "sha256": "4e845134b47e71a9f350291bace34e4a2b4aacbc84da767202903105cebade55"
+      }
+    },
+    "linux-x86_64": {
+      "aggregate": {
+        "path": "docs/results/2026-12-23-m3-readiness/linux/evidence-aggregate.json",
+        "sha256": "82898264a78767df99ef1d3406709a1ad64d12726c1856521c8c175a0028f613"
+      },
+      "native_report": {
+        "path": "docs/results/2026-12-23-m3-readiness/linux/native-test-report.json",
+        "sha256": "c184a03e03f988420689af2616b6c0b8e87fb223bb94bf40029b10f899bb414d"
+      }
+    }
+  },
+  "checks": [
+    {
+      "name": "distribution-evidence:darwin-arm64",
+      "status": "PASS",
+      "tarball_sha256": "37b5e997ac6065d2ff671c303e55e8bf65c3dd7dca02fa673dfb022272059ea0",
+      "binary_sha256": "a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d",
+      "source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+      "artifact_source_git_commit": "fba0d6110451ff98a1200bd1c418d0d8bfadded3",
+      "cases": 62
+    },
+    {
+      "name": "native-product-tests:darwin-arm64",
+      "status": "PASS",
+      "source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+      "source_git_commit": "fba0d6110451ff98a1200bd1c418d0d8bfadded3",
+      "entries": 19
+    },
+    {
+      "name": "distribution-evidence:linux-x86_64",
+      "status": "PASS",
+      "tarball_sha256": "1bfa3bce18e59aece9ccba973231dbcf4483c5d68f067dda871076d4d3e7da0a",
+      "binary_sha256": "c3d750b5ac2d1270a65678f20983e80444695308f4f4385f38c8767a7040ba5f",
+      "source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+      "artifact_source_git_commit": "fba0d6110451ff98a1200bd1c418d0d8bfadded3",
+      "cases": 62
+    },
+    {
+      "name": "native-product-tests:linux-x86_64",
+      "status": "PASS",
+      "source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
+      "source_git_commit": "fba0d6110451ff98a1200bd1c418d0d8bfadded3",
+      "entries": 19
+    }
+  ],
+  "findings": []
+}

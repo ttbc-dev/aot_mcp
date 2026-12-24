@@ -1,0 +1,35 @@
+{
+  "runtime": "native",
+  "ruby": "ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]",
+  "sdk_version": "1.13.1",
+  "sdk_commit": "87cb94cc67996bfe15186984e58a128848b20f11",
+  "pinned_sdk_commit": "87cb94cc67996bfe15186984e58a128848b20f11",
+  "sdk_checkout": "/home/runner/.local/src/ruby-sdk",
+  "harness_dependencies": {
+    "sdk_gem": "mcp",
+    "sdk_version": "1.13.1",
+    "harness_gem": "json_schemer",
+    "harness_gem_version_pinned": "2.5.0",
+    "harness_gem_version_loaded": null
+  },
+  "expected_server_version": "0.0.0",
+  "server_command": [
+    "/tmp/ruby-mcp-dist-verify.qdHt7J/extracted/mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server"
+  ],
+  "negotiated_protocol_version": "2025-11-25",
+  "checks": {
+    "sdk_checkout_is_pin": true,
+    "connect": true,
+    "protocol_version": true,
+    "server_info": true,
+    "capabilities_tools_only": true,
+    "tools_list_three_named": true,
+    "call_echo": true,
+    "call_status_structured": true,
+    "call_word_count": true,
+    "call_bad_args_iserror": true,
+    "call_unknown_tool_fails": true,
+    "close": true
+  },
+  "status": "PASS"
+}

@@ -259,7 +259,13 @@ def check_tool_selftests
     # timeout runs, wrong binary hashes and missing readings; unit
     # conversion and report validation self-tests.
     [{}, RUBY, "tools/measure_gate.rb", "--self-test"],
-    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/measurement_test.rb"]
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/measurement_test.rb"],
+    # M3-G readiness gate and native report evidence (issue #66):
+    # fabricated per-target aggregates/native reports reject missing
+    # platforms, cross-candidate/source drift and non-PASS/native
+    # failure while valid two-target evidence passes.
+    [{}, RUBY, "tools/m3_readiness_gate.rb", "--self-test"],
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/m3_readiness_test.rb"]
   ]
   tools.each do |entry|
     env, cmd, script, *args = entry
