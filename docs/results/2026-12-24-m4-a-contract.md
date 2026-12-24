@@ -52,6 +52,8 @@ mise exec ruby@3.4.13 -- ruby tools/check.rb
 RUBYOPT=--enable-frozen-string-literal \
   "$(mise exec ruby@4.0.10 -- which ruby)" tools/product_test.rb
 gh repo view ttbc-dev/ruby-mcp --json nameWithOwner,isPrivate,visibility
+gh api repos/ttbc-dev/ruby-mcp/tags --paginate
+gh api repos/ttbc-dev/ruby-mcp/releases --paginate
 ```
 
 ## Observations
@@ -71,7 +73,7 @@ gh repo view ttbc-dev/ruby-mcp --json nameWithOwner,isPrivate,visibility
 | `ruby tools/check.rb` (CRuby 3.4.13) | all green | all green | PASS | [check-cruby-3.4.13.txt](2026-12-24-m4-a-contract/check-cruby-3.4.13.txt) |
 | CRuby 4.0.10 frozen-string-literal oracle | 19/19 product entries PASS (separate language oracle) | 19/19 PASS | PASS | [check-cruby-4.0.10-frozen-string-literal.txt](2026-12-24-m4-a-contract/check-cruby-4.0.10-frozen-string-literal.txt) |
 | Native product tests for #67 | not required (docs/contract only; no lib/test/packaging change) | not executed for this issue; M3-G native evidence at `fba0d61` stands | NOT RUN | [2026-12-23-m3-readiness.md](2026-12-23-m3-readiness.md) |
-| No publication/visibility change | repository remains private; no tag/release/license adoption | visibility PRIVATE; no LICENSE files added; no tag/release/asset uploaded | PASS | [repo-visibility.json](2026-12-24-m4-a-contract/repo-visibility.json), this commit diff (docs/contract only) |
+| No publication/visibility change | repository remains private; zero tags; zero GitHub releases/assets; no LICENSE files adopted | GitHub API snapshot: visibility PRIVATE, `tags: []`, `releases: []` (zero assets); no LICENSE files added; diff is docs/contract only | PASS | [repo-visibility.json](2026-12-24-m4-a-contract/repo-visibility.json), [repo-publication-state.json](2026-12-24-m4-a-contract/repo-publication-state.json), this commit diff (docs/contract only) |
 
 Statuses: PASS / FAIL / COMPILE-FAIL / TIMEOUT / NOT RUN. No native result
 is claimed for #67; no release/publication result is claimed here.
