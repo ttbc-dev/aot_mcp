@@ -33,7 +33,8 @@ distribution commits included: #79 (request-ID lifetime cap removal),
   `2025-11-25`. Harness-only clients: pinned ruby-sdk
   `87cb94cc67996bfe15186984e58a128848b20f11` v1.13.1 (`json_schemer`
   2.5.0) and MCP Inspector `2.13.0` npm package with pinned integrity;
-  Node `v24.22.1` / npm `11.19.1`.
+  CI legs Node `v24.22.1` / npm `11.19.1`, local leg Node `v24.22.0` /
+  npm `11.19.1`.
 - Hosts / runner observations (independent per platform):
   - CI `blacksmith-6vcpu-macos-15` — macOS 15.7.4, Darwin 24.6.0,
     arm64, 6 CPUs; candidate Mach-O `minos=15.0 sdk=15.5`.
@@ -309,12 +310,12 @@ runtime-overhead or CRuby-consumer comparison is inferred.
   `dist_evidence` 38+ self-tests, `dist_verify` 44 controls,
   `dist_wire_driver` 42 controls, M2-H wire 25 controls,
   clean-runtime 18 controls per target, measurement 19 controls per
-  target, `measure.py --self-test` 53/53, `measure_gate.rb --self-test`
-  21/21, `native_test.rb --self-test` 17/17 (including packaged source
-  closure report mapping and RSS helper check),
-  `m3_readiness_gate.rb --self-test` 6/6 and `m3_readiness_test.rb`
-  33/33 CLI controls. Gate results are PASS on both required targets and
-  local macOS.
+  target, `measure.py --self-test` 53/53 (including RSS helper and
+  legacy timeout checks), `measure_gate.rb --self-test` 21/21,
+  `native_test.rb --self-test` 17/17 (including packaged source closure
+  report mapping), `m3_readiness_gate.rb --self-test` 6/6 and
+  `m3_readiness_test.rb` 33/33 CLI controls. Gate results are PASS on
+  both required targets and local macOS.
 - Independent review of verifier negative controls and candidate
   evidence (PR #84 shadow review across review rounds): all findings
   were fixed and are dispositioned:
@@ -324,18 +325,19 @@ runtime-overhead or CRuby-consumer comparison is inferred.
      from another cwd.
   2. **🟡 Linux peak RSS constant 24,604 KiB**: invalid product RSS
      observation (forked CPython footprint). Fixed with
-     `tools/rss_helper.c` Linux launcher (target wait4 rusage +
-     CLOCK_MONOTONIC target timing excluding launcher overhead),
-     regenerated measurements (Linux 5,888–6,144 KiB), added helper
-     self-tests and documented the correction of historical #65 Linux
-     figures.
+     `tools/rss_helper.c` Linux launcher (target wait4 ru_maxrss with
+     ~0.9–1.5 MiB pre-exec floor; Python wall timing from before spawn
+     including launcher overhead), regenerated measurements (Linux
+     5,888–6,144 KiB), added helper self-tests and documented the
+     correction of historical #65 Linux figures.
   3. **🔵 Reproduction/CI vs tracked aggregate hashes**: fixed by
      documenting the post-CI re-aggregation commands, the per-platform
      archive layout, and why the CI job report (`.tmp` paths) and tracked
      aggregates (tracked paths, same candidate identity and report
      contents) have different hashes.
   4. **🔵 Test count 29 vs 30**: corrected to actual current count
-     32/32 after adding `--repo` and native-inventory controls.
+     33/33 after adding `--repo`, native-inventory and commit-ancestry
+     controls.
   5. **🔴 Native-report fabricated test entry**: readiness gate now
      requires `entries_discovered`/case keys to equal the exact
      `TestDiscovery.entries(root)` discovered product-test set (19/19),
