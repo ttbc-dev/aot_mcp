@@ -141,9 +141,18 @@ are marked accordingly.
   unverified platform/asset, unresolved required M3 condition or missing
   explicit maintainer approval blocks release. Agents may prepare,
   verify and recommend GO/BLOCKED only; tags, releases, visibility
-  changes, history rewrites and external publication require explicit
-  maintainer authorization for the exact frozen source/tag/assets
-  recorded in #73.
+  changes and external publication require explicit maintainer
+  authorization for the exact frozen source/tag/assets recorded in #73;
+  any history rewrite/removal/redaction requires separate explicit
+  maintainer authorization for that exact operation before it runs
+  (the restricted #70 remediation path) and must complete before #73
+  candidate freeze; no rewrite occurs under a frozen or approved
+  candidate, and new exposure after freeze blocks release and requires
+  fresh explicit #70 approval for that exact operation followed by
+  rebuild/re-freeze/reapproval. Sensitive #70 details stay in a
+  maintainer-approved private store outside surfaces becoming public and
+  are redacted/removed from public-scope surfaces with re-audit before
+  visibility change.
 - `experiments/` holds validation code; `lib/` holds the library. Keep
   them separated.
 

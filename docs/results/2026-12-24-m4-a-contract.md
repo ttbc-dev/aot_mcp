@@ -56,6 +56,9 @@ gh api repos/ttbc-dev/ruby-mcp/tags --paginate
 gh api repos/ttbc-dev/ruby-mcp/releases --paginate
 ```
 
+New check transcripts normalize the local home-directory prefix to
+`$HOME` so no personal local path is recorded in new evidence.
+
 ## Observations
 
 | Check | Expected | Actual | Result | Evidence path |
@@ -101,8 +104,9 @@ is claimed for #67; no release/publication result is claimed here.
 ## Bounded conclusion
 
 Proven: the initial OSS release contract is bounded, maps release scope,
-version/tag proposal (v0.1.0 confirmed by maintainer; exact tag/commit
-locked in #73), intended GitHub source/native example assets and channels,
+version/tag proposal (v0.1.0 proposal recorded by maintainer; exact
+version/tag/commit remain for #73 confirmation), intended GitHub
+source/native example assets and channels,
 support claims, API/breaking-change/disclosure policy, acceptance matrix
 and prerequisites to #68–#73; hard blockers fail closed on missing/
 inconsistent license/rights, unsafe history, unverified/stale

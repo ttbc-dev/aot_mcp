@@ -6,10 +6,14 @@ M0 completed 2026-12-16 with verdict **CONDITIONAL GO** — recorded in
 M1 was implemented against the frozen contract in
 [protocol-core.md](protocol-core.md) and is complete as
 of 2026-12-21 (issues #23–#31); the M2 hand-off contract is
-[protocol-boundary.md](protocol-boundary.md). M2 is the active milestone
-and starts with the contract gate below. Issue #30, required to close
-with reconciled evidence or an explicit maintainer-approved hand-off
-before M2 activation, closed on 2026-12-21.
+[protocol-boundary.md](protocol-boundary.md). M2 and M3 are complete
+(M2-H gate evidence 2026-12-21; M3-G readiness gate PASS 2026-12-23).
+**M4 is the active milestone** and starts from the reviewed M4-A release
+contract ([m4-release-contract.md](m4-release-contract.md), issue #67);
+implementation/audit gates #68–#73 remain open and the repository stays
+private while preparing. Issue #30, required to close with reconciled
+evidence or an explicit maintainer-approved hand-off before M2
+activation, closed on 2026-12-21.
 
 ## M0 — Feasibility Validation (complete)
 
@@ -155,8 +159,14 @@ MIT OR Apache-2.0 / TTBC / notice policy), the release scope and
 publication exclusions, the acceptance matrix and hard blockers, release
 freeze rules, and the explicit maintainer approval owner/timing for
 irreversible operations. The repository remains private while preparing;
-no tag, release, visibility change, history rewrite or publication is
-authorized without #73 approval.
+no tag, release, visibility change or publication is authorized without
+#73 approval, and any history rewrite/removal/redaction requires the
+separate explicit maintainer approval for the exact restricted #70
+remediation before it runs and must complete before #73 candidate freeze;
+no history rewrite occurs under a frozen or approved candidate, and new
+exposure after freeze blocks release and requires fresh #70 approval and a
+new candidate freeze/approval. Sensitive #70 details stay in a
+maintainer-approved private store outside surfaces becoming public.
 
 M4 execution graph:
 

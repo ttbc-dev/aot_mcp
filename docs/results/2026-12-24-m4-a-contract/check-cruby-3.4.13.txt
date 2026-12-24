@@ -187,7 +187,7 @@ PASS pins structure
 PASS spinel pin is a full commit SHA — 22e958201836
 PASS spinel_pin.sh --ref == pins ref — master-22e95820
 PASS spinel_pin.sh --commit == pins commit — 22e9582018369e9156ac36a2ccf599dede7916c3
-PASS spinel_pin.sh --bin == $HOME/.local/spinel-<ref>/bin/spinel — /Users/shin/.local/spinel-master-22e95820/bin/spinel
+PASS spinel_pin.sh --bin == $HOME/.local/spinel-<ref>/bin/spinel — $HOME/.local/spinel-master-22e95820/bin/spinel
 PASS sdk_pin.sh --commit == pins ruby_sdk.commit — 87cb94cc67996bfe15186984e58a128848b20f11
 PASS sdk_pin.sh --gem-name == pins ruby_sdk.harness_gem_name — json_schemer
 PASS sdk_pin.sh --gem-version == pins ruby_sdk.harness_gem_version — 2.5.0

@@ -1,6 +1,8 @@
 # Licensing
 
-Recorded 2026-12-13. Sources below are at the revisions pinned in
+Recorded 2026-12-13; updated 2026-12-24 to record the maintainer policy
+decision from issue #67/#69 (implementation remains #69). Sources below
+are at the revisions pinned in
 [pins/toolchain.json](pins/toolchain.json).
 
 ## Investigation
@@ -14,9 +16,9 @@ Recorded 2026-12-13. Sources below are at the revisions pinned in
 | Devflow-spike assets (`spike-spinel-devflow`: wire-test battery, transcripts, packaging machinery) | Private TTBC-internal work; no license file. | Internal reuse is allowed, but assets must be sanitized of private references before this repo goes public. Do not copy wholesale — re-derive or port deliberately per file. |
 | json_schemer / hana / regexp_parser / simpleidn / bigdecimal | json_schemer MIT; hana MIT; regexp_parser MIT; simpleidn BSD-2-Clause; bigdecimal BSD-2-Clause (declared; re-verify at the exact versions if ever vendored). | Harness-only via the pinned ruby-sdk; not product dependencies. Any future addition repeats this audit. |
 | `@modelcontextprotocol/inspector` 2.13.0 | LICENSE states the same MIT→Apache-2.0 transition as the ruby-sdk (new contributions Apache-2.0, unconsented MIT contributions remain MIT, docs CC-BY-4.0); npm registry integrity/shasum pinned in `docs/pins/toolchain.json`. | Harness-only M3-D independent client #2, installed under `.tmp/` and never copied into or distributed with the product. No product dependency or vendoring. |
-| TTBC convention | `ttbc-dev/taisan` and `ttbc-dev/rui` ship `LICENSE-APACHE` + `LICENSE-MIT` — Rust-style dual licensing "MIT OR Apache-2.0". | Precedent only; see recommendation. |
+| TTBC convention | `ttbc-dev/taisan` and `ttbc-dev/rui` ship `LICENSE-APACHE` + `LICENSE-MIT` — Rust-style dual licensing "MIT OR Apache-2.0". | Precedent only; see recorded decision below. |
 
-## Proposed project license
+## Adopted project license (policy decision recorded; implementation open in #69)
 
 **MIT OR Apache-2.0 (dual)** for all original ruby-mcp code.
 
@@ -31,8 +33,17 @@ Rationale:
   library others may implement against.
 - Dual licensing keeps adoption friction low for both communities.
 
-This is a recommendation, not an adoption: the repo ships no LICENSE
-files until a human confirms.
+This policy is recorded as a maintainer decision in issue #67/#69 and
+[m4-release-contract.md](m4-release-contract.md) §1: **MIT OR
+Apache-2.0** for original ruby-mcp code, copyright holder **TTBC**, with
+third-party/bundled components documented separately under the NOTICE /
+attribution policy. It is not yet implemented: the repository still
+ships no LICENSE/NOTICE files until #69 adds `LICENSE-MIT`,
+`LICENSE-APACHE`, copyright/NOTICE files and per-file/embedded
+provenance evidence; until #69 closes with evidence the repository and
+artifacts remain unlicensed/all rights reserved and release is blocked.
+If this document and the contract ever differ, the contract's recorded
+decision governs and this document must be corrected.
 
 ## Attribution requirements
 
@@ -52,15 +63,20 @@ files until a human confirms.
   the mruby notice gap and bundled-`json` provenance gap are unresolved
   release blockers for M4, not cleared claims.
 
-## Outstanding decisions for humans
+## Open implementation items and decisions
 
-1. **Adopt MIT OR Apache-2.0?** If yes: add `LICENSE-MIT`,
-   `LICENSE-APACHE`, copyright line, and decide the copyright holder
-   name ("Tokyo Tiny Builders Club" vs individual).
-2. **NOTICE file policy** — needed only if upstream NOTICE-bearing
-   Apache code is incorporated; decide when the first port lands.
+1. **License implementation (#69)** — the MIT OR Apache-2.0 / TTBC
+   decision is recorded; #69 must add `LICENSE-MIT`, `LICENSE-APACHE`,
+   copyright line and the NOTICE/attribution details, and confirm the
+   exact copyright holder wording ("TTBC").
+2. **NOTICE / attribution implementation (#69)** — the separation policy
+   is recorded (third-party/bundled components keep their own terms;
+   project NOTICE does not override them); #69 must resolve the embedded
+   mruby notice and bundled `json` provenance gaps and include the
+   applicable texts in source/native archives.
 3. **Conformance-suite reuse** — whether to reuse its requirement
-   definitions under its license or re-derive cases from the spec.
-4. **Timing** — add LICENSE files at repo creation or at M4 publication?
-   (Private until then either way; earlier is cleaner for inbound
-   contribution terms.)
+   definitions under its license or re-derive cases from the spec remains
+   an open human decision under #69/#70.
+4. **Timing** — the recorded policy is LICENSE/NOTICE files added during
+   #69 preparation before any public visibility or #73 release; the repo
+   remains private and unlicensed until then.
