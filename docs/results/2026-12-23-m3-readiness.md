@@ -134,12 +134,15 @@ distribution commits included: #79 (request-ID lifetime cap removal),
     the committed evidence identity. The underlying gate report files
     were copied byte-for-byte from the CI artifacts; only the aggregate
     report path strings differ.
-- Harness revision: candidate verification tools and evidence join ran
-  at source commit `fba0d6110451ff98a1200bd1c418d0d8bfadded3`; subsequent
-  commits in this PR change only result documentation/evidence files
-  and leave the packaged `lib/**` + `examples/**` source tree
-  `021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2`
-  unchanged.
+- Harness revision: candidate artifacts and their per-target evidence
+  were produced at source commit
+  `fba0d6110451ff98a1200bd1c418d0d8bfadded3` (CI run 51473833332); the
+  later readiness-gate hardening commit `c4a7069` (candidate commit
+  ancestry binding) was verified against those same CI artifacts, and
+  subsequent commits in this PR change only result
+  documentation/evidence files. The packaged `lib/**` + `examples/**`
+  source tree remains
+  `021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2`.
 - Authored inputs/provenance: all new tooling is original code — plain
   Ruby/shell/Python plus the minimal original C launcher
   `tools/rss_helper.c` (compiled by `cc` as harness-only measurement
@@ -233,15 +236,19 @@ RSS measurement correction: #65's historical Linux peak RSS readings
 (~24.6 MiB, constant across workloads) included the forked CPython
 harness's own RSS via Linux wait4 ru_maxrss inheritance. M3-G adds the
 minimal C launcher `tools/rss_helper.c` on Linux, which forks the
-candidate directly and records the candidate's ru_maxrss plus
-CLOCK_MONOTONIC target start/end timing (excluding launcher overhead);
-macOS keeps the original direct wait4 path. The regenerated Linux
-candidate readings above are valid 5.9–6.1 MiB distributions. The
-historical #65 Linux figures and docs remain preserved with a
-correction note and are superseded for readiness by this corrected
-measurement evidence. These remain observations, not performance
-guarantees or budgets; no runtime-overhead or CRuby-consumer comparison
-is inferred.
+candidate directly and writes the target's ru_maxrss; macOS keeps the
+original direct wait4 path. The launcher itself has a small pre-exec
+floor (~0.9–1.5 MiB from its own dynamic loader; target children inherit
+that pre-exec footprint, so reported peak is max(launcher floor, target
+RSS)). The regenerated Linux candidate readings above are 5.9–6.1 MiB,
+well above that floor. Wall times are measured by Python around the
+spawn (before Popen) to response/exit on both platforms, so the Linux
+timings include the small launcher spawn overhead as part of the
+documented spawn-to-response/exit span. The historical #65 Linux figures
+and docs remain preserved with a correction note and are superseded for
+readiness by this corrected measurement evidence. These remain
+observations, not performance guarantees or budgets; no
+runtime-overhead or CRuby-consumer comparison is inferred.
 
 ## Support matrix
 
@@ -306,7 +313,7 @@ is inferred.
   21/21, `native_test.rb --self-test` 17/17 (including packaged source
   closure report mapping and RSS helper check),
   `m3_readiness_gate.rb --self-test` 6/6 and `m3_readiness_test.rb`
-  32/32 CLI controls. Gate results are PASS on both required targets and
+  33/33 CLI controls. Gate results are PASS on both required targets and
   local macOS.
 - Independent review of verifier negative controls and candidate
   evidence (PR #84 shadow review across review rounds): all findings
@@ -362,6 +369,16 @@ is inferred.
       start a new session and `wait4_deadline` kills the process group
       (helper + target) on deadline; self-test addition verifies the
       helper-launched timeout path is bounded with no surviving target.
+  13. **🔵 Local vs CI Node version**: results doc now records CI Node
+      v24.22.1/npm 11.19.1 and local Node v24.22.0/npm 11.19.1.
+  14. **🟡 RSS-helper/timing description**: doc now states the helper's
+      real behavior — it writes target ru_maxrss only, with a ~0.9–1.5
+      MiB pre-exec floor (candidate readings 5.9–6.1 MiB), and wall time
+      is Python-measured from before spawn including launcher overhead.
+  15. **🔴 Readiness gate commit ancestry**: gate now requires each
+      candidate `artifact_source_git_commit` to be an ancestor of the
+      checkout HEAD (and source tree matches), rejecting arbitrary
+      fabricated commits; negative control added (33/33 CLI controls).
   No finding was silently waived; all review threads are addressed with
   tests or tracked evidence.
 

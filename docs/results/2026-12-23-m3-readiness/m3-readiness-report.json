@@ -1,7 +1,7 @@
 {
   "schema": "ruby-mcp-m3-readiness-report/1",
   "kind": "gate",
-  "recorded_at": "2026-12-24T00:52:00Z",
+  "recorded_at": "2026-12-24T00:56:23Z",
   "status": "PASS",
   "verdict": "PASS",
   "version": "0.0.0",
@@ -18,7 +18,7 @@
     "linux-x86_64"
   ],
   "artifact_source_git_commit": "fba0d6110451ff98a1200bd1c418d0d8bfadded3",
-  "repo_git_commit": "fba0d6110451ff98a1200bd1c418d0d8bfadded3",
+  "repo_git_commit": "c4a706906d9c2398ef0e8cd7d10140324f0aa412",
   "inventory": {
     "path": "docs/results/2026-12-23-m3-readiness/evidence-inventory.json",
     "sha256": "387e8d00e45d844352424965eb06329b3d0073298213b4ee36ac6d1e4ab2281a"
