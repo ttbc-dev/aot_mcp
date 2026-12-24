@@ -3,4 +3,4 @@ clean-runtime-gate: clean-runtime-real-client: PASS
 clean-runtime-gate: native-dependency-abi: PASS
 clean-runtime-gate: embedded-component-inventory: PASS
 clean-runtime-gate: clean-runtime-negative-controls: PASS
-clean-runtime-gate: PASS (gate report: <repo>/.tmp/m3g4-local-verify/gate-clean-runtime.json)
+clean-runtime-gate: PASS (gate report: <repo>/.tmp/m3g5-local-verify/gate-clean-runtime.json)

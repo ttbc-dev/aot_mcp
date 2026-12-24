@@ -3,7 +3,7 @@
 Status: **PASS on both required distribution targets** — macOS 15
 arm64 (CI `blacksmith-6vcpu-macos-15`) and Linux x86-64 (CI
 `blacksmith-2vcpu-ubuntu-2404`) candidates built from one source
-revision `72ff0a07bfa758f48586c5bb8547d12f39a1950e`; local macOS 26
+revision `fba0d6110451ff98a1200bd1c418d0d8bfadded3`; local macOS 26
 arm64 validation is recorded separately as an additional platform
 observation. This is an M3 **candidate** readiness result only: no tag,
 GitHub release, package publication, license adoption, API freeze or
@@ -20,7 +20,7 @@ distribution commits included: #79 (request-ID lifetime cap removal),
 ## Reproduction
 
 - Date: 2026-12-23
-- Source revision: `72ff0a07bfa758f48586c5bb8547d12f39a1950e` (clean tree
+- Source revision: `fba0d6110451ff98a1200bd1c418d0d8bfadded3` (clean tree
   at every candidate build; `package.sh` refuses a dirty tree). All
   three recorded candidate builds share source tree SHA256
   `021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2`
@@ -44,8 +44,8 @@ distribution commits included: #79 (request-ID lifetime cap removal),
     Mach-O `minos=26.0 sdk=26.5` (separate observation; not used as the
     required macOS 15 readiness target).
 - CI run:
-  [51463265852](https://github.com/ttbc-dev/ruby-mcp/actions/runs/51463265852)
-  (`workflow_dispatch` on `issue-66-agent` at `72ff0a0`, #21 spend
+  [51473833332](https://github.com/ttbc-dev/ruby-mcp/actions/runs/51473833332)
+  (`workflow_dispatch` on `issue-66-agent` at `fba0d61`, #21 spend
   policy): `native (blacksmith-6vcpu-macos-15)` PASS,
   `native (blacksmith-2vcpu-ubuntu-2404)` PASS, `m3-readiness` PASS.
 - Exact commands:
@@ -82,11 +82,11 @@ distribution commits included: #79 (request-ID lifetime cap removal),
       --out .tmp/m3-readiness/m3-readiness-report.json --require
     ```
   - Local macOS arm64 evidence assembly (after `make dist` and the same
-    three-hook `dist_verify.sh --out .tmp/m3g4-local-verify` command):
+    three-hook `dist_verify.sh --out .tmp/m3g5-local-verify` command):
     ```sh
     ruby tools/native_test.rb --require \
-      --report .tmp/m3g4-local-native-test-report.json \
-      --out .tmp/m3g4-local-native-test
+      --report .tmp/m3g5-local-native-test-report.json \
+      --out .tmp/m3g5-local-native-test
     ruby tools/dist_evidence.rb \
       --manifest docs/results/2026-12-23-m3-readiness/local/manifest.json \
       --inventory docs/results/2026-12-23-m3-readiness/evidence-inventory.json \
@@ -135,7 +135,7 @@ distribution commits included: #79 (request-ID lifetime cap removal),
     were copied byte-for-byte from the CI artifacts; only the aggregate
     report path strings differ.
 - Harness revision: candidate verification tools and evidence join ran
-  at source commit `72ff0a07bfa758f48586c5bb8547d12f39a1950e`; subsequent
+  at source commit `fba0d6110451ff98a1200bd1c418d0d8bfadded3`; subsequent
   commits in this PR change only result documentation/evidence files
   and leave the packaged `lib/**` + `examples/**` source tree
   `021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2`
@@ -154,9 +154,9 @@ distribution commits included: #79 (request-ID lifetime cap removal),
 
 | Target / leg | Tarball SHA256 / bytes | Binary SHA256 / bytes | Install bytes | Source tree / commit |
 | --- | --- | --- | --- | --- |
-| Required macOS 15 arm64 (CI) | `7209a63a12aef4ae4328df67ffe133605edcf30dc494af69461bbd4ee3ff6985` / 1,137,645 | `a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d` / 2,707,824 | 2,961,239 | `021212ef0fc3…b975ea2` / `72ff0a07…` |
-| Required Linux x86-64 (CI) | `c388515dbb7bc2d04b507d7f799bc28f7105cbac56af5e06f1601e18bda47907` / 1,480,771 | `c3d750b5ac2d1270a65678f20983e80444695308f4f4385f38c8767a7040ba5f` / 3,729,320 | 3,982,899 | same |
-| Local macOS 26 arm64 (additional) | `a3a1ad8b69e33708d866d08da1fd987234c8f3542b5e9b0ff3cb914e41d64ed5` / 1,154,096 | `19a9fe5f2779d4bc08c0bfd7ebce8be5a262785bd11cc5f82407a1b874f98b02` / 2,757,696 | 3,011,109 | same |
+| Required macOS 15 arm64 (CI) | `37b5e997ac6065d2ff671c303e55e8bf65c3dd7dca02fa673dfb022272059ea0` / 1,137,647 | `a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d` / 2,707,824 | 2,961,239 | `021212ef0fc3…b975ea2` / `fba0d611…` |
+| Required Linux x86-64 (CI) | `1bfa3bce18e59aece9ccba973231dbcf4483c5d68f067dda871076d4d3e7da0a` / 1,481,072 | `c3d750b5ac2d1270a65678f20983e80444695308f4f4385f38c8767a7040ba5f` / 3,729,320 | 3,982,899 | same |
+| Local macOS 26 arm64 (additional) | `d1dc66ccdcdd880031d1919c2b2ee3644fe6ff243542774cd0240dde3350c804` / 1,154,062 | `19a9fe5f2779d4bc08c0bfd7ebce8be5a262785bd11cc5f82407a1b874f98b02` / 2,757,696 | 3,011,109 | same |
 
 The packaged `examples/session.jsonl` SHA256 is
 `8b52d225b1ad316f8c0aec1c6505c3c18d0a056d3462cffba9c017d9f2b0cd8f` (559
@@ -193,9 +193,9 @@ native report matches the candidate source tree/commit/pins/compiler.
 125); stale reports are removed before validation and output is written
 atomically only on success.
 
-Local additional validation (source `72ff0a0`, same source tree):
+Local additional validation (source `fba0d61`, same source tree):
 `local/evidence-aggregate.json` joins 62/62 cases to tarball
-`a3a1ad8b…` / binary `19a9fe5f…`; `local/native-test-report.json`
+`d1dc66cc…` / binary `19a9fe5f…`; `local/native-test-report.json`
 records 19/19 native entries; `make check` on CRuby 4.0.10 and 3.4.13
 all green; frozen-string-literal oracle 19/19; local native smoke PASS.
 See [local-verification-manifest.json](2026-12-23-m3-readiness/local/manifest.json),
@@ -215,13 +215,13 @@ recorded warmup per workload, milliseconds, peak RSS KiB; raw samples in
 
 | Workload (median ms / p95 ms) | macOS 15 arm64 CI | Linux x86-64 CI | Local macOS 26 arm64 |
 | --- | --- | --- | --- |
-| `cold-start-eof` | 2.165 / 2.525 | 0.931 / 1.014 | 3.636 / 4.157 |
-| `cold-start-initialize` | 2.056 / 2.322 | 0.894 / 0.950 | 3.474 / 3.911 |
-| `idle-ping` | 0.055 / 0.076 | 0.021 / 0.028 | 0.036 / 0.063 |
-| `reference-call-echo` | 0.113 / 0.133 | 0.073 / 0.081 | 0.091 / 0.137 |
-| `representative-session` | 2.474 / 2.802 | 1.235 / 1.305 | 4.435 / 4.868 |
-| `initialize-list-one-call` (workload 3) | 2.444 / 2.980 | 1.149 / 1.196 | 4.268 / 4.858 |
-| `repeated-calls` (200 calls) | 7.434 / 7.736 | 7.284 / 7.489 | 14.005 / 15.659 |
+| `cold-start-eof` | 1.927 / 2.077 | 1.310 / 1.388 | 3.365 / 4.014 |
+| `cold-start-initialize` | 1.825 / 1.974 | 1.163 / 1.237 | 3.212 / 3.663 |
+| `idle-ping` | 0.062 / 0.101 | 0.027 / 0.043 | 0.033 / 0.068 |
+| `reference-call-echo` | 0.115 / 0.130 | 0.074 / 0.155 | 0.088 / 0.116 |
+| `representative-session` | 2.167 / 2.379 | 1.577 / 1.705 | 4.236 / 4.679 |
+| `initialize-list-one-call` (workload 3) | 2.083 / 2.190 | 1.559 / 2.004 | 4.260 / 5.926 |
+| `repeated-calls` (200 calls) | 6.899 / 7.580 | 7.722 / 8.377 | 13.910 / 21.117 |
 
 Peak RSS (median): macOS 15 4,160–4,576 KiB; Linux 5,888–6,144 KiB
 (raw unit KiB; cold-start-eof 5,888 KiB, other workloads 6,016–6,144
@@ -302,16 +302,15 @@ is inferred.
   `dist_evidence` 38+ self-tests, `dist_verify` 44 controls,
   `dist_wire_driver` 42 controls, M2-H wire 25 controls,
   clean-runtime 18 controls per target, measurement 19 controls per
-  target, `measure.py --self-test` 52/52, `measure_gate.rb --self-test`
+  target, `measure.py --self-test` 53/53, `measure_gate.rb --self-test`
   21/21, `native_test.rb --self-test` 17/17 (including packaged source
   closure report mapping and RSS helper check),
   `m3_readiness_gate.rb --self-test` 6/6 and `m3_readiness_test.rb`
   32/32 CLI controls. Gate results are PASS on both required targets and
   local macOS.
 - Independent review of verifier negative controls and candidate
-  evidence (PR #84 shadow review, three review rounds on intermediate
-  commits 0b99610/8717aa1/b9b7914): all findings were fixed and are
-  dispositioned:
+  evidence (PR #84 shadow review across review rounds): all findings
+  were fixed and are dispositioned:
   1. **🔴 `--repo` inventory path**: `display_path` relative path was
      hashed against cwd. Fixed by hashing the absolute inventory path;
      regression test covers an absolute inventory under `--repo` run
@@ -344,16 +343,25 @@ is inferred.
      was read after `finish()` (spawn-to-teardown). Fixed by capturing
      response timestamp before process teardown; regression asserts
      `initialize_ms <= wall_ms` for cold-start-initialize samples, and
-     evidence was regenerated (CI run 51463265852 PASS).
+     evidence was regenerated (CI run 51473833332 PASS).
   8. **🔵 Local reproduction temp paths / provenance**: updated the
-     documented local commands to the recorded `.tmp/m3g4-*` paths and
+     documented local commands to the recorded `.tmp/m3g5-*` paths and
      listed the original C launcher `tools/rss_helper.c` in provenance.
   9. **🟡 Stale local tarball identity in prose**: corrected the local
-     validation paragraph to tracked tarball `a3a1ad8b…` (matching
+     validation paragraph to tracked tarball `d1dc66cc…` (matching
      `local/manifest.json` and `local/evidence-aggregate.json`).
   10. **🔴 `make m3-readiness` target paths**: fixed by the per-platform
       archive layout in 99f9340 (`local/`, `macos15/`, `linux/`);
       `make m3-readiness` now reproduces PASS from tracked evidence.
+  11. **🟡 Linux initialize metric span mismatch**: unified
+      `cold-start-initialize` timing to `spawn (before Popen) → first
+      initialize response` captured before teardown on both platforms
+      (no helper-clock start), matching the declared metric definition;
+      evidence regenerated (CI run 51473833332).
+  12. **🟡 Legacy slice timeout orphan**: slice measurement samples now
+      start a new session and `wait4_deadline` kills the process group
+      (helper + target) on deadline; self-test addition verifies the
+      helper-launched timeout path is bounded with no surviving target.
   No finding was silently waived; all review threads are addressed with
   tests or tracked evidence.
 
@@ -381,7 +389,7 @@ is inferred.
   and target `local/`, `macos15/` and `linux/embedded-inventory.json`
   artifacts.
 - Candidate identity caveat: evidence binds exact source commit
-  `72ff0a0` and per-runner artifacts; future unchanged-source rebuild on
+  `fba0d61` and per-runner artifacts; future unchanged-source rebuild on
   a different OS/toolchain is a new candidate requiring fresh
   verification, and any changed product input invalidates all evidence.
 
@@ -423,11 +431,11 @@ are inputs to M4, not an M3 waiver or adoption here.
 ## Bounded conclusion
 
 M3-G is **PASS** for the two required candidate targets at one
-post-#79 source revision `72ff0a0`: macOS 15 arm64 and Linux x86-64
+post-#79 source revision `fba0d61`: macOS 15 arm64 and Linux x86-64
 artifacts, each SHA256-bound to one tarball/binary/source-tree identity,
 join 62 required gate cases and 19/19 native product tests to the same
 candidate; M3-G readiness gate PASS on both targets in CI
-(`51463265852`) and against tracked evidence; local macOS 26 arm64
+(`51473833332`) and against tracked evidence; local macOS 26 arm64
 validation is also PASS; CRuby 3.4.13/4.0.10 checks and separate
 frozen-string-literal oracle PASS. Not proven or authorized: broader
 protocol/client/OS/ABI surfaces, full synchronous ping/cancellation

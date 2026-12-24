@@ -46,4 +46,4 @@ wire-parity-gate: client-sdk:native: PASS
 wire-parity-gate: client-inspector:cruby-3.4.13: PASS
 wire-parity-gate: client-inspector:cruby-4.0.10: PASS
 wire-parity-gate: client-inspector:native: PASS
-wire-parity-gate: PASS (gate report: /Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-66/.tmp/m3g4-local-verify/gate-wire-parity.json)
+wire-parity-gate: PASS (gate report: /Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-66/.tmp/m3g5-local-verify/gate-wire-parity.json)

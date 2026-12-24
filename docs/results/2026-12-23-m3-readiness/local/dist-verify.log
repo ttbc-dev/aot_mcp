@@ -1,10 +1,10 @@
 dist-verify: artifact
   tarball: build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz
-  tarball sha256: a3a1ad8b69e33708d866d08da1fd987234c8f3542b5e9b0ff3cb914e41d64ed5 (1154096 bytes)
+  tarball sha256: d1dc66ccdcdd880031d1919c2b2ee3644fe6ff243542774cd0240dde3350c804 (1154062 bytes)
   binary sha256:  19a9fe5f2779d4bc08c0bfd7ebce8be5a262785bd11cc5f82407a1b874f98b02 (2757696 bytes)
   source tree sha256: 021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2
 == build-manifest ==
-dist-manifest-check: PASS (artifact mcp-example-server-0.0.0-darwin-arm64, binary 19a9fe5f2779…, commit 72ff0a07bfa7, spinel 22e958201836)
+dist-manifest-check: PASS (artifact mcp-example-server-0.0.0-darwin-arm64, binary 19a9fe5f2779…, commit fba0d6110451, spinel 22e958201836)
 -- build-manifest: PASS
 == inspect ==
 == contents (tar -tzf) ==
@@ -49,7 +49,7 @@ mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server
 == contents whitelist (anchored at mcp-example-server-0.0.0-darwin-arm64/) ==
 whitelist: ok
 == sizes ==
-tarball_bytes=1154096
+tarball_bytes=1154062
 binary_bytes=2757696
 extracted_tree_bytes=3011109
 == file type ==
@@ -147,7 +147,7 @@ clean-runtime-gate: clean-runtime-real-client: PASS
 clean-runtime-gate: native-dependency-abi: PASS
 clean-runtime-gate: embedded-component-inventory: PASS
 clean-runtime-gate: clean-runtime-negative-controls: PASS
-clean-runtime-gate: PASS (gate report: <repo>/.tmp/m3g4-local-verify/gate-clean-runtime.json)
+clean-runtime-gate: PASS (gate report: <repo>/.tmp/m3g5-local-verify/gate-clean-runtime.json)
 -- clean-runtime: PASS
 == wire-parity ==
 wire-parity-gate: wire:cruby-3.4.13:lifecycle_and_ping: PASS
@@ -198,11 +198,11 @@ wire-parity-gate: client-sdk:native: PASS
 wire-parity-gate: client-inspector:cruby-3.4.13: PASS
 wire-parity-gate: client-inspector:cruby-4.0.10: PASS
 wire-parity-gate: client-inspector:native: PASS
-wire-parity-gate: PASS (gate report: /Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-66/.tmp/m3g4-local-verify/gate-wire-parity.json)
+wire-parity-gate: PASS (gate report: /Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-66/.tmp/m3g5-local-verify/gate-wire-parity.json)
 -- wire-parity: PASS
 == measurement ==
 measure-gate: measurement-negative-controls: PASS
 measure-gate: measurement-run: PASS
-measure-gate: PASS (gate report: /Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-66/.tmp/m3g4-local-verify/gate-measurement.json)
+measure-gate: PASS (gate report: /Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-66/.tmp/m3g5-local-verify/gate-measurement.json)
 -- measurement: PASS
-dist-verify: PASS (manifest: .tmp/m3g4-local-verify/manifest.json)
+dist-verify: PASS (manifest: .tmp/m3g5-local-verify/manifest.json)

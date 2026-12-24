@@ -2,7 +2,7 @@
   "leg": "cruby-3.4.13",
   "command": [
     "/Users/runner/hostedtoolcache/Ruby/3.4.13/arm64/bin/ruby",
-    "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.VSmpJA/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
+    "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.MZqFwT/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
   ],
   "cases": {
     "lifecycle_and_ping": {

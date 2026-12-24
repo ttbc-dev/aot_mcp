@@ -9,7 +9,7 @@
   "prefix": "/Users/runner/_work/ruby-mcp/ruby-mcp/.tmp/inspector-2.13.0",
   "target_command": [
     "/Users/runner/hostedtoolcache/Ruby/3.4.13/arm64/bin/ruby",
-    "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.VSmpJA/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
+    "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.MZqFwT/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
   ],
   "negotiated_protocol_version": "2025-11-25",
   "server_version_expected": "0.0.0",
@@ -34,7 +34,7 @@
         "initialize",
         "--",
         "/Users/runner/hostedtoolcache/Ruby/3.4.13/arm64/bin/ruby",
-        "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.VSmpJA/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
+        "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.MZqFwT/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
       ],
       "exitstatus": 0,
       "signaled": false,
@@ -69,7 +69,7 @@
         "tools/list",
         "--",
         "/Users/runner/hostedtoolcache/Ruby/3.4.13/arm64/bin/ruby",
-        "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.VSmpJA/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
+        "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.MZqFwT/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
       ],
       "exitstatus": 0,
       "signaled": false,
@@ -157,7 +157,7 @@
         "{\"text\":\"inspector-smoke\"}",
         "--",
         "/Users/runner/hostedtoolcache/Ruby/3.4.13/arm64/bin/ruby",
-        "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.VSmpJA/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
+        "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.MZqFwT/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
       ],
       "exitstatus": 0,
       "signaled": false,
@@ -193,7 +193,7 @@
         "{}",
         "--",
         "/Users/runner/hostedtoolcache/Ruby/3.4.13/arm64/bin/ruby",
-        "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.VSmpJA/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
+        "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.MZqFwT/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
       ],
       "exitstatus": 0,
       "signaled": false,
@@ -233,7 +233,7 @@
         "{\"text\":\"a b  c\"}",
         "--",
         "/Users/runner/hostedtoolcache/Ruby/3.4.13/arm64/bin/ruby",
-        "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.VSmpJA/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
+        "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.MZqFwT/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
       ],
       "exitstatus": 0,
       "signaled": false,
@@ -269,7 +269,7 @@
         "{\"text\":5}",
         "--",
         "/Users/runner/hostedtoolcache/Ruby/3.4.13/arm64/bin/ruby",
-        "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.VSmpJA/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
+        "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.MZqFwT/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
       ],
       "exitstatus": 5,
       "signaled": false,
@@ -311,7 +311,7 @@
         "{}",
         "--",
         "/Users/runner/hostedtoolcache/Ruby/3.4.13/arm64/bin/ruby",
-        "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.VSmpJA/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
+        "/var/folders/pm/cmklcsfj60nd7nfc79g8xmbc0000gn/T/ruby-mcp-dist-verify.MZqFwT/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb"
       ],
       "exitstatus": 5,
       "signaled": false,

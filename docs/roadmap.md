@@ -129,7 +129,7 @@ or API freeze in M3 (those are M4).
 
 Evidence status (2026-12-23): #60–#65 implemented and merged; #66 M3-G
 readiness gate PASS on the two required CI targets (macOS 15 arm64 +
-Linux x86-64) from one source revision `72ff0a0` (same source tree
+Linux x86-64) from one source revision `fba0d61` (same source tree
 `021212ef…`), joining 62 required gate cases + native product-test
 reports per target; see [results/2026-12-23-m3-readiness.md](results/2026-12-23-m3-readiness.md).
 The maintainer-accepted synchronous execution limitation is a recorded

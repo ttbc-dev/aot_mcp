@@ -117,7 +117,7 @@ are marked accordingly.
   support unless an issue explicitly says so.
 - M3 status (2026-12-23): #60–#65 implemented/merged and #66 M3-G
   readiness gate PASS on the required CI macOS 15 arm64 + Linux x86-64
-  candidates at source `72ff0a0` (same packaged source tree
+  candidates at source `fba0d61` (same packaged source tree
   `021212ef…`; 62 joined distribution cases + 19/19 native product tests
   per target). Evidence, support matrix, limits and M4 hand-off are in
   [docs/results/2026-12-23-m3-readiness.md](docs/results/2026-12-23-m3-readiness.md).

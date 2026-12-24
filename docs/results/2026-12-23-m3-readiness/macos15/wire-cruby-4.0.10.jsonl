@@ -7,7 +7,7 @@
 {"event":"write","bytes":41}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{}}"}
 {"event":"check","label":"idle ping exact {} within 1s","ok":true}
-{"event":"check","label":"idle ping latency under 1s (0ms)","ok":true}
+{"event":"check","label":"idle ping latency under 1s (1ms)","ok":true}
 {"event":"write","bytes":163}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32600,\"message\":\"Server already initialized\"}}"}
 {"event":"check","label":"duplicate initialize -32600 exact id and message","ok":true}

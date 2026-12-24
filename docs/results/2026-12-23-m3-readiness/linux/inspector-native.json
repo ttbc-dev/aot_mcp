@@ -8,7 +8,7 @@
   "install_action": "present",
   "prefix": "/home/runner/_work/ruby-mcp/ruby-mcp/.tmp/inspector-2.13.0",
   "target_command": [
-    "/tmp/ruby-mcp-dist-verify.SGeELt/extracted/mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server"
+    "/tmp/ruby-mcp-dist-verify.qdHt7J/extracted/mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server"
   ],
   "negotiated_protocol_version": "2025-11-25",
   "server_version_expected": "0.0.0",
@@ -32,7 +32,7 @@
         "--method",
         "initialize",
         "--",
-        "/tmp/ruby-mcp-dist-verify.SGeELt/extracted/mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server"
+        "/tmp/ruby-mcp-dist-verify.qdHt7J/extracted/mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server"
       ],
       "exitstatus": 0,
       "signaled": false,
@@ -66,7 +66,7 @@
         "--method",
         "tools/list",
         "--",
-        "/tmp/ruby-mcp-dist-verify.SGeELt/extracted/mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server"
+        "/tmp/ruby-mcp-dist-verify.qdHt7J/extracted/mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server"
       ],
       "exitstatus": 0,
       "signaled": false,
@@ -153,7 +153,7 @@
         "--tool-args-json",
         "{\"text\":\"inspector-smoke\"}",
         "--",
-        "/tmp/ruby-mcp-dist-verify.SGeELt/extracted/mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server"
+        "/tmp/ruby-mcp-dist-verify.qdHt7J/extracted/mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server"
       ],
       "exitstatus": 0,
       "signaled": false,
@@ -188,7 +188,7 @@
         "--tool-args-json",
         "{}",
         "--",
-        "/tmp/ruby-mcp-dist-verify.SGeELt/extracted/mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server"
+        "/tmp/ruby-mcp-dist-verify.qdHt7J/extracted/mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server"
       ],
       "exitstatus": 0,
       "signaled": false,
@@ -227,7 +227,7 @@
         "--tool-args-json",
         "{\"text\":\"a b  c\"}",
         "--",
-        "/tmp/ruby-mcp-dist-verify.SGeELt/extracted/mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server"
+        "/tmp/ruby-mcp-dist-verify.qdHt7J/extracted/mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server"
       ],
       "exitstatus": 0,
       "signaled": false,
@@ -262,7 +262,7 @@
         "--tool-args-json",
         "{\"text\":5}",
         "--",
-        "/tmp/ruby-mcp-dist-verify.SGeELt/extracted/mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server"
+        "/tmp/ruby-mcp-dist-verify.qdHt7J/extracted/mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server"
       ],
       "exitstatus": 5,
       "signaled": false,
@@ -303,7 +303,7 @@
         "--tool-args-json",
         "{}",
         "--",
-        "/tmp/ruby-mcp-dist-verify.SGeELt/extracted/mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server"
+        "/tmp/ruby-mcp-dist-verify.qdHt7J/extracted/mcp-example-server-0.0.0-linux-x86_64/bin/mcp-example-server"
       ],
       "exitstatus": 5,
       "signaled": false,

@@ -1,11 +1,11 @@
 {
   "schema": "ruby-mcp-wire-parity-details/1",
-  "recorded_at": "2026-12-23T23:26:36Z",
+  "recorded_at": "2026-12-24T00:37:54Z",
   "candidate": {
-    "tarball_sha256": "a3a1ad8b69e33708d866d08da1fd987234c8f3542b5e9b0ff3cb914e41d64ed5",
+    "tarball_sha256": "d1dc66ccdcdd880031d1919c2b2ee3644fe6ff243542774cd0240dde3350c804",
     "binary_sha256": "19a9fe5f2779d4bc08c0bfd7ebce8be5a262785bd11cc5f82407a1b874f98b02",
     "source_tree_sha256": "021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2",
-    "source_git_commit": "72ff0a07bfa758f48586c5bb8547d12f39a1950e",
+    "source_git_commit": "fba0d6110451ff98a1200bd1c418d0d8bfadded3",
     "version": "0.0.0",
     "platform": {
       "system": "Darwin",
@@ -26,11 +26,11 @@
         "--ruby",
         "/Users/shin/.local/share/mise/installs/ruby/3.4.13/bin/ruby",
         "--server",
-        "/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/ruby-mcp-dist-verify.T3564g/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb",
+        "/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/ruby-mcp-dist-verify.YTtHk0/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb",
         "--version",
         "0.0.0",
         "--out",
-        "/Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-66/.tmp/m3g4-local-verify"
+        "/Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-66/.tmp/m3g5-local-verify"
       ],
       "summary_file": "wire-cruby-3.4.13.json",
       "transcript_file": "wire-cruby-3.4.13.jsonl",
@@ -63,11 +63,11 @@
         "--ruby",
         "/Users/shin/.local/share/mise/installs/ruby/4.0.10/bin/ruby",
         "--server",
-        "/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/ruby-mcp-dist-verify.T3564g/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb",
+        "/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/ruby-mcp-dist-verify.YTtHk0/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb",
         "--version",
         "0.0.0",
         "--out",
-        "/Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-66/.tmp/m3g4-local-verify"
+        "/Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-66/.tmp/m3g5-local-verify"
       ],
       "summary_file": "wire-cruby-4.0.10.json",
       "transcript_file": "wire-cruby-4.0.10.jsonl",
@@ -97,11 +97,11 @@
         "--leg",
         "native",
         "--bin",
-        "/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/ruby-mcp-dist-verify.T3564g/extracted/mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server",
+        "/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/ruby-mcp-dist-verify.YTtHk0/extracted/mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server",
         "--version",
         "0.0.0",
         "--out",
-        "/Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-66/.tmp/m3g4-local-verify"
+        "/Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-66/.tmp/m3g5-local-verify"
       ],
       "summary_file": "wire-native.json",
       "transcript_file": "wire-native.jsonl",
@@ -236,7 +236,7 @@
         "--runtime",
         "cruby",
         "--server",
-        "/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/ruby-mcp-dist-verify.T3564g/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb",
+        "/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/ruby-mcp-dist-verify.YTtHk0/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb",
         "--server-version",
         "0.0.0"
       ],
@@ -264,7 +264,7 @@
         "--runtime",
         "cruby",
         "--server",
-        "/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/ruby-mcp-dist-verify.T3564g/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb",
+        "/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/ruby-mcp-dist-verify.YTtHk0/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb",
         "--server-version",
         "0.0.0"
       ],
@@ -292,7 +292,7 @@
         "--runtime",
         "native",
         "--bin",
-        "/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/ruby-mcp-dist-verify.T3564g/extracted/mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server",
+        "/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/ruby-mcp-dist-verify.YTtHk0/extracted/mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server",
         "--server-version",
         "0.0.0"
       ],
@@ -322,11 +322,11 @@
         "--ruby",
         "/Users/shin/.local/share/mise/installs/ruby/3.4.13/bin/ruby",
         "--server",
-        "/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/ruby-mcp-dist-verify.T3564g/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb",
+        "/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/ruby-mcp-dist-verify.YTtHk0/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb",
         "--server-version",
         "0.0.0",
         "--out",
-        "/Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-66/.tmp/m3g4-local-verify/inspector-cruby-3.4.13.json"
+        "/Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-66/.tmp/m3g5-local-verify/inspector-cruby-3.4.13.json"
       ],
       "inspector_version": "2.13.0",
       "registry_integrity": "sha512-k+eCnlMFWTVRops5+vGljX74f+eb7XsvTCB3ODWuEKXhIwKL2cLcnwsO3vOfXIp0gczjc1kzl8lS5+cwvGPYdA==",
@@ -358,11 +358,11 @@
         "--ruby",
         "/Users/shin/.local/share/mise/installs/ruby/4.0.10/bin/ruby",
         "--server",
-        "/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/ruby-mcp-dist-verify.T3564g/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb",
+        "/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/ruby-mcp-dist-verify.YTtHk0/extracted/mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb",
         "--server-version",
         "0.0.0",
         "--out",
-        "/Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-66/.tmp/m3g4-local-verify/inspector-cruby-4.0.10.json"
+        "/Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-66/.tmp/m3g5-local-verify/inspector-cruby-4.0.10.json"
       ],
       "inspector_version": "2.13.0",
       "registry_integrity": "sha512-k+eCnlMFWTVRops5+vGljX74f+eb7XsvTCB3ODWuEKXhIwKL2cLcnwsO3vOfXIp0gczjc1kzl8lS5+cwvGPYdA==",
@@ -392,11 +392,11 @@
         "--prefix",
         "/Users/shin/src/github.com/ttbc-dev/ruby-mcp/.tmp/inspector-2.13.0",
         "--bin",
-        "/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/ruby-mcp-dist-verify.T3564g/extracted/mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server",
+        "/var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/ruby-mcp-dist-verify.YTtHk0/extracted/mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server",
         "--server-version",
         "0.0.0",
         "--out",
-        "/Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-66/.tmp/m3g4-local-verify/inspector-native.json"
+        "/Users/shin/src/github.com/ttbc-dev/ruby-mcp-issue-66/.tmp/m3g5-local-verify/inspector-native.json"
       ],
       "inspector_version": "2.13.0",
       "registry_integrity": "sha512-k+eCnlMFWTVRops5+vGljX74f+eb7XsvTCB3ODWuEKXhIwKL2cLcnwsO3vOfXIp0gczjc1kzl8lS5+cwvGPYdA==",
@@ -420,13 +420,13 @@
     "negative-controls:dist-wire": {
       "status": "PASS",
       "exit_status": 0,
-      "elapsed_ms": 16370,
+      "elapsed_ms": 16440,
       "log_excerpt": "dist wire driver self-test: 42 ok / 0 bad"
     },
     "negative-controls:m2h-wire": {
       "status": "PASS",
       "exit_status": 0,
-      "elapsed_ms": 9261,
+      "elapsed_ms": 9252,
       "log_excerpt": "wire driver self-test: 25 ok / 0 bad"
     }
   },
