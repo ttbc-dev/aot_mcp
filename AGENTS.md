@@ -129,6 +129,21 @@ are marked accordingly.
   public CI/release mechanics and final publication). No tag, release,
   license adoption, API freeze or repository visibility change is
   authorized in M3.
+- M4 preparation follows the reviewed
+  [docs/m4-release-contract.md](docs/m4-release-contract.md) and
+  [docs/m4-release-checklist.md](docs/m4-release-checklist.md) (issue
+  #67): initial release scope/tag proposal v0.1.0, public GitHub source
+  plus verified native example binaries for macOS arm64 and Linux
+  x86-64, RubyGems out of scope, 0.x breaking changes documented, and
+  MIT OR Apache-2.0 copyright/NOTICE policy decisions implemented via
+  #68–#72 and gated by #73. The repository remains private while
+  preparing; any license/rights gap, unsafe history/public surface,
+  unverified platform/asset, unresolved required M3 condition or missing
+  explicit maintainer approval blocks release. Agents may prepare,
+  verify and recommend GO/BLOCKED only; tags, releases, visibility
+  changes, history rewrites and external publication require explicit
+  maintainer authorization for the exact frozen source/tag/assets
+  recorded in #73.
 - `experiments/` holds validation code; `lib/` holds the library. Keep
   them separated.
 

@@ -145,6 +145,44 @@ result doc; M4 open issues are #67–#73.
 API freeze for v0.x, complete documentation and examples, adopted
 license + attribution, distribution mechanics, repository made public.
 
+The reviewed contract for the initial release is
+[m4-release-contract.md](m4-release-contract.md) with its
+[m4-release-checklist.md](m4-release-checklist.md) (issue #67). It
+records the maintainer policy decisions (v0.1.0 tag proposal, public
+GitHub source + verified native example-binaries for macOS arm64 and
+Linux x86-64, RubyGems out of scope, 0.x breaking changes documented,
+MIT OR Apache-2.0 / TTBC / notice policy), the release scope and
+publication exclusions, the acceptance matrix and hard blockers, release
+freeze rules, and the explicit maintainer approval owner/timing for
+irreversible operations. The repository remains private while preparing;
+no tag, release, visibility change, history rewrite or publication is
+authorized without #73 approval.
+
+M4 execution graph:
+
+- #67 M4-A: define the initial OSS release contract and approval gates.
+- #68 M4-B: freeze and verify the v0.x public Ruby consumer API (depends
+  on #67).
+- #69 M4-C: resolve project licensing and complete redistribution notices
+  (depends on #67).
+- #70 M4-D: audit repository history and artifacts for safe public
+  visibility (depends on #67, #69).
+- #71 M4-E: complete public documentation, examples and contributor
+  onboarding (depends on #68, #69).
+- #72 M4-F: prepare public GitHub Actions CI and artifact-bound release
+  automation (depends on #68, #69).
+- #73 M4-G: complete the pre-release audit and publish the first approved
+  OSS release (depends on #70, #71, #72; explicit maintainer approval
+  required before any visibility change, tag, release or publication).
+
+Evidence status (2026-12-24): #67 M4-A contract, checklist, issue graph
+and freeze/approval gates recorded; the implementation/audit gates
+#68–#73 remain open. Release scope/claims map to issues with prerequisites
+and hard blockers (missing license/rights, unsafe history, unverified
+asset/platform or unresolved required M3 condition prevents release).
+The repository remains private; M4 preparation does not authorize
+publication.
+
 Done when: the repository is public with a tagged release and a
 consumable package/entry point, **and** CI has been switched from
 Blacksmith runners to standard GitHub-hosted runners per the runner
