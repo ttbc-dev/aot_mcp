@@ -6,10 +6,14 @@ M0 completed 2026-12-16 with verdict **CONDITIONAL GO** — recorded in
 M1 was implemented against the frozen contract in
 [protocol-core.md](protocol-core.md) and is complete as
 of 2026-12-21 (issues #23–#31); the M2 hand-off contract is
-[protocol-boundary.md](protocol-boundary.md). M2 is the active milestone
-and starts with the contract gate below. Issue #30, required to close
-with reconciled evidence or an explicit maintainer-approved hand-off
-before M2 activation, closed on 2026-12-21.
+[protocol-boundary.md](protocol-boundary.md). M2 and M3 are complete
+(M2-H gate evidence 2026-12-21; M3-G readiness gate PASS 2026-12-23).
+**M4 is the active milestone** and starts from the reviewed M4-A release
+contract ([m4-release-contract.md](m4-release-contract.md), issue #67);
+implementation/audit gates #68–#73 remain open and the repository stays
+private while preparing. Issue #30, required to close with reconciled
+evidence or an explicit maintainer-approved hand-off before M2
+activation, closed on 2026-12-21.
 
 ## M0 — Feasibility Validation (complete)
 
@@ -144,6 +148,50 @@ result doc; M4 open issues are #67–#73.
 
 API freeze for v0.x, complete documentation and examples, adopted
 license + attribution, distribution mechanics, repository made public.
+
+The reviewed contract for the initial release is
+[m4-release-contract.md](m4-release-contract.md) with its
+[m4-release-checklist.md](m4-release-checklist.md) (issue #67). It
+records the maintainer policy decisions (v0.1.0 tag proposal, public
+GitHub source + verified native example-binaries for macOS arm64 and
+Linux x86-64, RubyGems out of scope, 0.x breaking changes documented,
+MIT OR Apache-2.0 / TTBC / notice policy), the release scope and
+publication exclusions, the acceptance matrix and hard blockers, release
+freeze rules, and the explicit maintainer approval owner/timing for
+irreversible operations. The repository remains private while preparing;
+no tag, release, visibility change or publication is authorized without
+#73 approval, and any history rewrite/removal/redaction requires the
+separate explicit maintainer approval for the exact restricted #70
+remediation before it runs and must complete before #73 candidate freeze;
+no history rewrite occurs under a frozen or approved candidate, and new
+exposure after freeze blocks release and requires fresh #70 approval and a
+new candidate freeze/approval. Sensitive #70 details stay in a
+maintainer-approved private store outside surfaces becoming public.
+
+M4 execution graph:
+
+- #67 M4-A: define the initial OSS release contract and approval gates.
+- #68 M4-B: freeze and verify the v0.x public Ruby consumer API (depends
+  on #67).
+- #69 M4-C: resolve project licensing and complete redistribution notices
+  (depends on #67).
+- #70 M4-D: audit repository history and artifacts for safe public
+  visibility (depends on #67, #69).
+- #71 M4-E: complete public documentation, examples and contributor
+  onboarding (depends on #68, #69).
+- #72 M4-F: prepare public GitHub Actions CI and artifact-bound release
+  automation (depends on #68, #69).
+- #73 M4-G: complete the pre-release audit and publish the first approved
+  OSS release (depends on #70, #71, #72; explicit maintainer approval
+  required before any visibility change, tag, release or publication).
+
+Evidence status (2026-12-24): #67 M4-A contract, checklist, issue graph
+and freeze/approval gates recorded; the implementation/audit gates
+#68–#73 remain open. Release scope/claims map to issues with prerequisites
+and hard blockers (missing license/rights, unsafe history, unverified
+asset/platform or unresolved required M3 condition prevents release).
+The repository remains private; M4 preparation does not authorize
+publication.
 
 Done when: the repository is public with a tagged release and a
 consumable package/entry point, **and** CI has been switched from
