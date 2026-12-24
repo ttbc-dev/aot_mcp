@@ -96,9 +96,17 @@ freeze, license adoption and public release mechanics stay in M4.
   `lib/**`, example consumer tools, Ruby stdlib JSON usage, Spinel
   runtime) and its provenance/notice status per
   [THIRD_PARTY.md](../THIRD_PARTY.md) and
-  [licensing.md](licensing.md). License adoption is M4 (#69); until
-  then artifacts carry the "license undecided — all rights reserved"
-  notice and no third-party fixture without provenance.
+  [licensing.md](licensing.md). License adoption is M4 (#69). **M4 policy
+  update (2026-12-24, issues #67/#69):** the maintainer recorded MIT OR
+  Apache-2.0 (TTBC) as the project license policy pending #69
+  implementation; living docs and newly generated candidate
+  NOTICE/inventory state the recorded policy with ALL RIGHTS RESERVED
+  until #69 adds LICENSE/NOTICE files (see
+  [m4-release-contract.md](m4-release-contract.md) §1). This M4 policy
+  note supersedes the M3 contract's pre-decision notice wording for
+  living docs and newly generated notices. Historical M3 candidate
+  artifacts/evidence at their original revisions remain historical and
+  are not rewritten. No third-party fixture without provenance.
 - **Measurement workloads and units** (observations, not budgets unless
   the maintainer sets one in #65):
   1. artifact size: tarball bytes and binary bytes;

@@ -38,7 +38,11 @@ rights reserved as recorded in [docs/licensing.md](licensing.md), and
 release is blocked (see §6). Living documentation and generated candidate
 NOTICE/inventory text must describe this as a recorded policy decision
 pending #69 implementation (MIT OR Apache-2.0, TTBC; all rights reserved
-until #69 closes), never as an undecided license.
+until #69 closes), never as an undecided license. This M4 policy note
+supersedes the M3 distribution contract's pre-decision "license
+undecided" notice wording for living docs and newly generated notices;
+historical M3 candidate artifacts/evidence at their original revisions
+remain unchanged.
 
 ## 2. M3-G hand-off reconciliation
 
@@ -256,8 +260,10 @@ change may proceed:
   and new approval.
 - **Execution boundary**: preparation/agents may produce evidence and
   recommend GO/BLOCKED only; irreversible operations require the
-  maintainer's explicit approval recorded in #73 (or an equally explicit
-  maintainer-authorized issue/comment) before execution. History
+  maintainer's explicit approval recorded in #73 naming the exact frozen
+  source/tag/version/assets/digests, visibility change and publication
+  channels before execution. Blanket or implied approval is insufficient;
+  an approval recorded outside #73 cannot replace that record. History
   rewrite/removal/redaction is not a #73 execution operation: any
   approved #70 remediation is complete before candidate freeze, and if
   new exposure is found during execution the operator stops, marks
