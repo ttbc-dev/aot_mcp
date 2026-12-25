@@ -305,7 +305,7 @@ DIST_TARBALL := $(shell ./tools/dist_name.sh)
 # The pins file is a real input: a pin `ref` bump must force a rebuild —
 # otherwise the old-pin artifact stays newer than every other input and
 # verify targets would bless a stale binary.
-PRODUCT_INPUTS := docs/pins/toolchain.json \
+PRODUCT_INPUTS := Makefile docs/pins/toolchain.json \
 	LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md \
 	$(shell find lib examples licenses -type f 2>/dev/null) \
 	tools/package.sh tools/dist_name.sh tools/spinel_pin.sh tools/dist_layout.sh

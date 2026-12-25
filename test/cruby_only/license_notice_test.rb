@@ -47,6 +47,7 @@ notice = File.read(File.join(ROOT, "NOTICE"))
 readme = File.read(File.join(ROOT, "README.md"))
 makefile = File.read(File.join(ROOT, "Makefile"))
 report("make dist tracks legal/notice files as rebuild inputs",
+       makefile.include?("Makefile docs/pins/toolchain.json") &&
        makefile.include?("LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md") &&
        makefile.include?("find lib examples licenses -type f"))
 
