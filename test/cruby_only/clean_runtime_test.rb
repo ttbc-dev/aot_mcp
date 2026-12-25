@@ -83,6 +83,16 @@ end
 
 PKG_NAME = File.basename(run_cmd({}, File.join(ROOT, "tools/dist_name.sh"))[0].strip, ".tar.gz")
 
+def copy_legal_files(pkg)
+  %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md].each do |rel|
+    FileUtils.cp(File.join(ROOT, rel), File.join(pkg, rel))
+  end
+  FileUtils.mkdir_p(File.join(pkg, "licenses"))
+  Dir.glob(File.join(ROOT, "licenses/*.txt")).sort.each do |src|
+    FileUtils.cp(src, File.join(pkg, "licenses", File.basename(src)))
+  end
+end
+
 def fabricate_tarball(dir, binary_body: :from, binary_path: nil, missing_binary: false, symlink_binary: false)
   pkg = File.join(dir, PKG_NAME)
   FileUtils.mkdir_p(File.join(pkg, "bin"))
@@ -93,7 +103,7 @@ def fabricate_tarball(dir, binary_body: :from, binary_path: nil, missing_binary:
   File.write(File.join(pkg, "examples/stdio_server.rb"), "# stub\n")
   File.write(File.join(pkg, "examples/session.jsonl"), "{}\n")
   File.write(File.join(pkg, "README.txt"), "readme\n")
-  File.write(File.join(pkg, "NOTICE.txt"), "ALL RIGHTS RESERVED\n")
+  copy_legal_files(pkg)
   File.write(File.join(pkg, "manifest.json"), "{}\n")
   bin = File.join(pkg, "bin/mcp-example-server")
   if symlink_binary
@@ -116,7 +126,7 @@ def tree_digest_ruby(dir)
   Digest::SHA256.hexdigest(lines)
 end
 
-def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, json_references_ruby_json:, mruby_reference: true)
+def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, json_references_ruby_json:, mruby_reference: true, repo_notice_resolved: false)
   src = File.join(dir, "spinel-src")
   prefix = File.join(dir, "spinel-prefix")
   source_root = File.join(dir, "candidate-source")
@@ -157,6 +167,17 @@ def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, j
   File.write(File.join(source_root, "examples/stdio_server.rb"), "# candidate source\n")
   File.write(File.join(repo_root, "lib/ruby_mcp.rb"), "# checkout source\n")
   File.write(File.join(repo_root, "examples/stdio_server.rb"), "# checkout source\n")
+  if repo_notice_resolved
+    %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md README.md docs/provenance-audit.md].each do |rel|
+      dest = File.join(repo_root, rel)
+      FileUtils.mkdir_p(File.dirname(dest))
+      FileUtils.cp(File.join(ROOT, rel), dest)
+    end
+    FileUtils.mkdir_p(File.join(repo_root, "licenses"))
+    Dir.glob(File.join(ROOT, "licenses/*.txt")).sort.each do |src|
+      FileUtils.cp(src, File.join(repo_root, "licenses", File.basename(src)))
+    end
+  end
 
   _o, e, st = run_cmd({}, "git", "-C", src, "init", "-q")
   abort "clean_runtime_test: git init failed: #{e}" unless st.success?
@@ -442,9 +463,10 @@ end
 
 Dir.mktmpdir("clean-runtime-inventory") do |dir|
   resolved = build_inventory_fixture(File.join(dir, "resolved").tap { |d| FileUtils.mkdir_p(d) },
-                                     mruby_notice_present: true,
-                                     json_license_present: true,
-                                     json_references_ruby_json: false)
+                                     mruby_notice_present: false,
+                                     json_license_present: false,
+                                     json_references_ruby_json: true,
+                                     repo_notice_resolved: true)
   st, err, inv = run_inventory(resolved, dir, "inventory-resolved.json")
   cwd_lines = File.file?(resolved[:log]) ? File.readlines(resolved[:log], chomp: true).uniq : []
   cwd_ok = !cwd_lines.empty? &&
@@ -469,13 +491,17 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
   mruby_components = inv ? inv["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint") } : []
   json_component = inv ? inv["embedded_components"].find { |c| c["component"].include?("bundled json") } : nil
   resolved_license_ok = mruby_components.size == 2 &&
-                        mruby_components.all? { |c| c["license"].include?("notice text present") &&
-                                                  c["notice_status"] == "present" && c["release_blocker"] == false } &&
+                        mruby_components.all? { |c| c["license"].include?("repository notice resolution present") &&
+                                                  c["notice_status"].start_with?("present") && c["release_blocker"] == false } &&
                         json_component &&
-                        json_component["license"].start_with?("package-local") &&
-                        json_component["notice_status"].start_with?("package-local") &&
+                        json_component["license"].include?("repository licenses/ruby-json-*") &&
+                        json_component["notice_status"].start_with?("present") &&
                         json_component["release_blocker"] == false &&
-                        inv["release_blockers"].none? { |b| b.include?("mruby-regexp") || b.include?("mruby-bigint") || b.include?("bundled json") }
+                        inv["notice_resolution"] &&
+                        inv["notice_resolution"]["project_license_notice"] == true &&
+                        inv["notice_resolution"]["mruby_notice"] == true &&
+                        inv["notice_resolution"]["bundled_json_notice"] == true &&
+                        inv["release_blockers"].empty?
 
   unresolved = build_inventory_fixture(File.join(dir, "unresolved").tap { |d| FileUtils.mkdir_p(d) },
                                        mruby_notice_present: false,

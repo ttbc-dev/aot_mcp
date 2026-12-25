@@ -28,21 +28,18 @@ publication approval.
 | NOTICE / attribution policy | Third-party and bundled/distributed components are documented separately; preserve each applicable copyright, license text and required notice in the relevant source and native binary archives; do not imply third-party material is dual-licensed or that the project notice overrides it | #69 comment 2026-12-23 |
 | Scope boundary | MCP 2025-11-25 stdio tools server only, one Ruby source, zero runtime dependencies; no engine-specific fork, dynamic require, reflection dispatch or protocol expansion | [product-direction.md](product-direction.md), [protocol-core.md](protocol-core.md), [server-contract.md](server-contract.md) |
 
-**Current state caveat:** the licensing policy decisions above are
-recorded, but the administrative implementation — `LICENSE-MIT`,
-`LICENSE-APACHE`, copyright/NOTICE files, per-file/embedded provenance
-resolution (including the unresolved mruby notice and bundled `json`
-items) and archive notice checks — is **#69 work and still open**. Until
-#69 closes with evidence, the repository/artifacts remain unlicensed/all
-rights reserved as recorded in [docs/licensing.md](licensing.md), and
-release is blocked (see §6). Living documentation and generated candidate
-NOTICE/inventory text must describe this as a recorded policy decision
-pending #69 implementation (MIT OR Apache-2.0, TTBC; all rights reserved
-until #69 closes), never as an undecided license. This M4 policy note
-supersedes the M3 distribution contract's pre-decision "license
-undecided" notice wording for living docs and newly generated notices;
+**State update (issue #69 implementation):** the administrative
+implementation — `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`, per-file
+provenance audit, resolved embedded Spinel/mruby/json notices and
+source/archive notice inventory checks — is implemented and recorded in
+[ADR 0007](decisions/0007-project-license-and-redistribution.md),
+[provenance-audit.md](provenance-audit.md) and the M4-C results doc.
+The repository/artifacts now carry the recorded MIT OR Apache-2.0 /
+Copyright (c) 2026 TTBC policy with third-party notices separated;
 historical M3 candidate artifacts/evidence at their original revisions
-remain unchanged.
+remain unchanged and a fresh candidate must be rebuilt/reverified
+(#73) before release. Repository remains private and release still
+requires all §6 gates and explicit #73 approval.
 
 ## 2. M3-G hand-off reconciliation
 
@@ -59,7 +56,7 @@ merged via PR #84 at `8217312`) PASSed on both required CI targets:
 | Accepted M3 limitation carried forward | Synchronous single-reader/single-writer stdio execution: delayed ping during handler work, no concurrent cancellation/EOF processing during handler execution, no library-enforced handler deadline; maintainer-accepted for v0.1.0 and must be disclosed as a support limitation (not full prompt-ping/cancellation conformance) |
 | Completed-ID policy carried forward | Bounded outstanding-request accounting only (#79): client MUST NOT reuse an ID in a session; no lifetime duplicate detection, history cap or replay protection; reuse is a sender violation, not compliance or idempotence |
 | Other named limits carried forward | Only MCP 2025-11-25 stdio tools subset; no HTTP/SSE, OAuth, client features, Resources/Prompts/sampling/tasks, modern 2026-07-28 discovery; only pinned ruby-sdk legacy mode and MCP Inspector CLI legacy mode exercised; no macOS 14 or earlier claim, no glibc < 2.38, musl or other architectures; fixed three-tool reference server (not generic tool discovery); consumer owns access control, rate limits and result sizing |
-| Open distribution blockers | Embedded license/notice gaps (mruby-derived runtime files; bundled `packages/json` provenance/ruby/json obligations), product license files/notices not yet added, and build-host absolute path metadata in binary strings — unresolved until #69/#70/#73 evidence |
+| Open distribution blockers | #69 license/notice implementation resolves the product license/notice and embedded mruby/json notice gaps; build-host absolute path metadata in binary strings remains a #70/#73 public-surface item, and fresh candidate rebuild/reverification remains required for release |
 
 **Important:** M3-G candidate artifacts are evidence for M3 only. Any
 change in M4 to product source (`lib/**`, `examples/**`), version,

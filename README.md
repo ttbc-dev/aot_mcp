@@ -6,8 +6,8 @@ native compilation compatibility in mind.
 **Status: M1 protocol core complete (2026-12-21); M2 stdio tool server
 complete (M2-H gate evidence 2026-12-21); M3 compatibility and
 distribution readiness PASS (2026-12-23); M4 initial OSS release
-preparation active (#67 contract and #68 v0.x consumer API freeze
-committed; #69–#73 open, repository private).**
+preparation active (#67 contract, #68 v0.x consumer API freeze and #69
+license/notice implementation recorded; #70–#73 open, repository private).**
 M0 feasibility validation completed 2026-12-16 with verdict CONDITIONAL GO
 ([ADR 0005](docs/decisions/0005-m0-verdict-conditional-go.md)). M1
 delivered the in-memory protocol core — JSON codec, envelope
@@ -119,7 +119,7 @@ fork of it, and not endorsed by the MCP project.
 | MCP stdio server (M2) | Lifecycle, bounded outstanding-request accounting (no lifetime completed-ID history, #79), registry, validated dispatch, bounded stdio transport and `RubyMCP::Server` composition implemented with a runnable example server ([server-composition.md](docs/server-composition.md); evidence [results/2026-12-21-m2-g-composition.md](docs/results/2026-12-21-m2-g-composition.md), [results/2026-12-23-request-id-history-removal.md](docs/results/2026-12-23-request-id-history-removal.md)). Public consumer API frozen for v0.x by [ADR 0006](docs/decisions/0006-v0x-public-consumer-api-freeze.md) and [docs/api-reference.md](docs/api-reference.md) (#68); wire matrix and real-client interop evidence recorded ([results/2026-12-21-m2-h-wire-gate.md](docs/results/2026-12-21-m2-h-wire-gate.md)); the synchronous execution limits are accepted for v0.1.0. No HTTP/OAuth/client/resources/prompts/sampling/tasks |
 | Scaffold checks (`make check`) | Passing on CRuby 4.0.10 (development pin; supported series 3.4.x/4.0.x, out-of-series runtimes fail) — see [docs/results/2026-12-17-m1-runtime-migration.md](docs/results/2026-12-17-m1-runtime-migration.md) |
 | Native (Spinel) compilation | Verified on macOS arm64 — the pinned toolchain builds and runs the product tests (same results doc; see also [docs/results/2026-12-15-cross-platform.md](docs/results/2026-12-15-cross-platform.md)); Linux x86-64 covered by the required native CI leg, which runs on merge to main and manual `workflow_dispatch` — not per-PR (#21 cost gate) |
-| License | **MIT OR Apache-2.0** recorded maintainer policy decision for original ruby-mcp code (copyright holder TTBC); LICENSE/NOTICE files and provenance/notice audit pending #69 — repository remains private and all rights reserved until then ([docs/licensing.md](docs/licensing.md)) |
+| License | **MIT OR Apache-2.0** (dual; either license at the user's option) for original ruby-mcp code, copyright holder **TTBC** — see [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE), [NOTICE](NOTICE), [docs/licensing.md](docs/licensing.md) and [docs/provenance-audit.md](docs/provenance-audit.md). Third-party/embedded components keep their own terms and notices. Repository remains private until #73 release approval |
 
 ## Roadmap
 
@@ -186,10 +186,13 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and
 
 ## License
 
-The maintainer policy decision for original ruby-mcp code is
-**MIT OR Apache-2.0** (dual; either license at the user's option),
-copyright holder **TTBC**, with third-party/bundled components keeping
-their own terms and notices — see [docs/licensing.md](docs/licensing.md).
-The LICENSE/NOTICE files and provenance/notice audit are still pending
-#69, so the repository remains private and all rights reserved until #69
-closes with evidence.
+Original ruby-mcp code is licensed under **MIT OR Apache-2.0** (dual
+licensing; either license at the user's option), copyright holder
+**TTBC**. See [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE),
+[NOTICE](NOTICE), [docs/licensing.md](docs/licensing.md) and
+[docs/provenance-audit.md](docs/provenance-audit.md). Third-party and
+embedded components (Spinel, mruby-derived runtime portions, bundled
+`json` from ruby/json) keep their own copyright, license texts and
+notices under [`licenses/`](licenses/) and are not dual-licensed under
+the project license. Contributions are inbound under the same dual
+license. The repository remains private until the #73 release approval.

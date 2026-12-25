@@ -11,7 +11,7 @@ of 2026-12-21 (issues #23–#31); the M2 hand-off contract is
 **M4 is the active milestone** and starts from the reviewed M4-A release
 contract ([m4-release-contract.md](m4-release-contract.md), issue #67);
 #68 frozen the v0.x public consumer API; implementation/audit gates
-#69–#73 remain open and the repository stays private while preparing.
+#70–#73 remain open and the repository stays private while preparing.
 Issue #30, required to close with reconciled evidence or an explicit
 maintainer-approved hand-off before M2 activation, closed on
 2026-12-21.
@@ -194,7 +194,13 @@ v0.x public consumer API ([api-reference.md](api-reference.md),
 with documented-API-only contract tests on both supported CRuby series
 and pinned Spinel, and explicit public/internal surface and 0.x
 breaking-change policy; no product source (`lib/**`, `examples/**`)
-changed. The remaining implementation/audit gates #69–#73 stay open.
+changed. Evidence status (2026-12-24, #69 M4-C): project license
+(MIT OR Apache-2.0, Copyright (c) 2026 TTBC), LICENSE/NOTICE files,
+per-file provenance and embedded Spinel/mruby/json notices are
+implemented and enforced by source/archive notice inventory checks
+([ADR 0007](decisions/0007-project-license-and-redistribution.md),
+[provenance-audit.md](provenance-audit.md), results under `docs/results/`);
+the remaining implementation/audit gates #70–#73 stay open.
 Release scope/claims map to issues with prerequisites and hard blockers (missing license/rights, unsafe history, unverified
 asset/platform or unresolved required M3 condition prevents release).
 The repository remains private; M4 preparation does not authorize

@@ -112,6 +112,15 @@ native pass; report native results under their own status.
 
 ## Contribution and review guidelines
 
+- **Inbound license**: contributions to ruby-mcp are accepted under the
+  same dual license as the project, **MIT OR Apache-2.0** (either
+  license at the user's option; copyright holder TTBC — see
+  [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE) and
+  [NOTICE](NOTICE)). By contributing you agree your contribution may be
+  distributed under those terms. Third-party material keeps its own
+  license/notice and requires a per-file provenance entry in
+  [THIRD_PARTY.md](THIRD_PARTY.md) / [docs/provenance-audit.md](docs/provenance-audit.md).
+
 - One coherent change per PR, sized so a reviewer can hold it. Reference
   the issue it implements.
 - Tests accompany behavior changes; golden files are authored, never

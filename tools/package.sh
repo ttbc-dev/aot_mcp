@@ -137,14 +137,21 @@ fi
 
 # Stage the minimal archive: product library source, the reference
 # server consumer source, the compiled binary, the authored session
-# sample, install/usage note, attribution notice and the build manifest.
+# sample, install/usage note, the reviewed legal/notice/provenance files
+# (issue #69) and the build manifest. Legal files are copied verbatim from
+# the repository so the archive cannot drift from the reviewed texts.
 staging="build/dist/${name}"
-mkdir -p "$staging/bin" "$staging/lib" "$staging/examples/stdio_server/tools"
+mkdir -p "$staging/bin" "$staging/lib" "$staging/examples/stdio_server/tools" "$staging/licenses"
 
 cp -R lib/. "$staging/lib/"
 cp examples/stdio_server.rb "$staging/examples/stdio_server.rb"
 cp examples/stdio_server/tools/*.rb "$staging/examples/stdio_server/tools/"
 cp examples/stdio_server/session.jsonl "$staging/examples/session.jsonl"
+cp LICENSE-MIT "$staging/LICENSE-MIT"
+cp LICENSE-APACHE "$staging/LICENSE-APACHE"
+cp NOTICE "$staging/NOTICE"
+cp THIRD_PARTY.md "$staging/THIRD_PARTY.md"
+cp licenses/*.txt "$staging/licenses/"
 # Regular files only — a chmod on a directory would strip its traverse
 # bit and break both the archive and later rm -rf invalidation. The
 # binary is set executable after the read-only normalization.
@@ -170,7 +177,10 @@ Layout
   examples/stdio_server/tools/    the three example consumer tools
   examples/session.jsonl          authored sample MCP session
   manifest.json                   build identity (source, toolchain, SHAs)
-  NOTICE.txt                      attribution / license status
+  LICENSE-MIT, LICENSE-APACHE     project dual-license texts (MIT OR Apache-2.0, TTBC)
+  NOTICE                          project and third-party attribution
+  THIRD_PARTY.md                  per-file provenance and modifications
+  licenses/                       exact upstream third-party license texts
 
 Native binary (no runtime installation)
 ---------------------------------------
@@ -208,53 +218,6 @@ access control, rate limits and result sizing are consumer
 responsibilities.
 EOF
 
-cat > "$staging/NOTICE.txt" <<'EOF'
-ruby-mcp example distribution — attribution and license status
-==============================================================
-
-License status: POLICY RECORDED — IMPLEMENTATION PENDING (#69); ALL RIGHTS RESERVED.
-The maintainer decision for original ruby-mcp code is MIT OR Apache-2.0
-(dual, copyright holder TTBC; docs/licensing.md and the M4 release
-contract). LICENSE/NOTICE files and embedded provenance/notice clearance
-remain #69 work; this is a candidate distribution artifact (M3/M4
-preparation), no publication happens here, and redistribution beyond the
-maintaining organization is not authorized while this notice stands.
-
-Embedded components (audited in docs/embedded-component-inventory.md;
-provenance per THIRD_PARTY.md / docs/licensing.md; exact build/link
-evidence recorded in the M3-E results doc):
-
-- ruby-mcp product library source (lib/ruby_mcp/**): original TTBC work,
-  independent implementation of the MCP 2025-11-25 stdio server subset
-  (specification pinned at docs/pins/toolchain.json; behavior re-derived
-  from the specification, no spec files copied).
-- examples/stdio_server.rb and examples/stdio_server/tools/: original
-  example consumer code.
-- Spinel runtime core (libspinel_rt.a): matz/spinel at the commit in
-  manifest.json (MIT, Copyright (c) 2024- Yukihiro Matsumoto). The
-  Spinel LICENSE copyright + permission notice must be included in any
-  redistribution.
-- mruby-derived portions inside the Spinel runtime (lib/regexp/**,
-  lib/sp_bigint.c, lib/mruby_bigint.inc, lib/sp_dtoa.c,
-  lib/mruby_dtoa.inc): file headers reference "See Copyright Notice in
-  mruby.h", but that copyright/license text is NOT present in the pinned
-  Spinel tree. Notice obligation UNRESOLVED — release blocker before
-  redistribution.
-- Spinel bundled json package compiled into the binary
-  (packages/json/json.rb + packages/json/sp_json.o): no package-local
-  LICENSE/COPYING; DESIGN.md states the API follows ruby/json 2.18.0 and
-  parts are gem-derived/copied. Provenance and license UNRESOLVED —
-  release blocker before redistribution.
-- Spinel builtins compiled into generated C (builtins/enumerable.rb):
-  covered by the Spinel LICENSE notice.
-
-Build-only / harness material NOT embedded in or distributed with this
-binary: the Spinel compiler (with libprism and RBS), the CRuby build
-host, optional OpenSSL/libffi probes, and the ruby-sdk + json_schemer
-verification client. The embedded-runtime license inventory remains a
-release blocker for M4 publication until the unresolved items above are
-resolved.
-EOF
 
 # Build manifest (the identity downstream tasks bind against). Written
 # inside the package; dist_verify.sh re-derives the binary SHA256 and

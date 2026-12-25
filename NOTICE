@@ -1,0 +1,78 @@
+ruby-mcp NOTICE
+===============
+
+Project license and copyright
+-----------------------------
+Original ruby-mcp code in this repository (including lib/**, examples/**,
+tools/**, tests, probes, experiments authored for this project, and the
+project documentation) is licensed under **MIT OR Apache-2.0** (dual
+licensing; either license at the user's option).
+
+Copyright (c) 2026 TTBC
+
+The full license texts are in LICENSE-MIT and LICENSE-APACHE. Contributions
+are accepted under the same dual license.
+
+Third-party and embedded components are NOT dual-licensed under the project
+license and remain under their own copyright and license terms. The project
+notice does not override their terms, and this project is not affiliated
+with or endorsed by the upstream projects listed below.
+
+Distributed native binary components
+------------------------------------
+The packaged native example server is compiled from this repository's Ruby
+source with the pinned Spinel toolchain and embeds the following third-party
+runtime components. Their required copyright and permission notices are
+reproduced in the referenced files under licenses/ and are shipped with the
+source repository and every product archive.
+
+1. Spinel runtime core and builtins
+   Source: https://github.com/matz/spinel
+   Revision: 22e9582018369e9156ac36a2ccf599dede7916c3 (master-22e95820)
+   Components: Spinel runtime archive (libspinel_rt.a) and
+   builtins/enumerable.rb compiled into the generated C.
+   License: MIT
+   Copyright (c) 2024- Yukihiro Matsumoto (matz@ruby.or.jp)
+   Notice text: licenses/spinel-MIT.txt
+
+2. mruby-derived runtime portions
+   Source: https://github.com/mruby/mruby
+   Revision: 91c180eb5f21a4274b2eddb2725abe5947d8c2e8, imported into
+   Spinel at matz/spinel commit
+   7c4cc2a5f554f2b7f9d39458bc77b5754e59e8fc and carried in the pinned
+   Spinel tree.
+   Components: lib/regexp/** (mruby-regexp engine, Unicode tables and
+   shim), lib/sp_bigint.c, lib/sp_bigint.h, lib/mruby_bigint.inc,
+   lib/mruby_shim.h, lib/sp_dtoa.c, lib/mruby_dtoa.inc (mruby fp_uscale
+   derivation, Russ Cox), and lib/sp_str_cold.c table decoding.
+   License: MIT
+   Copyright (c) 2010- mruby developers
+   Notice text: licenses/mruby-MIT.txt
+
+3. Bundled json package
+   Source: https://github.com/ruby/json
+   Revision: v2.18.0 (1cdd2122d537d93b32d554dd013f607148291ba4)
+   Components: Spinel packages/json/json.rb, packages/json/json/add/*.rb
+   (copied from the ruby/json gem with Spinel-local modifications),
+   packages/json/sp_json.c and packages/json/sp_json.h. The C core follows
+   ruby/json 2.18.0 behavior and copies its generator layout rules.
+   License: Ruby License or 2-clause BSDL (at the user's option), per the
+   upstream COPYING and BSDL files; upstream LEGAL is included as well.
+   Copyright (C) 1993-2013 Yukihiro Matsumoto. All rights reserved.
+   Notice texts: licenses/ruby-json-COPYING.txt,
+   licenses/ruby-json-BSDL.txt, licenses/ruby-json-LEGAL.txt
+
+Per-file provenance, upstream paths, modifications and the audit of copied
+material are recorded in THIRD_PARTY.md and docs/provenance-audit.md.
+
+Build-only and harness-only dependencies (not embedded or distributed)
+-----------------------------------------------------------------------
+The Spinel compiler binary (with libprism and RBS), CRuby build host,
+OpenSSL/libffi build probes, pinned ruby-sdk and json_schemer, and the MCP
+Inspector are build/verification tooling only. They are not embedded in or
+distributed with the ruby-mcp source or native example archives.
+
+The MCP specification and Ruby SDK are referenced for behavior and
+interoperability only; no official SDK or specification files are copied
+into this repository, and this project is not the official SDK, not a fork
+of it, and not endorsed by the MCP project.

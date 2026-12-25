@@ -44,6 +44,16 @@ ROOT = File.expand_path("../..", __dir__)
 BIN_SRC = "/bin/echo".freeze
 FAILED = []
 
+def copy_legal_files(pkg)
+  %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md].each do |rel|
+    FileUtils.cp(File.join(ROOT, rel), File.join(pkg, rel))
+  end
+  FileUtils.mkdir_p(File.join(pkg, "licenses"))
+  Dir.glob(File.join(ROOT, "licenses/*.txt")).sort.each do |src|
+    FileUtils.cp(src, File.join(pkg, "licenses", File.basename(src)))
+  end
+end
+
 def report(name, ok, detail = nil)
   puts format("  %s %s%s", ok ? "ok  " : "FAIL", name, detail ? " — #{detail}" : "")
   FAILED << name unless ok
@@ -303,9 +313,19 @@ if have_fake_bin
              manifest.dig("source", "source_tree_sha256") == source_tree_sha(staging) &&
              manifest.dig("toolchain", "pin_commit").to_s.match?(/\A[0-9a-f]{40}\z/) &&
              manifest["binary_sha256"].is_a?(String) && manifest["binary_sha256"].length == 64)
+      legal_ok = %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md
+                     licenses/spinel-MIT.txt licenses/mruby-MIT.txt
+                     licenses/ruby-json-COPYING.txt licenses/ruby-json-BSDL.txt
+                     licenses/ruby-json-LEGAL.txt].all? do |rel|
+        File.exist?(File.join(staging, rel))
+      end
+      notice_text = File.read(File.join(staging, "NOTICE"))
       report("attribution material staged",
-             File.exist?(File.join(staging, "README.txt")) && File.exist?(File.join(staging, "NOTICE.txt")) &&
-             File.read(File.join(staging, "NOTICE.txt")).include?("ALL RIGHTS RESERVED"))
+             File.exist?(File.join(staging, "README.txt")) && legal_ok &&
+             notice_text.include?("MIT OR Apache-2.0") &&
+             notice_text.include?("Copyright (c) 2026 TTBC") &&
+             notice_text.include?("mruby") && notice_text.include?("ruby/json") &&
+             !notice_text.include?("ALL RIGHTS RESERVED"))
       # Stale-artifact invalidation across identities: a differently-named
       # stale product tarball must not survive a build.
       stale_old = File.join(repo, "build/dist/mcp-example-server-0.0.0-oldos-oldarch.tar.gz")
@@ -418,6 +438,39 @@ if have_fake_bin
   end
 end
 
+# 7d. Archive notice inventory (#69): a product archive missing a legal
+#     file or carrying a mutated NOTICE is rejected by inspect.
+if have_fake_bin
+  Dir.mktmpdir do |dir|
+    fake = fake_compiler(dir, "spinel-legal", :real_binary)
+    _o, err, st = run_cmd({ "SPINEL" => fake }, "#{repo}/tools/package.sh")
+    unless st.success? && File.exist?(tarball)
+      report("archive notice inventory positive build", false, err.lines.first&.strip)
+    else
+      name = File.basename(tarball, ".tar.gz")
+      staging = File.join(repo, "build/dist/#{name}")
+      # Mutated NOTICE: remove the mruby attribution from the staged file,
+      # repack and expect the notice gate to reject it.
+      original_notice = File.read(File.join(staging, "NOTICE"))
+      File.write(File.join(staging, "NOTICE"), original_notice.gsub("mruby", "runtime"))
+      bad_tar = File.join(dir, File.basename(tarball))
+      _oo, _ee, tt = run_cmd({}, "tar", "-czf", bad_tar, "-C", File.dirname(staging), name)
+      _io, ierr, ist = run_cmd({}, "#{repo}/tools/inspect_package.sh", bad_tar)
+      report("inspect rejects archive with mutated NOTICE",
+             tt.success? && !ist.success? && ierr.include?("notice-inventory"),
+             ierr.lines.first&.strip)
+      File.write(File.join(staging, "NOTICE"), original_notice)
+      # Missing LICENSE-MIT: remove, repack, expect whitelist rejection.
+      FileUtils.rm_f(File.join(staging, "LICENSE-MIT"))
+      _oo2, _ee2, tt2 = run_cmd({}, "tar", "-czf", bad_tar, "-C", File.dirname(staging), name)
+      _io2, ierr2, ist2 = run_cmd({}, "#{repo}/tools/inspect_package.sh", bad_tar)
+      report("inspect rejects archive missing LICENSE-MIT",
+             tt2.success? && !ist2.success? && ierr2.include?("missing #{name}/LICENSE-MIT"),
+             ierr2.lines.first&.strip)
+    end
+  end
+end
+
 # 8. Dirty tree: refused, stale artifacts removed (a tracked-file change
 #    in the scratch repo makes the manifest commit unidentifiable).
 Dir.mktmpdir do |dir|
@@ -515,7 +568,7 @@ def fabricate_valid_package(dir, tarball_base, fake_bin_src)
   File.write(File.join(pkg, "examples/session.jsonl"),
              File.read("#{ROOT}/examples/stdio_server/session.jsonl"))
   File.write(File.join(pkg, "README.txt"), "readme\n")
-  File.write(File.join(pkg, "NOTICE.txt"), "ALL RIGHTS RESERVED\n")
+  copy_legal_files(pkg)
   # examples/stdio_server.rb: emit the valid transcript, then exit 1.
   File.write(File.join(pkg, "examples/stdio_server.rb"),
              "STDOUT.write(#{responses.inspect})\nSTDOUT.flush\nexit 1\n")

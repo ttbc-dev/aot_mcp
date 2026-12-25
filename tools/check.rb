@@ -280,7 +280,12 @@ def check_tool_selftests
     # platforms, cross-candidate/source drift and non-PASS/native
     # failure while valid two-target evidence passes.
     [{}, RUBY, "tools/m3_readiness_gate.rb", "--self-test"],
-    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/m3_readiness_test.rb"]
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/m3_readiness_test.rb"],
+    # M4-C license/notice inventory controls (issue #69): source/package
+    # notice checks and negative controls for missing/mutated/stale
+    # legal files and attribution.
+    [{ "RUBY" => RUBY }, RUBY, "tools/notice_inventory.rb", "--self-test"],
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/license_notice_test.rb"]
   ]
   tools.each do |entry|
     env, cmd, script, *args = entry

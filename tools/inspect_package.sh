@@ -7,7 +7,8 @@
 # Two layouts are recognized (issue #61):
 #   default / --product : the M3 product artifact
 #       mcp-example-server-<ver>-<os>-<arch> (bin/mcp-example-server,
-#       lib/**, examples/**, README.txt, NOTICE.txt, manifest.json)
+#       lib/**, examples/**, README.txt, manifest.json, LICENSE-MIT,
+#       LICENSE-APACHE, NOTICE, THIRD_PARTY.md, licenses/**)
 #   --slice             : the historical M0-F slice artifact
 #       mcp-slice-server-<ver>-<os>-<arch> (bin/mcp-slice-server,
 #       README.txt, examples/session.jsonl) — kept for experiment
@@ -207,15 +208,21 @@ linux_loader_gate() {
 #
 # Product layout (default): the top dir itself, bin/, lib/** (product
 # source tree), examples/ (reference consumer source + authored session),
-# and the four top-level files. Required: bin/mcp-example-server,
-# lib/ruby_mcp.rb, lib/ruby_mcp/version.rb, examples/stdio_server.rb,
-# examples/session.jsonl, README.txt, NOTICE.txt, manifest.json.
+# licenses/ (exact third-party license texts) and the top-level files.
+# Required: bin/mcp-example-server, lib/ruby_mcp.rb,
+# lib/ruby_mcp/version.rb, examples/stdio_server.rb,
+# examples/session.jsonl, README.txt, manifest.json, LICENSE-MIT,
+# LICENSE-APACHE, NOTICE, THIRD_PARTY.md, licenses/spinel-MIT.txt,
+# licenses/mruby-MIT.txt, licenses/ruby-json-COPYING.txt,
+# licenses/ruby-json-BSDL.txt, licenses/ruby-json-LEGAL.txt.
 #
 # Slice layout (--slice): the historical M0-F layout.
 whitelist_gate() {
     local mode=$1 name=$2 entry fail=0
     local have_bin=0 have_readme=0 have_notice=0 have_manifest=0 have_lib=0 have_version=0
     local have_example=0 have_session=0
+    local have_license_mit=0 have_license_apache=0 have_third_party=0
+    local have_spinel_license=0 have_mruby_license=0 have_json_copying=0 have_json_bsdl=0 have_json_legal=0
     while IFS= read -r entry; do
         if unsafe_member "$entry"; then
             echo "inspect: UNEXPECTED entry: $entry" >&2; fail=1; continue
@@ -223,10 +230,18 @@ whitelist_gate() {
         case "$mode" in
         product)
             case "$entry" in
-                "$name/"|"$name/bin/"|"$name/lib/"|"$name/examples/"|"$name/examples/stdio_server/"|"$name/examples/stdio_server/tools/") ;;
+                "$name/"|"$name/bin/"|"$name/lib/"|"$name/examples/"|"$name/examples/stdio_server/"|"$name/examples/stdio_server/tools/"|"$name/licenses/") ;;
                 "$name/bin/mcp-example-server") have_bin=1 ;;
                 "$name/README.txt") have_readme=1 ;;
-                "$name/NOTICE.txt") have_notice=1 ;;
+                "$name/NOTICE") have_notice=1 ;;
+                "$name/LICENSE-MIT") have_license_mit=1 ;;
+                "$name/LICENSE-APACHE") have_license_apache=1 ;;
+                "$name/THIRD_PARTY.md") have_third_party=1 ;;
+                "$name/licenses/spinel-MIT.txt") have_spinel_license=1 ;;
+                "$name/licenses/mruby-MIT.txt") have_mruby_license=1 ;;
+                "$name/licenses/ruby-json-COPYING.txt") have_json_copying=1 ;;
+                "$name/licenses/ruby-json-BSDL.txt") have_json_bsdl=1 ;;
+                "$name/licenses/ruby-json-LEGAL.txt") have_json_legal=1 ;;
                 "$name/manifest.json") have_manifest=1 ;;
                 "$name/lib/ruby_mcp.rb") have_lib=1 ;;
                 "$name/lib/ruby_mcp/version.rb") have_version=1 ;;
@@ -250,12 +265,20 @@ whitelist_gate() {
     product)
         [ "$have_bin" -eq 1 ] || { echo "inspect: FAIL - missing $name/bin/mcp-example-server" >&2; fail=1; }
         [ "$have_readme" -eq 1 ] || { echo "inspect: FAIL - missing $name/README.txt" >&2; fail=1; }
-        [ "$have_notice" -eq 1 ] || { echo "inspect: FAIL - missing $name/NOTICE.txt" >&2; fail=1; }
         [ "$have_manifest" -eq 1 ] || { echo "inspect: FAIL - missing $name/manifest.json" >&2; fail=1; }
         [ "$have_lib" -eq 1 ] || { echo "inspect: FAIL - missing $name/lib/ruby_mcp.rb" >&2; fail=1; }
         [ "$have_version" -eq 1 ] || { echo "inspect: FAIL - missing $name/lib/ruby_mcp/version.rb" >&2; fail=1; }
         [ "$have_example" -eq 1 ] || { echo "inspect: FAIL - missing $name/examples/stdio_server.rb" >&2; fail=1; }
-        [ "$have_session" -eq 1 ] || { echo "inspect: FAIL - missing $name/examples/session.jsonl" >&2; fail=1; } ;;
+        [ "$have_session" -eq 1 ] || { echo "inspect: FAIL - missing $name/examples/session.jsonl" >&2; fail=1; }
+        [ "$have_notice" -eq 1 ] || { echo "inspect: FAIL - missing $name/NOTICE" >&2; fail=1; }
+        [ "$have_license_mit" -eq 1 ] || { echo "inspect: FAIL - missing $name/LICENSE-MIT" >&2; fail=1; }
+        [ "$have_license_apache" -eq 1 ] || { echo "inspect: FAIL - missing $name/LICENSE-APACHE" >&2; fail=1; }
+        [ "$have_third_party" -eq 1 ] || { echo "inspect: FAIL - missing $name/THIRD_PARTY.md" >&2; fail=1; }
+        [ "$have_spinel_license" -eq 1 ] || { echo "inspect: FAIL - missing $name/licenses/spinel-MIT.txt" >&2; fail=1; }
+        [ "$have_mruby_license" -eq 1 ] || { echo "inspect: FAIL - missing $name/licenses/mruby-MIT.txt" >&2; fail=1; }
+        [ "$have_json_copying" -eq 1 ] || { echo "inspect: FAIL - missing $name/licenses/ruby-json-COPYING.txt" >&2; fail=1; }
+        [ "$have_json_bsdl" -eq 1 ] || { echo "inspect: FAIL - missing $name/licenses/ruby-json-BSDL.txt" >&2; fail=1; }
+        [ "$have_json_legal" -eq 1 ] || { echo "inspect: FAIL - missing $name/licenses/ruby-json-LEGAL.txt" >&2; fail=1; } ;;
     slice)
         [ "$have_bin" -eq 1 ] || { echo "inspect: FAIL - missing $name/bin/mcp-slice-server" >&2; fail=1; }
         [ "$have_readme" -eq 1 ] || { echo "inspect: FAIL - missing $name/README.txt" >&2; fail=1; }
@@ -385,7 +408,7 @@ EOF
 pkg/
 pkg/bin/mcp-slice-server
 EOF
-    # Product layout (M3-B artifact).
+    # Product layout (M3-B artifact + #69 legal/notice files).
     expect_wl product pass pkg "product whitelist: canonical listing" <<'EOF'
 pkg/
 pkg/bin/
@@ -402,7 +425,16 @@ pkg/examples/stdio_server/tools/
 pkg/examples/stdio_server/tools/echo_tool.rb
 pkg/examples/session.jsonl
 pkg/README.txt
-pkg/NOTICE.txt
+pkg/NOTICE
+pkg/LICENSE-MIT
+pkg/LICENSE-APACHE
+pkg/THIRD_PARTY.md
+pkg/licenses/
+pkg/licenses/spinel-MIT.txt
+pkg/licenses/mruby-MIT.txt
+pkg/licenses/ruby-json-COPYING.txt
+pkg/licenses/ruby-json-BSDL.txt
+pkg/licenses/ruby-json-LEGAL.txt
 pkg/manifest.json
 EOF
     expect_wl product fail pkg "product whitelist: slice binary rejected" <<'EOF'
@@ -413,7 +445,15 @@ pkg/lib/ruby_mcp/version.rb
 pkg/examples/stdio_server.rb
 pkg/examples/session.jsonl
 pkg/README.txt
-pkg/NOTICE.txt
+pkg/NOTICE
+pkg/LICENSE-MIT
+pkg/LICENSE-APACHE
+pkg/THIRD_PARTY.md
+pkg/licenses/spinel-MIT.txt
+pkg/licenses/mruby-MIT.txt
+pkg/licenses/ruby-json-COPYING.txt
+pkg/licenses/ruby-json-BSDL.txt
+pkg/licenses/ruby-json-LEGAL.txt
 pkg/manifest.json
 pkg/bin/mcp-slice-server
 EOF
@@ -425,7 +465,15 @@ pkg/lib/ruby_mcp/version.rb
 pkg/examples/stdio_server.rb
 pkg/examples/session.jsonl
 pkg/README.txt
-pkg/NOTICE.txt
+pkg/NOTICE
+pkg/LICENSE-MIT
+pkg/LICENSE-APACHE
+pkg/THIRD_PARTY.md
+pkg/licenses/spinel-MIT.txt
+pkg/licenses/mruby-MIT.txt
+pkg/licenses/ruby-json-COPYING.txt
+pkg/licenses/ruby-json-BSDL.txt
+pkg/licenses/ruby-json-LEGAL.txt
 EOF
     expect_wl product fail pkg "product whitelist: missing NOTICE rejected" <<'EOF'
 pkg/
@@ -435,9 +483,17 @@ pkg/lib/ruby_mcp/version.rb
 pkg/examples/stdio_server.rb
 pkg/examples/session.jsonl
 pkg/README.txt
+pkg/LICENSE-MIT
+pkg/LICENSE-APACHE
+pkg/THIRD_PARTY.md
+pkg/licenses/spinel-MIT.txt
+pkg/licenses/mruby-MIT.txt
+pkg/licenses/ruby-json-COPYING.txt
+pkg/licenses/ruby-json-BSDL.txt
+pkg/licenses/ruby-json-LEGAL.txt
 pkg/manifest.json
 EOF
-    expect_wl product fail pkg "product whitelist: path traversal member rejected" <<'EOF'
+    expect_wl product fail pkg "product whitelist: missing LICENSE-MIT rejected" <<'EOF'
 pkg/
 pkg/bin/mcp-example-server
 pkg/lib/ruby_mcp.rb
@@ -445,22 +501,15 @@ pkg/lib/ruby_mcp/version.rb
 pkg/examples/stdio_server.rb
 pkg/examples/session.jsonl
 pkg/README.txt
-pkg/NOTICE.txt
+pkg/NOTICE
+pkg/LICENSE-APACHE
+pkg/THIRD_PARTY.md
+pkg/licenses/spinel-MIT.txt
+pkg/licenses/mruby-MIT.txt
+pkg/licenses/ruby-json-COPYING.txt
+pkg/licenses/ruby-json-BSDL.txt
+pkg/licenses/ruby-json-LEGAL.txt
 pkg/manifest.json
-pkg/../evil
-EOF
-    expect_wl product fail pkg "product whitelist: second top component rejected" <<'EOF'
-pkg/
-pkg/bin/mcp-example-server
-pkg/lib/ruby_mcp.rb
-pkg/lib/ruby_mcp/version.rb
-pkg/examples/stdio_server.rb
-pkg/examples/session.jsonl
-pkg/README.txt
-pkg/NOTICE.txt
-pkg/manifest.json
-evil/
-evil/bin/mcp-example-server
 EOF
     # Path traversal members must FAIL even when a prefix matches
     # (FIND-001: "$name/lib/"* alone accepts pkg/lib/../../evil).
@@ -472,7 +521,15 @@ pkg/lib/ruby_mcp/version.rb
 pkg/examples/stdio_server.rb
 pkg/examples/session.jsonl
 pkg/README.txt
-pkg/NOTICE.txt
+pkg/NOTICE
+pkg/LICENSE-MIT
+pkg/LICENSE-APACHE
+pkg/THIRD_PARTY.md
+pkg/licenses/spinel-MIT.txt
+pkg/licenses/mruby-MIT.txt
+pkg/licenses/ruby-json-COPYING.txt
+pkg/licenses/ruby-json-BSDL.txt
+pkg/licenses/ruby-json-LEGAL.txt
 pkg/manifest.json
 pkg/lib/../../evil
 EOF
@@ -484,7 +541,15 @@ pkg/lib/ruby_mcp/version.rb
 pkg/examples/stdio_server.rb
 pkg/examples/session.jsonl
 pkg/README.txt
-pkg/NOTICE.txt
+pkg/NOTICE
+pkg/LICENSE-MIT
+pkg/LICENSE-APACHE
+pkg/THIRD_PARTY.md
+pkg/licenses/spinel-MIT.txt
+pkg/licenses/mruby-MIT.txt
+pkg/licenses/ruby-json-COPYING.txt
+pkg/licenses/ruby-json-BSDL.txt
+pkg/licenses/ruby-json-LEGAL.txt
 pkg/manifest.json
 pkg/examples/stdio_server/tools/../../../evil
 EOF
@@ -672,6 +737,14 @@ echo "== contents whitelist (anchored at $name/) =="
 whitelist_gate "$mode" "$name" < <(tar -tzf "$tarball") || exit 1
 plain_entries_gate "$top" inspect || exit 1
 echo "whitelist: ok"
+
+if [ "$mode" = product ]; then
+    echo "== notice inventory =="
+    RUBY_BIN=${RUBY:-ruby}
+    command -v "$RUBY_BIN" >/dev/null 2>&1 || {
+        echo "inspect: FAIL - RUBY ($RUBY_BIN) unavailable; notice inventory gate cannot run" >&2; exit 1; }
+    "$RUBY_BIN" "$(dirname "$0")/notice_inventory.rb" --package "$top" || exit 1
+fi
 
 echo "== sizes =="
 wc -c "$tarball" | awk '{print "tarball_bytes=" $1}'

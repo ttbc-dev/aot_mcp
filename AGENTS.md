@@ -136,7 +136,8 @@ are marked accordingly.
   0.x compatibility policy; product source `lib/**`/`examples/**`
   unchanged). New consumer-facing work must use only the documented
   surface; changes to it require a reviewed decision and release-note
-  migration entry. #69–#73 remain open.
+  migration entry. #69 license/notice implementation/evidence is recorded;
+  #70–#73 remain open.
 - M4 preparation follows the reviewed
   [docs/m4-release-contract.md](docs/m4-release-contract.md) and
   [docs/m4-release-checklist.md](docs/m4-release-checklist.md) (issue
