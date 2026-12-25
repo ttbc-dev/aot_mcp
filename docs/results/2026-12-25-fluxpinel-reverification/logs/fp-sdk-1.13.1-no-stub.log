@@ -1,0 +1,10 @@
+/Users/shin/src-jj/github.com/modelcontextprotocol/ruby-sdk/lib/mcp/skill/frontmatter.rb:84:in '<module:MCP::Skill::Frontmatter>': uninitialized constant Psych::TreeBuilder (NameError)
+	from /Users/shin/src-jj/github.com/modelcontextprotocol/ruby-sdk/lib/mcp/skill/frontmatter.rb:14:in '<class:MCP::Skill>'
+	from /Users/shin/src-jj/github.com/modelcontextprotocol/ruby-sdk/lib/mcp/skill/frontmatter.rb:6:in '<module:MCP>'
+	from /Users/shin/src-jj/github.com/modelcontextprotocol/ruby-sdk/lib/mcp/skill/frontmatter.rb:5:in '<top (required)>'
+	from /Users/shin/src-jj/github.com/modelcontextprotocol/ruby-sdk/lib/mcp/skill.rb:5:in 'Kernel#require_relative'
+	from /Users/shin/src-jj/github.com/modelcontextprotocol/ruby-sdk/lib/mcp/skill.rb:5:in '<top (required)>'
+	from /Users/shin/src-jj/github.com/modelcontextprotocol/ruby-sdk/lib/mcp/server.rb:259:in 'Kernel#require'
+	from /Users/shin/src-jj/github.com/modelcontextprotocol/ruby-sdk/lib/mcp/server.rb:259:in 'MCP::Server#initialize'
+	from /Users/shin/src-jj/github.com/modelcontextprotocol/ruby-sdk/examples/stdio_server.rb:53:in '<main>'
+exit=1

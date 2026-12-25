@@ -1,0 +1,5 @@
+$ stat -f "%z %N" ...
+9939416 /tmp/fp-invest/fluxpinel/proj/minbin
+9939416 /tmp/fp-invest/fluxpinel/proj/shimbin
+1149416 /tmp/fp-invest/fluxpinel/proj/hello_bin
+3033592 /tmp/fp-invest/rmcp/rmcp_server

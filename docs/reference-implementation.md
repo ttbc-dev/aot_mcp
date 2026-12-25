@@ -12,14 +12,18 @@ what exists; it does not authorize copying — see
 1.13.1 run under the Fluxpinel interpreter with a single application-side
 `Psych::TreeBuilder` stub class (SDK unmodified) — stdio `initialize`,
 `tools/list`, `tools/call`, `define_tool` and `server/discover` verified;
-skills (SEP-2640) remain unusable because the reduced `psych` lacks
-`Psych.parse`, `TreeBuilder` and `Nodes`. Spinel AOT still cannot compile
+skills (SEP-2640) remain unusable on the reduced `psych`, which lacks
+`Psych.parse`, `TreeBuilder` and `Nodes` (source inspection; the skills
+runtime path was not exercised). Spinel AOT still cannot compile
 it: rejected at `regexp_parser` 2.13.4
 `expression/methods/construct.rb:23`, and `xpin compile`'s fallback
 interpreter-embedded binary fails at runtime with `NameError:
-uninitialized constant MCP::ResultType` (spinel `bfdaf3511f`, macOS
-arm64; the 12-item inventory below was recorded at Spinel `112bae85` and
-is not re-enumerated under the current toolchain). This changes why
+uninitialized constant MCP::ResultType` (re-verification build spinel
+`bfdaf3511f`, macOS arm64; the pinned toolchain remains
+`master-22e95820`; evidence in
+[results/2026-12-25-fluxpinel-reverification.md](results/2026-12-25-fluxpinel-reverification.md);
+the 12-item inventory below was recorded at Spinel `112bae85` and is not
+re-enumerated under the re-verification build). This changes why
 ruby-mcp exists — no-interpreter AOT, zero runtime dependencies, small
 single binary, static auditability — not the decision to maintain it.
 

@@ -1,0 +1,15 @@
+IO#read_nonblock: "x"
+IO#write_nonblock: 1
+IO#wait_readable: true
+IO.select: nil
+STDIN sync: false
+stdin readpartial: "z"
+File.write/read: "hi"
+Process.spawn+waitpid2: Process::Status
+Open3: "hi"
+Net::HTTP defined: true
+OpenSSL::X509: "constant"
+Digest::SHA256: "ca978112"
+SecureRandom: 8
+StringIO: "a"
+Zlib: true

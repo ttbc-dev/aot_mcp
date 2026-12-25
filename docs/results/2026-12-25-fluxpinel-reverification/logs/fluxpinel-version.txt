@@ -1,0 +1,1 @@
+fluxpinel 1 (spinel bfdaf3511, ruby 4.0.10) [aarch64-darwin]

@@ -28,14 +28,17 @@ directory lookup:
   interpreter with a single application-side `Psych::TreeBuilder` stub
   class (SDK unmodified): stdio `initialize`, `tools/list`, `tools/call`,
   `define_tool` and `server/discover` were verified. Skills (SEP-2640)
-  remain unusable because Fluxpinel's reduced `psych` has no
-  `Psych.parse`, `TreeBuilder` or `Nodes`.
+  remain unusable on Fluxpinel's reduced `psych`, which has no
+  `Psych.parse`, `TreeBuilder` or `Nodes` (source inspection; the skills
+  runtime path was not exercised).
 - Spinel AOT still cannot compile the official SDK: compilation is
   rejected at `regexp_parser` 2.13.4
   `expression/methods/construct.rb:23`, and `xpin compile` falls back to
   an interpreter-embedded binary that fails at runtime with `NameError:
-  uninitialized constant MCP::ResultType` (spinel `bfdaf3511f`,
-  macOS arm64).
+  uninitialized constant MCP::ResultType` (re-verification build spinel
+  `bfdaf3511f`, macOS arm64; the product pin remains `master-22e95820`,
+  recorded in
+  [results/2026-12-25-fluxpinel-reverification.md](../results/2026-12-25-fluxpinel-reverification.md)).
 - ruby-mcp's remaining differentiation is a full Spinel AOT native
   binary with no interpreter, zero runtime dependencies, a small single
   binary (~3 MB), an auditable static design, and a server surface

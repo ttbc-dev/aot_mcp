@@ -1,0 +1,9 @@
+/@fluxpinel/gems/mcp-1.10.0/lib/mcp/result_type.rb:14:in '<module:MCP>': uninitialized constant MCP::ResultType (NameError)
+	from /@fluxpinel/gems/mcp-1.10.0/lib/mcp/result_type.rb:3:in '<top (required)>'
+	from /@fluxpinel/gems/mcp-1.10.0/lib/mcp/server/input_required_result.rb:4:in 'Kernel#require_relative'
+	from /@fluxpinel/gems/mcp-1.10.0/lib/mcp/server/input_required_result.rb:4:in '<top (required)>'
+	from /@fluxpinel/gems/mcp-1.10.0/lib/mcp/server.rb:15:in 'Kernel#require_relative'
+	from /@fluxpinel/gems/mcp-1.10.0/lib/mcp/server.rb:15:in '<top (required)>'
+	from proj/server_shim_110.rb:21:in 'Kernel#require'
+	from proj/server_shim_110.rb:21:in '<main>'
+exit=1

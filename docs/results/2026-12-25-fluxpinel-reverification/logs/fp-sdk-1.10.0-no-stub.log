@@ -1,0 +1,10 @@
+/private/tmp/fp-invest/gemhome110/gems/mcp-1.10.0/lib/mcp/skill/frontmatter.rb:84:in '<module:MCP::Skill::Frontmatter>': uninitialized constant Psych::TreeBuilder (NameError)
+	from /private/tmp/fp-invest/gemhome110/gems/mcp-1.10.0/lib/mcp/skill/frontmatter.rb:14:in '<class:MCP::Skill>'
+	from /private/tmp/fp-invest/gemhome110/gems/mcp-1.10.0/lib/mcp/skill/frontmatter.rb:6:in '<module:MCP>'
+	from /private/tmp/fp-invest/gemhome110/gems/mcp-1.10.0/lib/mcp/skill/frontmatter.rb:5:in '<top (required)>'
+	from /private/tmp/fp-invest/gemhome110/gems/mcp-1.10.0/lib/mcp/skill.rb:5:in 'Kernel#require_relative'
+	from /private/tmp/fp-invest/gemhome110/gems/mcp-1.10.0/lib/mcp/skill.rb:5:in '<top (required)>'
+	from /private/tmp/fp-invest/gemhome110/gems/mcp-1.10.0/lib/mcp/server.rb:248:in 'Kernel#require'
+	from /private/tmp/fp-invest/gemhome110/gems/mcp-1.10.0/lib/mcp/server.rb:248:in 'MCP::Server#initialize'
+	from /Users/shin/.herdr/worktrees/ruby-mcp/issue-87-agent/docs/results/2026-12-25-fluxpinel-reverification/inputs/minimal_110.rb:11:in '<main>'
+exit=1
