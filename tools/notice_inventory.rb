@@ -143,8 +143,7 @@ PRIVATE_REFERENCE_MARKERS = [
   "shimpeiws/",
   "spike-spinel-devflow",
   "spike-eval-free-mcp",
-  "ttbc-dev/dan",
-  "docs/results/"
+  "ttbc-dev/dan"
 ].freeze
 
 PROVENANCE_MARKERS = [
@@ -574,6 +573,9 @@ def self_test
     (%w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md] + EXPECTED_LICENSE_FILES.keys).each do |rel|
       FileUtils.cp(File.join(ROOT, rel), File.join(pkg, rel))
     end
+    File.write(File.join(pkg, "README.txt"),
+               "System libraries only (see the per-platform dependency " \
+               "inspection in docs/results/ — native compilation is NOT static linking).\n")
     ok, out = invoke.call("--package", pkg)
     report.call(ok, "package fixture passes", out.lines.last&.strip)
     FileUtils.rm_f(File.join(pkg, "licenses/ruby-json-BSDL.txt"))

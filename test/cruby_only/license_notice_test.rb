@@ -127,7 +127,7 @@ report("licensing document distinguishes pinned sources from unpinned harness en
        licensing.include?("re-verified at its exact version before reuse"))
 
 report("distributed THIRD_PARTY excludes private TTBC references",
-       !third_party.match?(/shimpeiws\/|spike-spinel-devflow|spike-eval-free-mcp|ttbc-dev\/dan|experiments\/toolchain\/|docs\/results\//) &&
+       !third_party.match?(/shimpeiws\/|spike-spinel-devflow|spike-eval-free-mcp|ttbc-dev\/dan/) &&
        third_party.include?("repository-only provenance") &&
        provenance.include?("repository-only") &&
        provenance.include?("shimpeiws/spike-spinel-devflow"))
@@ -141,6 +141,8 @@ Dir.mktmpdir("license-notice-test") do |tmp|
       licenses/ruby-json-LEGAL.txt]).each do |rel|
     FileUtils.cp(File.join(ROOT, rel), File.join(pkg, rel))
   end
+  File.write(File.join(pkg, "README.txt"),
+             "dependency inspection in docs/results/ — native compilation is NOT static linking\n")
   ok, out = run_tool("--package", pkg)
   report("package notice inventory passes for a complete archive", ok, out.lines.first&.strip)
 

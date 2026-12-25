@@ -322,7 +322,7 @@ if have_fake_bin
       notice_text = File.read(File.join(staging, "NOTICE"))
       third_party_text = File.read(File.join(staging, "THIRD_PARTY.md"))
       sanitized_provenance = third_party_text.include?("repository-only provenance") &&
-                             !third_party_text.match?(/shimpeiws\/|spike-spinel-devflow|spike-eval-free-mcp|ttbc-dev\/dan|experiments\/toolchain\/|docs\/results\//)
+                             !third_party_text.match?(/shimpeiws\/|spike-spinel-devflow|spike-eval-free-mcp|ttbc-dev\/dan/)
       report("attribution material staged",
              File.exist?(File.join(staging, "README.txt")) && legal_ok &&
              notice_text.include?("MIT OR Apache-2.0") &&
@@ -453,6 +453,15 @@ if have_fake_bin
     else
       name = File.basename(tarball, ".tar.gz")
       staging = File.join(repo, "build/dist/#{name}")
+      # The unmodified package produced by package.sh must pass inspect and
+      # notice inventory; otherwise the negative controls below can pass for
+      # the wrong reason (e.g. a README private-marker false positive).
+      pos_out, pos_err, pos_st = run_cmd({}, "#{repo}/tools/inspect_package.sh", tarball)
+      pos_text = pos_out + pos_err
+      report("unmodified package archive passes inspect and notice gate",
+             pos_st.success? && pos_text.include?("notice-inventory: PASS") &&
+               !pos_text.match?(/\bFAIL\b/),
+             pos_text.lines.grep(/FAIL/).first&.strip)
       # Mutated NOTICE: remove the mruby attribution from the staged file,
       # repack and expect the notice gate to reject it.
       original_notice = File.read(File.join(staging, "NOTICE"))
@@ -461,7 +470,7 @@ if have_fake_bin
       _oo, _ee, tt = run_cmd({}, "tar", "-czf", bad_tar, "-C", File.dirname(staging), name)
       _io, ierr, ist = run_cmd({}, "#{repo}/tools/inspect_package.sh", bad_tar)
       report("inspect rejects archive with mutated NOTICE",
-             tt.success? && !ist.success? && ierr.include?("notice-inventory"),
+             tt.success? && !ist.success? && ierr.include?("NOTICE: missing required marker"),
              ierr.lines.first&.strip)
       File.write(File.join(staging, "NOTICE"), original_notice)
       # Marker-preserving NOTICE drift must also be rejected by the pinned
@@ -470,7 +479,7 @@ if have_fake_bin
       _oo3, _ee3, tt3 = run_cmd({}, "tar", "-czf", bad_tar, "-C", File.dirname(staging), name)
       _io3, ierr3, ist3 = run_cmd({}, "#{repo}/tools/inspect_package.sh", bad_tar)
       report("inspect rejects marker-preserving NOTICE drift",
-             tt3.success? && !ist3.success? && ierr3.include?("SHA256"),
+             tt3.success? && !ist3.success? && ierr3.include?("NOTICE: SHA256"),
              ierr3.lines.first&.strip)
       File.write(File.join(staging, "NOTICE"), original_notice)
       original_third_party = File.read(File.join(staging, "THIRD_PARTY.md"))
@@ -479,14 +488,14 @@ if have_fake_bin
       _oo4, _ee4, tt4 = run_cmd({}, "tar", "-czf", bad_tar, "-C", File.dirname(staging), name)
       _io4, ierr4, ist4 = run_cmd({}, "#{repo}/tools/inspect_package.sh", bad_tar)
       report("inspect rejects marker-preserving THIRD_PARTY drift",
-             tt4.success? && !ist4.success? && ierr4.include?("SHA256"),
+             tt4.success? && !ist4.success? && ierr4.include?("THIRD_PARTY.md: SHA256"),
              ierr4.lines.first&.strip)
       File.write(File.join(staging, "THIRD_PARTY.md"),
                  original_third_party + "\nshimpeiws/spike-spinel-devflow\n")
       _oo5, _ee5, tt5 = run_cmd({}, "tar", "-czf", bad_tar, "-C", File.dirname(staging), name)
       _io5, ierr5, ist5 = run_cmd({}, "#{repo}/tools/inspect_package.sh", bad_tar)
       report("inspect rejects private-reference leak in THIRD_PARTY",
-             tt5.success? && !ist5.success? && ierr5.include?("forbidden private reference"),
+             tt5.success? && !ist5.success? && ierr5.include?("THIRD_PARTY.md: forbidden private reference"),
              ierr5.lines.first&.strip)
       File.write(File.join(staging, "THIRD_PARTY.md"), original_third_party)
       # Missing LICENSE-MIT: remove, repack, expect whitelist rejection.
