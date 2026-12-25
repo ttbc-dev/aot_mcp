@@ -462,11 +462,26 @@ if have_fake_bin
              pos_st.success? && pos_text.include?("notice-inventory: PASS") &&
                !pos_text.match?(/\bFAIL\b/),
              pos_text.lines.grep(/FAIL/).first&.strip)
+      bad_tar = File.join(dir, File.basename(tarball))
+      original_readme = File.read(File.join(staging, "README.txt"))
+      File.write(File.join(staging, "README.txt"),
+                 original_readme.gsub("either license at the user's option", "dual"))
+      _oor, _eer, ttr = run_cmd({}, "tar", "-czf", bad_tar, "-C", File.dirname(staging), name)
+      _ior, ierrr, istr = run_cmd({}, "#{repo}/tools/inspect_package.sh", bad_tar)
+      report("inspect rejects README missing either-license wording",
+             ttr.success? && !istr.success? && ierrr.include?("README.txt: missing required marker"),
+             ierrr.lines.first&.strip)
+      File.write(File.join(staging, "README.txt"), original_readme + "\nALL RIGHTS RESERVED\n")
+      _oor2, _eer2, ttr2 = run_cmd({}, "tar", "-czf", bad_tar, "-C", File.dirname(staging), name)
+      _ior2, ierrr2, istr2 = run_cmd({}, "#{repo}/tools/inspect_package.sh", bad_tar)
+      report("inspect rejects README stale all-rights-reserved",
+             ttr2.success? && !istr2.success? && ierrr2.include?("README.txt: contains forbidden"),
+             ierrr2.lines.first&.strip)
+      File.write(File.join(staging, "README.txt"), original_readme)
       # Mutated NOTICE: remove the mruby attribution from the staged file,
       # repack and expect the notice gate to reject it.
       original_notice = File.read(File.join(staging, "NOTICE"))
       File.write(File.join(staging, "NOTICE"), original_notice.gsub("mruby", "runtime"))
-      bad_tar = File.join(dir, File.basename(tarball))
       _oo, _ee, tt = run_cmd({}, "tar", "-czf", bad_tar, "-C", File.dirname(staging), name)
       _io, ierr, ist = run_cmd({}, "#{repo}/tools/inspect_package.sh", bad_tar)
       report("inspect rejects archive with mutated NOTICE",
@@ -605,7 +620,10 @@ def fabricate_valid_package(dir, tarball_base, fake_bin_src)
   File.write(File.join(pkg, "lib/ruby_mcp/version.rb"), "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
   File.write(File.join(pkg, "examples/session.jsonl"),
              File.read("#{ROOT}/examples/stdio_server/session.jsonl"))
-  File.write(File.join(pkg, "README.txt"), "readme\n")
+  File.write(File.join(pkg, "README.txt"),
+             "Original ruby-mcp code is licensed under MIT OR Apache-2.0\n" \
+             "(either license at the user's option), Copyright (c) 2026 TTBC.\n" \
+             "See LICENSE-MIT, LICENSE-APACHE, NOTICE, THIRD_PARTY.md, and licenses/.\n")
   copy_legal_files(pkg)
   # examples/stdio_server.rb: emit the valid transcript, then exit 1.
   File.write(File.join(pkg, "examples/stdio_server.rb"),

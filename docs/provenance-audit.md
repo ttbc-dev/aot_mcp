@@ -128,7 +128,9 @@ Exact upstream license texts are shipped in `licenses/`.
 
 The upstream pinned Spinel tree omits `mruby.h`'s copyright text; this
 repository resolves that notice obligation by shipping the exact mruby
-`LICENSE` text and this provenance record in source and archives.
+`LICENSE` text in source and every archive and recording the per-file
+provenance in this repository-only audit (summarized in the distributed
+`THIRD_PARTY.md` and `NOTICE`).
 
 ### 3.3 Bundled `json` package (ruby/json-derived)
 
@@ -174,7 +176,7 @@ completeness.
 
 | Material | Repository | Source/native archive | Verified by |
 | --- | --- | --- | --- |
-| Project license | `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`, `README.md` | same files staged in product archive | `tools/notice_inventory.rb` source/package modes; `inspect_package.sh` |
+| Project license | `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`, `README.md` (either-license wording) | `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE` staged; generated `README.txt` states MIT OR Apache-2.0 and either license at the user's option | `tools/notice_inventory.rb` source/package modes (required/inspected `README.txt` markers + forbidden text); `inspect_package.sh` |
 | Spinel MIT | `licenses/spinel-MIT.txt`, `NOTICE` | `licenses/spinel-MIT.txt`, `NOTICE` | exact SHA256 check; archive gate |
 | mruby MIT | `licenses/mruby-MIT.txt`, `NOTICE` | `licenses/mruby-MIT.txt`, `NOTICE` | exact SHA256 check; archive gate |
 | ruby/json Ruby/BSD-2 | `licenses/ruby-json-COPYING.txt`, `licenses/ruby-json-BSDL.txt`, `licenses/ruby-json-LEGAL.txt`, `NOTICE` | same files staged | exact SHA256 check; archive gate |

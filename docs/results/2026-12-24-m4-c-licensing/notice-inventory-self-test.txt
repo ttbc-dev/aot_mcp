@@ -1,4 +1,4 @@
-  ok   source fixture passes — notice-inventory: PASS (source /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/notice-inventory-selftest20261225-53511-hzvu70/root)
+  ok   source fixture passes — notice-inventory: PASS (source /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/notice-inventory-selftest20261225-65901-d7j88i/root)
   ok   source negative control: missing LICENSE-MIT
   ok   source negative control: mutated mruby license text
   ok   source negative control: missing NOTICE mruby attribution
@@ -19,10 +19,13 @@
   ok   source negative control: marker-preserving NOTICE text drift
   ok   source negative control: marker-preserving THIRD_PARTY text drift
   ok   source negative control: THIRD_PARTY private-reference leak
-  ok   package fixture passes — notice-inventory: PASS (package /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/notice-inventory-selftest20261225-53511-hzvu70/package)
+  ok   package fixture passes — notice-inventory: PASS (package /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/notice-inventory-selftest20261225-65901-d7j88i/package)
+  ok   package negative control: missing README.txt
+  ok   package negative control: README missing either-license wording
+  ok   package negative control: README stale all-rights-reserved
   ok   package negative control: missing BSDL
   ok   package negative control: mutated NOTICE
   ok   package negative control: marker-preserving NOTICE drift
   ok   package negative control: marker-preserving THIRD_PARTY drift
   ok   package negative control: private-reference leak
-notice-inventory self-test: 27 ok / 0 bad
+notice-inventory self-test: 30 ok / 0 bad

@@ -177,7 +177,7 @@ Layout
   examples/stdio_server/tools/    the three example consumer tools
   examples/session.jsonl          authored sample MCP session
   manifest.json                   build identity (source, toolchain, SHAs)
-  LICENSE-MIT, LICENSE-APACHE     project dual-license texts (MIT OR Apache-2.0, TTBC)
+  LICENSE-MIT, LICENSE-APACHE     project dual-license texts (MIT OR Apache-2.0; either license at the user's option; Copyright (c) 2026 TTBC)
   NOTICE                          project and third-party attribution
   THIRD_PARTY.md                  per-file provenance and modifications
   licenses/                       exact upstream third-party license texts
@@ -205,6 +205,14 @@ require_relative (lib/ruby_mcp), so no gem install and no RubyGems
 publication is involved. RubyMCP::VERSION (${version}, lib/ruby_mcp/version.rb)
 is the single authoritative version — the tarball name and the
 serverInfo.version the server reports are derived from it.
+
+Project license and notices
+---------------------------
+Original ruby-mcp code in this archive is licensed under MIT OR Apache-2.0
+(either license at the user's option), Copyright (c) 2026 TTBC. See
+LICENSE-MIT, LICENSE-APACHE, and NOTICE. Third-party and embedded components
+are not dual-licensed; their notices and provenance are in NOTICE,
+THIRD_PARTY.md, and licenses/.
 
 Support boundary
 ----------------

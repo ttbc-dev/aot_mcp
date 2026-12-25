@@ -102,7 +102,10 @@ def fabricate_tarball(dir, binary_body: :from, binary_path: nil, missing_binary:
   File.write(File.join(pkg, "lib/ruby_mcp/version.rb"), "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
   File.write(File.join(pkg, "examples/stdio_server.rb"), "# stub\n")
   File.write(File.join(pkg, "examples/session.jsonl"), "{}\n")
-  File.write(File.join(pkg, "README.txt"), "readme\n")
+  File.write(File.join(pkg, "README.txt"),
+             "Original ruby-mcp code is licensed under MIT OR Apache-2.0\n" \
+             "(either license at the user's option), Copyright (c) 2026 TTBC.\n" \
+             "See LICENSE-MIT, LICENSE-APACHE, NOTICE, THIRD_PARTY.md, and licenses/.\n")
   copy_legal_files(pkg)
   File.write(File.join(pkg, "manifest.json"), "{}\n")
   bin = File.join(pkg, "bin/mcp-example-server")
@@ -570,10 +573,23 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
   mruby_file_list = inv_source[/mruby_files = %w\[(.*?)\]/m, 1].to_s
   mruby_file_list_ok = mruby_file_list.include?("lib/mruby_shim.h") &&
                        mruby_file_list.include?("lib/sp_str_cold.c") &&
-                       mruby_file_list.include?("lib/regexp/re_spinel.c")
+                       !mruby_file_list.include?("lib/regexp/re_spinel.c")
   report("embedded inventory tracks all documented mruby-derived components",
          table_ok && mruby_file_list_ok,
          "table=#{table_ok} file_list=#{mruby_file_list_ok}")
+
+  shim_component = inv ? inv["embedded_components"].find { |c| c["component"].start_with?("Spinel regexp adaptation shim") } : nil
+  shim_component2 = inv2 ? inv2["embedded_components"].find { |c| c["component"].start_with?("Spinel regexp adaptation shim") } : nil
+  shim_ok = shim_component &&
+            shim_component["role"].to_s.include?("re_spinel.o") &&
+            shim_component["license"].include?("2024- Yukihiro Matsumoto") &&
+            shim_component["notice_status"].start_with?("present") &&
+            shim_component["release_blocker"] == false &&
+            shim_component2 &&
+            shim_component2["notice_status"].include?("UNRESOLVED") &&
+            shim_component2["release_blocker"] == true
+  report("embedded inventory separates Spinel regexp shim from mruby-derived components",
+         shim_ok, "shim=#{shim_ok}")
 
   tree_only_mruby = inv4 ? inv4["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint", "mruby packed") } : []
   tree_only_mruby_ok = tree_only_mruby.size == 3 &&

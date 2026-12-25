@@ -132,6 +132,31 @@ report("distributed THIRD_PARTY excludes private TTBC references",
        provenance.include?("repository-only") &&
        provenance.include?("shimpeiws/spike-spinel-devflow"))
 
+agents = File.read(File.join(ROOT, "AGENTS.md"))
+report("working agreement records #69 license/notice resolution",
+       agents.include?("Embedded license/notice blockers") &&
+       agents.include?("resolved by #69") &&
+       !agents.include?("Unresolved embedded license/notice") &&
+       agents.include?("not a license blocker"))
+
+report("provenance documentation matches distributed archive contents",
+       provenance.include?("repository-only audit") &&
+       provenance.include?("generated `README.txt` states MIT OR Apache-2.0") &&
+       !provenance.include?("this provenance record in source and archives"))
+
+report("NOTICE separates Spinel regexp shim attribution from mruby-derived components",
+       notice.include?("Spinel-authored regexp adaptation layer") &&
+       notice.include?("lib/regexp/re_spinel.c") &&
+       !notice.include?("lib/regexp/** (mruby-regexp engine, Unicode tables and") &&
+       third_party.include?("Spinel regexp adaptation shim") &&
+       File.read(File.join(ROOT, "docs/embedded-component-inventory.md")).include?("Spinel regexp adaptation shim"))
+
+report("results doc maintenance cost counts project and third-party texts accurately",
+       result_doc.include?("two project license files") &&
+       result_doc.include?("five") &&
+       result_doc.include?("third-party license texts under `licenses/`") &&
+       !result_doc.include?("five legal files + three"))
+
 Dir.mktmpdir("license-notice-test") do |tmp|
   pkg = File.join(tmp, "pkg")
   FileUtils.mkdir_p(File.join(pkg, "licenses"))
@@ -141,8 +166,13 @@ Dir.mktmpdir("license-notice-test") do |tmp|
       licenses/ruby-json-LEGAL.txt]).each do |rel|
     FileUtils.cp(File.join(ROOT, rel), File.join(pkg, rel))
   end
-  File.write(File.join(pkg, "README.txt"),
-             "dependency inspection in docs/results/ — native compilation is NOT static linking\n")
+  valid_readme = <<~README
+    Original ruby-mcp code is licensed under MIT OR Apache-2.0
+    (either license at the user's option), Copyright (c) 2026 TTBC.
+    See LICENSE-MIT, LICENSE-APACHE, NOTICE, THIRD_PARTY.md, and licenses/.
+    dependency inspection in docs/results/ — native compilation is NOT static linking
+  README
+  File.write(File.join(pkg, "README.txt"), valid_readme)
   ok, out = run_tool("--package", pkg)
   report("package notice inventory passes for a complete archive", ok, out.lines.first&.strip)
 
@@ -185,6 +215,17 @@ Dir.mktmpdir("license-notice-test") do |tmp|
   report("package notice inventory rejects stripped project LICENSE-APACHE",
          !ok && out.include?("SHA256"))
   FileUtils.cp(File.join(ROOT, "LICENSE-APACHE"), File.join(pkg, "LICENSE-APACHE"))
+
+  # Package README.txt must carry the license wording and reject stale text.
+  File.write(File.join(pkg, "README.txt"), valid_readme.gsub("either license at the user's option", "dual"))
+  ok, out = run_tool("--package", pkg)
+  report("package notice inventory rejects README missing either-license wording",
+         !ok && out.include?("README.txt: missing required marker"))
+  File.write(File.join(pkg, "README.txt"), valid_readme + "\nALL RIGHTS RESERVED\n")
+  ok, out = run_tool("--package", pkg)
+  report("package notice inventory rejects README stale all-rights-reserved",
+         !ok && out.include?("README.txt: contains forbidden"))
+  File.write(File.join(pkg, "README.txt"), valid_readme)
 
   original_notice = File.read(File.join(pkg, "NOTICE"))
   original_third_party = File.read(File.join(pkg, "THIRD_PARTY.md"))

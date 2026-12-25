@@ -117,7 +117,8 @@ NOTICE_MARKERS = [
   "except the private TTBC",
   "spike-derived files listed in docs/provenance-audit.md",
   "not covered by the project's MIT OR Apache-2.0 grant",
-  "internal-reuse-only assets"
+  "internal-reuse-only assets",
+  "Spinel-authored regexp adaptation layer"
 ].freeze
 
 THIRD_PARTY_MARKERS = [
@@ -131,12 +132,13 @@ THIRD_PARTY_MARKERS = [
   "licenses/mruby-MIT.txt",
   "repository-only provenance",
   "project MIT OR Apache-2.0 grant",
-  "not distributed in product archives"
+  "not distributed in product archives",
+  "Spinel regexp adaptation shim"
 ].freeze
 
 EXPECTED_NOTICE_SHA256 = {
-  "NOTICE" => "4fd1352e88a9ff9a3b859da5c2db3a8a8cda466d9d641647013a6de6eb7a9d40",
-  "THIRD_PARTY.md" => "c912cdd5c644f79460d0f153bde7975bf7667b786aeb054539813f35699bfca1"
+  "NOTICE" => "df956a385ba14b6b1a20e7cd811e124dd930dccc5ec76c23b1898bbb6b3fa377",
+  "THIRD_PARTY.md" => "c9c244cf1b4eaf9972ea50591bc9862d37a5d72718d8549f2e9af1631818718a"
 }.freeze
 
 PRIVATE_REFERENCE_MARKERS = [
@@ -160,7 +162,9 @@ PROVENANCE_MARKERS = [
   "1cdd2122d537d93b32d554dd013f607148291ba4",
   "22e9582018369e9156ac36a2ccf599dede7916c3",
   "excluded from the project MIT OR Apache-2.0 grant",
-  "not distributed in product archives"
+  "not distributed in product archives",
+  "repository-only audit",
+  "generated `README.txt` states MIT OR Apache-2.0"
 ] + %w[
   bigdecimal complex core date date_time exception ostruct rational set string time
   range regexp struct symbol
@@ -173,6 +177,17 @@ README_MARKERS = [
   "LICENSE-APACHE",
   "NOTICE",
   "TTBC"
+].freeze
+
+PACKAGE_README_MARKERS = [
+  "MIT OR Apache-2.0",
+  "either license at the user's option",
+  "Copyright (c) 2026 TTBC",
+  "LICENSE-MIT",
+  "LICENSE-APACHE",
+  "NOTICE",
+  "THIRD_PARTY.md",
+  "licenses/"
 ].freeze
 
 CONTRIBUTING_MARKERS = [
@@ -199,7 +214,8 @@ EMBEDDED_INVENTORY_MARKERS = [
   "resolved by #69",
   "Copyright (c) 2026 TTBC",
   "licenses/mruby-MIT.txt",
-  "licenses/ruby-json-COPYING.txt"
+  "licenses/ruby-json-COPYING.txt",
+  "Spinel regexp adaptation shim"
 ].freeze
 
 ADR_MARKERS = [
@@ -400,7 +416,7 @@ class Checker
 
   def check_package(dir)
     required = %w[
-      LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md
+      LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md README.txt
       licenses/spinel-MIT.txt licenses/mruby-MIT.txt
       licenses/ruby-json-COPYING.txt licenses/ruby-json-BSDL.txt
       licenses/ruby-json-LEGAL.txt
@@ -413,6 +429,8 @@ class Checker
     check_notice(dir)
     check_pinned_notice_file(dir, "THIRD_PARTY.md", THIRD_PARTY_MARKERS)
     check_forbidden(dir, "THIRD_PARTY.md")
+    check_file(dir, "README.txt", markers: PACKAGE_README_MARKERS)
+    check_forbidden(dir, "README.txt")
     check_private_references(dir, %w[NOTICE THIRD_PARTY.md README.txt])
     actual_licenses = File.directory?(File.join(dir, "licenses")) ?
       Dir.children(File.join(dir, "licenses")).sort.map { |f| "licenses/#{f}" } : []
@@ -574,10 +592,31 @@ def self_test
       FileUtils.cp(File.join(ROOT, rel), File.join(pkg, rel))
     end
     File.write(File.join(pkg, "README.txt"),
-               "System libraries only (see the per-platform dependency " \
-               "inspection in docs/results/ — native compilation is NOT static linking).\n")
+               "Original ruby-mcp code is licensed under MIT OR Apache-2.0\n" \
+               "(either license at the user's option), Copyright (c) 2026 TTBC.\n" \
+               "See LICENSE-MIT, LICENSE-APACHE, NOTICE, THIRD_PARTY.md, and licenses/.\n" \
+               "System libraries only (see dependency inspection in docs/results/).\n")
     ok, out = invoke.call("--package", pkg)
     report.call(ok, "package fixture passes", out.lines.last&.strip)
+    FileUtils.rm_f(File.join(pkg, "README.txt"))
+    ok, out = invoke.call("--package", pkg)
+    report.call(!ok && out.include?("package: missing README.txt"),
+                "package negative control: missing README.txt")
+    File.write(File.join(pkg, "README.txt"),
+               "Original ruby-mcp code is licensed under MIT OR Apache-2.0\n" \
+               "(either license at the user's option), Copyright (c) 2026 TTBC.\n" \
+               "See LICENSE-MIT, LICENSE-APACHE, NOTICE, THIRD_PARTY.md, and licenses/.\n")
+    original_readme = File.read(File.join(pkg, "README.txt"))
+    File.write(File.join(pkg, "README.txt"),
+               original_readme.gsub("either license at the user's option", "dual"))
+    ok, out = invoke.call("--package", pkg)
+    report.call(!ok && out.include?("README.txt: missing required marker"),
+                "package negative control: README missing either-license wording")
+    File.write(File.join(pkg, "README.txt"), original_readme + "\nALL RIGHTS RESERVED\n")
+    ok, out = invoke.call("--package", pkg)
+    report.call(!ok && out.include?("README.txt: contains forbidden"),
+                "package negative control: README stale all-rights-reserved")
+    File.write(File.join(pkg, "README.txt"), original_readme)
     FileUtils.rm_f(File.join(pkg, "licenses/ruby-json-BSDL.txt"))
     ok, out = invoke.call("--package", pkg)
     report.call(!ok && out.include?("missing licenses/ruby-json-BSDL.txt"),

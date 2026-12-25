@@ -1,6 +1,6 @@
 {
   "schema": "ruby-mcp-embedded-inventory/1",
-  "recorded_at": "2026-12-25T12:05:16Z",
+  "recorded_at": "2026-12-25T13:59:00Z",
   "binary": {
     "sha256": "7d53645fbada6d30b6521d59e3071d065769edb72ba77801fabeddeebab66c97",
     "bytes": 2757696
@@ -23,7 +23,7 @@
       "cflag -falign-loops=64",
       "include <spinel-prefix>/lib/spinel/lib",
       "include <spinel-prefix>/lib/spinel/lib/regexp",
-      "source <tmp>//spinel_out_11539_0.c",
+      "source <tmp>//spinel_out_66003_0.c",
       "link <spinel-prefix>/lib/spinel/packages/json/sp_json.o",
       "runtime <spinel-prefix>/lib/spinel/lib/libspinel_rt.a",
       "lib -lm",
@@ -144,11 +144,19 @@
       "release_blocker": false
     },
     {
-      "component": "mruby-regexp engine + Unicode tables (lib/regexp/**)",
-      "role": "embedded (libspinel_rt.a: re_compile/re_exec/re_utf8/unicase/re_spinel)",
+      "component": "mruby-regexp engine + Unicode tables (lib/regexp/** excluding Spinel shim)",
+      "role": "embedded (libspinel_rt.a: re_compile/re_exec/re_utf8/unicase)",
       "source_reference": "matz/spinel @ 22e9582018369e9156ac36a2ccf599dede7916c3 lib/regexp (mruby-regexp; headers say 'See Copyright Notice in mruby.h')",
       "license": "mruby MIT (Copyright (c) 2010- mruby developers); repository notice resolution present",
       "notice_status": "present — repository licenses/mruby-MIT.txt + NOTICE/provenance resolve the pinned tree gap",
+      "release_blocker": false
+    },
+    {
+      "component": "Spinel regexp adaptation shim (lib/regexp/re_spinel*, lib/regexp/shim/**)",
+      "role": "embedded (libspinel_rt.a: re_spinel.o)",
+      "source_reference": "matz/spinel @ 22e9582018369e9156ac36a2ccf599dede7916c3 lib/regexp/re_spinel.c/re_spinel.h/re_spinel_utf8.inc/shim/** (original Spinel adaptation layer around mruby-regexp API)",
+      "license": "MIT (Copyright (c) 2024- Yukihiro Matsumoto (matz@ruby.or.jp))",
+      "notice_status": "present — covered by licenses/spinel-MIT.txt + NOTICE attribution",
       "release_blocker": false
     },
     {
@@ -260,8 +268,8 @@
     "repository_notice_files": {
       "LICENSE-MIT": "dca28a81932125e1cba031e716e84385aa4b8184cb25b646140432def392f8df",
       "LICENSE-APACHE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-      "NOTICE": "4fd1352e88a9ff9a3b859da5c2db3a8a8cda466d9d641647013a6de6eb7a9d40",
-      "THIRD_PARTY.md": "c912cdd5c644f79460d0f153bde7975bf7667b786aeb054539813f35699bfca1",
+      "NOTICE": "df956a385ba14b6b1a20e7cd811e124dd930dccc5ec76c23b1898bbb6b3fa377",
+      "THIRD_PARTY.md": "c9c244cf1b4eaf9972ea50591bc9862d37a5d72718d8549f2e9af1631818718a",
       "licenses/spinel-MIT.txt": "a5584a3689ec35004d1f33c8bc13d0495c36541bb42acae922532c3841b59f86",
       "licenses/mruby-MIT.txt": "07dc3c033f3f0ee600f76ac52211a04cbb67e722f8da44767687e86151586170",
       "licenses/ruby-json-COPYING.txt": "f5eb1b2956d5f7a67b2e5722a3749bc2fe86f9c580f2e3f5a08519cf073b5864",

@@ -47,13 +47,19 @@ source repository and every product archive.
    Spinel at matz/spinel commit
    7c4cc2a5f554f2b7f9d39458bc77b5754e59e8fc and carried in the pinned
    Spinel tree.
-   Components: lib/regexp/** (mruby-regexp engine, Unicode tables and
-   shim), lib/sp_bigint.c, lib/sp_bigint.h, lib/mruby_bigint.inc,
+   Components: mruby-regexp engine and Unicode tables
+   (lib/regexp/re_compile.c, re_exec.c, re_utf8.c, unicase.c,
+   unicase.h, re_internal.h, re_ctype.h, re_cased.h, re_script.h,
+   re_prop.h), lib/sp_bigint.c, lib/sp_bigint.h, lib/mruby_bigint.inc,
    lib/mruby_shim.h, lib/sp_dtoa.c, lib/mruby_dtoa.inc (mruby fp_uscale
    derivation, Russ Cox), and lib/sp_str_cold.c table decoding.
    License: MIT
    Copyright (c) 2010- mruby developers
    Notice text: licenses/mruby-MIT.txt
+   Spinel-authored regexp adaptation layer: lib/regexp/re_spinel.c,
+   re_spinel.h, re_spinel_utf8.inc, and lib/regexp/shim/**; covered by
+   the Spinel MIT notice (licenses/spinel-MIT.txt, Copyright (c) 2024-
+   Yukihiro Matsumoto).
 
 3. Bundled json package
    Source: https://github.com/ruby/json
