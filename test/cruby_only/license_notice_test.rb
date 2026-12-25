@@ -45,6 +45,11 @@ mit = File.read(File.join(ROOT, "LICENSE-MIT"))
 apache = File.read(File.join(ROOT, "LICENSE-APACHE"))
 notice = File.read(File.join(ROOT, "NOTICE"))
 readme = File.read(File.join(ROOT, "README.md"))
+makefile = File.read(File.join(ROOT, "Makefile"))
+report("make dist tracks legal/notice files as rebuild inputs",
+       makefile.include?("LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md") &&
+       makefile.include?("find lib examples licenses -type f"))
+
 report("project license wording is MIT OR Apache-2.0 (TTBC, either at user's option)",
        mit.include?("Copyright (c) 2026 TTBC") &&
        apache.include?("Apache License") && apache.include?("Version 2.0") &&
