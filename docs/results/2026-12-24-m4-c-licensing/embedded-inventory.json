@@ -1,6 +1,6 @@
 {
   "schema": "ruby-mcp-embedded-inventory/1",
-  "recorded_at": "2026-12-25T13:59:00Z",
+  "recorded_at": "2026-12-25T14:41:35Z",
   "binary": {
     "sha256": "7d53645fbada6d30b6521d59e3071d065769edb72ba77801fabeddeebab66c97",
     "bytes": 2757696
@@ -23,7 +23,7 @@
       "cflag -falign-loops=64",
       "include <spinel-prefix>/lib/spinel/lib",
       "include <spinel-prefix>/lib/spinel/lib/regexp",
-      "source <tmp>//spinel_out_66003_0.c",
+      "source <tmp>//spinel_out_54411_0.c",
       "link <spinel-prefix>/lib/spinel/packages/json/sp_json.o",
       "runtime <spinel-prefix>/lib/spinel/lib/libspinel_rt.a",
       "lib -lm",
@@ -226,6 +226,10 @@
       "why": "real-client observer/harness tooling; not distributed in the candidate artifact"
     },
     {
+      "component": "@modelcontextprotocol/inspector 2.13.0",
+      "why": "harness-only independent MCP client; never copied into or shipped with the product"
+    },
+    {
       "component": "build tooling (cc, ar, tar, git, sha256sum/shasum, file, otool/ldd/readelf/nm)",
       "why": "build/verification harness only"
     }
@@ -268,8 +272,8 @@
     "repository_notice_files": {
       "LICENSE-MIT": "dca28a81932125e1cba031e716e84385aa4b8184cb25b646140432def392f8df",
       "LICENSE-APACHE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-      "NOTICE": "df956a385ba14b6b1a20e7cd811e124dd930dccc5ec76c23b1898bbb6b3fa377",
-      "THIRD_PARTY.md": "c9c244cf1b4eaf9972ea50591bc9862d37a5d72718d8549f2e9af1631818718a",
+      "NOTICE": "a1db07f0863c619ad4edcedd19a2151b5c0fc436b951a58e2282439af89a8f53",
+      "THIRD_PARTY.md": "9eff41aa75581947fa7bfca6a3b807cb1e3e74cd1f9f535f995ff340532e4c4d",
       "licenses/spinel-MIT.txt": "a5584a3689ec35004d1f33c8bc13d0495c36541bb42acae922532c3841b59f86",
       "licenses/mruby-MIT.txt": "07dc3c033f3f0ee600f76ac52211a04cbb67e722f8da44767687e86151586170",
       "licenses/ruby-json-COPYING.txt": "f5eb1b2956d5f7a67b2e5722a3749bc2fe86f9c580f2e3f5a08519cf073b5864",

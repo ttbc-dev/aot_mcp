@@ -152,10 +152,7 @@ def fabricate_package(base_dir, binary_src, missing_binary: false, cruby_body: n
   File.write(File.join(pkg, "lib/ruby_mcp/version.rb"),
              "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
   File.write(File.join(pkg, "examples/session.jsonl"), SESSION_BYTES)
-  File.write(File.join(pkg, "README.txt"),
-             "Original ruby-mcp code is licensed under MIT OR Apache-2.0\n" \
-             "(either license at the user's option), Copyright (c) 2026 TTBC.\n" \
-             "See LICENSE-MIT, LICENSE-APACHE, NOTICE, THIRD_PARTY.md, and licenses/.\n")
+  FileUtils.cp(File.join(ROOT, "README.dist.txt"), File.join(pkg, "README.txt"))
   copy_legal_files(pkg)
   body = cruby_body || "STDOUT.write(#{TRANSCRIPT.inspect})\nSTDOUT.flush\n"
   File.write(File.join(pkg, "examples/stdio_server.rb"), body)

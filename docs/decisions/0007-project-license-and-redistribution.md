@@ -61,9 +61,11 @@ The maintainer recorded these policy decisions in issue #67/#69:
 6. Treat the recorded internal reuse of private TTBC spike assets as
    permitted for this private TTBC repository only; these files are
    excluded from the project MIT OR Apache-2.0 grant, are not distributed
-   in product archives, and their provenance remains listed in
-   `THIRD_PARTY.md`; sanitization/re-derivation/removal or explicit
-   licensing before public visibility remains #70/#73 work.
+   in product archives, and their repository-only per-file provenance is
+   recorded in `docs/provenance-audit.md` section 2 (not staged in
+   product archives; `THIRD_PARTY.md` notes the exclusion);
+   sanitization/re-derivation/removal or explicit licensing before public
+   visibility remains #70/#73 work.
 
 This ADR adopts no license for third-party material beyond its own
 terms, makes no publication/tag/visibility authorization, and does not

@@ -176,11 +176,11 @@ completeness.
 
 | Material | Repository | Source/native archive | Verified by |
 | --- | --- | --- | --- |
-| Project license | `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`, `README.md` (either-license wording) | `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE` staged; generated `README.txt` states MIT OR Apache-2.0 and either license at the user's option | `tools/notice_inventory.rb` source/package modes (required/inspected `README.txt` markers + forbidden text); `inspect_package.sh` |
+| Project license | `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`, `README.md` (either-license wording) | `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE` staged; reviewed `README.dist.txt` staged as `README.txt` states MIT OR Apache-2.0 and either license at the user's option | `tools/notice_inventory.rb` source/package modes (required `README.dist.txt`/`README.txt` pinned digest + markers + forbidden text); `inspect_package.sh` |
 | Spinel MIT | `licenses/spinel-MIT.txt`, `NOTICE` | `licenses/spinel-MIT.txt`, `NOTICE` | exact SHA256 check; archive gate |
 | mruby MIT | `licenses/mruby-MIT.txt`, `NOTICE` | `licenses/mruby-MIT.txt`, `NOTICE` | exact SHA256 check; archive gate |
 | ruby/json Ruby/BSD-2 | `licenses/ruby-json-COPYING.txt`, `licenses/ruby-json-BSDL.txt`, `licenses/ruby-json-LEGAL.txt`, `NOTICE` | same files staged | exact SHA256 check; archive gate |
-| Per-file provenance | `THIRD_PARTY.md` (distributed components), `docs/provenance-audit.md` (repository-only details) | `THIRD_PARTY.md`, sanitized without private references | exact SHA256 digest + private-reference check; archive gate |
+| Per-file provenance | `THIRD_PARTY.md` (distributed components + per-file tables), `docs/provenance-audit.md` (repository-only details) | `THIRD_PARTY.md`, sanitized without private references | exact SHA256 digest + private-reference check; archive gate |
 
 ## 5. Rights conclusion
 

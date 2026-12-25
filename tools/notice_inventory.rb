@@ -114,9 +114,9 @@ NOTICE_MARKERS = [
   "ruby/json",
   "Ruby License",
   "2-clause BSDL",
-  "except the private TTBC",
-  "spike-derived files listed in docs/provenance-audit.md",
-  "not covered by the project's MIT OR Apache-2.0 grant",
+  "except private TTBC",
+  "repository-only provenance notes",
+  "by the project's MIT OR Apache-2.0 grant",
   "internal-reuse-only assets",
   "Spinel-authored regexp adaptation layer"
 ].freeze
@@ -131,15 +131,36 @@ THIRD_PARTY_MARKERS = [
   "licenses/ruby-json-COPYING.txt",
   "licenses/mruby-MIT.txt",
   "repository-only provenance",
-  "project MIT OR Apache-2.0 grant",
+  "MIT OR Apache-2.0 grant",
   "not distributed in product archives",
-  "Spinel regexp adaptation shim"
+  "Spinel regexp adaptation shim",
+  "research-only references and embedded runtime",
+  "Embedded per-file provenance",
+  "packages/json/json.rb",
+  "sp_json.c",
+  "lib/sp_bigint.c"
 ].freeze
 
 EXPECTED_NOTICE_SHA256 = {
-  "NOTICE" => "df956a385ba14b6b1a20e7cd811e124dd930dccc5ec76c23b1898bbb6b3fa377",
-  "THIRD_PARTY.md" => "c9c244cf1b4eaf9972ea50591bc9862d37a5d72718d8549f2e9af1631818718a"
+  "NOTICE" => "a1db07f0863c619ad4edcedd19a2151b5c0fc436b951a58e2282439af89a8f53",
+  "THIRD_PARTY.md" => "9eff41aa75581947fa7bfca6a3b807cb1e3e74cd1f9f535f995ff340532e4c4d",
+  "README.md" => "2c5292e373fb56a0120ca6449b93319b21264f2019c1acb709974919f36ed274",
+  "README.dist.txt" => "0f276261998070918d8866e774c7610250fd0ba194e23a620ab97b9267f10c53",
+  "CONTRIBUTING.md" => "531d71f60eefe3f77573cf916b1f97e0f9308de9183cbefd0a7d4840e60ee250",
+  "AGENTS.md" => "ff317c5b08a4e9db6f0a21daf5249f431fbe27447171dbf5c50945fd22e98a47",
+  "docs/licensing.md" => "48ba7b30357398a2ecaef9ef14c169c7f518d0db28ed51201e1c2954ee9a108d",
+  "docs/provenance-audit.md" => "cc95b6c431e5b0e968f5a9dbbf9f80a9c5d71ef930d48488d4ec4a93eb3bc265",
+  "docs/embedded-component-inventory.md" => "6d02387bbd3424b0fd23f32e2f64d0d64dc6abe1aaea5bb08de2dcf3b411c18a",
+  "docs/decisions/0007-project-license-and-redistribution.md" => "75df2c59fc4c3cf34c02a5bda2a1fb69ce9f97316bbdb726c49c7c0df00f75f0",
+  "docs/m4-release-contract.md" => "54f18db44c84978e6d8db53b824b91ff7124cc988dd2ddc330b9fadbd87729c6",
+  "README.txt" => "0f276261998070918d8866e774c7610250fd0ba194e23a620ab97b9267f10c53"
 }.freeze
+
+AGENTS_MARKERS = [
+  "Working agreement",
+  "resolved by #69",
+  "not a license blocker"
+].freeze
 
 PRIVATE_REFERENCE_MARKERS = [
   "shimpeiws/",
@@ -164,7 +185,7 @@ PROVENANCE_MARKERS = [
   "excluded from the project MIT OR Apache-2.0 grant",
   "not distributed in product archives",
   "repository-only audit",
-  "generated `README.txt` states MIT OR Apache-2.0"
+  "reviewed `README.dist.txt` staged as `README.txt`"
 ] + %w[
   bigdecimal complex core date date_time exception ostruct rational set string time
   range regexp struct symbol
@@ -386,6 +407,15 @@ class Checker
     end
   end
 
+  def check_no_repo_doc_references(root, rels)
+    rels.each do |rel|
+      path = File.join(root, rel)
+      next unless File.file?(path)
+      text = File.read(path)
+      fail!("#{rel}: forbidden dangling repository doc reference \"docs/\"") if text.include?("docs/")
+    end
+  end
+
   def check_notice(root)
     check_pinned_notice_file(root, "NOTICE", NOTICE_MARKERS)
     check_forbidden(root, "NOTICE")
@@ -398,16 +428,19 @@ class Checker
     check_notice(root)
     check_pinned_notice_file(root, "THIRD_PARTY.md", THIRD_PARTY_MARKERS)
     check_forbidden(root, "THIRD_PARTY.md")
-    check_private_references(root, %w[NOTICE THIRD_PARTY.md])
-    check_file(root, "docs/provenance-audit.md", markers: PROVENANCE_MARKERS)
-    check_file(root, "docs/licensing.md", markers: LICENSING_MARKERS)
-    check_file(root, "docs/embedded-component-inventory.md", markers: EMBEDDED_INVENTORY_MARKERS)
-    check_file(root, "docs/decisions/0007-project-license-and-redistribution.md", markers: ADR_MARKERS)
-    check_file(root, "README.md", markers: README_MARKERS)
-    check_file(root, "CONTRIBUTING.md", markers: CONTRIBUTING_MARKERS)
-    check_file(root, "docs/m4-release-contract.md", markers: CONTRACT_MARKERS)
+    check_private_references(root, %w[NOTICE THIRD_PARTY.md README.dist.txt])
+    check_no_repo_doc_references(root, %w[NOTICE THIRD_PARTY.md README.dist.txt])
+    check_pinned_notice_file(root, "docs/provenance-audit.md", PROVENANCE_MARKERS)
+    check_pinned_notice_file(root, "docs/licensing.md", LICENSING_MARKERS)
+    check_pinned_notice_file(root, "docs/embedded-component-inventory.md", EMBEDDED_INVENTORY_MARKERS)
+    check_pinned_notice_file(root, "docs/decisions/0007-project-license-and-redistribution.md", ADR_MARKERS)
+    check_pinned_notice_file(root, "README.md", README_MARKERS)
+    check_pinned_notice_file(root, "README.dist.txt", PACKAGE_README_MARKERS)
+    check_pinned_notice_file(root, "CONTRIBUTING.md", CONTRIBUTING_MARKERS)
+    check_pinned_notice_file(root, "AGENTS.md", AGENTS_MARKERS)
+    check_pinned_notice_file(root, "docs/m4-release-contract.md", CONTRACT_MARKERS)
     %w[
-      README.md CONTRIBUTING.md NOTICE docs/licensing.md
+      README.md README.dist.txt CONTRIBUTING.md AGENTS.md NOTICE docs/licensing.md
       docs/provenance-audit.md docs/embedded-component-inventory.md
       docs/decisions/0007-project-license-and-redistribution.md
       docs/m4-release-contract.md
@@ -429,9 +462,10 @@ class Checker
     check_notice(dir)
     check_pinned_notice_file(dir, "THIRD_PARTY.md", THIRD_PARTY_MARKERS)
     check_forbidden(dir, "THIRD_PARTY.md")
-    check_file(dir, "README.txt", markers: PACKAGE_README_MARKERS)
+    check_pinned_notice_file(dir, "README.txt", PACKAGE_README_MARKERS)
     check_forbidden(dir, "README.txt")
     check_private_references(dir, %w[NOTICE THIRD_PARTY.md README.txt])
+    check_no_repo_doc_references(dir, %w[NOTICE THIRD_PARTY.md README.txt])
     actual_licenses = File.directory?(File.join(dir, "licenses")) ?
       Dir.children(File.join(dir, "licenses")).sort.map { |f| "licenses/#{f}" } : []
     expected_licenses = EXPECTED_LICENSE_FILES.keys.sort
@@ -479,7 +513,8 @@ def self_test
   Dir.mktmpdir("notice-inventory-selftest") do |tmp|
     src = File.join(tmp, "root")
     %w[
-      LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md README.md CONTRIBUTING.md
+      LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md README.md README.dist.txt
+      CONTRIBUTING.md AGENTS.md
       docs/licensing.md docs/provenance-audit.md docs/embedded-component-inventory.md
       docs/decisions/0007-project-license-and-redistribution.md
       docs/m4-release-contract.md docs/pins/toolchain.json
@@ -556,7 +591,7 @@ def self_test
       },
       "NOTICE overclaims spike-derived license scope" => ->(r) {
         p = File.join(r, "NOTICE")
-        File.write(p, File.read(p).gsub("except the private TTBC", "including the private TTBC"))
+        File.write(p, File.read(p).gsub("except private TTBC", "including private TTBC"))
       },
       "release contract stale implementation wording" => ->(r) {
         p = File.join(r, "docs/m4-release-contract.md")
@@ -569,6 +604,18 @@ def self_test
       "marker-preserving THIRD_PARTY text drift" => ->(r) {
         p = File.join(r, "THIRD_PARTY.md")
         File.write(p, File.read(p) + "\nMarker-preserving post-build edit.\n")
+      },
+      "marker-preserving README.md drift" => ->(r) {
+        p = File.join(r, "README.md")
+        File.write(p, File.read(p) + "\nCommercial use prohibited.\n")
+      },
+      "marker-preserving provenance drift" => ->(r) {
+        p = File.join(r, "docs/provenance-audit.md")
+        File.write(p, File.read(p) + "\nAll rights reserved.\n")
+      },
+      "marker-preserving licensing drift" => ->(r) {
+        p = File.join(r, "docs/licensing.md")
+        File.write(p, File.read(p) + "\nCommercial use prohibited.\n")
       }
     }
     mutations.each do |label, mutate|
@@ -578,6 +625,13 @@ def self_test
       ok, out = invoke.call("--root", m)
       report.call(!ok && out.include?("notice-inventory: FAIL"), "source negative control: #{label}")
     end
+    dangling_m = File.join(tmp, "source-dangling-doc-reference")
+    FileUtils.cp_r(src, dangling_m)
+    p = File.join(dangling_m, "THIRD_PARTY.md")
+    File.write(p, File.read(p) + "\nSee docs/provenance-audit.md for details.\n")
+    ok, out = invoke.call("--root", dangling_m)
+    report.call(!ok && out.include?("forbidden dangling repository doc reference"),
+                "source negative control: THIRD_PARTY dangling doc reference")
     private_m = File.join(tmp, "source-private-reference-leak")
     FileUtils.cp_r(src, private_m)
     p = File.join(private_m, "THIRD_PARTY.md")
@@ -591,21 +645,14 @@ def self_test
     (%w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md] + EXPECTED_LICENSE_FILES.keys).each do |rel|
       FileUtils.cp(File.join(ROOT, rel), File.join(pkg, rel))
     end
-    File.write(File.join(pkg, "README.txt"),
-               "Original ruby-mcp code is licensed under MIT OR Apache-2.0\n" \
-               "(either license at the user's option), Copyright (c) 2026 TTBC.\n" \
-               "See LICENSE-MIT, LICENSE-APACHE, NOTICE, THIRD_PARTY.md, and licenses/.\n" \
-               "System libraries only (see dependency inspection in docs/results/).\n")
+    FileUtils.cp(File.join(ROOT, "README.dist.txt"), File.join(pkg, "README.txt"))
     ok, out = invoke.call("--package", pkg)
     report.call(ok, "package fixture passes", out.lines.last&.strip)
     FileUtils.rm_f(File.join(pkg, "README.txt"))
     ok, out = invoke.call("--package", pkg)
     report.call(!ok && out.include?("package: missing README.txt"),
                 "package negative control: missing README.txt")
-    File.write(File.join(pkg, "README.txt"),
-               "Original ruby-mcp code is licensed under MIT OR Apache-2.0\n" \
-               "(either license at the user's option), Copyright (c) 2026 TTBC.\n" \
-               "See LICENSE-MIT, LICENSE-APACHE, NOTICE, THIRD_PARTY.md, and licenses/.\n")
+    FileUtils.cp(File.join(ROOT, "README.dist.txt"), File.join(pkg, "README.txt"))
     original_readme = File.read(File.join(pkg, "README.txt"))
     File.write(File.join(pkg, "README.txt"),
                original_readme.gsub("either license at the user's option", "dual"))
@@ -616,6 +663,14 @@ def self_test
     ok, out = invoke.call("--package", pkg)
     report.call(!ok && out.include?("README.txt: contains forbidden"),
                 "package negative control: README stale all-rights-reserved")
+    File.write(File.join(pkg, "README.txt"), original_readme + "\nAll rights reserved.\nCommercial use prohibited.\n")
+    ok, out = invoke.call("--package", pkg)
+    report.call(!ok && out.include?("README.txt: SHA256"),
+                "package negative control: README marker-preserving drift")
+    File.write(File.join(pkg, "README.txt"), original_readme + "\nSee docs/provenance-audit.md.\n")
+    ok, out = invoke.call("--package", pkg)
+    report.call(!ok && out.include?("README.txt: forbidden dangling repository doc reference"),
+                "package negative control: README dangling doc reference")
     File.write(File.join(pkg, "README.txt"), original_readme)
     FileUtils.rm_f(File.join(pkg, "licenses/ruby-json-BSDL.txt"))
     ok, out = invoke.call("--package", pkg)

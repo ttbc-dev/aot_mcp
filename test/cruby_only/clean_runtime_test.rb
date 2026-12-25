@@ -102,10 +102,7 @@ def fabricate_tarball(dir, binary_body: :from, binary_path: nil, missing_binary:
   File.write(File.join(pkg, "lib/ruby_mcp/version.rb"), "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
   File.write(File.join(pkg, "examples/stdio_server.rb"), "# stub\n")
   File.write(File.join(pkg, "examples/session.jsonl"), "{}\n")
-  File.write(File.join(pkg, "README.txt"),
-             "Original ruby-mcp code is licensed under MIT OR Apache-2.0\n" \
-             "(either license at the user's option), Copyright (c) 2026 TTBC.\n" \
-             "See LICENSE-MIT, LICENSE-APACHE, NOTICE, THIRD_PARTY.md, and licenses/.\n")
+  FileUtils.cp(File.join(ROOT, "README.dist.txt"), File.join(pkg, "README.txt"))
   copy_legal_files(pkg)
   File.write(File.join(pkg, "manifest.json"), "{}\n")
   bin = File.join(pkg, "bin/mcp-example-server")
@@ -545,6 +542,13 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
          st.success? && st2.success? && st3.success? && st4.success? &&
          resolved_license_ok && unresolved_license_ok && no_ref_ok && tree_only_dtoa_ok,
          "resolved=#{resolved_license_ok} unresolved=#{unresolved_license_ok} no_ref=#{no_ref_ok} tree_only_dtoa=#{tree_only_dtoa_ok} err=#{(err4.lines.first || err3.lines.first || err2.lines.first || err.lines.first)&.strip}")
+
+  build_only_inspector = inv && inv["build_only_components"] &&
+                         inv["build_only_components"].any? do |component|
+                           component["component"].to_s.include?("@modelcontextprotocol/inspector 2.13.0")
+                         end
+  report("embedded inventory build-only list includes documented inspector harness",
+         build_only_inspector, "inspector=#{build_only_inspector}")
 
   inventories = [inv, inv2, inv3, inv4]
   unresolved_never_unblocked = inventories.all? do |doc|

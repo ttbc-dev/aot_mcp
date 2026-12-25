@@ -66,7 +66,7 @@ readme = File.read(File.join(ROOT, "README.md"))
 makefile = File.read(File.join(ROOT, "Makefile"))
 report("make dist tracks legal/notice files as rebuild inputs",
        makefile.include?("Makefile docs/pins/toolchain.json") &&
-       makefile.include?("LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md") &&
+       makefile.include?("LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md README.dist.txt") &&
        makefile.include?("find lib examples licenses -type f"))
 
 report("project license wording is MIT OR Apache-2.0 (TTBC, either at user's option)",
@@ -110,14 +110,13 @@ provenance = File.read(File.join(ROOT, "docs/provenance-audit.md"))
 third_party = File.read(File.join(ROOT, "THIRD_PARTY.md"))
 licensing = File.read(File.join(ROOT, "docs/licensing.md"))
 report("private spike-derived files are excluded from the project license grant",
-       (notice.include?("except the private TTBC spike-derived files") ||
-        (notice.include?("except the private TTBC") &&
-         notice.include?("spike-derived files listed in docs/provenance-audit.md"))) &&
-       notice.include?("not covered by the project's MIT OR Apache-2.0 grant") &&
+       notice.include?("except private TTBC") &&
+       notice.include?("repository-only provenance notes") &&
+       notice.include?("by the project's MIT OR Apache-2.0 grant") &&
        notice.include?("internal-reuse-only assets") &&
        provenance.include?("excluded from the project MIT OR Apache-2.0 grant") &&
        provenance.include?("not distributed in product archives") &&
-       third_party.include?("project MIT OR Apache-2.0 grant") &&
+       third_party.include?("MIT OR Apache-2.0 grant") &&
        third_party.include?("not distributed in product archives") &&
        licensing.include?("excluded from the project MIT OR Apache-2.0 grant"))
 
@@ -141,8 +140,27 @@ report("working agreement records #69 license/notice resolution",
 
 report("provenance documentation matches distributed archive contents",
        provenance.include?("repository-only audit") &&
-       provenance.include?("generated `README.txt` states MIT OR Apache-2.0") &&
+       provenance.include?("reviewed `README.dist.txt` staged as `README.txt`") &&
        !provenance.include?("this provenance record in source and archives"))
+
+adr = File.read(File.join(ROOT, "docs/decisions/0007-project-license-and-redistribution.md"))
+report("ADR 0007 records spike provenance location consistently",
+       adr.include?("docs/provenance-audit.md") &&
+       adr.include?("not staged in\n   product archives") &&
+       !adr.include?("provenance remains listed"))
+
+report("distributed provenance and NOTICE are self-contained without dangling doc references",
+       third_party.include?("research-only references and embedded runtime") &&
+       !third_party.include?("research only — nothing copied") &&
+       third_party.include?("Embedded per-file provenance") &&
+       third_party.include?("json/add/range.rb") &&
+       !third_party.include?("docs/") &&
+       !notice.include?("docs/") &&
+       File.read(File.join(ROOT, "README.dist.txt")).include?("Project license and notices"))
+
+report("package README is staged from reviewed distribution file",
+       File.read(File.join(ROOT, "tools/package.sh")).include?('cp README.dist.txt "$staging/README.txt"') &&
+       File.read(File.join(ROOT, "Makefile")).include?("README.dist.txt"))
 
 report("NOTICE separates Spinel regexp shim attribution from mruby-derived components",
        notice.include?("Spinel-authored regexp adaptation layer") &&
@@ -166,13 +184,8 @@ Dir.mktmpdir("license-notice-test") do |tmp|
       licenses/ruby-json-LEGAL.txt]).each do |rel|
     FileUtils.cp(File.join(ROOT, rel), File.join(pkg, rel))
   end
-  valid_readme = <<~README
-    Original ruby-mcp code is licensed under MIT OR Apache-2.0
-    (either license at the user's option), Copyright (c) 2026 TTBC.
-    See LICENSE-MIT, LICENSE-APACHE, NOTICE, THIRD_PARTY.md, and licenses/.
-    dependency inspection in docs/results/ — native compilation is NOT static linking
-  README
-  File.write(File.join(pkg, "README.txt"), valid_readme)
+  FileUtils.cp(File.join(ROOT, "README.dist.txt"), File.join(pkg, "README.txt"))
+  valid_readme = File.read(File.join(pkg, "README.txt"))
   ok, out = run_tool("--package", pkg)
   report("package notice inventory passes for a complete archive", ok, out.lines.first&.strip)
 
@@ -225,6 +238,14 @@ Dir.mktmpdir("license-notice-test") do |tmp|
   ok, out = run_tool("--package", pkg)
   report("package notice inventory rejects README stale all-rights-reserved",
          !ok && out.include?("README.txt: contains forbidden"))
+  File.write(File.join(pkg, "README.txt"), valid_readme + "\nAll rights reserved.\nCommercial use prohibited.\n")
+  ok, out = run_tool("--package", pkg)
+  report("package notice inventory rejects marker-preserving README drift",
+         !ok && out.include?("README.txt: SHA256"))
+  File.write(File.join(pkg, "README.txt"), valid_readme + "\nSee docs/provenance-audit.md.\n")
+  ok, out = run_tool("--package", pkg)
+  report("package notice inventory rejects README dangling doc reference",
+         !ok && out.include?("README.txt: forbidden dangling repository doc reference"))
   File.write(File.join(pkg, "README.txt"), valid_readme)
 
   original_notice = File.read(File.join(pkg, "NOTICE"))

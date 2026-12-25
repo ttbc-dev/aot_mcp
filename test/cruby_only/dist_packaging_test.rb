@@ -620,10 +620,7 @@ def fabricate_valid_package(dir, tarball_base, fake_bin_src)
   File.write(File.join(pkg, "lib/ruby_mcp/version.rb"), "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
   File.write(File.join(pkg, "examples/session.jsonl"),
              File.read("#{ROOT}/examples/stdio_server/session.jsonl"))
-  File.write(File.join(pkg, "README.txt"),
-             "Original ruby-mcp code is licensed under MIT OR Apache-2.0\n" \
-             "(either license at the user's option), Copyright (c) 2026 TTBC.\n" \
-             "See LICENSE-MIT, LICENSE-APACHE, NOTICE, THIRD_PARTY.md, and licenses/.\n")
+  FileUtils.cp(File.join(ROOT, "README.dist.txt"), File.join(pkg, "README.txt"))
   copy_legal_files(pkg)
   # examples/stdio_server.rb: emit the valid transcript, then exit 1.
   File.write(File.join(pkg, "examples/stdio_server.rb"),

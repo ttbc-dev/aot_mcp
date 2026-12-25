@@ -532,6 +532,7 @@ build_only = [
   { "component" => "CRuby 4.0.10 build host", "why" => "Makefile shell-outs while building the compiler; not embedded" },
   { "component" => "OpenSSL 3 / libffi (Makefile probes; packages/openssl, packages/ffi)", "why" => "compiler/bundled package build-time probes; not linked into this candidate (no symbols, dependency allowlist passes)" },
   { "component" => "ruby-sdk 87cb94cc + json_schemer 2.5.0", "why" => "real-client observer/harness tooling; not distributed in the candidate artifact" },
+  { "component" => "@modelcontextprotocol/inspector 2.13.0", "why" => "harness-only independent MCP client; never copied into or shipped with the product" },
   { "component" => "build tooling (cc, ar, tar, git, sha256sum/shasum, file, otool/ldd/readelf/nm)", "why" => "build/verification harness only" }
 ]
 
