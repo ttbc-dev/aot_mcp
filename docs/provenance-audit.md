@@ -59,7 +59,8 @@ repository is permitted per the maintainer's recorded #69 decision;
 these files are excluded from the project MIT OR Apache-2.0 grant, are
 not distributed in product archives, and must be sanitized, re-derived,
 removed or explicitly licensed before public visibility (#70/#73). Every
-file below was re-derived or ported deliberately and is recorded in
+file below was re-derived or ported deliberately; this is repository-only
+provenance (not staged in product archives) and is summarized in
 [THIRD_PARTY.md](../THIRD_PARTY.md):
 
 | Local path | Source | Modifications |
@@ -177,7 +178,7 @@ completeness.
 | Spinel MIT | `licenses/spinel-MIT.txt`, `NOTICE` | `licenses/spinel-MIT.txt`, `NOTICE` | exact SHA256 check; archive gate |
 | mruby MIT | `licenses/mruby-MIT.txt`, `NOTICE` | `licenses/mruby-MIT.txt`, `NOTICE` | exact SHA256 check; archive gate |
 | ruby/json Ruby/BSD-2 | `licenses/ruby-json-COPYING.txt`, `licenses/ruby-json-BSDL.txt`, `licenses/ruby-json-LEGAL.txt`, `NOTICE` | same files staged | exact SHA256 check; archive gate |
-| Per-file provenance | `THIRD_PARTY.md`, `docs/provenance-audit.md` | `THIRD_PARTY.md` | source/package marker checks |
+| Per-file provenance | `THIRD_PARTY.md` (distributed components), `docs/provenance-audit.md` (repository-only details) | `THIRD_PARTY.md`, sanitized without private references | exact SHA256 digest + private-reference check; archive gate |
 
 ## 5. Rights conclusion
 

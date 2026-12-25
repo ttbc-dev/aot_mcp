@@ -353,8 +353,10 @@ mruby_files = %w[
   lib/regexp/re_compile.c lib/regexp/re_exec.c lib/regexp/re_utf8.c
   lib/regexp/unicase.c lib/regexp/re_internal.h lib/regexp/re_ctype.h
   lib/regexp/re_cased.h lib/regexp/re_script.h lib/regexp/re_prop.h
-  lib/regexp/unicase.h lib/sp_bigint.c lib/sp_bigint.h lib/mruby_bigint.inc
-  lib/mruby_dtoa.inc lib/sp_dtoa.c
+  lib/regexp/unicase.h lib/regexp/re_spinel.c lib/regexp/re_spinel.h
+  lib/regexp/re_spinel_utf8.inc lib/sp_bigint.c lib/sp_bigint.h
+  lib/mruby_bigint.inc lib/mruby_shim.h lib/mruby_dtoa.inc
+  lib/sp_dtoa.c lib/sp_str_cold.c
 ]
 mruby_files_present = mruby_files.any? { |f| File.file?(File.join(src, f)) }
 mruby_referenced = mruby_files.any? do |f|
@@ -485,6 +487,14 @@ components = [
     "license" => dtoa_license,
     "notice_status" => dtoa_notice_status,
     "release_blocker" => dtoa_blocker
+  },
+  {
+    "component" => "mruby packed Unicode table decoding (lib/sp_str_cold.c)",
+    "role" => "embedded (libspinel_rt.a: sp_str_cold.o)",
+    "source_reference" => "matz/spinel @ #{pin_commit} lib/sp_str_cold.c (mruby packed Unicode tables)",
+    "license" => mruby_license,
+    "notice_status" => mruby_notice_status,
+    "release_blocker" => mruby_blocker
   },
   {
     "component" => "Spinel bundled json package (packages/json/json.rb + sp_json.o)",

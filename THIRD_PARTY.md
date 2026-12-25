@@ -5,7 +5,7 @@ their exact revisions are recorded in
 [docs/pins/toolchain.json](docs/pins/toolchain.json) and summarized in
 [docs/reference-implementation.md](docs/reference-implementation.md).
 Material copied into this repository, or embedded in distributed native
-binaries, is recorded below and in
+binaries, is recorded below or in
 [docs/provenance-audit.md](docs/provenance-audit.md). The project license
 is MIT OR Apache-2.0 for original ruby-mcp code only; see
 [docs/licensing.md](docs/licensing.md) and
@@ -61,27 +61,18 @@ Spinel compiler (`bin/spinel`), libprism 1.9.0, RBS 4.0.1, CRuby build
 host, OpenSSL/libffi probes, pinned ruby-sdk + json_schemer, MCP
 Inspector 2.13.0, and build/verification tools.
 
-## Copied material
+## Copied material (repository-only provenance)
 
-TTBC-internal spike assets (private TTBC work, no license file — internal
-reuse only in this private repository per the maintainer's recorded #69
-decision and [docs/licensing.md](docs/licensing.md); excluded from the
-project MIT OR Apache-2.0 grant and not distributed in product archives;
+TTBC-internal spike-derived assets are private TTBC work with no license
+file. Internal reuse is permitted only in this private repository per the
+maintainer's recorded #69 decision and
+[docs/licensing.md](docs/licensing.md); they are excluded from the
+project MIT OR Apache-2.0 grant and are not distributed in product archives.
+Repository-only per-file source repositories, commits, local paths, and
+modifications are recorded in
+[docs/provenance-audit.md](docs/provenance-audit.md) section 2;
 sanitization/re-derivation/removal or explicit licensing before public
-visibility remains #70/#73):
-
-| Item | Source | Local path | Modifications |
-| --- | --- | --- | --- |
-| R01 `Set#select` dispatch repro set (4 files) | `shimpeiws/spike-spinel-devflow-r01-verify` @ `8b8de6e65ed7201f5aa80ace2499b0e86dd0bcf8`, `docs/results/2026-11-30-r01-set-select-investigation/repro/` | `experiments/toolchain/set_select_dispatch_fail.rb`, `set_select_dispatch_include_fail.rb`, `set_select_dispatch_ordered_pass.rb`, `set_select_via_implicit_caller.rb` | Provenance header comment added; program text verbatim |
-| I02 stored-block + ensure repro (1 file) | `shimpeiws/spike-spinel-devflow` @ `0b14801fc33f953a1f5064186b4bf8d5e94d7939`, `probes/spinel_semantics/triage/stored_block_ensure.rb` | `experiments/toolchain/stored_block_ensure.rb` | Provenance header comment added; program text verbatim |
-| Dist-name script (M0 slice) | `shimpeiws/spike-spinel-devflow` @ `0b14801fc33f953a1f5064186b4bf8d5e94d7939`, `tools/dist_name.sh` | `tools/slice_dist_name.sh` | Re-derived: artifact name `mcp-slice-server`, version read from the slice's `SERVER_VERSION` constant (the source read `spin.toml`). Moved to `slice_dist_name.sh` when the product distribution took `dist_name.sh` (issue #61) |
-| Dist-name script (product) | same spike checkout, `tools/dist_name.sh` (pattern) | `tools/dist_name.sh` | Re-derived for the M3 product artifact: `mcp-example-server-<RubyMCP::VERSION>-<os>-<arch>.tar.gz`, version read from `lib/ruby_mcp/version.rb` (issue #61) |
-| Packaging script (M0 slice) | same spike checkout, `tools/package.sh` | `tools/package_slice.sh` | Re-derived: compiles `experiments/vertical-slice/mcp_slice_server.rb`, bundles `examples/session.jsonl`, README text rewritten; default toolchain is the pinned `$HOME/.local/spinel-<ref>` resolved by `tools/spinel_pin.sh`. Moved to `package_slice.sh` (issue #61) |
-| Packaging script (product) | same spike checkout, `tools/package.sh` (pattern: pinned-Spinel compile, staging, atomic tar) | `tools/package.sh` | Re-derived for the M3 product artifact (issue #61): compiles `examples/stdio_server.rb` + `lib/**`, stages source/session/README/legal notices/build manifest, adds dirty-tree / compiler-identity / ABI / safe-member gates and stale-artifact invalidation; #69 copies reviewed repository license/notice files instead of inline notice text |
-| Package inspector | same spike checkout, `tools/inspect_package.sh` | `tools/inspect_package.sh` | Whitelist entries re-derived: M0 slice layout (`--slice`) and M3 product layout (default) + host ABI gate (issue #61); dependency gate and layout resolver structure kept; #69 requires and validates legal/notice files in product archives |
-| Clean-runtime smoke (M0 slice) | same spike checkout, `tools/clean_runtime_smoke.sh` | `tools/clean_runtime_smoke.sh` | `env -i` precondition and stripped-PATH pattern kept; assertions re-derived — MCP session wire replies instead of the spike's CLI fingerprint |
-| Clean-runtime smoke (product) | same spike checkout, `tools/clean_runtime_smoke.sh` (pattern) | `tools/product_clean_smoke.sh` | Adapted (issue #61): env -i + empty PATH + throwaway HOME, cwd outside checkout, product oracle (`verify_session.rb --profile product`), bounded-wait watchdog |
-| Measurement harness | same spike checkout, `tools/measure.py` | `tools/measure.py` | wait4/RSS/sha256/atomic-report machinery kept; workloads re-derived for the stdio server (stdin-file driven), repo-relative path recording added; M3-F (issue #65) adapted the default product profile to the exact extracted `mcp-example-server` candidate with semantic validation, hard deadlines, explicit RSS units and p95/raw samples, preserving the legacy `--profile slice` path separately |
+visibility remains #70/#73.
 
 No third-party code, tests or fixtures beyond the embedded components
 above were copied into this repository.

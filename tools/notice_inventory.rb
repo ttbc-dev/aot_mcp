@@ -129,10 +129,22 @@ THIRD_PARTY_MARKERS = [
   "1cdd2122d537d93b32d554dd013f607148291ba4",
   "licenses/ruby-json-COPYING.txt",
   "licenses/mruby-MIT.txt",
-  "experiments/toolchain/stored_block_ensure.rb",
-  "shimpeiws/spike-spinel-devflow",
+  "repository-only provenance",
   "project MIT OR Apache-2.0 grant",
   "not distributed in product archives"
+].freeze
+
+EXPECTED_NOTICE_SHA256 = {
+  "NOTICE" => "4fd1352e88a9ff9a3b859da5c2db3a8a8cda466d9d641647013a6de6eb7a9d40",
+  "THIRD_PARTY.md" => "c912cdd5c644f79460d0f153bde7975bf7667b786aeb054539813f35699bfca1"
+}.freeze
+
+PRIVATE_REFERENCE_MARKERS = [
+  "shimpeiws/",
+  "spike-spinel-devflow",
+  "spike-eval-free-mcp",
+  "ttbc-dev/dan",
+  "docs/results/"
 ].freeze
 
 PROVENANCE_MARKERS = [
@@ -339,8 +351,28 @@ class Checker
     fail!("#{rel}: invalid JSON (#{e.message})")
   end
 
+  def check_pinned_notice_file(root, rel, markers)
+    text = check_file(root, rel, markers: markers)
+    return unless text
+    path = File.join(root, rel)
+    sha = Digest::SHA256.file(path).hexdigest
+    want = EXPECTED_NOTICE_SHA256[rel]
+    fail!("#{rel}: SHA256 #{sha} != pinned notice #{want}") unless sha == want
+  end
+
+  def check_private_references(root, rels)
+    rels.each do |rel|
+      path = File.join(root, rel)
+      next unless File.file?(path)
+      text = File.read(path)
+      PRIVATE_REFERENCE_MARKERS.each do |marker|
+        fail!("#{rel}: forbidden private reference #{marker.inspect}") if text.include?(marker)
+      end
+    end
+  end
+
   def check_notice(root)
-    check_file(root, "NOTICE", markers: NOTICE_MARKERS)
+    check_pinned_notice_file(root, "NOTICE", NOTICE_MARKERS)
     check_forbidden(root, "NOTICE")
   end
 
@@ -349,7 +381,9 @@ class Checker
     check_embedded_pins(root)
     check_license_texts(root)
     check_notice(root)
-    check_file(root, "THIRD_PARTY.md", markers: THIRD_PARTY_MARKERS)
+    check_pinned_notice_file(root, "THIRD_PARTY.md", THIRD_PARTY_MARKERS)
+    check_forbidden(root, "THIRD_PARTY.md")
+    check_private_references(root, %w[NOTICE THIRD_PARTY.md])
     check_file(root, "docs/provenance-audit.md", markers: PROVENANCE_MARKERS)
     check_file(root, "docs/licensing.md", markers: LICENSING_MARKERS)
     check_file(root, "docs/embedded-component-inventory.md", markers: EMBEDDED_INVENTORY_MARKERS)
@@ -378,13 +412,9 @@ class Checker
     check_project_licenses(dir)
     check_license_texts(dir)
     check_notice(dir)
-    check_file(dir, "THIRD_PARTY.md", markers: [
-      "Copied material", "matz/spinel", "mruby", "ruby/json",
-      "22e9582018369e9156ac36a2ccf599dede7916c3",
-      "91c180eb5f21a4274b2eddb2725abe5947d8c2e8",
-      "1cdd2122d537d93b32d554dd013f607148291ba4"
-    ])
+    check_pinned_notice_file(dir, "THIRD_PARTY.md", THIRD_PARTY_MARKERS)
     check_forbidden(dir, "THIRD_PARTY.md")
+    check_private_references(dir, %w[NOTICE THIRD_PARTY.md README.txt])
     actual_licenses = File.directory?(File.join(dir, "licenses")) ?
       Dir.children(File.join(dir, "licenses")).sort.map { |f| "licenses/#{f}" } : []
     expected_licenses = EXPECTED_LICENSE_FILES.keys.sort
@@ -514,6 +544,14 @@ def self_test
       "release contract stale implementation wording" => ->(r) {
         p = File.join(r, "docs/m4-release-contract.md")
         File.write(p, File.read(p).gsub("implementation and evidence recorded via #68/#69", "implementation still via #68/#69"))
+      },
+      "marker-preserving NOTICE text drift" => ->(r) {
+        p = File.join(r, "NOTICE")
+        File.write(p, File.read(p) + "\nMarker-preserving post-build edit.\n")
+      },
+      "marker-preserving THIRD_PARTY text drift" => ->(r) {
+        p = File.join(r, "THIRD_PARTY.md")
+        File.write(p, File.read(p) + "\nMarker-preserving post-build edit.\n")
       }
     }
     mutations.each do |label, mutate|
@@ -523,6 +561,13 @@ def self_test
       ok, out = invoke.call("--root", m)
       report.call(!ok && out.include?("notice-inventory: FAIL"), "source negative control: #{label}")
     end
+    private_m = File.join(tmp, "source-private-reference-leak")
+    FileUtils.cp_r(src, private_m)
+    p = File.join(private_m, "THIRD_PARTY.md")
+    File.write(p, File.read(p) + "\nshimpeiws/spike-spinel-devflow\n")
+    ok, out = invoke.call("--root", private_m)
+    report.call(!ok && out.include?("forbidden private reference"),
+                "source negative control: THIRD_PARTY private-reference leak")
 
     pkg = File.join(tmp, "package")
     FileUtils.mkdir_p(File.join(pkg, "licenses"))
@@ -536,9 +581,22 @@ def self_test
     report.call(!ok && out.include?("missing licenses/ruby-json-BSDL.txt"),
                 "package negative control: missing BSDL")
     FileUtils.cp(File.join(ROOT, "licenses/ruby-json-BSDL.txt"), File.join(pkg, "licenses/ruby-json-BSDL.txt"))
-    File.write(File.join(pkg, "NOTICE"), File.read(File.join(pkg, "NOTICE")).gsub("mruby", "runtime").gsub("91c180eb5f21a4274b2eddb2725abe5947d8c2e8", "0000"))
+    original_notice = File.read(File.join(pkg, "NOTICE"))
+    original_third_party = File.read(File.join(pkg, "THIRD_PARTY.md"))
+    File.write(File.join(pkg, "NOTICE"), original_notice.gsub("mruby", "runtime").gsub("91c180eb5f21a4274b2eddb2725abe5947d8c2e8", "0000"))
     ok, out = invoke.call("--package", pkg)
     report.call(!ok && out.include?("NOTICE"), "package negative control: mutated NOTICE")
+    File.write(File.join(pkg, "NOTICE"), original_notice + "\nMarker-preserving post-build edit.\n")
+    ok, out = invoke.call("--package", pkg)
+    report.call(!ok && out.include?("SHA256"), "package negative control: marker-preserving NOTICE drift")
+    File.write(File.join(pkg, "NOTICE"), original_notice)
+    File.write(File.join(pkg, "THIRD_PARTY.md"), original_third_party + "\nMarker-preserving post-build edit.\n")
+    ok, out = invoke.call("--package", pkg)
+    report.call(!ok && out.include?("SHA256"), "package negative control: marker-preserving THIRD_PARTY drift")
+    File.write(File.join(pkg, "THIRD_PARTY.md"), original_third_party + "\nshimpeiws/spike-spinel-devflow\n")
+    ok, out = invoke.call("--package", pkg)
+    report.call(!ok && out.include?("forbidden private reference"),
+                "package negative control: private-reference leak")
   end
 
   puts "notice-inventory self-test: #{pass} ok / #{bad} bad"

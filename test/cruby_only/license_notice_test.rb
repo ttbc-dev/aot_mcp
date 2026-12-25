@@ -32,7 +32,24 @@ ok, out = run_tool
 report("source notice inventory passes", ok, out.lines.first&.strip)
 
 ok, out = run_tool("--self-test")
-report("notice_inventory self-test passes", ok, out.lines.last&.strip)
+self_test_out = out
+report("notice_inventory self-test passes", ok, self_test_out.lines.last&.strip)
+
+label_lines = lambda do |text|
+  text.lines.map { |line| line.strip.split(" — ", 2).first }
+      .select { |line| line.start_with?("ok ", "FAIL ") }
+end
+evidence_rel = "docs/results/2026-12-24-m4-c-licensing/notice-inventory-self-test.txt"
+evidence = File.read(File.join(ROOT, evidence_rel))
+report("committed notice-inventory self-test evidence matches current checks",
+       label_lines.call(self_test_out) == label_lines.call(evidence) &&
+       self_test_out.lines.last.strip == evidence.lines.last.strip,
+       "current=#{self_test_out.lines.last&.strip} evidence=#{evidence.lines.last&.strip}")
+
+result_doc = File.read(File.join(ROOT, "docs/results/2026-12-24-m4-c-licensing.md"))
+self_test_count = self_test_out.lines.last.to_s[/: (\d+) ok \/ (\d+) bad/, 1]
+report("results doc records current notice-inventory self-test count",
+       self_test_count && result_doc.include?("#{self_test_count}/#{self_test_count} self-test checks PASS"))
 
 %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md
    licenses/spinel-MIT.txt licenses/mruby-MIT.txt
@@ -109,6 +126,12 @@ report("licensing document distinguishes pinned sources from unpinned harness en
        licensing.include?("not product dependencies") &&
        licensing.include?("re-verified at its exact version before reuse"))
 
+report("distributed THIRD_PARTY excludes private TTBC references",
+       !third_party.match?(/shimpeiws\/|spike-spinel-devflow|spike-eval-free-mcp|ttbc-dev\/dan|experiments\/toolchain\/|docs\/results\//) &&
+       third_party.include?("repository-only provenance") &&
+       provenance.include?("repository-only") &&
+       provenance.include?("shimpeiws/spike-spinel-devflow"))
+
 Dir.mktmpdir("license-notice-test") do |tmp|
   pkg = File.join(tmp, "pkg")
   FileUtils.mkdir_p(File.join(pkg, "licenses"))
@@ -161,9 +184,28 @@ Dir.mktmpdir("license-notice-test") do |tmp|
          !ok && out.include?("SHA256"))
   FileUtils.cp(File.join(ROOT, "LICENSE-APACHE"), File.join(pkg, "LICENSE-APACHE"))
 
+  original_notice = File.read(File.join(pkg, "NOTICE"))
+  original_third_party = File.read(File.join(pkg, "THIRD_PARTY.md"))
+  File.write(File.join(pkg, "NOTICE"), original_notice + "\nMarker-preserving post-build edit.\n")
+  ok, out = run_tool("--package", pkg)
+  report("package notice inventory rejects marker-preserving NOTICE drift",
+         !ok && out.include?("SHA256"))
+  File.write(File.join(pkg, "NOTICE"), original_notice)
+  File.write(File.join(pkg, "THIRD_PARTY.md"),
+             original_third_party + "\nMarker-preserving post-build edit.\n")
+  ok, out = run_tool("--package", pkg)
+  report("package notice inventory rejects marker-preserving THIRD_PARTY drift",
+         !ok && out.include?("SHA256"))
+  File.write(File.join(pkg, "THIRD_PARTY.md"),
+             original_third_party + "\nshimpeiws/spike-spinel-devflow\n")
+  ok, out = run_tool("--package", pkg)
+  report("package notice inventory rejects private-reference leak",
+         !ok && out.include?("forbidden private reference"))
+  File.write(File.join(pkg, "THIRD_PARTY.md"), original_third_party)
+
   # Stale blocker wording / missing attribution is rejected.
   File.write(File.join(pkg, "NOTICE"),
-             File.read(File.join(pkg, "NOTICE")).gsub("mruby", "runtime") + "\nALL RIGHTS RESERVED\n")
+             original_notice.gsub("mruby", "runtime") + "\nALL RIGHTS RESERVED\n")
   ok, out = run_tool("--package", pkg)
   report("package notice inventory rejects stale blocker wording",
          !ok && out.include?("notice-inventory: FAIL"))

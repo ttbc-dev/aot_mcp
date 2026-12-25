@@ -146,6 +146,8 @@ def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, j
              "MIT License\nCopyright (c) 2024- Yukihiro Matsumoto (matz@ruby.or.jp)\n")
   File.write(File.join(src, "lib/regexp/re_compile.c"),
              mruby_reference ? "/* See Copyright Notice in mruby.h */\n" : "/* regexp engine */\n")
+  File.write(File.join(src, "lib/mruby_shim.h"), "/* mruby shim */\n")
+  File.write(File.join(src, "lib/sp_str_cold.c"), "/* mruby table decoding */\n")
   File.write(File.join(src, "builtins/enumerable.rb"), "# builtins\n")
   File.write(File.join(src, "packages/json/json.rb"), "# json\n")
   File.write(File.join(src, "packages/json/sp_json.c"), "/* sp_json */\n")
@@ -549,8 +551,32 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
       !unresolved || component["release_blocker"] == true
     end
   end
-  tree_only_mruby = inv4 ? inv4["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint") } : []
-  tree_only_mruby_ok = tree_only_mruby.size == 2 &&
+  table_component = inv ? inv["embedded_components"].find { |c| c["component"].start_with?("mruby packed Unicode table decoding") } : nil
+  table_component2 = inv2 ? inv2["embedded_components"].find { |c| c["component"].start_with?("mruby packed Unicode table decoding") } : nil
+  table_component4 = inv4 ? inv4["embedded_components"].find { |c| c["component"].start_with?("mruby packed Unicode table decoding") } : nil
+  table_ok = table_component &&
+             table_component["role"].to_s.include?("sp_str_cold.o") &&
+             table_component["license"].include?("repository notice resolution present") &&
+             table_component["notice_status"].start_with?("present") &&
+             table_component["release_blocker"] == false &&
+             table_component2 &&
+             table_component2["notice_status"].include?("UNRESOLVED") &&
+             table_component2["release_blocker"] == true &&
+             table_component4 &&
+             table_component4["license"].include?("notice text present in pinned tree") &&
+             table_component4["notice_status"] == "present" &&
+             table_component4["release_blocker"] == false
+  inv_source = File.read(INVENTORY_RB)
+  mruby_file_list = inv_source[/mruby_files = %w\[(.*?)\]/m, 1].to_s
+  mruby_file_list_ok = mruby_file_list.include?("lib/mruby_shim.h") &&
+                       mruby_file_list.include?("lib/sp_str_cold.c") &&
+                       mruby_file_list.include?("lib/regexp/re_spinel.c")
+  report("embedded inventory tracks all documented mruby-derived components",
+         table_ok && mruby_file_list_ok,
+         "table=#{table_ok} file_list=#{mruby_file_list_ok}")
+
+  tree_only_mruby = inv4 ? inv4["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint", "mruby packed") } : []
+  tree_only_mruby_ok = tree_only_mruby.size == 3 &&
                        tree_only_mruby.all? do |component|
                          component["license"].include?("notice text present in pinned tree") &&
                            component["notice_status"] == "present" &&
@@ -579,8 +605,8 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
   File.write(File.join(tampered[:repo_root], "licenses/mruby-MIT.txt"),
              "Copyright (c) 2010- mruby developers\nPermission is hereby granted, free of charge\n")
   st6, err6, inv6 = run_inventory(tampered, dir, "inventory-tampered-mruby.json")
-  mruby_components6 = inv6 ? inv6["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint", "mruby fp_uscale") } : []
-  mruby_tamper_ok = mruby_components6.size == 3 &&
+  mruby_components6 = inv6 ? inv6["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint", "mruby fp_uscale", "mruby packed") } : []
+  mruby_tamper_ok = mruby_components6.size == 4 &&
                     mruby_components6.all? { |c| c["release_blocker"] == true && c["notice_status"].include?("UNRESOLVED") } &&
                     inv6.dig("notice_resolution", "mruby_notice") == false &&
                     inv6.dig("notice_resolution", "spinel_notice") == true
