@@ -1,0 +1,1 @@
+notice-inventory: PASS (source $HOME/src/github.com/ttbc-dev/ruby-mcp-issue-69)

@@ -1,0 +1,123 @@
+# Experiment result: M4-C project licensing, notices and provenance audit
+
+Status: **PASS** on macOS arm64 local (CRuby 4.0.10, CRuby 3.4.13,
+CRuby 4.0.10 `--enable-frozen-string-literal`, pinned Spinel
+`22e95820` native tests/smoke/probes and candidate package build);
+Linux x86-64 native **NOT RUN** locally (covered by the existing required
+CI leg after push).
+
+Issue: #69 — M4-C: Resolve project licensing and complete redistribution
+notices. Prerequisite hand-off: #67 M4-A contract and maintainer policy
+decisions in [m4-release-contract.md](../m4-release-contract.md) §1 and
+issue #69 comments (2026-12-23/2026-12-24). Tested implementation
+revision: `eee600faba60fa4bff273f0df1ee0eb4e6be9fba` on
+`issue-69-agent` (base `origin/main`
+`4c4ff71`/`4c4ff71` merge of #88/#90). Evidence commit follows this
+tested revision (docs/results evidence only; no product source change).
+
+## Reproduction
+
+- Date: 2026-12-25; host: macOS arm64 (`arm64-darwin25`).
+- Pins ([docs/pins/toolchain.json](../pins/toolchain.json)): protocol
+  `2025-11-25` @ `f440e1ea`, CRuby development pin 4.0.10 / supported
+  series 3.4.13, Spinel
+  `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`).
+- Upstream license/provenance evidence recorded in the repository:
+  - Spinel `LICENSE` @ `22e95820…` →
+    [licenses/spinel-MIT.txt](../../licenses/spinel-MIT.txt) (SHA256
+    `a5584a3689ec35004d1f33c8bc13d0495c36541bb42acae922532c3841b59f86`);
+  - mruby `LICENSE` @ `91c180eb5f21a4274b2eddb2725abe5947d8c2e8`
+    (imported into Spinel at `7c4cc2a5f554…`) →
+    [licenses/mruby-MIT.txt](../../licenses/mruby-MIT.txt) (SHA256
+    `07dc3c033f3f0ee600f76ac52211a04cbb67e722f8da44767687e86151586170`);
+  - ruby/json v2.18.0 (`1cdd2122d537d93b32d554dd013f607148291ba4`)
+    `COPYING`/`BSDL`/`LEGAL` →
+    [licenses/ruby-json-COPYING.txt](../../licenses/ruby-json-COPYING.txt)
+    (SHA256 `f5eb1b2956d5f7a67b2e5722a3749bc2fe86f9c580f2e3f5a08519cf073b5864`),
+    [licenses/ruby-json-BSDL.txt](../../licenses/ruby-json-BSDL.txt)
+    (SHA256 `36a9a6e7347214bbba599a412617204e65bff065dcbe5c46f5cb454c80de9eb0`),
+    [licenses/ruby-json-LEGAL.txt](../../licenses/ruby-json-LEGAL.txt)
+    (SHA256 `e888ee7fedf28a18fa722ab3fb698c4fe722b92fcbfe3d21fb338446c8edfcc7`);
+  - Per-file provenance:
+    [docs/provenance-audit.md](../provenance-audit.md),
+    [THIRD_PARTY.md](../../THIRD_PARTY.md);
+  - Policy/decision record:
+    [ADR 0007](../decisions/0007-project-license-and-redistribution.md),
+    [docs/licensing.md](../licensing.md), [NOTICE](../../NOTICE),
+    [LICENSE-MIT](../../LICENSE-MIT), [LICENSE-APACHE](../../LICENSE-APACHE).
+- Exact commands (with `$HOME` normalized in logs):
+
+```sh
+mise exec ruby@4.0.10 -- ruby tools/check.rb
+mise exec ruby@3.4.13 -- ruby tools/check.rb
+RUBYOPT=--enable-frozen-string-literal \
+  mise exec ruby@4.0.10 -- ruby tools/product_test.rb
+make native-smoke
+make native-probes
+mise exec ruby@4.0.10 -- ruby tools/native_test.rb --require \
+  --out .tmp/native-test
+ruby tools/notice_inventory.rb
+ruby tools/notice_inventory.rb --self-test
+RUBY="$(mise exec ruby@4.0.10 -- which ruby)" make dist
+bash tools/inspect_package.sh "$(./tools/dist_name.sh)"
+RUBY="$(mise exec ruby@4.0.10 -- which ruby)" \
+  bash tools/dist_verify.sh "$(./tools/dist_name.sh)" \
+  --out .tmp/m4c-dist-verify
+ruby tools/embedded_inventory.rb \
+  --binary build/bin/mcp-example-server \
+  --spinel-src "$HOME/.local/src/spinel-master-22e95820" \
+  --spinel-prefix "$HOME/.local/spinel-master-22e95820" \
+  --pins docs/pins/toolchain.json --repo-root . --source-root . \
+  --out docs/results/2026-12-24-m4-c-licensing/embedded-inventory.json
+```
+
+## Observations
+
+| Check | Expected | Actual | Result | Evidence path |
+| --- | --- | --- | --- | --- |
+| Project license decision/files | MIT OR Apache-2.0 (either at user's option), Copyright (c) 2026 TTBC; LICENSE-MIT/LICENSE-APACHE/NOTICE + ADR/README/CONTRIBUTING consistent | all added/recorded; README explicitly says either license at the user's option; third-party material separated and not dual-licensed | PASS | [LICENSE-MIT](../../LICENSE-MIT), [LICENSE-APACHE](../../LICENSE-APACHE), [NOTICE](../../NOTICE), [ADR 0007](../decisions/0007-project-license-and-redistribution.md), [licensing.md](../licensing.md), [README.md](../../README.md) |
+| Per-file provenance audit | Every copied/derived/embedded component has upstream URL+full SHA, paths, copyright/license, notice, modifications; reference-only SDK/spec/conformance not copied | audit records private spike derivations, 15 `json/add/*.rb` files (11 identical, 4 modified), adapted `json.rb`, original `sp_json.c`, Spinel runtime/builtins, mruby-derived regexp/bigint/dtoa files; no SDK/spec/conformance copied | PASS | [provenance-audit.md](../provenance-audit.md), [THIRD_PARTY.md](../../THIRD_PARTY.md) |
+| Embedded M3-E notice blockers | mruby notice gap, bundled `json` provenance, product license/notices resolved; unresolved materials still block | `embedded_inventory.rb` reports 0 release blockers; `notice_resolution` all true; historical M3 artifacts remain unchanged | PASS | [embedded-inventory.json](2026-12-24-m4-c-licensing/embedded-inventory.json), [embedded-component-inventory.md](../embedded-component-inventory.md) |
+| Source notice inventory check | required legal texts/hashes, NOTICE separation, provenance/README/CONTRIBUTING markers pass; missing/mutated/stale conditions fail | source PASS; 12/12 self-test negative controls PASS; license_notice_test PASS | PASS | [notice-inventory-source.txt](2026-12-24-m4-c-licensing/notice-inventory-source.txt), [notice-inventory-self-test.txt](2026-12-24-m4-c-licensing/notice-inventory-self-test.txt) |
+| `ruby tools/check.rb` @ CRuby 4.0.10 | all legs green including notice inventory and packaging/clean-runtime negative controls | all green (20/20 product tests, 10 cruby_only excluded, all self-tests PASS, doc links PASS) | PASS | [check-cruby-4.0.10.txt](2026-12-24-m4-c-licensing/check-cruby-4.0.10.txt) |
+| `ruby tools/check.rb` @ CRuby 3.4.13 | all legs green | all green (20/20 product tests, 10 cruby_only excluded, all self-tests PASS, doc links PASS) | PASS | [check-cruby-3.4.13.txt](2026-12-24-m4-c-licensing/check-cruby-3.4.13.txt) |
+| CRuby 4.0.10 frozen-string-literal oracle | 20/20 product entries PASS | 20/20 PASS | PASS | [check-cruby-4.0.10-frozen-string-literal.txt](2026-12-24-m4-c-licensing/check-cruby-4.0.10-frozen-string-literal.txt) |
+| Pinned Spinel native smoke/probes/product tests | smoke PASS; 6 probes PASS; 20/20 product entries PASS | all PASS | PASS | [native-smoke.log](2026-12-24-m4-c-licensing/native-smoke.log), [native-probes.log](2026-12-24-m4-c-licensing/native-probes.log), [native-test.log](2026-12-24-m4-c-licensing/native-test.log) |
+| Candidate package build (macOS arm64) | clean tree at `eee600f`; deterministic name; tarball/binary built | `mcp-example-server-0.0.0-darwin-arm64.tar.gz` sha256 `95d9be6b0fd7531f4590deab3be690a0994959f3f9e5870807770ae76de8d4e5` (1,166,552 B); binary sha256 `7d53645fbada6d30b6521d59e3071d065769edb72ba77801fabeddeebab66c97` (2,757,696 B) | PASS | [dist-build.log](2026-12-24-m4-c-licensing/dist-build.log), [package-manifest.json](2026-12-24-m4-c-licensing/package-manifest.json) |
+| Archive contents/notice inventory gate | whitelist + notice_inventory --package PASS; mandatory license/notice/provenance files present; missing/mutated rejected | whitelist ok; notice-inventory PASS; host ABI/dependency gates PASS; negative controls reject missing LICENSE-MIT and mutated NOTICE | PASS | [inspect.log](2026-12-24-m4-c-licensing/inspect.log), [dist_packaging_test.rb](../../test/cruby_only/dist_packaging_test.rb) |
+| Candidate-bound verification (`dist_verify --out`) | build-manifest → inspect → clean-smoke → cruby-source all PASS on one candidate | all PASS, manifest bound to tarball/binary/source tree | PASS | [dist-verify.log](2026-12-24-m4-c-licensing/dist-verify.log), [verification-manifest.json](2026-12-24-m4-c-licensing/verification-manifest.json) |
+| Build-host path metadata | recorded separately; not runtime file access | still present in compiled binary strings (repo 13, prefix 58, HOME 71 occurrences); remains #70/#73 public-surface item, not a license blocker | PASS (item carried) | [embedded-inventory.json](2026-12-24-m4-c-licensing/embedded-inventory.json) |
+| Linux x86-64 native/package notice verification | required release target; not executable on this macOS-only host | not executed locally; platform-neutral source notice checks/CRuby legs pass and CI will run the required Linux leg after push | NOT RUN | — |
+
+Statuses: PASS / FAIL / COMPILE-FAIL / TIMEOUT / NOT RUN. No Linux
+native result is claimed from macOS execution. One transient
+`dist_verify_test.rb` timeout-control flake was observed once under
+CRuby 4.0.10 and passed on rerun; both full `check.rb` runs above are
+green.
+
+## Compatibility and maintenance cost
+
+- Adds five legal files + three third-party license texts + NOTICE +
+  provenance audit doc; package archives grow slightly (legal texts).
+- `tools/notice_inventory.rb` runs in source mode (`make check`) and
+  package mode (inside `inspect_package.sh`); any new embedded/copied
+  component must update `THIRD_PARTY.md`/`docs/provenance-audit.md`,
+  `licenses/`, NOTICE and the pinned SHA256 table in the tool.
+- Product source (`lib/**`, `examples/**`) and runtime behavior are
+  unchanged; candidate source-tree digest is unchanged from M3-G
+  `021212ef…`. Historical M3 artifacts/evidence are preserved unchanged.
+
+## Bounded conclusion
+
+Proven on macOS arm64 local: the repository now carries the approved
+MIT OR Apache-2.0 (TTBC) license files, separated third-party notices
+with exact upstream license texts, a per-file provenance audit, and
+source/archive notice inventory gates; `make check` passes on CRuby
+4.0.10 and 3.4.13, the frozen-string-literal oracle and pinned Spinel
+native tests pass, and a fresh macOS arm64 candidate archive passes
+whitelist, notice inventory, dependency/ABI gates and candidate-bound
+verification with `embedded_inventory.rb` reporting 0 license/notice
+blockers. Not proven locally: Linux x86-64 native candidate notice
+verification (CI required leg) and public-release approval/visibility
+(remains #70/#73). Build-host path metadata remains a carried #70/#73
+item.

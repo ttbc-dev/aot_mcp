@@ -1,0 +1,155 @@
+dist-verify: artifact
+  tarball: build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz
+  tarball sha256: 95d9be6b0fd7531f4590deab3be690a0994959f3f9e5870807770ae76de8d4e5 (1166552 bytes)
+  binary sha256:  7d53645fbada6d30b6521d59e3071d065769edb72ba77801fabeddeebab66c97 (2757696 bytes)
+  source tree sha256: 021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2
+== build-manifest ==
+dist-manifest-check: PASS (artifact mcp-example-server-0.0.0-darwin-arm64, binary 7d53645fbada…, commit eee600faba60, spinel 22e958201836)
+-- build-manifest: PASS
+== inspect ==
+== contents (tar -tzf) ==
+mcp-example-server-0.0.0-darwin-arm64/
+mcp-example-server-0.0.0-darwin-arm64/LICENSE-APACHE
+mcp-example-server-0.0.0-darwin-arm64/THIRD_PARTY.md
+mcp-example-server-0.0.0-darwin-arm64/bin/
+mcp-example-server-0.0.0-darwin-arm64/licenses/
+mcp-example-server-0.0.0-darwin-arm64/NOTICE
+mcp-example-server-0.0.0-darwin-arm64/examples/
+mcp-example-server-0.0.0-darwin-arm64/manifest.json
+mcp-example-server-0.0.0-darwin-arm64/lib/
+mcp-example-server-0.0.0-darwin-arm64/README.txt
+mcp-example-server-0.0.0-darwin-arm64/LICENSE-MIT
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/schema.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/transport/
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/protocol/
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/schema/
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/session.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/tool_dispatch.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/protocol.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/tool_registry.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/version.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/transport.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/server.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/session/
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/session/lifecycle.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/session/request_tracker.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/schema/definition.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/schema/validator.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/protocol/envelope.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/protocol/payload.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/protocol/json_codec.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/protocol/boundary.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/transport/stdio.rb
+mcp-example-server-0.0.0-darwin-arm64/examples/session.jsonl
+mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb
+mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server/
+mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server/tools/
+mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server/tools/status_tool.rb
+mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server/tools/echo_tool.rb
+mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server/tools/word_count_tool.rb
+mcp-example-server-0.0.0-darwin-arm64/licenses/ruby-json-COPYING.txt
+mcp-example-server-0.0.0-darwin-arm64/licenses/spinel-MIT.txt
+mcp-example-server-0.0.0-darwin-arm64/licenses/mruby-MIT.txt
+mcp-example-server-0.0.0-darwin-arm64/licenses/ruby-json-LEGAL.txt
+mcp-example-server-0.0.0-darwin-arm64/licenses/ruby-json-BSDL.txt
+mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server
+== contents whitelist (anchored at mcp-example-server-0.0.0-darwin-arm64/) ==
+whitelist: ok
+== notice inventory ==
+notice-inventory: PASS (package /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/tmp.AyFQujUmJY/mcp-example-server-0.0.0-darwin-arm64)
+== sizes ==
+tarball_bytes=1166552
+binary_bytes=2757696
+extracted_tree_bytes=3042655
+== file type ==
+mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server: Mach-O 64-bit executable arm64
+host ABI gate (darwin-arm64): PASS
+== shared libraries + dependency gate ==
+mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server:
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
+dependency gate (otool): PASS - all deps within allowlist
+deployment: platform=macOS minos=26.0 sdk=26.5
+-- inspect: PASS
+== clean-smoke ==
+== env contract: child sees the stripped env + throwaway HOME only ==
+  env -i vars: PATH=<empty dir>, HOME=<throwaway dir> only (no leaked variables)
+== run cwd: outside the checkout (frozen contract) ==
+  checkout root: ~/src/github.com/ttbc-dev/ruby-mcp-issue-69
+  run cwd:       <tmp>/run
+  env -i pwd:    <tmp>/run
+  binary:        <tmp>/mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server (extracted package, outside checkout)
+  session input: <tmp>/mcp-example-server-0.0.0-darwin-arm64/examples/session.jsonl (bundled, outside checkout)
+== MCP session under env -i, cwd outside checkout (bundled session.jsonl) ==
+  stdout lines: 5
+== semantic wire oracle (tools/verify_session.rb --profile product) ==
+  ok   response count 5 == 5 (one reply per id-carrying request; the notification produced none)
+  ok   response 1 id 1 echoes request id 1 (order preserved)
+  ok   response 1 jsonrpc == "2.0"
+  ok   response 1 carries result XOR error
+  ok   response 1 initialize result protocolVersion == "2025-11-25"
+  ok   response 1 serverInfo {name:"ruby-mcp-example", version:0.0.0}
+  ok   response 1 capabilities advertises tools
+  ok   response 1 instructions == "Provisional ruby-mcp example server"
+  ok   response 2 id 2 echoes request id 2 (order preserved)
+  ok   response 2 jsonrpc == "2.0"
+  ok   response 2 carries result XOR error
+  ok   response 2 tools/list returns 3 tool(s) ["echo", "status", "word_count"]
+  ok   response 2 echo tool has a description
+  ok   response 2 echo inputSchema is object-typed
+  ok   response 2 status tool advertises an outputSchema
+  ok   response 3 id 3 echoes request id 3 (order preserved)
+  ok   response 3 jsonrpc == "2.0"
+  ok   response 3 carries result XOR error
+  ok   response 3 tools/call isError not set to true
+  ok   response 3 tools/call content == [text "echo:clean-smoke"]
+  ok   response 4 id 4 echoes request id 4 (order preserved)
+  ok   response 4 jsonrpc == "2.0"
+  ok   response 4 carries result XOR error
+  ok   response 4 tools/call isError not set to true
+  ok   response 4 tools/call content == [text "words:3"]
+  ok   response 5 id 5 echoes request id 5 (order preserved)
+  ok   response 5 jsonrpc == "2.0"
+  ok   response 5 carries result XOR error
+  ok   response 5 tools/call isError not set to true
+  ok   response 5 tools/call content == [text "status:ok"]
+  ok   response 5 tools/call structuredContent == {"status"=>"ok", "server"=>"ruby-mcp-example"}
+verify_session: PASS
+smoke: PASS (packaged product binary served initialize + tools/list + tools/call from cwd outside the checkout, throwaway HOME, no ruby/python/spinel/gh on PATH)
+-- clean-smoke: PASS
+== cruby-source ==
+  ok   response count 5 == 5 (one reply per id-carrying request; the notification produced none)
+  ok   response 1 id 1 echoes request id 1 (order preserved)
+  ok   response 1 jsonrpc == "2.0"
+  ok   response 1 carries result XOR error
+  ok   response 1 initialize result protocolVersion == "2025-11-25"
+  ok   response 1 serverInfo {name:"ruby-mcp-example", version:0.0.0}
+  ok   response 1 capabilities advertises tools
+  ok   response 1 instructions == "Provisional ruby-mcp example server"
+  ok   response 2 id 2 echoes request id 2 (order preserved)
+  ok   response 2 jsonrpc == "2.0"
+  ok   response 2 carries result XOR error
+  ok   response 2 tools/list returns 3 tool(s) ["echo", "status", "word_count"]
+  ok   response 2 echo tool has a description
+  ok   response 2 echo inputSchema is object-typed
+  ok   response 2 status tool advertises an outputSchema
+  ok   response 3 id 3 echoes request id 3 (order preserved)
+  ok   response 3 jsonrpc == "2.0"
+  ok   response 3 carries result XOR error
+  ok   response 3 tools/call isError not set to true
+  ok   response 3 tools/call content == [text "echo:clean-smoke"]
+  ok   response 4 id 4 echoes request id 4 (order preserved)
+  ok   response 4 jsonrpc == "2.0"
+  ok   response 4 carries result XOR error
+  ok   response 4 tools/call isError not set to true
+  ok   response 4 tools/call content == [text "words:3"]
+  ok   response 5 id 5 echoes request id 5 (order preserved)
+  ok   response 5 jsonrpc == "2.0"
+  ok   response 5 carries result XOR error
+  ok   response 5 tools/call isError not set to true
+  ok   response 5 tools/call content == [text "status:ok"]
+  ok   response 5 tools/call structuredContent == {"status"=>"ok", "server"=>"ruby-mcp-example"}
+verify_session: PASS
+-- cruby-source: PASS
+dist-verify: PASS (manifest: .tmp/m4c-dist-verify/manifest.json)
