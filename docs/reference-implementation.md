@@ -11,7 +11,8 @@ what exists; it does not authorize copying — see
 2026-12-07, matz/spinel `553ca94e`):** the official `mcp` gem 1.10.0 and
 1.13.1 run under the Fluxpinel interpreter with a single application-side
 `Psych::TreeBuilder` stub class (SDK unmodified) — stdio `initialize`,
-`tools/list`, `tools/call`, `define_tool` and `server/discover` verified;
+`tools/list` and `tools/call` verified on both 1.10.0 and 1.13.1, with
+`define_tool` echo and `server/discover` verified on 1.13.1;
 skills (SEP-2640) remain unusable on the reduced `psych`, which lacks
 `Psych.parse`, `TreeBuilder` and `Nodes` (source inspection; the skills
 runtime path was not exercised). Spinel AOT still cannot compile
