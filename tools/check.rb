@@ -128,12 +128,25 @@ end
 def check_pins
   path = File.join(ROOT, "docs/pins/toolchain.json")
   pins = JSON.parse(File.read(path))
-  required = %w[cruby spinel research protocol_revision]
+  required = %w[cruby spinel research protocol_revision embedded_components]
   missing = required.reject { |k| pins.key?(k) }
   report(missing.empty?, "pins structure", missing.empty? ? nil : "missing keys: #{missing.join(",")}")
   commit = pins.dig("spinel", "commit")
   report(commit.is_a?(String) && commit.match?(/\A[0-9a-f]{40}\z/),
          "spinel pin is a full commit SHA", commit.to_s[0, 12])
+  embedded = pins["embedded_components"]
+  json_texts = embedded.is_a?(Hash) ? embedded.dig("ruby_json", "license_texts") : nil
+  embedded_ok = embedded.is_a?(Hash) &&
+                embedded.dig("mruby", "commit").to_s.match?(/\A[0-9a-f]{40}\z/) &&
+                embedded.dig("mruby", "imported_into_spinel_commit").to_s.match?(/\A[0-9a-f]{40}\z/) &&
+                embedded.dig("mruby", "license_text_sha256").to_s.match?(/\A[0-9a-f]{64}\z/) &&
+                embedded.dig("ruby_json", "commit").to_s.match?(/\A[0-9a-f]{40}\z/) &&
+                embedded.dig("ruby_json", "ref").is_a?(String) &&
+                !embedded.dig("ruby_json", "ref").to_s.empty? &&
+                json_texts.is_a?(Hash) && !json_texts.empty? &&
+                json_texts.values.all? { |v| v.to_s.match?(/\A[0-9a-f]{64}\z/) }
+  report(embedded_ok, "embedded component pins structure",
+         embedded_ok ? nil : "missing/malformed mruby or ruby_json commit/ref")
   # The pin resolver (tools/spinel_pin.sh) reads the same fields with
   # scoped text matching instead of a JSON parser — validate it against
   # the parsed pins so a format drift fails loudly, never silently

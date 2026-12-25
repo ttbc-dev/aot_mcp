@@ -8,10 +8,12 @@
 #   ruby tools/notice_inventory.rb --self-test
 #
 # Source mode verifies the repository's approved MIT OR Apache-2.0
-# (Copyright (c) 2026 TTBC) license files, the exact upstream third-party
-# license texts under licenses/ (SHA256 pinned to the audited upstream
-# revisions), the separation/non-endorsement wording in NOTICE, the
-# per-file provenance audit and README/CONTRIBUTING/living-doc wording.
+# (Copyright (c) 2026 TTBC) license files by pinned SHA256/content, the
+# embedded-component upstream revisions pinned in docs/pins/toolchain.json,
+# the exact upstream third-party license texts under licenses/ (SHA256
+# pinned to the audited upstream revisions), the separation/non-endorsement
+# wording in NOTICE, the per-file provenance audit and
+# README/CONTRIBUTING/living-doc wording.
 #
 # Package mode verifies an extracted product archive contains every
 # mandatory legal/notice/provenance file with the same content/hash
@@ -20,11 +22,54 @@
 
 require "digest"
 require "fileutils"
+require "json"
 require "open3"
 require "rbconfig"
 require "tmpdir"
 
 ROOT = File.expand_path("..", __dir__)
+
+EXPECTED_PROJECT_LICENSE_FILES = {
+  "LICENSE-MIT" => {
+    sha: "dca28a81932125e1cba031e716e84385aa4b8184cb25b646140432def392f8df",
+    markers: [
+      "MIT License", "Copyright (c) 2026 TTBC",
+      "Permission is hereby granted, free of charge",
+      'THE SOFTWARE IS PROVIDED "AS IS"'
+    ]
+  },
+  "LICENSE-APACHE" => {
+    sha: "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    markers: [
+      "Apache License", "Version 2.0, January 2004",
+      "http://www.apache.org/licenses/",
+      "TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION",
+      "END OF TERMS AND CONDITIONS"
+    ]
+  }
+}.freeze
+
+EXPECTED_SPINEL_PIN_COMMIT = "22e9582018369e9156ac36a2ccf599dede7916c3"
+
+EXPECTED_EMBEDDED_PINS = {
+  "mruby" => {
+    "repository" => "https://github.com/mruby/mruby",
+    "commit" => "91c180eb5f21a4274b2eddb2725abe5947d8c2e8",
+    "imported_into_spinel_commit" => "7c4cc2a5f554f2b7f9d39458bc77b5754e59e8fc",
+    "license_text" => "licenses/mruby-MIT.txt"
+  },
+  "ruby_json" => {
+    "repository" => "https://github.com/ruby/json",
+    "ref" => "v2.18.0",
+    "commit" => "1cdd2122d537d93b32d554dd013f607148291ba4"
+  }
+}.freeze
+
+EXPECTED_RUBY_JSON_LICENSE_TEXTS = %w[
+  licenses/ruby-json-COPYING.txt
+  licenses/ruby-json-BSDL.txt
+  licenses/ruby-json-LEGAL.txt
+].freeze
 
 EXPECTED_LICENSE_FILES = {
   "licenses/spinel-MIT.txt" => {
@@ -68,7 +113,11 @@ NOTICE_MARKERS = [
   "mruby",
   "ruby/json",
   "Ruby License",
-  "2-clause BSDL"
+  "2-clause BSDL",
+  "except the private TTBC",
+  "spike-derived files listed in docs/provenance-audit.md",
+  "not covered by the project's MIT OR Apache-2.0 grant",
+  "internal-reuse-only assets"
 ].freeze
 
 THIRD_PARTY_MARKERS = [
@@ -81,7 +130,9 @@ THIRD_PARTY_MARKERS = [
   "licenses/ruby-json-COPYING.txt",
   "licenses/mruby-MIT.txt",
   "experiments/toolchain/stored_block_ensure.rb",
-  "shimpeiws/spike-spinel-devflow"
+  "shimpeiws/spike-spinel-devflow",
+  "project MIT OR Apache-2.0 grant",
+  "not distributed in product archives"
 ].freeze
 
 PROVENANCE_MARKERS = [
@@ -96,7 +147,9 @@ PROVENANCE_MARKERS = [
   "experiments/toolchain/stored_block_ensure.rb",
   "91c180eb5f21a4274b2eddb2725abe5947d8c2e8",
   "1cdd2122d537d93b32d554dd013f607148291ba4",
-  "22e9582018369e9156ac36a2ccf599dede7916c3"
+  "22e9582018369e9156ac36a2ccf599dede7916c3",
+  "excluded from the project MIT OR Apache-2.0 grant",
+  "not distributed in product archives"
 ] + %w[
   bigdecimal complex core date date_time exception ostruct rational set string time
   range regexp struct symbol
@@ -124,7 +177,11 @@ LICENSING_MARKERS = [
   "mruby/mruby",
   "ruby/json",
   "v2.18.0",
-  "resolved"
+  "resolved",
+  "excluded from the project MIT OR Apache-2.0 grant",
+  "pinned research/reference sources",
+  "not product dependencies",
+  "re-verified at its exact version before reuse"
 ].freeze
 
 EMBEDDED_INVENTORY_MARKERS = [
@@ -140,14 +197,23 @@ ADR_MARKERS = [
   "NOTICE",
   "licenses/spinel-MIT.txt",
   "licenses/mruby-MIT.txt",
-  "licenses/ruby-json-COPYING.txt"
+  "licenses/ruby-json-COPYING.txt",
+  "excluded from the project MIT OR Apache-2.0 grant"
+].freeze
+
+CONTRACT_MARKERS = [
+  "State update (issue #69 implementation)",
+  "recorded in CONTRIBUTING",
+  "implementation and evidence recorded via #68/#69 in ADR 0006 and"
 ].freeze
 
 FORBIDDEN_LIVING_TEXT = [
   "ALL RIGHTS RESERVED",
   "POLICY RECORDED — IMPLEMENTATION PENDING",
   "pending #69",
-  "#69 work and still open"
+  "#69 work and still open",
+  "implementation still via #68/",
+  "when CONTRIBUTING is revised in #71"
 ].freeze
 
 class Checker
@@ -208,19 +274,69 @@ class Checker
   end
 
   def check_project_licenses(root)
-    mit = check_file(root, "LICENSE-MIT", markers: [
-      "MIT License", "Copyright (c) 2026 TTBC",
-      "Permission is hereby granted, free of charge",
-      'THE SOFTWARE IS PROVIDED "AS IS"'
-    ])
-    fail!("LICENSE-MIT: copyright holder must be TTBC") if mit && !mit.include?("Copyright (c) 2026 TTBC")
-    apache = check_file(root, "LICENSE-APACHE", markers: [
-      "Apache License", "Version 2.0, January 2004",
-      "http://www.apache.org/licenses/",
-      "TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION",
-      "END OF TERMS AND CONDITIONS"
-    ])
-    fail!("LICENSE-APACHE: placeholder copyright must remain standard") if apache && !apache.include?("Copyright [yyyy] [name of copyright owner]")
+    EXPECTED_PROJECT_LICENSE_FILES.each do |rel, spec|
+      path = File.join(root, rel)
+      text = check_file(root, rel, markers: spec[:markers])
+      next unless text
+      sha = Digest::SHA256.file(path).hexdigest
+      fail!("#{rel}: SHA256 #{sha} != pinned project license #{spec[:sha]}") unless sha == spec[:sha]
+      fail!("LICENSE-MIT: copyright holder must be TTBC") if rel == "LICENSE-MIT" && !text.include?("Copyright (c) 2026 TTBC")
+      if rel == "LICENSE-APACHE" && !text.include?("Copyright [yyyy] [name of copyright owner]")
+        fail!("LICENSE-APACHE: placeholder copyright must remain standard")
+      end
+    end
+  end
+
+  def check_embedded_pins(root)
+    rel = "docs/pins/toolchain.json"
+    path = File.join(root, rel)
+    unless File.file?(path)
+      fail!("#{rel}: missing")
+      return
+    end
+    pins = JSON.parse(File.read(path))
+    spinel = pins["spinel"]
+    unless spinel.is_a?(Hash) && spinel["commit"] == EXPECTED_SPINEL_PIN_COMMIT
+      fail!("#{rel}: spinel.commit does not match pinned #{EXPECTED_SPINEL_PIN_COMMIT}")
+    end
+    embedded = pins["embedded_components"]
+    unless embedded.is_a?(Hash)
+      fail!("#{rel}: missing embedded_components pin block")
+      return
+    end
+    EXPECTED_EMBEDDED_PINS.each do |key, expected|
+      actual = embedded[key]
+      unless actual.is_a?(Hash)
+        fail!("#{rel}: missing embedded_components.#{key}")
+        next
+      end
+      expected.each do |field, want|
+        got = actual[field]
+        fail!("#{rel}: embedded_components.#{key}.#{field} #{got.inspect} != #{want.inspect}") unless got == want
+      end
+    end
+    mruby_pins = embedded["mruby"]
+    if mruby_pins.is_a?(Hash)
+      rel_text = mruby_pins["license_text"]
+      want_sha = EXPECTED_LICENSE_FILES.dig(rel_text, :sha)
+      got_sha = mruby_pins["license_text_sha256"]
+      fail!("#{rel}: embedded_components.mruby.license_text_sha256 #{got_sha.inspect} != #{want_sha.inspect}") unless want_sha && got_sha == want_sha
+    end
+    json_pins = embedded["ruby_json"]
+    if json_pins.is_a?(Hash)
+      texts = json_pins["license_texts"]
+      unless texts.is_a?(Hash) && texts.keys.sort == EXPECTED_RUBY_JSON_LICENSE_TEXTS.sort
+        fail!("#{rel}: embedded_components.ruby_json.license_texts keys #{texts.is_a?(Hash) ? texts.keys.sort.inspect : texts.inspect} != #{EXPECTED_RUBY_JSON_LICENSE_TEXTS.sort.inspect}")
+      else
+        EXPECTED_RUBY_JSON_LICENSE_TEXTS.each do |license_rel|
+          want_sha = EXPECTED_LICENSE_FILES.dig(license_rel, :sha)
+          got_sha = texts[license_rel]
+          fail!("#{rel}: embedded_components.ruby_json.license_texts[#{license_rel.inspect}] #{got_sha.inspect} != #{want_sha.inspect}") unless want_sha && got_sha == want_sha
+        end
+      end
+    end
+  rescue JSON::ParserError => e
+    fail!("#{rel}: invalid JSON (#{e.message})")
   end
 
   def check_notice(root)
@@ -230,6 +346,7 @@ class Checker
 
   def check_source(root)
     check_project_licenses(root)
+    check_embedded_pins(root)
     check_license_texts(root)
     check_notice(root)
     check_file(root, "THIRD_PARTY.md", markers: THIRD_PARTY_MARKERS)
@@ -239,10 +356,12 @@ class Checker
     check_file(root, "docs/decisions/0007-project-license-and-redistribution.md", markers: ADR_MARKERS)
     check_file(root, "README.md", markers: README_MARKERS)
     check_file(root, "CONTRIBUTING.md", markers: CONTRIBUTING_MARKERS)
+    check_file(root, "docs/m4-release-contract.md", markers: CONTRACT_MARKERS)
     %w[
       README.md CONTRIBUTING.md NOTICE docs/licensing.md
       docs/provenance-audit.md docs/embedded-component-inventory.md
       docs/decisions/0007-project-license-and-redistribution.md
+      docs/m4-release-contract.md
     ].each { |rel| check_forbidden(root, rel) }
   end
 
@@ -316,6 +435,7 @@ def self_test
       LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md README.md CONTRIBUTING.md
       docs/licensing.md docs/provenance-audit.md docs/embedded-component-inventory.md
       docs/decisions/0007-project-license-and-redistribution.md
+      docs/m4-release-contract.md docs/pins/toolchain.json
     ].each do |rel|
       FileUtils.mkdir_p(File.dirname(File.join(src, rel)))
       FileUtils.cp(File.join(ROOT, rel), File.join(src, rel))
@@ -350,7 +470,51 @@ def self_test
         p = File.join(r, "docs/provenance-audit.md")
         File.write(p, File.read(p).gsub("verbatim upstream license texts", "license files"))
       },
-      "unexpected license file" => ->(r) { File.write(File.join(r, "licenses/extra.txt"), "extra\n") }
+      "unexpected license file" => ->(r) { File.write(File.join(r, "licenses/extra.txt"), "extra\n") },
+      "truncated project LICENSE-MIT" => ->(r) {
+        File.write(File.join(r, "LICENSE-MIT"),
+                   "MIT License\n\nCopyright (c) 2026 TTBC\n\n" \
+                   "Permission is hereby granted, free of charge\n\n" \
+                   "THE SOFTWARE IS PROVIDED \"AS IS\"\n")
+      },
+      "stripped project LICENSE-APACHE" => ->(r) {
+        File.write(File.join(r, "LICENSE-APACHE"),
+                   "Apache License\nVersion 2.0, January 2004\n" \
+                   "http://www.apache.org/licenses/\n" \
+                   "TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n" \
+                   "END OF TERMS AND CONDITIONS\n\n" \
+                   "Copyright [yyyy] [name of copyright owner]\n")
+      },
+      "pins missing embedded mruby revision" => ->(r) {
+        p = File.join(r, "docs/pins/toolchain.json")
+        data = JSON.parse(File.read(p))
+        data["embedded_components"].delete("mruby")
+        File.write(p, JSON.pretty_generate(data))
+      },
+      "pins wrong mruby license digest" => ->(r) {
+        p = File.join(r, "docs/pins/toolchain.json")
+        data = JSON.parse(File.read(p))
+        data["embedded_components"]["mruby"]["license_text_sha256"] = "0" * 64
+        File.write(p, JSON.pretty_generate(data))
+      },
+      "pins wrong ruby_json license digest" => ->(r) {
+        p = File.join(r, "docs/pins/toolchain.json")
+        data = JSON.parse(File.read(p))
+        data["embedded_components"]["ruby_json"]["license_texts"]["licenses/ruby-json-BSDL.txt"] = "0" * 64
+        File.write(p, JSON.pretty_generate(data))
+      },
+      "licensing doc overclaims unpinned harness entries" => ->(r) {
+        p = File.join(r, "docs/licensing.md")
+        File.write(p, File.read(p).gsub("not product dependencies", "all pinned product sources"))
+      },
+      "NOTICE overclaims spike-derived license scope" => ->(r) {
+        p = File.join(r, "NOTICE")
+        File.write(p, File.read(p).gsub("except the private TTBC", "including the private TTBC"))
+      },
+      "release contract stale implementation wording" => ->(r) {
+        p = File.join(r, "docs/m4-release-contract.md")
+        File.write(p, File.read(p).gsub("implementation and evidence recorded via #68/#69", "implementation still via #68/#69"))
+      }
     }
     mutations.each do |label, mutate|
       m = File.join(tmp, label.gsub(/[^a-z0-9]+/i, "-"))

@@ -24,7 +24,7 @@ publication approval.
 | Initial release version / tag proposal | **v0.1.0** (tag `v0.1.0`); exact source commit, tag object/target and release manifest remain for #73 approval | #67 maintainer comment 2026-12-23 |
 | Distribution channels | Public GitHub source at the approved tag and GitHub release assets with verified native reference/example-server binaries for macOS arm64 and Linux x86-64; **RubyGems, npm, Docker, Homebrew and other package registries are out of scope** unless separately approved | #67 comment 2026-12-23 |
 | Public API compatibility | Breaking changes permitted during 0.x and must be documented in release notes; #68 must define and test the supported consumer API separately from internal modules | #67 comment 2026-12-23 |
-| Project license for original ruby-mcp code | **MIT OR Apache-2.0** (dual; either at user's option), copyright holder **TTBC**; README must state "MIT OR Apache-2.0" (no gemspec/gem artifact is in scope while RubyGems publication is excluded; add gemspec wording only if a later RubyGems release is separately approved); contributions inbound under the same dual license when CONTRIBUTING is revised in #71 | #69 comments 2026-12-24 and 2026-12-23 |
+| Project license for original ruby-mcp code | **MIT OR Apache-2.0** (dual; either at user's option), copyright holder **TTBC**; README must state "MIT OR Apache-2.0" (no gemspec/gem artifact is in scope while RubyGems publication is excluded; add gemspec wording only if a later RubyGems release is separately approved); contributions inbound under the same dual license (recorded in CONTRIBUTING; #71 expands the public contributor guide) | #69 comments 2026-12-24 and 2026-12-23 |
 | NOTICE / attribution policy | Third-party and bundled/distributed components are documented separately; preserve each applicable copyright, license text and required notice in the relevant source and native binary archives; do not imply third-party material is dual-licensed or that the project notice overrides it | #69 comment 2026-12-23 |
 | Scope boundary | MCP 2025-11-25 stdio tools server only, one Ruby source, zero runtime dependencies; no engine-specific fork, dynamic require, reflection dispatch or protocol expansion | [product-direction.md](product-direction.md), [protocol-core.md](protocol-core.md), [server-contract.md](server-contract.md) |
 
@@ -296,8 +296,9 @@ change may proceed:
 - **Approval timing**:
   1. **Policy decisions** — recorded for release scope/version proposal,
      channels, v0.x breaking-change policy, license/copyright/NOTICE
-     policy (recorded in #67/#69 comments; implementation still via #68/
-     #69).
+     policy (recorded in #67/#69 comments; API freeze and license/NOTICE
+     implementation and evidence recorded via #68/#69 in ADR 0006 and
+     ADR 0007).
   2. **Preflight GO/BLOCKED review** — #73 after #68, #69, #70, #71, #72
      pass and the frozen candidate/release manifest is reviewed; any
      unresolved blocker yields BLOCKED and no publication.

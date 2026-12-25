@@ -6,7 +6,13 @@ Project license and copyright
 Original ruby-mcp code in this repository (including lib/**, examples/**,
 tools/**, tests, probes, experiments authored for this project, and the
 project documentation) is licensed under **MIT OR Apache-2.0** (dual
-licensing; either license at the user's option).
+licensing; either license at the user's option), except the private TTBC
+spike-derived files listed in docs/provenance-audit.md section 2. Those
+files are TTBC-owned, internal-reuse-only assets for this private
+repository, are not covered by the project's MIT OR Apache-2.0 grant,
+are not distributed in product archives, and must be sanitized,
+re-derived, removed or explicitly licensed before public visibility
+(#70/#73).
 
 Copyright (c) 2026 TTBC
 

@@ -526,9 +526,67 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
   mruby_components3 = inv3 ? inv3["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint") } : []
   no_ref_ok = mruby_components3.size == 2 &&
               mruby_components3.all? { |c| c["release_blocker"] == true && c["notice_status"].include?("UNRESOLVED") }
+  tree_only = build_inventory_fixture(File.join(dir, "tree-only").tap { |d| FileUtils.mkdir_p(d) },
+                                      mruby_notice_present: true,
+                                      json_license_present: false,
+                                      json_references_ruby_json: true)
+  st4, err4, inv4 = run_inventory(tree_only, dir, "inventory-tree-only.json")
+  dtoa_component4 = inv4 && inv4["embedded_components"].find { |c| c["component"].include?("mruby fp_uscale") }
+  tree_only_dtoa_ok = dtoa_component4 &&
+                      dtoa_component4["license"].to_s.include?("UNRESOLVED") &&
+                      dtoa_component4["notice_status"].include?("repository provenance still required") &&
+                      dtoa_component4["release_blocker"] == true
   report("embedded inventory license strings follow detection booleans",
-         st.success? && st2.success? && st3.success? && resolved_license_ok && unresolved_license_ok && no_ref_ok,
-         "resolved=#{resolved_license_ok} unresolved=#{unresolved_license_ok} no_ref=#{no_ref_ok} err=#{(err3.lines.first || err2.lines.first || err.lines.first)&.strip}")
+         st.success? && st2.success? && st3.success? && st4.success? &&
+         resolved_license_ok && unresolved_license_ok && no_ref_ok && tree_only_dtoa_ok,
+         "resolved=#{resolved_license_ok} unresolved=#{unresolved_license_ok} no_ref=#{no_ref_ok} tree_only_dtoa=#{tree_only_dtoa_ok} err=#{(err4.lines.first || err3.lines.first || err2.lines.first || err.lines.first)&.strip}")
+
+  inventories = [inv, inv2, inv3, inv4]
+  unresolved_never_unblocked = inventories.all? do |doc|
+    doc && doc["embedded_components"].all? do |component|
+      unresolved = component["license"].to_s.include?("UNRESOLVED") ||
+                   component["notice_status"].to_s.include?("UNRESOLVED")
+      !unresolved || component["release_blocker"] == true
+    end
+  end
+  tree_only_mruby = inv4 ? inv4["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint") } : []
+  tree_only_mruby_ok = tree_only_mruby.size == 2 &&
+                       tree_only_mruby.all? do |component|
+                         component["license"].include?("notice text present in pinned tree") &&
+                           component["notice_status"] == "present" &&
+                           component["release_blocker"] == false
+                       end
+  report("embedded inventory never pairs UNRESOLVED status with an unblocked component",
+         unresolved_never_unblocked && tree_only_mruby_ok,
+         "unresolved_never_unblocked=#{unresolved_never_unblocked} tree_only_mruby=#{tree_only_mruby_ok}")
+
+  tampered = build_inventory_fixture(File.join(dir, "tampered-repo-license").tap { |d| FileUtils.mkdir_p(d) },
+                                      mruby_notice_present: false,
+                                      json_license_present: false,
+                                      json_references_ruby_json: true,
+                                      repo_notice_resolved: true)
+  File.write(File.join(tampered[:repo_root], "LICENSE-MIT"),
+             "MIT License\n\nCopyright (c) 2026 TTBC\n\n" \
+             "Permission is hereby granted, free of charge\n\n" \
+             "THE SOFTWARE IS PROVIDED \"AS IS\"\n")
+  st5, err5, inv5 = run_inventory(tampered, dir, "inventory-tampered-project.json")
+  project_component5 = inv5 && inv5["embedded_components"].find { |c| c["component"].include?("ruby-mcp product library") }
+  project_tamper_ok = project_component5 &&
+                      project_component5["license"].include?("UNRESOLVED") &&
+                      project_component5["release_blocker"] == true &&
+                      inv5.dig("notice_resolution", "project_license_notice") == false
+  FileUtils.cp(File.join(ROOT, "LICENSE-MIT"), File.join(tampered[:repo_root], "LICENSE-MIT"))
+  File.write(File.join(tampered[:repo_root], "licenses/mruby-MIT.txt"),
+             "Copyright (c) 2010- mruby developers\nPermission is hereby granted, free of charge\n")
+  st6, err6, inv6 = run_inventory(tampered, dir, "inventory-tampered-mruby.json")
+  mruby_components6 = inv6 ? inv6["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint", "mruby fp_uscale") } : []
+  mruby_tamper_ok = mruby_components6.size == 3 &&
+                    mruby_components6.all? { |c| c["release_blocker"] == true && c["notice_status"].include?("UNRESOLVED") } &&
+                    inv6.dig("notice_resolution", "mruby_notice") == false &&
+                    inv6.dig("notice_resolution", "spinel_notice") == true
+  report("embedded inventory rejects mutated repository license texts via pinned digests",
+         st5.success? && st6.success? && project_tamper_ok && mruby_tamper_ok,
+         "project=#{project_tamper_ok} mruby=#{mruby_tamper_ok} err=#{(err6.lines.first || err5.lines.first)&.strip}")
 
   fake_nm_dir = File.join(dir, "fake-nm-bin")
   FileUtils.mkdir_p(fake_nm_dir)

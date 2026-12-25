@@ -1,7 +1,7 @@
 {
   "schema": "ruby-mcp-pins/1",
-  "recorded_at": "2026-12-18",
-  "recorded_by": "bootstrap agent; cruby block migrated to the M1 policy 2026-12-17 (issue #24); spinel pin bumped to the R01-fix revision 2026-12-18 (issue #14)",
+  "recorded_at": "2026-12-25",
+  "recorded_by": "bootstrap agent; cruby block migrated to the M1 policy 2026-12-17 (issue #24); spinel pin bumped to the R01-fix revision 2026-12-18 (issue #14); embedded-component license revisions added 2026-12-25 (issue #69)",
   "protocol_revision": "2025-11-25",
   "cruby": {
     "development": {
@@ -108,6 +108,28 @@
         "commit": "b3719ce658bc12510b34aa18e6417a3818b29a51",
         "source_tarball_sha256": "4dc2b87d336db98ffaef53eae9d5123a87af40605030ee2fbfd3f0958584c76d",
         "note": "231 commits ahead of tag 2026.11.29; one recorded packaged-smoke regression in the devflow spike. Evaluated as an alternative candidate in M0."
+      }
+    }
+  },
+  "embedded_components": {
+    "note": "Upstream revisions for third-party runtime components embedded in distributed native binaries; exact license texts under licenses/ are verified by SHA256 in tools/notice_inventory.rb and recorded in NOTICE, THIRD_PARTY.md and docs/provenance-audit.md.",
+    "mruby": {
+      "repository": "https://github.com/mruby/mruby",
+      "commit": "91c180eb5f21a4274b2eddb2725abe5947d8c2e8",
+      "imported_into_spinel_commit": "7c4cc2a5f554f2b7f9d39458bc77b5754e59e8fc",
+      "license": "MIT, Copyright (c) 2010- mruby developers",
+      "license_text": "licenses/mruby-MIT.txt",
+      "license_text_sha256": "07dc3c033f3f0ee600f76ac52211a04cbb67e722f8da44767687e86151586170"
+    },
+    "ruby_json": {
+      "repository": "https://github.com/ruby/json",
+      "ref": "v2.18.0",
+      "commit": "1cdd2122d537d93b32d554dd013f607148291ba4",
+      "license": "Ruby License or 2-clause BSDL (at the user's option)",
+      "license_texts": {
+        "licenses/ruby-json-COPYING.txt": "f5eb1b2956d5f7a67b2e5722a3749bc2fe86f9c580f2e3f5a08519cf073b5864",
+        "licenses/ruby-json-BSDL.txt": "36a9a6e7347214bbba599a412617204e65bff065dcbe5c46f5cb454c80de9eb0",
+        "licenses/ruby-json-LEGAL.txt": "e888ee7fedf28a18fa722ab3fb698c4fe722b92fcbfe3d21fb338446c8edfcc7"
       }
     }
   },

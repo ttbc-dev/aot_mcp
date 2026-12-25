@@ -51,13 +51,16 @@ No files from these sources were copied into the repository or shipped
 in product archives; the MCP spec/SDK license-transition per-file rules
 are therefore not triggered.
 
-## 2. Private TTBC spike-derived files (internal reuse permitted)
+## 2. Private TTBC spike-derived files (internal reuse only)
 
 Source: TTBC-private spike repositories listed below (no separate
-license file; TTBC-owned work). Internal reuse in this TTBC repository
-is permitted per the maintainer's recorded #69 decision; public-surface
-sanitization remains #70 work. Every file below was re-derived or ported
-deliberately and is recorded in [THIRD_PARTY.md](../THIRD_PARTY.md):
+license file; TTBC-owned work). Internal reuse in this private TTBC
+repository is permitted per the maintainer's recorded #69 decision;
+these files are excluded from the project MIT OR Apache-2.0 grant, are
+not distributed in product archives, and must be sanitized, re-derived,
+removed or explicitly licensed before public visibility (#70/#73). Every
+file below was re-derived or ported deliberately and is recorded in
+[THIRD_PARTY.md](../THIRD_PARTY.md):
 
 | Local path | Source | Modifications |
 | --- | --- | --- |
@@ -184,8 +187,10 @@ completeness.
   recorded.
 - Bundled `json` package: Ruby License / 2-clause BSDL, exact texts
   shipped; per-file provenance recorded.
-- Private TTBC spike-derived files: TTBC-owned, internal reuse permitted,
-  provenance recorded; public-surface sanitization remains #70.
+- Private TTBC spike-derived files: TTBC-owned, internal reuse only
+  (excluded from the project MIT OR Apache-2.0 grant; not distributed in
+  product archives), provenance recorded; sanitization/re-derivation/
+  removal or explicit licensing before public visibility remains #70/#73.
 - Unknown or conflicting rights: none identified in audited scope.
 
 Remaining non-license item: build-host absolute path metadata strings in

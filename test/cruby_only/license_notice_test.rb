@@ -9,6 +9,7 @@
 
 require "digest"
 require "fileutils"
+require "json"
 require "open3"
 require "rbconfig"
 require "tmpdir"
@@ -60,6 +61,54 @@ report("project license wording is MIT OR Apache-2.0 (TTBC, either at user's opt
        notice.include?("are NOT dual-licensed") &&
        notice.include?("not affiliated"))
 
+pins = JSON.parse(File.read(File.join(ROOT, "docs/pins/toolchain.json")))
+mruby_license_sha = Digest::SHA256.file(File.join(ROOT, "licenses/mruby-MIT.txt")).hexdigest
+json_license_shas = %w[
+  licenses/ruby-json-COPYING.txt licenses/ruby-json-BSDL.txt licenses/ruby-json-LEGAL.txt
+].to_h { |rel| [rel, Digest::SHA256.file(File.join(ROOT, rel)).hexdigest] }
+report("toolchain pins record embedded third-party revisions",
+       pins.dig("embedded_components", "mruby", "commit") ==
+         "91c180eb5f21a4274b2eddb2725abe5947d8c2e8" &&
+       pins.dig("embedded_components", "mruby", "imported_into_spinel_commit") ==
+         "7c4cc2a5f554f2b7f9d39458bc77b5754e59e8fc" &&
+       pins.dig("embedded_components", "mruby", "license_text_sha256") ==
+         mruby_license_sha &&
+       pins.dig("embedded_components", "ruby_json", "ref") == "v2.18.0" &&
+       pins.dig("embedded_components", "ruby_json", "commit") ==
+         "1cdd2122d537d93b32d554dd013f607148291ba4" &&
+       pins.dig("embedded_components", "ruby_json", "license_texts") ==
+         json_license_shas &&
+       notice.include?("91c180eb5f21a4274b2eddb2725abe5947d8c2e8") &&
+       notice.include?("7c4cc2a5f554f2b7f9d39458bc77b5754e59e8fc") &&
+       notice.include?("1cdd2122d537d93b32d554dd013f607148291ba4"))
+
+contract = File.read(File.join(ROOT, "docs/m4-release-contract.md"))
+report("release contract reflects implemented #69 licensing state",
+       contract.include?("State update (issue #69 implementation)") &&
+       contract.include?("recorded in CONTRIBUTING") &&
+       !contract.include?("implementation still via #68/") &&
+       !contract.include?("when CONTRIBUTING is revised in #71"))
+
+provenance = File.read(File.join(ROOT, "docs/provenance-audit.md"))
+third_party = File.read(File.join(ROOT, "THIRD_PARTY.md"))
+licensing = File.read(File.join(ROOT, "docs/licensing.md"))
+report("private spike-derived files are excluded from the project license grant",
+       (notice.include?("except the private TTBC spike-derived files") ||
+        (notice.include?("except the private TTBC") &&
+         notice.include?("spike-derived files listed in docs/provenance-audit.md"))) &&
+       notice.include?("not covered by the project's MIT OR Apache-2.0 grant") &&
+       notice.include?("internal-reuse-only assets") &&
+       provenance.include?("excluded from the project MIT OR Apache-2.0 grant") &&
+       provenance.include?("not distributed in product archives") &&
+       third_party.include?("project MIT OR Apache-2.0 grant") &&
+       third_party.include?("not distributed in product archives") &&
+       licensing.include?("excluded from the project MIT OR Apache-2.0 grant"))
+
+report("licensing document distinguishes pinned sources from unpinned harness entries",
+       licensing.include?("pinned research/reference sources") &&
+       licensing.include?("not product dependencies") &&
+       licensing.include?("re-verified at its exact version before reuse"))
+
 Dir.mktmpdir("license-notice-test") do |tmp|
   pkg = File.join(tmp, "pkg")
   FileUtils.mkdir_p(File.join(pkg, "licenses"))
@@ -87,6 +136,30 @@ Dir.mktmpdir("license-notice-test") do |tmp|
          !ok && out.include?("SHA256"))
   FileUtils.cp(File.join(ROOT, "licenses/mruby-MIT.txt"),
                File.join(pkg, "licenses/mruby-MIT.txt"))
+
+  # Truncated project LICENSE-MIT retaining marker strings is rejected by
+  # the pinned digest (notice-retention clause omitted).
+  File.write(File.join(pkg, "LICENSE-MIT"),
+             "MIT License\n\nCopyright (c) 2026 TTBC\n\n" \
+             "Permission is hereby granted, free of charge\n\n" \
+             "THE SOFTWARE IS PROVIDED \"AS IS\"\n")
+  ok, out = run_tool("--package", pkg)
+  report("package notice inventory rejects truncated project LICENSE-MIT",
+         !ok && out.include?("SHA256"))
+  FileUtils.cp(File.join(ROOT, "LICENSE-MIT"), File.join(pkg, "LICENSE-MIT"))
+
+  # Apache license stripped of its terms while retaining marker lines is
+  # rejected by the pinned digest.
+  File.write(File.join(pkg, "LICENSE-APACHE"),
+             "Apache License\nVersion 2.0, January 2004\n" \
+             "http://www.apache.org/licenses/\n" \
+             "TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n" \
+             "END OF TERMS AND CONDITIONS\n\n" \
+             "Copyright [yyyy] [name of copyright owner]\n")
+  ok, out = run_tool("--package", pkg)
+  report("package notice inventory rejects stripped project LICENSE-APACHE",
+         !ok && out.include?("SHA256"))
+  FileUtils.cp(File.join(ROOT, "LICENSE-APACHE"), File.join(pkg, "LICENSE-APACHE"))
 
   # Stale blocker wording / missing attribution is rejected.
   File.write(File.join(pkg, "NOTICE"),

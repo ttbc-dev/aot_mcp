@@ -64,9 +64,11 @@ Inspector 2.13.0, and build/verification tools.
 ## Copied material
 
 TTBC-internal spike assets (private TTBC work, no license file — internal
-reuse permitted per the maintainer's recorded #69 decision and
-[docs/licensing.md](docs/licensing.md); public-surface sanitization
-remains #70):
+reuse only in this private repository per the maintainer's recorded #69
+decision and [docs/licensing.md](docs/licensing.md); excluded from the
+project MIT OR Apache-2.0 grant and not distributed in product archives;
+sanitization/re-derivation/removal or explicit licensing before public
+visibility remains #70/#73):
 
 | Item | Source | Local path | Modifications |
 | --- | --- | --- | --- |
