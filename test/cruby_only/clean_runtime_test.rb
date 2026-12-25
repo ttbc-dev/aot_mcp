@@ -126,7 +126,7 @@ def tree_digest_ruby(dir)
   Digest::SHA256.hexdigest(lines)
 end
 
-def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, json_references_ruby_json:, mruby_reference: true, repo_notice_resolved: false, repo_checkout_only: false)
+def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, json_references_ruby_json:, mruby_reference: true, repo_notice_resolved: false, repo_checkout_only: false, mruby_files_present: true)
   src = File.join(dir, "spinel-src")
   prefix = File.join(dir, "spinel-prefix")
   source_root = File.join(dir, "candidate-source")
@@ -144,10 +144,12 @@ def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, j
 
   File.write(File.join(src, "LICENSE"),
              "MIT License\nCopyright (c) 2024- Yukihiro Matsumoto (matz@ruby.or.jp)\n")
-  File.write(File.join(src, "lib/regexp/re_compile.c"),
-             mruby_reference ? "/* See Copyright Notice in mruby.h */\n" : "/* regexp engine */\n")
-  File.write(File.join(src, "lib/mruby_shim.h"), "/* mruby shim */\n")
-  File.write(File.join(src, "lib/sp_str_cold.c"), "/* mruby table decoding */\n")
+  if mruby_files_present
+    File.write(File.join(src, "lib/regexp/re_compile.c"),
+               mruby_reference ? "/* See Copyright Notice in mruby.h */\n" : "/* regexp engine */\n")
+    File.write(File.join(src, "lib/mruby_shim.h"), "/* mruby shim */\n")
+    File.write(File.join(src, "lib/sp_str_cold.c"), "/* mruby table decoding */\n")
+  end
   File.write(File.join(src, "builtins/enumerable.rb"), "# builtins\n")
   File.write(File.join(src, "packages/json/json.rb"), "# json\n")
   File.write(File.join(src, "packages/json/sp_json.c"), "/* sp_json */\n")
@@ -728,6 +730,39 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
   end
   report("embedded inventory rejects marker-preserving candidate notice drift",
          drift_ok, drift_details.join(" " ))
+  FileUtils.mv(File.join(drifted[:source_root], "licenses"),
+               File.join(drifted[:source_root], "licenses-original"))
+  File.symlink(File.join(drifted[:repo_root], "licenses"),
+               File.join(drifted[:source_root], "licenses"))
+  st_sp, err_sp, inv_sp = run_inventory(drifted, dir, "inventory-symlink-parent.json")
+  nr_sp = inv_sp.is_a?(Hash) ? inv_sp["notice_resolution"] : {}
+  symlink_parent_ok = st_sp.success? && inv_sp &&
+                      inv_sp["status"] == "BLOCKERS_RECORDED" &&
+                      !inv_sp["release_blockers"].empty? &&
+                      %w[spinel_notice mruby_notice mruby_dtoa_provenance
+                         bundled_json_notice].all? { |k| nr_sp[k] == false } &&
+                      nr_sp["project_license_notice"] == true &&
+                      nr_sp.dig("candidate_notice_files", "licenses/mruby-MIT.txt").nil?
+  report("embedded inventory rejects symlinked parent directories in candidate notice materials",
+         symlink_parent_ok, "symlink_parent=#{symlink_parent_ok} err=#{err_sp.lines.first&.strip}")
+
+  no_mruby = build_inventory_fixture(File.join(dir, "no-mruby-files").tap { |d| FileUtils.mkdir_p(d) },
+                                     mruby_notice_present: false,
+                                     json_license_present: false,
+                                     json_references_ruby_json: true,
+                                     repo_notice_resolved: true,
+                                     mruby_files_present: false)
+  st_nm, err_nm, inv_nm = run_inventory(no_mruby, dir, "inventory-no-mruby-files.json")
+  nm_component = inv_nm && inv_nm["embedded_components"].find { |c| c["component"].start_with?("mruby-regexp") }
+  no_mruby_ok = st_nm.success? && inv_nm && nm_component &&
+                nm_component["release_blocker"] == true &&
+                nm_component["notice_status"].include?("UNRESOLVED") &&
+                inv_nm.dig("notice_resolution", "mruby_notice") == false &&
+                inv_nm.dig("notice_resolution", "mruby_dtoa_provenance") == false &&
+                inv_nm["status"] == "BLOCKERS_RECORDED" &&
+                !inv_nm["release_blockers"].empty?
+  report("embedded inventory does not resolve mruby notice without pinned mruby files",
+         no_mruby_ok, "no_mruby=#{no_mruby_ok} err=#{err_nm.lines.first&.strip}")
 
   fake_nm_dir = File.join(dir, "fake-nm-bin")
   FileUtils.mkdir_p(fake_nm_dir)

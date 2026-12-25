@@ -31,6 +31,26 @@ def fail!(msg)
   exit 1
 end
 
+def safe_candidate_notice_path?(source_root, source_real, rel)
+  path = File.join(source_root, rel)
+  parts = rel.split("/").reject(&:empty?)
+  current = source_root
+  parts.each_with_index do |part, idx|
+    current = File.join(current, part)
+    stat = File.lstat(current)
+    return false if stat.symlink?
+    if idx == parts.length - 1
+      return false unless stat.file?
+    else
+      return false unless stat.directory?
+    end
+  end
+  real = File.realpath(path)
+  real.start_with?(source_real + "/")
+rescue Errno::ENOENT
+  false
+end
+
 opts = {}
 argv = ARGV.dup
 while !argv.empty?
@@ -62,7 +82,9 @@ fail!("binary absent: #{binary}") unless File.file?(binary)
 fail!("spinel source tree absent: #{src}") unless File.directory?(src)
 fail!("candidate source root absent: #{source_root}") unless File.directory?(source_root)
 fail!("repo root absent: #{repo_root}") unless File.directory?(repo_root)
-same_source_root = File.realpath(source_root) == File.realpath(repo_root) ||
+source_real = File.realpath(source_root)
+repo_real = File.realpath(repo_root)
+same_source_root = source_real == repo_real ||
                    [File.stat(source_root).dev, File.stat(source_root).ino] ==
                      [File.stat(repo_root).dev, File.stat(repo_root).ino]
 fail!("--source-root must differ from --repo-root checkout") if same_source_root
@@ -136,10 +158,7 @@ EXPECTED_NOTICE_LICENSE_SHA256 = {
 # candidate tree exist with exact digests and required attribution;
 # otherwise the blocker stays.
 candidate_file_text = lambda do |rel|
-  path = File.join(source_root, rel)
-  File.lstat(path).file? && !File.symlink?(path) ? File.read(path) : nil
-rescue Errno::ENOENT
-  nil
+  safe_candidate_notice_path?(source_root, source_real, rel) ? File.read(File.join(source_root, rel)) : nil
 end
 has_all = lambda do |text, markers|
   !text.nil? && markers.all? { |m| text.include?(m) }
@@ -168,7 +187,17 @@ project_notice_resolved =
   has_all.call(notice_text, ["MIT OR Apache-2.0", "Copyright (c) 2026 TTBC", "are NOT dual-licensed"]) &&
   !notice_text.to_s.include?("ALL RIGHTS RESERVED") &&
   has_all.call(readme_text, ["MIT OR Apache-2.0", "either license at the user's option"])
+mruby_files = %w[
+  lib/regexp/re_compile.c lib/regexp/re_exec.c lib/regexp/re_utf8.c
+  lib/regexp/unicase.c lib/regexp/re_internal.h lib/regexp/re_ctype.h
+  lib/regexp/re_cased.h lib/regexp/re_script.h lib/regexp/re_prop.h
+  lib/regexp/unicase.h lib/sp_bigint.c lib/sp_bigint.h
+  lib/mruby_bigint.inc lib/mruby_shim.h lib/mruby_dtoa.inc
+  lib/sp_dtoa.c lib/sp_str_cold.c
+]
+mruby_files_present = mruby_files.any? { |f| File.file?(File.join(src, f)) }
 mruby_notice_resolved =
+  mruby_files_present &&
   exact_license_text.call("licenses/mruby-MIT.txt", mruby_license_repo) &&
   exact_license_text.call("NOTICE", notice_text) &&
   exact_license_text.call("THIRD_PARTY.md", provenance_text) &&
@@ -377,15 +406,6 @@ fail!("spinel LICENSE absent") unless File.file?(spinel_license_path)
 spinel_license_text = File.read(spinel_license_path)
 spinel_copyright = spinel_license_text.lines.find { |l| l.start_with?("Copyright") }.to_s.strip
 
-mruby_files = %w[
-  lib/regexp/re_compile.c lib/regexp/re_exec.c lib/regexp/re_utf8.c
-  lib/regexp/unicase.c lib/regexp/re_internal.h lib/regexp/re_ctype.h
-  lib/regexp/re_cased.h lib/regexp/re_script.h lib/regexp/re_prop.h
-  lib/regexp/unicase.h lib/sp_bigint.c lib/sp_bigint.h
-  lib/mruby_bigint.inc lib/mruby_shim.h lib/mruby_dtoa.inc
-  lib/sp_dtoa.c lib/sp_str_cold.c
-]
-mruby_files_present = mruby_files.any? { |f| File.file?(File.join(src, f)) }
 mruby_referenced = mruby_files.any? do |f|
   path = File.join(src, f)
   File.file?(path) && File.read(path).include?("See Copyright Notice in mruby.h")
@@ -416,7 +436,7 @@ elsif mruby_notice_missing
 else
   "UNRESOLVED — no mruby notice reference found in pinned tree or candidate notice materials"
 end
-mruby_blocker = mruby_files_present && !mruby_notice_resolved
+mruby_blocker = !mruby_notice_resolved
 dtoa_license = if dtoa_notice_resolved
   "mruby MIT (Copyright (c) 2010- mruby developers) via mruby fp_uscale.c (Russ Cox); repository notice/provenance present"
 elsif mruby_notice_missing
@@ -641,7 +661,7 @@ inventory = {
       licenses/spinel-MIT.txt licenses/mruby-MIT.txt
       licenses/ruby-json-COPYING.txt licenses/ruby-json-BSDL.txt
       licenses/ruby-json-LEGAL.txt
-    ].to_h { |rel| p = File.join(source_root, rel); [rel, File.file?(p) && !File.symlink?(p) ? sha.call(p) : nil] }
+    ].to_h { |rel| p = File.join(source_root, rel); [rel, safe_candidate_notice_path?(source_root, source_real, rel) ? sha.call(p) : nil] }
   },
   "release_blockers" => release_blockers,
   "status" => release_blockers.empty? ? "PASS" : "BLOCKERS_RECORDED"
