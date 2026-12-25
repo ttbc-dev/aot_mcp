@@ -15,6 +15,8 @@ require "json"
 require "open3"
 require "rbconfig"
 
+Encoding.default_external = Encoding::UTF_8
+
 ROOT = File.expand_path("..", __dir__)
 RUBY = ENV.fetch("RUBY", RbConfig.ruby)
 

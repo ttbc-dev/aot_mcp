@@ -1,6 +1,6 @@
 {
   "schema": "ruby-mcp-embedded-inventory/1",
-  "recorded_at": "2026-12-25T14:41:35Z",
+  "recorded_at": "2026-12-25T15:49:48Z",
   "binary": {
     "sha256": "7d53645fbada6d30b6521d59e3071d065769edb72ba77801fabeddeebab66c97",
     "bytes": 2757696
@@ -23,7 +23,7 @@
       "cflag -falign-loops=64",
       "include <spinel-prefix>/lib/spinel/lib",
       "include <spinel-prefix>/lib/spinel/lib/regexp",
-      "source <tmp>//spinel_out_54411_0.c",
+      "source <tmp>//spinel_out_85106_0.c",
       "link <spinel-prefix>/lib/spinel/packages/json/sp_json.o",
       "runtime <spinel-prefix>/lib/spinel/lib/libspinel_rt.a",
       "lib -lm",
@@ -269,7 +269,9 @@
     "mruby_notice": true,
     "mruby_dtoa_provenance": true,
     "bundled_json_notice": true,
-    "repository_notice_files": {
+    "notice_material_root": "source-root",
+    "source_root_defaulted_to_repo_root": true,
+    "candidate_notice_files": {
       "LICENSE-MIT": "dca28a81932125e1cba031e716e84385aa4b8184cb25b646140432def392f8df",
       "LICENSE-APACHE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
       "NOTICE": "a1db07f0863c619ad4edcedd19a2151b5c0fc436b951a58e2282439af89a8f53",

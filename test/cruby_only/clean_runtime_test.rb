@@ -126,7 +126,7 @@ def tree_digest_ruby(dir)
   Digest::SHA256.hexdigest(lines)
 end
 
-def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, json_references_ruby_json:, mruby_reference: true, repo_notice_resolved: false)
+def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, json_references_ruby_json:, mruby_reference: true, repo_notice_resolved: false, repo_checkout_only: false)
   src = File.join(dir, "spinel-src")
   prefix = File.join(dir, "spinel-prefix")
   source_root = File.join(dir, "candidate-source")
@@ -169,17 +169,23 @@ def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, j
   File.write(File.join(source_root, "examples/stdio_server.rb"), "# candidate source\n")
   File.write(File.join(repo_root, "lib/ruby_mcp.rb"), "# checkout source\n")
   File.write(File.join(repo_root, "examples/stdio_server.rb"), "# checkout source\n")
-  if repo_notice_resolved
-    %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md README.md docs/provenance-audit.md].each do |rel|
-      dest = File.join(repo_root, rel)
+  copy_notice = lambda do |root|
+    %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md].each do |rel|
+      dest = File.join(root, rel)
       FileUtils.mkdir_p(File.dirname(dest))
       FileUtils.cp(File.join(ROOT, rel), dest)
     end
-    FileUtils.mkdir_p(File.join(repo_root, "licenses"))
-    Dir.glob(File.join(ROOT, "licenses/*.txt")).sort.each do |src|
-      FileUtils.cp(src, File.join(repo_root, "licenses", File.basename(src)))
+    FileUtils.cp(File.join(ROOT, "README.dist.txt"), File.join(root, "README.txt"))
+    FileUtils.mkdir_p(File.join(root, "licenses"))
+    Dir.glob(File.join(ROOT, "licenses/*.txt")).sort.each do |src_file|
+      FileUtils.cp(src_file, File.join(root, "licenses", File.basename(src_file)))
     end
   end
+  if repo_notice_resolved
+    copy_notice.call(source_root)
+    copy_notice.call(repo_root)
+  end
+  copy_notice.call(repo_root) if repo_checkout_only
 
   _o, e, st = run_cmd({}, "git", "-C", src, "init", "-q")
   abort "clean_runtime_test: git init failed: #{e}" unless st.success?
@@ -500,9 +506,12 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
                         json_component["notice_status"].start_with?("present") &&
                         json_component["release_blocker"] == false &&
                         inv["notice_resolution"] &&
+                        inv["notice_resolution"]["notice_material_root"] == "source-root" &&
                         inv["notice_resolution"]["project_license_notice"] == true &&
                         inv["notice_resolution"]["mruby_notice"] == true &&
                         inv["notice_resolution"]["bundled_json_notice"] == true &&
+                        inv["notice_resolution"]["candidate_notice_files"]["LICENSE-MIT"] ==
+                          Digest::SHA256.file(File.join(resolved[:source_root], "LICENSE-MIT")).hexdigest &&
                         inv["release_blockers"].empty?
 
   unresolved = build_inventory_fixture(File.join(dir, "unresolved").tap { |d| FileUtils.mkdir_p(d) },
@@ -611,7 +620,7 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
                                       json_license_present: false,
                                       json_references_ruby_json: true,
                                       repo_notice_resolved: true)
-  File.write(File.join(tampered[:repo_root], "LICENSE-MIT"),
+  File.write(File.join(tampered[:source_root], "LICENSE-MIT"),
              "MIT License\n\nCopyright (c) 2026 TTBC\n\n" \
              "Permission is hereby granted, free of charge\n\n" \
              "THE SOFTWARE IS PROVIDED \"AS IS\"\n")
@@ -621,8 +630,8 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
                       project_component5["license"].include?("UNRESOLVED") &&
                       project_component5["release_blocker"] == true &&
                       inv5.dig("notice_resolution", "project_license_notice") == false
-  FileUtils.cp(File.join(ROOT, "LICENSE-MIT"), File.join(tampered[:repo_root], "LICENSE-MIT"))
-  File.write(File.join(tampered[:repo_root], "licenses/mruby-MIT.txt"),
+  FileUtils.cp(File.join(ROOT, "LICENSE-MIT"), File.join(tampered[:source_root], "LICENSE-MIT"))
+  File.write(File.join(tampered[:source_root], "licenses/mruby-MIT.txt"),
              "Copyright (c) 2010- mruby developers\nPermission is hereby granted, free of charge\n")
   st6, err6, inv6 = run_inventory(tampered, dir, "inventory-tampered-mruby.json")
   mruby_components6 = inv6 ? inv6["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint", "mruby fp_uscale", "mruby packed") } : []
@@ -633,6 +642,22 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
   report("embedded inventory rejects mutated repository license texts via pinned digests",
          st5.success? && st6.success? && project_tamper_ok && mruby_tamper_ok,
          "project=#{project_tamper_ok} mruby=#{mruby_tamper_ok} err=#{(err6.lines.first || err5.lines.first)&.strip}")
+
+  checkout_only = build_inventory_fixture(File.join(dir, "checkout-only-notice").tap { |d| FileUtils.mkdir_p(d) },
+                                          mruby_notice_present: false,
+                                          json_license_present: false,
+                                          json_references_ruby_json: true,
+                                          repo_checkout_only: true)
+  st7, err7, inv7 = run_inventory(checkout_only, dir, "inventory-checkout-only.json")
+  checkout_only_ok = st7.success? && inv7 &&
+                     inv7.dig("notice_resolution", "notice_material_root") == "source-root" &&
+                     inv7.dig("notice_resolution", "project_license_notice") == false &&
+                     inv7.dig("notice_resolution", "mruby_notice") == false &&
+                     inv7.dig("notice_resolution", "candidate_notice_files", "LICENSE-MIT").nil? &&
+                     inv7["status"] == "BLOCKERS_RECORDED" &&
+                     !inv7["release_blockers"].empty?
+  report("embedded inventory notice clearance is bound to candidate source root, not checkout",
+         checkout_only_ok, "checkout_only=#{checkout_only_ok} err=#{err7.lines.first&.strip}")
 
   fake_nm_dir = File.join(dir, "fake-nm-bin")
   FileUtils.mkdir_p(fake_nm_dir)

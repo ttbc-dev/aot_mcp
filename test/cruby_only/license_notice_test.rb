@@ -14,6 +14,8 @@ require "open3"
 require "rbconfig"
 require "tmpdir"
 
+Encoding.default_external = Encoding::UTF_8
+
 ROOT = File.expand_path("../..", __dir__)
 TOOL = File.join(ROOT, "tools/notice_inventory.rb")
 FAILED = []
@@ -50,6 +52,20 @@ result_doc = File.read(File.join(ROOT, "docs/results/2026-12-24-m4-c-licensing.m
 self_test_count = self_test_out.lines.last.to_s[/: (\d+) ok \/ (\d+) bad/, 1]
 report("results doc records current notice-inventory self-test count",
        self_test_count && result_doc.include?("#{self_test_count}/#{self_test_count} self-test checks PASS"))
+
+%w[check-cruby-4.0.10.txt check-cruby-3.4.13.txt].each do |rel|
+  log = File.read(File.join(ROOT, "docs/results/2026-12-24-m4-c-licensing", rel))
+  report("committed check evidence reflects current checker: #{rel}",
+         log.include?("PASS embedded component pins structure") &&
+         log.include?("PASS self-test tools/notice_inventory.rb --self-test") &&
+         log.include?("PASS doc links") &&
+         log.include?("check: all green"))
+end
+
+c_out, c_err, c_st = Open3.capture3({ "LC_ALL" => "C", "LANG" => "C" },
+                                    RbConfig.ruby, TOOL, "--self-test", chdir: ROOT)
+report("notice_inventory self-test passes under C locale",
+       c_st.success? && (c_out + c_err).include?("36 ok / 0 bad"))
 
 %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md
    licenses/spinel-MIT.txt licenses/mruby-MIT.txt

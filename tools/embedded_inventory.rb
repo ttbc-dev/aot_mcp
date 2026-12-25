@@ -23,6 +23,8 @@ require "json"
 require "open3"
 require "tmpdir"
 
+Encoding.default_external = Encoding::UTF_8
+
 def fail!(msg)
   warn "embedded-inventory: FAIL - #{msg}"
   exit 1
@@ -116,8 +118,14 @@ EXPECTED_NOTICE_LICENSE_SHA256 = {
   "licenses/ruby-json-BSDL.txt" => "36a9a6e7347214bbba599a412617204e65bff065dcbe5c46f5cb454c80de9eb0",
   "licenses/ruby-json-LEGAL.txt" => "e888ee7fedf28a18fa722ab3fb698c4fe722b92fcbfe3d21fb338446c8edfcc7"
 }.freeze
-repo_file_text = lambda do |rel|
-  path = File.join(repo_root, rel)
+# Candidate-side notice resolution (M4-C, issue #69): notice clearance is
+# bound to the candidate source root (--source-root; the extracted package
+# tree in the clean-runtime gate), never to the --repo-root checkout. A
+# component's notice obligation is cleared only when materials in the
+# candidate tree exist with exact digests and required attribution;
+# otherwise the blocker stays.
+candidate_file_text = lambda do |rel|
+  path = File.join(source_root, rel)
   File.file?(path) ? File.read(path) : nil
 end
 has_all = lambda do |text, markers|
@@ -126,17 +134,21 @@ end
 exact_license_text = lambda do |rel, text|
   !text.nil? && Digest::SHA256.hexdigest(text) == EXPECTED_NOTICE_LICENSE_SHA256[rel]
 end
-notice_text = repo_file_text.call("NOTICE")
-readme_text = repo_file_text.call("README.md")
-provenance_text = repo_file_text.call("docs/provenance-audit.md")
-third_party_text = repo_file_text.call("THIRD_PARTY.md")
-mit_text = repo_file_text.call("LICENSE-MIT")
-apache_text = repo_file_text.call("LICENSE-APACHE")
-mruby_license_repo = repo_file_text.call("licenses/mruby-MIT.txt")
-spinel_license_repo = repo_file_text.call("licenses/spinel-MIT.txt")
-json_copying_repo = repo_file_text.call("licenses/ruby-json-COPYING.txt")
-json_bsdl_repo = repo_file_text.call("licenses/ruby-json-BSDL.txt")
-json_legal_repo = repo_file_text.call("licenses/ruby-json-LEGAL.txt")
+notice_text = candidate_file_text.call("NOTICE")
+readme_text = candidate_file_text.call("README.txt")
+if readme_text.nil? && source_root == repo_root
+  readme_text = candidate_file_text.call("README.dist.txt") ||
+                candidate_file_text.call("README.md")
+end
+provenance_text = candidate_file_text.call("THIRD_PARTY.md")
+third_party_text = candidate_file_text.call("THIRD_PARTY.md")
+mit_text = candidate_file_text.call("LICENSE-MIT")
+apache_text = candidate_file_text.call("LICENSE-APACHE")
+mruby_license_repo = candidate_file_text.call("licenses/mruby-MIT.txt")
+spinel_license_repo = candidate_file_text.call("licenses/spinel-MIT.txt")
+json_copying_repo = candidate_file_text.call("licenses/ruby-json-COPYING.txt")
+json_bsdl_repo = candidate_file_text.call("licenses/ruby-json-BSDL.txt")
+json_legal_repo = candidate_file_text.call("licenses/ruby-json-LEGAL.txt")
 project_notice_resolved =
   exact_license_text.call("LICENSE-MIT", mit_text) &&
   exact_license_text.call("LICENSE-APACHE", apache_text) &&
@@ -607,12 +619,14 @@ inventory = {
     "mruby_notice" => mruby_notice_resolved,
     "mruby_dtoa_provenance" => dtoa_notice_resolved,
     "bundled_json_notice" => json_notice_resolved,
-    "repository_notice_files" => %w[
+    "notice_material_root" => "source-root",
+    "source_root_defaulted_to_repo_root" => source_root == repo_root,
+    "candidate_notice_files" => %w[
       LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md
       licenses/spinel-MIT.txt licenses/mruby-MIT.txt
       licenses/ruby-json-COPYING.txt licenses/ruby-json-BSDL.txt
       licenses/ruby-json-LEGAL.txt
-    ].to_h { |rel| p = File.join(repo_root, rel); [rel, File.file?(p) ? sha.call(p) : nil] }
+    ].to_h { |rel| p = File.join(source_root, rel); [rel, File.file?(p) ? sha.call(p) : nil] }
   },
   "release_blockers" => release_blockers,
   "status" => release_blockers.empty? ? "PASS" : "BLOCKERS_RECORDED"

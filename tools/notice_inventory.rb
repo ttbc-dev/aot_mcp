@@ -27,6 +27,10 @@ require "open3"
 require "rbconfig"
 require "tmpdir"
 
+# Legal/notice texts contain UTF-8 (em dashes); explicit external encoding
+# keeps marker checks identical under C/POSIX CI locales.
+Encoding.default_external = Encoding::UTF_8
+
 ROOT = File.expand_path("..", __dir__)
 
 EXPECTED_PROJECT_LICENSE_FILES = {
@@ -144,7 +148,7 @@ THIRD_PARTY_MARKERS = [
 EXPECTED_NOTICE_SHA256 = {
   "NOTICE" => "a1db07f0863c619ad4edcedd19a2151b5c0fc436b951a58e2282439af89a8f53",
   "THIRD_PARTY.md" => "9eff41aa75581947fa7bfca6a3b807cb1e3e74cd1f9f535f995ff340532e4c4d",
-  "README.md" => "2c5292e373fb56a0120ca6449b93319b21264f2019c1acb709974919f36ed274",
+  "README.md" => "7422d7470f7cf764e00dd4dc22669653103032546a2485a19638dc929f86180c",
   "README.dist.txt" => "0f276261998070918d8866e774c7610250fd0ba194e23a620ab97b9267f10c53",
   "CONTRIBUTING.md" => "531d71f60eefe3f77573cf916b1f97e0f9308de9183cbefd0a7d4840e60ee250",
   "AGENTS.md" => "ff317c5b08a4e9db6f0a21daf5249f431fbe27447171dbf5c50945fd22e98a47",

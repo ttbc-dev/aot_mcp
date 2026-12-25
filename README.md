@@ -55,9 +55,10 @@ adding an interpreter that supports `eval`, `define_method`,
 `method_missing`, `binding`, `autoload` and gem directory lookup. The
 2026-12-25 re-verification recorded that the official `mcp` gem 1.10.0
 and 1.13.1 do run under the Fluxpinel interpreter with one
-application-side `Psych::TreeBuilder` stub class (SDK unmodified) —
-stdio `initialize`, `tools/list`, `tools/call`, `define_tool` and
-`server/discover` were verified — while skills (SEP-2640) remain
+application-side `Psych::TreeBuilder` stub class (SDK unmodified):
+stdio `initialize`, `tools/list` and `tools/call` were verified on both
+versions, with `define_tool` echo and `server/discover` verified on
+1.13.1 — while skills (SEP-2640) remain
 unusable on Fluxpinel's reduced `psych`, which has no `Psych.parse`,
 `TreeBuilder` or `Nodes` (source inspection; the skills runtime path was
 not exercised). Spinel AOT still cannot compile the official
