@@ -1,10 +1,10 @@
 dist-verify: artifact
   tarball: build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz
-  tarball sha256: 95d9be6b0fd7531f4590deab3be690a0994959f3f9e5870807770ae76de8d4e5 (1166552 bytes)
+  tarball sha256: 4ddf9277bc065cb573b3b016783eaec8c15abbc425f04a0c507eec6627b9319a (1166552 bytes)
   binary sha256:  7d53645fbada6d30b6521d59e3071d065769edb72ba77801fabeddeebab66c97 (2757696 bytes)
   source tree sha256: 021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2
 == build-manifest ==
-dist-manifest-check: PASS (artifact mcp-example-server-0.0.0-darwin-arm64, binary 7d53645fbada…, commit eee600faba60, spinel 22e958201836)
+dist-manifest-check: PASS (artifact mcp-example-server-0.0.0-darwin-arm64, binary 7d53645fbada…, commit 8463b0333f12, spinel 22e958201836)
 -- build-manifest: PASS
 == inspect ==
 == contents (tar -tzf) ==
@@ -58,7 +58,7 @@ mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server
 == contents whitelist (anchored at mcp-example-server-0.0.0-darwin-arm64/) ==
 whitelist: ok
 == notice inventory ==
-notice-inventory: PASS (package /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/tmp.AyFQujUmJY/mcp-example-server-0.0.0-darwin-arm64)
+notice-inventory: PASS (package /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/tmp.hpZQYhzq8K/mcp-example-server-0.0.0-darwin-arm64)
 == sizes ==
 tarball_bytes=1166552
 binary_bytes=2757696

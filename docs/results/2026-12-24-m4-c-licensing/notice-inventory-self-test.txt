@@ -1,4 +1,4 @@
-  ok   source fixture passes — notice-inventory: PASS (source /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/notice-inventory-selftest20261225-46782-wof6ny/root)
+  ok   source fixture passes — notice-inventory: PASS (source /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/notice-inventory-selftest20261225-46309-j06vyn/root)
   ok   source negative control: missing LICENSE-MIT
   ok   source negative control: mutated mruby license text
   ok   source negative control: missing NOTICE mruby attribution
@@ -6,8 +6,9 @@
   ok   source negative control: README missing either-license wording
   ok   source negative control: CONTRIBUTING missing inbound license
   ok   source negative control: provenance audit missing sp_json.c
+  ok   source negative control: provenance audit misclassifies upstream license texts
   ok   source negative control: unexpected license file
-  ok   package fixture passes — notice-inventory: PASS (package /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/notice-inventory-selftest20261225-46782-wof6ny/package)
+  ok   package fixture passes — notice-inventory: PASS (package /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/notice-inventory-selftest20261225-46309-j06vyn/package)
   ok   package negative control: missing BSDL
   ok   package negative control: mutated NOTICE
-notice-inventory self-test: 12 ok / 0 bad
+notice-inventory self-test: 13 ok / 0 bad

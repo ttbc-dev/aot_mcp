@@ -1,14 +1,14 @@
 {
   "schema": "ruby-mcp-dist-manifest/1",
   "kind": "build",
-  "recorded_at": "2026-12-25T07:42:36Z",
+  "recorded_at": "2026-12-25T08:06:16Z",
   "artifact": {
     "name": "mcp-example-server-0.0.0-darwin-arm64",
     "version": "0.0.0",
     "version_source": "lib/ruby_mcp/version.rb RubyMCP::VERSION"
   },
   "source": {
-    "git_commit": "eee600faba60fa4bff273f0df1ee0eb4e6be9fba",
+    "git_commit": "8463b0333f125d14802c9ba5082da0eec95ac32a",
     "tree_clean": true,
     "server_source": "examples/stdio_server.rb",
     "library_sources": "lib/**/*.rb",
