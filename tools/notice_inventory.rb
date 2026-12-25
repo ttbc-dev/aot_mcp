@@ -157,8 +157,15 @@ EXPECTED_NOTICE_SHA256 = {
   "docs/embedded-component-inventory.md" => "6d02387bbd3424b0fd23f32e2f64d0d64dc6abe1aaea5bb08de2dcf3b411c18a",
   "docs/decisions/0007-project-license-and-redistribution.md" => "75df2c59fc4c3cf34c02a5bda2a1fb69ce9f97316bbdb726c49c7c0df00f75f0",
   "docs/m4-release-contract.md" => "54f18db44c84978e6d8db53b824b91ff7124cc988dd2ddc330b9fadbd87729c6",
+  "docs/roadmap.md" => "da262a71b83f6c4866373d6b717422cd0cded097ef38b55d6128aa8691932689",
   "README.txt" => "0f276261998070918d8866e774c7610250fd0ba194e23a620ab97b9267f10c53"
 }.freeze
+
+ROADMAP_MARKERS = [
+  "#69 resolved",
+  "not a license blocker",
+  "M4-C"
+].freeze
 
 AGENTS_MARKERS = [
   "Working agreement",
@@ -265,7 +272,8 @@ FORBIDDEN_LIVING_TEXT = [
   "pending #69",
   "#69 work and still open",
   "implementation still via #68/",
-  "when CONTRIBUTING is revised in #71"
+  "when CONTRIBUTING is revised in #71",
+  "embedded license/notice obligations and build-path metadata remain"
 ].freeze
 
 class Checker
@@ -443,11 +451,12 @@ class Checker
     check_pinned_notice_file(root, "CONTRIBUTING.md", CONTRIBUTING_MARKERS)
     check_pinned_notice_file(root, "AGENTS.md", AGENTS_MARKERS)
     check_pinned_notice_file(root, "docs/m4-release-contract.md", CONTRACT_MARKERS)
+    check_pinned_notice_file(root, "docs/roadmap.md", ROADMAP_MARKERS)
     %w[
       README.md README.dist.txt CONTRIBUTING.md AGENTS.md NOTICE docs/licensing.md
       docs/provenance-audit.md docs/embedded-component-inventory.md
       docs/decisions/0007-project-license-and-redistribution.md
-      docs/m4-release-contract.md
+      docs/m4-release-contract.md docs/roadmap.md
     ].each { |rel| check_forbidden(root, rel) }
   end
 
@@ -521,7 +530,7 @@ def self_test
       CONTRIBUTING.md AGENTS.md
       docs/licensing.md docs/provenance-audit.md docs/embedded-component-inventory.md
       docs/decisions/0007-project-license-and-redistribution.md
-      docs/m4-release-contract.md docs/pins/toolchain.json
+      docs/m4-release-contract.md docs/roadmap.md docs/pins/toolchain.json
     ].each do |rel|
       FileUtils.mkdir_p(File.dirname(File.join(src, rel)))
       FileUtils.cp(File.join(ROOT, rel), File.join(src, rel))
@@ -620,6 +629,11 @@ def self_test
       "marker-preserving licensing drift" => ->(r) {
         p = File.join(r, "docs/licensing.md")
         File.write(p, File.read(p) + "\nCommercial use prohibited.\n")
+      },
+      "stale roadmap license blocker wording" => ->(r) {
+        p = File.join(r, "docs/roadmap.md")
+        File.write(p, File.read(p).gsub("#69 resolved\nthe embedded license/notice obligations (see M4 evidence status below);\nbuild-host path metadata in compiled binary strings remains a carried\n#70/#73 public-surface item, not a license blocker.",
+                                        "unresolved\nembedded license/notice obligations and build-path metadata remain\nexplicit M4 release blockers."))
       }
     }
     mutations.each do |label, mutate|

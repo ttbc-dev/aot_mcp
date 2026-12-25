@@ -138,9 +138,11 @@ Linux x86-64) from one source revision `fba0d61` (same source tree
 `021212ef…`), joining 62 required gate cases + native product-test
 reports per target; see [results/2026-12-23-m3-readiness.md](results/2026-12-23-m3-readiness.md).
 The maintainer-accepted synchronous execution limitation is a recorded
-support limit; #79 removed the lifetime completed-ID cap; unresolved
-embedded license/notice obligations and build-path metadata remain
-explicit M4 release blockers. No tag, release, license adoption, API
+support limit; #79 removed the lifetime completed-ID cap; #69 resolved
+the embedded license/notice obligations (see M4 evidence status below);
+build-host path metadata in compiled binary strings remains a carried
+#70/#73 public-surface item, not a license blocker. No tag, release,
+license adoption, API
 freeze or repository visibility change occurred. M4 hand-off scope,
 candidate verification commands and blockers are recorded in that
 result doc; M4 open issues are #67–#73.

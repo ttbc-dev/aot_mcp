@@ -54,16 +54,33 @@ report("results doc records current notice-inventory self-test count",
        self_test_count && result_doc.include?("#{self_test_count}/#{self_test_count} self-test checks PASS"))
 
 inventory_evidence = JSON.parse(File.read(File.join(ROOT, "docs/results/2026-12-24-m4-c-licensing/embedded-inventory.json")))
+candidate_notice_files = inventory_evidence.dig("notice_resolution", "candidate_notice_files") || {}
+expected_notice = {
+  "LICENSE-MIT" => ["LICENSE-MIT"],
+  "LICENSE-APACHE" => ["LICENSE-APACHE"],
+  "NOTICE" => ["NOTICE"],
+  "README.txt" => ["README.dist.txt"],
+  "THIRD_PARTY.md" => ["THIRD_PARTY.md"],
+  "licenses/spinel-MIT.txt" => ["licenses/spinel-MIT.txt"],
+  "licenses/mruby-MIT.txt" => ["licenses/mruby-MIT.txt"],
+  "licenses/ruby-json-COPYING.txt" => ["licenses/ruby-json-COPYING.txt"],
+  "licenses/ruby-json-BSDL.txt" => ["licenses/ruby-json-BSDL.txt"],
+  "licenses/ruby-json-LEGAL.txt" => ["licenses/ruby-json-LEGAL.txt"]
+}
 report("committed embedded inventory evidence uses distinct candidate source root",
        inventory_evidence.dig("notice_resolution", "notice_material_root") == "source-root" &&
-       inventory_evidence.dig("notice_resolution", "source_root_defaulted_to_repo_root").nil? &&
-       inventory_evidence.dig("notice_resolution", "candidate_notice_files", "LICENSE-MIT") ==
-         Digest::SHA256.file(File.join(ROOT, "LICENSE-MIT")).hexdigest &&
-       inventory_evidence.dig("notice_resolution", "candidate_notice_files", "README.txt") ==
-         Digest::SHA256.file(File.join(ROOT, "README.dist.txt")).hexdigest &&
+       candidate_notice_files.keys.sort == expected_notice.keys.sort &&
+       expected_notice.all? do |rel, source_rel|
+         candidate_notice_files[rel] == Digest::SHA256.file(File.join(ROOT, source_rel.first)).hexdigest
+       end &&
        inventory_evidence["status"] == "PASS" && inventory_evidence["release_blockers"] == [] &&
        result_doc.include?('--source-root "$candidate"') &&
        !result_doc.include?("--source-root ."))
+
+report("roadmap records #69 license/notice resolution and carried metadata item",
+       (roadmap = File.read(File.join(ROOT, "docs/roadmap.md"))).include?("#69 resolved") &&
+       roadmap.include?("not a license blocker") &&
+       !roadmap.include?("embedded license/notice obligations and build-path metadata remain"))
 
 %w[check-cruby-4.0.10.txt check-cruby-3.4.13.txt].each do |rel|
   log = File.read(File.join(ROOT, "docs/results/2026-12-24-m4-c-licensing", rel))
@@ -77,7 +94,7 @@ end
 c_out, c_err, c_st = Open3.capture3({ "LC_ALL" => "C", "LANG" => "C" },
                                     RbConfig.ruby, TOOL, "--self-test", chdir: ROOT)
 report("notice_inventory self-test passes under C locale",
-       c_st.success? && (c_out + c_err).include?("36 ok / 0 bad"))
+       c_st.success? && (c_out + c_err).include?("#{self_test_count} ok / 0 bad"))
 
 %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md
    licenses/spinel-MIT.txt licenses/mruby-MIT.txt
