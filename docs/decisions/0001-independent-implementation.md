@@ -26,8 +26,9 @@ directory lookup:
 
 - The official `mcp` gem 1.10.0 and 1.13.1 run under the Fluxpinel
   interpreter with a single application-side `Psych::TreeBuilder` stub
-  class (SDK unmodified): stdio `initialize`, `tools/list`, `tools/call`,
-  `define_tool` and `server/discover` were verified. Skills (SEP-2640)
+  class (SDK unmodified): stdio `initialize`, `tools/list` and `tools/call`
+  were verified on both versions, with `define_tool` echo and
+  `server/discover` verified on 1.13.1. Skills (SEP-2640)
   remain unusable on Fluxpinel's reduced `psych`, which has no
   `Psych.parse`, `TreeBuilder` or `Nodes` (source inspection; the skills
   runtime path was not exercised).

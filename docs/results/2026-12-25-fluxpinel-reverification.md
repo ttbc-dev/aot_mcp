@@ -17,9 +17,7 @@ toolchain pin: `docs/pins/toolchain.json` remains Spinel
 
 - Date, host: 2026-12-25, macOS arm64 (Darwin 25.6.0, aarch64-darwin).
   The original investigation ran in the scratch environment
-  `/tmp/fp-invest`
-  (`~/Documents/spinel/mcp-sdk-spinel-investigation-2026-12-25.md`,
-  outside this repository). Log provenance: build/artifact logs
+  `/tmp/fp-invest`. Log provenance: build/artifact logs
   (`fluxpinel-version.txt`, `fluxpinel-build.log`, `fluxpinel-libs.log`,
   `xpin-compile-1.10.0-*.log`, `binary-sizes.txt`,
   `rmcp-clean-runtime.log`, `embedded-binary-1.10.0-shimbin.log`) come
@@ -106,6 +104,7 @@ GEM_HOME_110=/tmp/fp-invest/gemhome110
 GEM_HOME_113=/tmp/fp-invest/gemhome113
 MCP_SDK_131=/Users/shin/src-jj/github.com/modelcontextprotocol/ruby-sdk
 RMCP=/tmp/fp-invest/rmcp
+FLUXPINEL_PROJECT=/tmp/fp-invest/fluxpinel
 
 # Fluxpinel/Spinel build provenance (captured in logs/spinel-revision.txt)
 "$FLUXPINEL" --version
@@ -152,23 +151,25 @@ GEM_HOME="$GEM_HOME_110" GEM_PATH="$GEM_HOME_110" \
 # xpin compile --select fallback builds (interpreter-embedded binary).
 # The scratch Fluxpinel project's proj/minimal_110.rb and
 # proj/server_shim_110.rb are copies of the tracked inputs above.
-GEM_HOME="$GEM_HOME_110" GEM_PATH="$GEM_HOME_110" \
-  ./build/xpin compile --select proj/minimal_110.rb -o proj/minbin
-GEM_HOME="$GEM_HOME_110" GEM_PATH="$GEM_HOME_110" \
-  ./build/xpin compile --select proj/server_shim_110.rb -o proj/shimbin
+(cd "$FLUXPINEL_PROJECT" && \
+  GEM_HOME="$GEM_HOME_110" GEM_PATH="$GEM_HOME_110" \
+  ./build/xpin compile --select proj/minimal_110.rb -o proj/minbin)
+(cd "$FLUXPINEL_PROJECT" && \
+  GEM_HOME="$GEM_HOME_110" GEM_PATH="$GEM_HOME_110" \
+  ./build/xpin compile --select proj/server_shim_110.rb -o proj/shimbin)
 
 # Embedded binary in a clean environment
 env -i HOME=/tmp/fp-invest PATH=/usr/bin:/bin \
-  /tmp/fp-invest/fluxpinel/proj/shimbin < "$INPUTS/call100.txt"
+  "$FLUXPINEL_PROJECT/proj/shimbin" < "$INPUTS/call100.txt"
 
 # ruby-mcp example via xpin compile --select (dry-run proves no interpreter),
 # then clean-environment smoke
-(cd /tmp/fp-invest/fluxpinel && \
+(cd "$FLUXPINEL_PROJECT" && \
   PATH="$HOME/.local/share/mise/installs/ruby/4.0.10/bin:$PATH" \
-  RUBYLIB=/tmp/fp-invest/fluxpinel/deps/libs/prism/lib \
+  RUBYLIB="$FLUXPINEL_PROJECT/deps/libs/prism/lib" \
   ./build/xpin compile --select --dry-run "$RMCP/examples/stdio_server.rb" && \
   PATH="$HOME/.local/share/mise/installs/ruby/4.0.10/bin:$PATH" \
-  RUBYLIB=/tmp/fp-invest/fluxpinel/deps/libs/prism/lib \
+  RUBYLIB="$FLUXPINEL_PROJECT/deps/libs/prism/lib" \
   ./build/xpin compile --select "$RMCP/examples/stdio_server.rb" \
   -o "$RMCP/rmcp_server")
 env -i HOME=/tmp/fp-invest PATH=/usr/bin:/bin \
@@ -247,8 +248,9 @@ Notes:
 - Proven on macOS arm64: the official `mcp` gem 1.10.0 and 1.13.1 run
   under the Fluxpinel interpreter with one application-side
   `Psych::TreeBuilder` stub (SDK unmodified) for the stdio tool-server
-  path (`initialize`, `tools/list`, `tools/call`, `define_tool` echo,
-  `server/discover`); Spinel AOT still rejects the SDK at
+  path: `initialize`, `tools/list` and `tools/call` were verified on
+  both versions, and `define_tool` echo and `server/discover` on 1.13.1;
+  Spinel AOT still rejects the SDK at
   `regexp_parser` 2.13.4 `construct.rb:23`; `xpin compile --select`
   falls back to an interpreter-embedded binary that fails at runtime
   with `MCP::ResultType`; ruby-mcp's example builds interpreter-free at
