@@ -32,11 +32,16 @@ issue was filed.
 - Toolchain identities (recorded by invocation, not committed as new
   pins; [docs/pins/toolchain.json](../pins/toolchain.json) is unchanged):
   - Fluxpinel: `fluxpinel 1` (`VERSION=1`, no semver), checkout build
-    `/tmp/fp-invest/fluxpinel/build/xpin` built 2026-12-25 11:09;
-    `xpin -v` reports `fluxpinel 1 (spinel bfdaf3511, ruby 4.0.10)
-    [aarch64-darwin]`.
-  - Spinel bundled in the evaluated Fluxpinel: worktree checkout at
-    `bfdaf3511fd4af68be24f3a923932a76c002feee`
+    `/tmp/fp-invest/fluxpinel/build/xpin` built 2026-12-25 11:09 from a
+    copy of the `fluxpinel/` subtree of Spinel worktree commit
+    `bfdaf3511fd4af68be24f3a923932a76c002feee` (2026-12-25 07:41 +0900,
+    `fluxpinel/VERSION` = `1`); `xpin -v` reports `fluxpinel 1 (spinel
+    bfdaf3511, ruby 4.0.10) [aarch64-darwin]`. No standalone Fluxpinel
+    release archive or archive SHA256 was produced or recorded for this
+    ephemeral checkout build, so the Fluxpinel side is **not** a pinned
+    release identity (see Unverified or not measured).
+  - Spinel bundled in the evaluated Fluxpinel: the same worktree
+    checkout at `bfdaf3511fd4af68be24f3a923932a76c002feee`
     (`spinel 2026.12.22+2685 (bfdaf3511f) [apple clang 21.0.0 (cc)]`).
     This is not ruby-mcp's pinned Spinel and not Spinel `origin/master`.
   - ruby-mcp pinned Spinel: `22e9582018369e9156ac36a2ccf599dede7916c3`
@@ -60,37 +65,56 @@ issue was filed.
   empty and the prism gem directory was not in the load path.
   `xpin compile` still unconditionally runs `require "prism"` via
   `lib/fluxpinel/xpin/gems.rb`, so the evaluated commands set
-  `RUBYLIB=.../fluxpinel/deps/libs/prism/lib`. This is an artifact of
+  `RUBYLIB=/tmp/fp-invest/fluxpinel/deps/libs/prism/lib`. This is an artifact of
   the ephemeral checkout build and is listed under Unverified items for
   a proper install.
 - Evaluation environments were ephemeral and are not committed; raw
   transcripts were not preserved as tracked evidence files. The
   observations below are recorded in this document (itself tracked);
   the evidence paths cite the tracked repository inputs and comparison
-  artifacts referenced by each check. Exact commands (representative):
+  artifacts referenced by each check. Exact commands as executed in the
+  ephemeral environments (paths are the recorded throwaway locations; no
+  placeholders stand in for output paths):
 
   ```sh
+  # source copy used for the evaluation (revision 9d29250)
+  mkdir -p /tmp/xpin-eval/rmcp
+  git archive 9d29250a706a09df8a5686b443509f517af00504 lib examples \
+    | tar -x -C /tmp/xpin-eval/rmcp
+
   # xpin compile from the ephemeral Fluxpinel checkout build
   cd /tmp/xpin-eval/rmcp
   export RUBYLIB=/tmp/fp-invest/fluxpinel/deps/libs/prism/lib
-  /tmp/fp-invest/fluxpinel/build/xpin compile --select --dry-run examples/stdio_server.rb
-  /tmp/fp-invest/fluxpinel/build/xpin compile examples/stdio_server.rb -o OUT
-  /tmp/fp-invest/fluxpinel/build/xpin compile --select examples/stdio_server.rb -o OUT
+  XPIN=/tmp/fp-invest/fluxpinel/build/xpin
+  "$XPIN" compile --select --dry-run examples/stdio_server.rb
+  "$XPIN" compile examples/stdio_server.rb -o /tmp/xpin-eval/rmcp_server_nosel
+  "$XPIN" compile --select examples/stdio_server.rb -o /tmp/xpin-eval/rmcp_server_sel
+  "$XPIN" compile examples/stdio_server.rb -o /tmp/xpin-eval/rmcp_same_bin
+  "$XPIN" compile --select examples/stdio_server.rb -o /tmp/xpin-eval/rmcp_same_bin
+  "$XPIN" compile examples/stdio_server.rb -o /tmp/xpin-eval/same_path_bin
+  "$XPIN" compile examples/stdio_server.rb -o /tmp/xpin-eval/same_path_bin  # repeat
 
-  # direct Spinel comparison (pinned and Fluxpinel worktree builds)
-  "$HOME/.local/spinel-master-22e95820/bin/spinel" \
-    examples/stdio_server.rb -I lib -o OUT
-  .../fix-safe-nav-priority-nil/bin/spinel \
-    examples/stdio_server.rb -I lib -o OUT
+  # direct Spinel comparison (Fluxpinel worktree and ruby-mcp pin builds)
+  WORKTREE_SPINEL="$HOME/.herdr/worktrees/spinel/fix-safe-nav-priority-nil/bin/spinel"
+  PINNED_SPINEL="$HOME/.local/spinel-master-22e95820/bin/spinel"
+  "$WORKTREE_SPINEL" examples/stdio_server.rb -I lib -o /tmp/xpin-eval/new_out
+  "$WORKTREE_SPINEL" examples/stdio_server.rb -I lib -o /tmp/xpin-eval/same_path_bin
+  "$PINNED_SPINEL" examples/stdio_server.rb -I lib -o /tmp/xpin-eval/pinned_out
+  "$PINNED_SPINEL" examples/stdio_server.rb -o /tmp/xpin-eval/pinned_noI
 
-  # clean-runtime session from an empty directory outside the checkout
+  # output-path determinism probes
+  "$XPIN" compile examples/stdio_server.rb -o /tmp/xpin-eval/pathA
+  "$XPIN" compile examples/stdio_server.rb -o /tmp/xpin-eval/pathBB
+
+  # clean-runtime session (binary copied to /tmp/xpin-eval/clean as mcp-example-server)
   env -i HOME=/tmp/xpin-eval/clean PATH=/usr/bin:/bin \
-    ./mcp-example-server < examples/stdio_server/session.jsonl
+    /tmp/xpin-eval/clean/mcp-example-server \
+    < /tmp/xpin-eval/rmcp/examples/stdio_server/session.jsonl
 
   # Linux x86-64 direct Spinel only (xpin compile NOT RUN)
-  spinel examples/stdio_server.rb -I lib -o /tmp/rmcp-eval/server
+  /home/spinel/spinel/bin/spinel examples/stdio_server.rb -I lib -o /tmp/rmcp-eval/server
   env -i HOME=/tmp/rmcp-eval PATH=/usr/bin:/bin /tmp/rmcp-eval/server \
-    < examples/stdio_server/session.jsonl
+    < /tmp/rmcp-eval/examples/stdio_server/session.jsonl
   ```
 
 ## Observations
@@ -106,21 +130,28 @@ issue was filed.
   compiled binary contains no interpreter. `xpin compile` is a thin
   wrapper in this case. With the same source revision, absolute source
   path, Spinel build and output path, its output is **byte-identical**
-  to direct `spinel examples/stdio_server.rb -o OUT`; `--select` is a
+  to direct `spinel examples/stdio_server.rb -I lib -o /tmp/xpin-eval/same_path_bin`;
+  `--select` is a
   no-op for this program (same bytes and same stderr with and without
   it).
 
-| Check | Expected | Actual | Result | Evidence path |
+Each row below names the exact output path used for that run: hashes
+from different output paths are not comparable (see Determinism).
+
+| Check (run / output path) | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
-| `xpin compile` of reference server (no `--select`) | pure Spinel binary, no interpreter | 3,033,584 bytes, SHA256 `2ba94c2f…d1a9b`; stderr only `examples/stdio_server.rb -> OUT` | PASS | recorded in this document; source [examples/stdio_server.rb](../../examples/stdio_server.rb) |
-| `xpin compile --select` (same output path as no-`--select`) | if `--select` changes anything, different bytes/time | 3,033,584 bytes; both SHA256 `2936c10b…870bf`; stderr identical — byte-identical, no extra Spinel run | PASS (no-op) | recorded in this document |
-| Direct Spinel `bfdaf3511f` (same output path as `xpin`) | same bytes as `xpin compile` | 3,033,584 bytes, SHA256 `71823e88…8a9` — matches `xpin compile` exactly | PASS | recorded in this document |
-| Direct Spinel `bfdaf3511f`, other output path | size comparable to `xpin` | 3,033,576 bytes, SHA256 `dcefcd7e…c1cf` | PASS | recorded in this document |
-| Direct Spinel pinned `22e95820` (fresh build) | pinned build size near existing artifact | 2,741,160 bytes (with or without `-I lib`), SHA256 `c824af5e…09cb` / `e2adc55d…1b7f5` (path-dependent) | PASS | [toolchain.json](../pins/toolchain.json), recorded size in this document |
-| Existing tracked distribution artifact (manifest source `20e410a`) | reference size | 2,741,200 bytes, SHA256 `bc49da1d…ec1dd` | reference | [2026-12-22 m3-b distribution](2026-12-22-m3-b-distribution.md) |
-| Size difference `xpin` vs pinned | attribute to xpin wrapper or Spinel version | 3,033,584 − 2,741,200 = +292,384 bytes (+10.7%); direct `bfdaf3511f` is also 3,033,584, so difference is Spinel version, xpin adds 0 bytes | PASS | recorded in this document |
+| `xpin compile` no `--select` → `/tmp/xpin-eval/rmcp_server_nosel` | pure Spinel binary, no interpreter | 3,033,584 bytes, SHA256 `2ba94c2f…d1a9b`; stderr only `examples/stdio_server.rb -> /tmp/xpin-eval/rmcp_server_nosel` | PASS | recorded in this document; source [examples/stdio_server.rb](../../examples/stdio_server.rb) |
+| `xpin compile --select` → `/tmp/xpin-eval/rmcp_server_sel` (different output path) | same size class; result independent of output path | 3,033,584 bytes, SHA256 `e9ca9022…6da3e`; stderr only the one-line status | PASS | recorded in this document |
+| `xpin compile` with and without `--select`, same output path `/tmp/xpin-eval/rmcp_same_bin` | if `--select` changes anything, different bytes/time | 3,033,584 bytes; both runs SHA256 `2936c10b…870bf`; stderr identical — byte-identical, no extra Spinel run | PASS (no-op) | recorded in this document |
+| `xpin compile` repeated, output `/tmp/xpin-eval/same_path_bin` | repeated run deterministic | 3,033,584 bytes; both runs SHA256 `71823e88…8a9` | PASS | recorded in this document |
+| Direct Spinel `bfdaf3511f` `-I lib` → `/tmp/xpin-eval/new_out` (other output path) | size comparable to `xpin` | 3,033,576 bytes, SHA256 `dcefcd7e…c1cf` | PASS | recorded in this document |
+| Direct Spinel `bfdaf3511f` `-I lib` → `/tmp/xpin-eval/same_path_bin` (same output path as `xpin`) | same bytes as `xpin compile` at this path | 3,033,584 bytes, SHA256 `71823e88…8a9` — matches the `xpin compile` run at `/tmp/xpin-eval/same_path_bin` exactly | PASS | recorded in this document |
+| Direct Spinel pinned `22e95820` `-I lib` → `/tmp/xpin-eval/pinned_out` | pinned build size near existing artifact | 2,741,160 bytes, SHA256 `c824af5e…09cb` | PASS | [toolchain.json](../pins/toolchain.json), recorded in this document |
+| Direct Spinel pinned `22e95820` without `-I` → `/tmp/xpin-eval/pinned_noI` | `-I` does not change the result | 2,741,160 bytes, SHA256 `e2adc55d…1b7f5` | PASS | [toolchain.json](../pins/toolchain.json), recorded in this document |
+| Existing candidate distribution binary identity (M3-D, manifest source `20e410a`) | reference size | 2,741,200 bytes, SHA256 `bc49da1d…ec1dd` | reference | [2026-12-23 M3-D wire parity](2026-12-23-m3-d-wire-parity.md), [package manifest](2026-12-23-m3-d-wire-parity/package-manifest.json) |
+| Size difference `xpin` vs pinned | attribute to xpin wrapper or Spinel version | 3,033,584 − 2,741,200 = +292,384 bytes (+10.7%); direct `bfdaf3511f` at `/tmp/xpin-eval/same_path_bin` is also 3,033,584, so difference is Spinel version, xpin adds 0 bytes | PASS | recorded in this document |
 | `xpin compile --select --dry-run` | report pure-compilable without building | stdout `xpin: spinel compiles examples/stdio_server.rb, and the binary has no interpreter`, exit 0 | PASS | recorded in this document |
-| `--select` implementation path | select-specific follow-up run | source and measurement agree: on compile success `xpin` returns before the select/interpreter path; `--select`/no-`--select` byte-identical and same stderr | PASS (observed) | recorded in this document |
+| `--select` implementation path | select-specific follow-up run | source and measurement agree: on compile success `xpin` returns before the select/interpreter path; `--select`/no-`--select` at the same output path are byte-identical with identical stderr | PASS (observed) | recorded in this document |
 
 Timing values were single-shot on heavily loaded hosts (local load ~5,
 Linux ~10) and varied widely (for example 6.7 s to 23.9 s for the same
@@ -143,8 +174,8 @@ class of build); they are **not** used to claim a build-time advantage.
 
 ### Clean runtime, dependencies and schemas
 
-`env -i HOME=... PATH=/usr/bin:/bin` from an empty directory outside
-the checkout with only the binary present:
+`env -i HOME=/tmp/xpin-eval/clean PATH=/usr/bin:/bin` from an empty
+directory outside the checkout with only the binary present:
 
 | Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
@@ -153,21 +184,29 @@ the checkout with only the binary present:
 | Invalid input | parse/tool errors without crashing | `not json` → `{"jsonrpc":"2.0","error":{"code":-32700,"message":"Parse error"}}`; unknown tool → `-32602 Invalid params`; exit 0 and session continues | PASS | recorded in this document |
 | Sibling schema files | none required next to binary | no sibling files needed; schemas are Ruby source (`lib/ruby_mcp/schema/*.rb`, payload schemas) compiled into the binary; no runtime `File.read`/`Dir` in `lib/` | PASS | [examples/stdio_server.rb](../../examples/stdio_server.rb), recorded in this document |
 | macOS shared libraries (`otool -L`) | libSystem allowlist only | xpin, pinned, existing distribution binary all Mach-O 64-bit arm64 with only `/usr/lib/libSystem.B.dylib`; all ad-hoc linker-signed (`flags=0x20002(adhoc,linker-signed)`, `Signature=adhoc`) | PASS | [m3-distribution-contract.md](../m3-distribution-contract.md) §Clean runtime, recorded in this document |
-| `xpin compile` manifest/compile log | parity with existing package manifest needs | none emitted: no manifest, no compile log; success stderr is only Spinel's one-line `FILE -> OUT`; temp logs are deleted | FAIL (for drop-in packaging; bounded) | [tools/package.sh](../../tools/package.sh), recorded in this document |
+| `xpin compile` manifest/compile log | parity with existing package manifest needs | none emitted: no manifest, no compile log; success stderr is only Spinel's one-line input-to-output status; temp logs are deleted | FAIL (for drop-in packaging; bounded) | [tools/package.sh](../../tools/package.sh), recorded in this document |
 
 ### Determinism and reproducibility
 
-- Same source absolute path + same output path: repeated `xpin compile`
-  runs produce the same SHA256 (`71823e88…8a9`).
-- Same source + same output path: direct Spinel and `xpin compile`
-  agree (`71823e88…8a9`). `xpin` does not change bytes.
-- Changing only the output path changes `LC_UUID` (observed UUIDs
-  `8B43D0CD-…` vs `B2EEE9D7-…`) and the SHA256; observed sizes were
-  usually equal (3,033,576) but differed by 8 bytes for another output
-  path (3,033,584), i.e. path-dependent metadata/layout.
-- Changing the source tree copy path changed the embedded absolute
-  paths and the SHA256 (`0ebae83a…` vs `7751b6d8…` with the same output
-  path).
+- Same source absolute path `/tmp/xpin-eval/rmcp` and output path
+  `/tmp/xpin-eval/same_path_bin`: repeated `xpin compile` runs produce
+  the same SHA256 (`71823e88…8a9`, 3,033,584 bytes).
+- Same source and same output path `/tmp/xpin-eval/same_path_bin`:
+  direct Spinel `bfdaf3511f` and `xpin compile` agree
+  (`71823e88…8a9`). `xpin` does not change bytes. The cross-hash values
+  in the identity table (`2ba94c2f…`, `e9ca9022…`, `2936c10b…`) are
+  runs with different output paths (`rmcp_server_nosel`,
+  `rmcp_server_sel`, `rmcp_same_bin`) and are not expected to match
+  each other; the two runs at the same path (`rmcp_same_bin`) agree
+  (`2936c10b…`), as do the runs at `same_path_bin` (`71823e88…`).
+- Changing only the output path changes `LC_UUID` (`/tmp/xpin-eval/pathA`
+  vs `/tmp/xpin-eval/pathBB` gave `8B43D0CD-…` vs `B2EEE9D7-…` and
+  different SHA256s; both 3,033,576 bytes) and can shift size by 8
+  bytes for another output path (for example `/tmp/xpin-eval/rmcp_server_nosel`
+  was 3,033,584 bytes), i.e. path-dependent metadata/layout.
+- Changing the source tree copy path (`/tmp/xpin-eval/rmcp` vs
+  `/tmp/xpin-eval/rmcp2`, same output path) changed the embedded
+  absolute paths and the SHA256 (`7751b6d8…` vs `0ebae83a…`).
 - Embedded absolute source paths and Spinel package paths are present
   in the binary (`strings`), the same general property as the pinned
   `22e95820` build. Spinel `bfdaf3511f` has `--file-prefix-map`, but
@@ -210,7 +249,7 @@ upstream Linux `xpin compile` evidence covers this.
 
 ### Benefits if adopted
 
-- One build command (`xpin compile FILE -o OUT`) produces the same pure
+- One build command (`xpin compile FILE -o <binary>`) produces the same pure
   Spinel binary, no interpreter, no added runtime size or runtime
   dependencies, same clean-runtime behavior, schemas embedded, no
   sibling files.
@@ -324,6 +363,14 @@ upstream Linux `xpin compile` evidence covers this.
 
 ## Unverified or not measured
 
+- Fluxpinel-side provenance is **not a pinned release identity**: the
+  evaluated Fluxpinel was an ephemeral checkout build associated with
+  Spinel worktree `bfdaf3511fd4af68be24f3a923932a76c002feee`
+  (`fluxpinel/VERSION` = `1`); no standalone Fluxpinel source archive or
+  archive SHA256 was recorded, and binary hashes are path-dependent.
+  Exact binary reproduction therefore requires the same source/worktree
+  and absolute source/output paths, not a published artifact; a pinned
+  Fluxpinel release remains required before adoption.
 - Proper Fluxpinel installation (`rbenv install fluxpinel-1` /
   `make install`) was **not tested**; only a checkout build was
   evaluated, and it required `RUBYLIB` for prism because `gem_dirs.h`
@@ -370,9 +417,10 @@ compilation and clean runtime PASS within the dependency allowlist;
 `xpin compile` itself is NOT RUN. `xpin compile` emits no manifest or
 compile log, so existing package identity gates need rework.
 
-Not proven/claimed here: a proper Fluxpinel install, Fluxpinel with
-pinned Spinel `22e95820`, Linux `xpin compile`, non-pure compile paths,
-runtime performance, or cross-path bit-identical binaries. No product
+Not proven/claimed here: a pinned Fluxpinel release/archive identity, a
+proper Fluxpinel install, Fluxpinel with pinned Spinel `22e95820`,
+Linux `xpin compile`, non-pure compile paths, runtime performance, or
+cross-path bit-identical binaries. No product
 code, toolchain pin, packaging, CI or distribution contract change is
 made; pinned `spinel -o` remains the main path. Next work, if pursued,
 is the adoption prerequisite list above under a dedicated issue.
