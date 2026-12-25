@@ -27,9 +27,11 @@ third-party obligations, and is checked by `tools/notice_inventory.rb`.
 
 ## 1. Original project work
 
-Unless listed in sections 2 or 3, every tracked file in this repository
-is original TTBC work licensed under **MIT OR Apache-2.0** (Copyright
-(c) 2026 TTBC), including:
+Unless listed in sections 2 or 3, or the verbatim upstream license texts
+under `licenses/` (third-party material reproduced for notice compliance;
+see sections 3 and 4 — these are not project-licensed work), every tracked
+file in this repository is original TTBC work licensed under **MIT OR
+Apache-2.0** (Copyright (c) 2026 TTBC), including:
 
 - `lib/**`, `examples/**` (independent MCP 2025-11-25 stdio tools
   implementation; no SDK/spec files copied);

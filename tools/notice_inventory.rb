@@ -86,6 +86,8 @@ THIRD_PARTY_MARKERS = [
 
 PROVENANCE_MARKERS = [
   "Per-file provenance",
+  "verbatim upstream license texts",
+  "not project-licensed work",
   "lib/regexp/re_compile.c",
   "lib/sp_bigint.c",
   "lib/sp_dtoa.c",
@@ -343,6 +345,10 @@ def self_test
       },
       "provenance audit missing sp_json.c" => ->(r) {
         p = File.join(r, "docs/provenance-audit.md"); File.write(p, File.read(p).gsub("sp_json.c", "core.c"))
+      },
+      "provenance audit misclassifies upstream license texts" => ->(r) {
+        p = File.join(r, "docs/provenance-audit.md")
+        File.write(p, File.read(p).gsub("verbatim upstream license texts", "license files"))
       },
       "unexpected license file" => ->(r) { File.write(File.join(r, "licenses/extra.txt"), "extra\n") }
     }

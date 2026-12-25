@@ -3,8 +3,7 @@
 Recorded 2026-12-13; updated 2026-12-24 to record the maintainer policy
 decisions from issue #67/#69 and the #69 implementation/evidence. Sources
 below are at the revisions pinned in
-[pins/toolchain.json](pins/toolchain.json). Sources below are at those pins.
-[pins/toolchain.json](pins/toolchain.json)).
+[pins/toolchain.json](pins/toolchain.json).
 
 ## Adopted project license
 

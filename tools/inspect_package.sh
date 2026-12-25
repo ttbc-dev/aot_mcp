@@ -511,6 +511,47 @@ pkg/licenses/ruby-json-BSDL.txt
 pkg/licenses/ruby-json-LEGAL.txt
 pkg/manifest.json
 EOF
+    expect_wl product fail pkg "product whitelist: path traversal member rejected" <<'EOF'
+pkg/
+pkg/bin/mcp-example-server
+pkg/lib/ruby_mcp.rb
+pkg/lib/ruby_mcp/version.rb
+pkg/examples/stdio_server.rb
+pkg/examples/session.jsonl
+pkg/README.txt
+pkg/NOTICE
+pkg/LICENSE-MIT
+pkg/LICENSE-APACHE
+pkg/THIRD_PARTY.md
+pkg/licenses/spinel-MIT.txt
+pkg/licenses/mruby-MIT.txt
+pkg/licenses/ruby-json-COPYING.txt
+pkg/licenses/ruby-json-BSDL.txt
+pkg/licenses/ruby-json-LEGAL.txt
+pkg/manifest.json
+pkg/../evil
+EOF
+    expect_wl product fail pkg "product whitelist: second top component rejected" <<'EOF'
+pkg/
+pkg/bin/mcp-example-server
+pkg/lib/ruby_mcp.rb
+pkg/lib/ruby_mcp/version.rb
+pkg/examples/stdio_server.rb
+pkg/examples/session.jsonl
+pkg/README.txt
+pkg/NOTICE
+pkg/LICENSE-MIT
+pkg/LICENSE-APACHE
+pkg/THIRD_PARTY.md
+pkg/licenses/spinel-MIT.txt
+pkg/licenses/mruby-MIT.txt
+pkg/licenses/ruby-json-COPYING.txt
+pkg/licenses/ruby-json-BSDL.txt
+pkg/licenses/ruby-json-LEGAL.txt
+pkg/manifest.json
+evil/
+evil/bin/mcp-example-server
+EOF
     # Path traversal members must FAIL even when a prefix matches
     # (FIND-001: "$name/lib/"* alone accepts pkg/lib/../../evil).
     expect_wl product fail pkg "product whitelist: traversal under lib rejected" <<'EOF'
