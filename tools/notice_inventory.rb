@@ -287,10 +287,17 @@ class Checker
     @failures << msg
   end
 
+  def regular_file?(path)
+    stat = File.lstat(path)
+    stat.file? && !stat.symlink?
+  rescue Errno::ENOENT
+    false
+  end
+
   def check_file(root, rel, markers: [])
     path = File.join(root, rel)
-    unless File.file?(path)
-      fail!("#{rel}: missing")
+    unless regular_file?(path)
+      fail!("#{rel}: missing or non-regular file")
       return nil
     end
     text = File.read(path)
@@ -302,7 +309,7 @@ class Checker
 
   def check_forbidden(root, rel, extra: [])
     path = File.join(root, rel)
-    return unless File.file?(path)
+    return unless regular_file?(path)
     text = File.read(path)
     (FORBIDDEN_LIVING_TEXT + extra).each do |marker|
       fail!("#{rel}: contains forbidden stale/contradictory text #{marker.inspect}") if text.include?(marker)
@@ -363,8 +370,8 @@ class Checker
   def check_embedded_pins(root)
     rel = "docs/pins/toolchain.json"
     path = File.join(root, rel)
-    unless File.file?(path)
-      fail!("#{rel}: missing")
+    unless regular_file?(path)
+      fail!("#{rel}: missing or non-regular file")
       return
     end
     pins = JSON.parse(File.read(path))
@@ -424,7 +431,7 @@ class Checker
   def check_private_references(root, rels)
     rels.each do |rel|
       path = File.join(root, rel)
-      next unless File.file?(path)
+      next unless regular_file?(path)
       text = File.read(path)
       PRIVATE_REFERENCE_MARKERS.each do |marker|
         fail!("#{rel}: forbidden private reference #{marker.inspect}") if text.include?(marker)
@@ -435,7 +442,7 @@ class Checker
   def check_no_repo_doc_references(root, rels)
     rels.each do |rel|
       path = File.join(root, rel)
-      next unless File.file?(path)
+      next unless regular_file?(path)
       text = File.read(path)
       fail!("#{rel}: forbidden dangling repository doc reference \"docs/\"") if text.include?("docs/")
     end
@@ -583,6 +590,12 @@ def self_test
         p = File.join(r, "licenses/mruby-MIT.txt")
         FileUtils.rm_f(p)
         FileUtils.mkdir_p(p)
+      },
+      "symlinked project LICENSE-MIT" => ->(r) {
+        p = File.join(r, "LICENSE-MIT")
+        target = File.join(r, "LICENSE-MIT.target")
+        FileUtils.mv(p, target)
+        File.symlink(target, p)
       },
       "required license path is a dangling symlink" => ->(r) {
         p = File.join(r, "licenses/mruby-MIT.txt")

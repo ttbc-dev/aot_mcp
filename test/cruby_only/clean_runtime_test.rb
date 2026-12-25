@@ -789,8 +789,15 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
                                           mruby_files_present: :partial)
   st_pm, err_pm, inv_pm = run_inventory(partial_mruby, dir, "inventory-partial-mruby-files.json")
   pm_component = inv_pm && inv_pm["embedded_components"].find { |c| c["component"].start_with?("mruby-regexp") }
-  partial_mruby_ok = st_pm.success? && inv_pm && pm_component &&
+  pm_dtoa = inv_pm && inv_pm["embedded_components"].find { |c| c["component"].include?("mruby fp_uscale") }
+  partial_mruby_ok = st_pm.success? && inv_pm && pm_component && pm_dtoa &&
                      pm_component["release_blocker"] == true &&
+                     pm_component["license"].include?("incomplete") &&
+                     pm_component["notice_status"].include?("incomplete") &&
+                     pm_dtoa["release_blocker"] == true &&
+                     pm_dtoa["license"].include?("incomplete") &&
+                     pm_dtoa["notice_status"].include?("incomplete") &&
+                     !pm_dtoa["license"].include?("mruby notice present in pinned tree") &&
                      pm_component["notice_status"].include?("UNRESOLVED") &&
                      inv_pm.dig("notice_resolution", "mruby_notice") == false &&
                      inv_pm.dig("notice_resolution", "mruby_dtoa_provenance") == false &&

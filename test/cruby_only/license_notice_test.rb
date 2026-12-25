@@ -250,6 +250,20 @@ Dir.mktmpdir("license-notice-test") do |tmp|
   FileUtils.rm_rf(spinel_license)
   FileUtils.cp(File.join(ROOT, "licenses/spinel-MIT.txt"), spinel_license)
 
+  # Symlinked project/notice/provenance/README files are rejected even when
+  # their target content matches.
+  %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md README.txt].each do |rel|
+    target = File.join(tmp, "symlink-target-#{rel.tr('/', '_')}")
+    FileUtils.cp(File.join(pkg, rel), target)
+    FileUtils.rm_f(File.join(pkg, rel))
+    File.symlink(target, File.join(pkg, rel))
+    ok, out = run_tool("--package", pkg)
+    report("package notice inventory rejects symlinked #{rel}",
+           !ok && out.include?("#{rel}: missing or non-regular file"))
+    FileUtils.rm_f(File.join(pkg, rel))
+    FileUtils.cp(target, File.join(pkg, rel))
+  end
+
   # Missing third-party text is rejected.
   FileUtils.rm_f(File.join(pkg, "licenses/ruby-json-BSDL.txt"))
   ok, out = run_tool("--package", pkg)

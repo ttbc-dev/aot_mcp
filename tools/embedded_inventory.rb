@@ -195,12 +195,14 @@ mruby_files = %w[
   lib/mruby_bigint.inc lib/mruby_shim.h lib/mruby_dtoa.inc
   lib/sp_dtoa.c lib/sp_str_cold.c
 ]
-mruby_files_present = mruby_files.all? do |f|
+mruby_file_regular = lambda do |f|
   path = File.join(src, f)
   File.file?(path) && !File.symlink?(path)
 end
+mruby_files_any = mruby_files.any? { |f| mruby_file_regular.call(f) }
+mruby_files_complete = mruby_files.all? { |f| mruby_file_regular.call(f) }
 mruby_notice_resolved =
-  mruby_files_present &&
+  mruby_files_complete &&
   exact_license_text.call("licenses/mruby-MIT.txt", mruby_license_repo) &&
   exact_license_text.call("NOTICE", notice_text) &&
   exact_license_text.call("THIRD_PARTY.md", provenance_text) &&
@@ -418,20 +420,28 @@ mruby_notice_candidates = Dir.glob(File.join(src, "{LICENSE*,COPYING*,NOTICE*}")
 mruby_notice_present = mruby_notice_candidates.any? do |path|
   File.file?(path) && File.read(path).match?(/mruby developers|Copyright.*mruby/i)
 end
-mruby_notice_missing = mruby_files_present && !mruby_notice_present
+mruby_notice_missing = mruby_files_any && !mruby_notice_present
 mruby_header_note = mruby_referenced ? "; headers say 'See Copyright Notice in mruby.h'" : ""
 mruby_bigint_header_note = mruby_referenced ? " (headers say 'See Copyright Notice in mruby.h')" : ""
 mruby_license = if mruby_notice_resolved
   "mruby MIT (Copyright (c) 2010- mruby developers); repository notice resolution present"
+elsif !mruby_files_any
+  "UNRESOLVED — no pinned mruby-derived files found in Spinel tree"
+elsif !mruby_files_complete
+  "UNRESOLVED — pinned Spinel tree has incomplete mruby-derived file set"
 elsif mruby_notice_present
   "UNRESOLVED — pinned tree notice only; candidate licenses/mruby-MIT.txt + NOTICE/provenance missing"
 elsif mruby_notice_missing
-  "mruby MIT (expected; exact notice not present in pinned tree)"
+  "UNRESOLVED — exact mruby notice not present in pinned tree and candidate materials missing"
 else
-  "mruby MIT (no mruby notice reference or notice text found in pinned tree)"
+  "UNRESOLVED — no mruby notice reference found in pinned tree or candidate notice materials"
 end
 mruby_notice_status = if mruby_notice_resolved
   "present — repository licenses/mruby-MIT.txt + NOTICE/provenance resolve the pinned tree gap"
+elsif !mruby_files_any
+  "UNRESOLVED — no pinned mruby-derived files found in Spinel tree"
+elsif !mruby_files_complete
+  "UNRESOLVED — pinned Spinel tree has incomplete mruby-derived file set"
 elsif mruby_notice_present
   "UNRESOLVED — pinned tree notice only; candidate licenses/mruby-MIT.txt + NOTICE/provenance missing"
 elsif mruby_notice_missing
@@ -442,17 +452,25 @@ end
 mruby_blocker = !mruby_notice_resolved
 dtoa_license = if dtoa_notice_resolved
   "mruby MIT (Copyright (c) 2010- mruby developers) via mruby fp_uscale.c (Russ Cox); repository notice/provenance present"
+elsif !mruby_files_complete
+  "UNRESOLVED — pinned Spinel tree has incomplete mruby-derived file set"
 elsif mruby_notice_missing
   "UNRESOLVED — no license/copyright notice in file; mruby notice absent"
+elsif mruby_notice_present
+  "UNRESOLVED — no license/copyright notice in file; mruby notice present in pinned tree only"
 else
-  "UNRESOLVED — no license/copyright notice in file; mruby notice present in pinned tree"
+  "UNRESOLVED — no license/copyright notice in file; mruby notice/provenance absent"
 end
 dtoa_notice_status = if dtoa_notice_resolved
   "present — repository licenses/mruby-MIT.txt + NOTICE/provenance resolve the mruby-derived dtoa obligation"
+elsif !mruby_files_complete
+  "UNRESOLVED — incomplete pinned mruby-derived file set; per-file provenance/license review required before redistribution"
 elsif mruby_notice_missing
   "UNRESOLVED — per-file provenance/license review required before redistribution"
-else
+elsif mruby_notice_present
   "UNRESOLVED — mruby notice present in pinned tree only; repository provenance still required"
+else
+  "UNRESOLVED — mruby notice/provenance absent from pinned tree and candidate materials"
 end
 dtoa_blocker = !dtoa_notice_resolved
 
