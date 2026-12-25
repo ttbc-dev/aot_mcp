@@ -569,9 +569,13 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
                       dtoa_component4["notice_status"].include?("repository provenance still required") &&
                       dtoa_component4["release_blocker"] == true
   report("embedded inventory license strings follow detection booleans",
-         st.success? && st2.success? && st3.success? && st4.success? &&
+         st.success? && !st2.success? && !st3.success? && !st4.success? &&
          resolved_license_ok && unresolved_license_ok && no_ref_ok && tree_only_dtoa_ok,
          "resolved=#{resolved_license_ok} unresolved=#{unresolved_license_ok} no_ref=#{no_ref_ok} tree_only_dtoa=#{tree_only_dtoa_ok} err=#{(err4.lines.first || err3.lines.first || err2.lines.first || err.lines.first)&.strip}")
+  report("embedded inventory exits nonzero when release blockers are recorded",
+         !st2.success? && st2.exitstatus == 1 && inv2 &&
+         inv2["status"] == "BLOCKERS_RECORDED" && !inv2["release_blockers"].empty?,
+         "exit=#{st2.exitstatus} status=#{inv2 && inv2['status']}")
 
   build_only_inspector = inv && inv["build_only_components"] &&
                          inv["build_only_components"].any? do |component|
@@ -667,7 +671,9 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
                     inv6.dig("notice_resolution", "mruby_notice") == false &&
                     inv6.dig("notice_resolution", "spinel_notice") == true
   report("embedded inventory rejects mutated repository license texts via pinned digests",
-         st5.success? && st6.success? && project_tamper_ok && mruby_tamper_ok,
+         !st5.success? && !st6.success? && project_tamper_ok && mruby_tamper_ok &&
+         inv5 && inv5["status"] == "BLOCKERS_RECORDED" &&
+         inv6 && inv6["status"] == "BLOCKERS_RECORDED",
          "project=#{project_tamper_ok} mruby=#{mruby_tamper_ok} err=#{(err6.lines.first || err5.lines.first)&.strip}")
 
   checkout_only = build_inventory_fixture(File.join(dir, "checkout-only-notice").tap { |d| FileUtils.mkdir_p(d) },
@@ -676,7 +682,7 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
                                           json_references_ruby_json: true,
                                           repo_checkout_only: true)
   st7, err7, inv7 = run_inventory(checkout_only, dir, "inventory-checkout-only.json")
-  checkout_only_ok = st7.success? && inv7 &&
+  checkout_only_ok = !st7.success? && inv7 &&
                      inv7.dig("notice_resolution", "notice_material_root") == "source-root" &&
                      inv7.dig("notice_resolution", "project_license_notice") == false &&
                      inv7.dig("notice_resolution", "mruby_notice") == false &&
@@ -738,7 +744,7 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
                      when "THIRD_PARTY.md"
                        %w[mruby_notice mruby_dtoa_provenance bundled_json_notice]
                      end
-    ok_d = st_d.success? && inv_d && inv_d["status"] == "BLOCKERS_RECORDED" &&
+    ok_d = !st_d.success? && inv_d && inv_d["status"] == "BLOCKERS_RECORDED" &&
            !inv_d["release_blockers"].empty? &&
            expected_false.all? { |key| nr[key] == false }
     drift_ok &&= ok_d
@@ -753,7 +759,7 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
                File.join(drifted[:source_root], "licenses"))
   st_sp, err_sp, inv_sp = run_inventory(drifted, dir, "inventory-symlink-parent.json")
   nr_sp = inv_sp.is_a?(Hash) ? inv_sp["notice_resolution"] : {}
-  symlink_parent_ok = st_sp.success? && inv_sp &&
+  symlink_parent_ok = !st_sp.success? && inv_sp &&
                       inv_sp["status"] == "BLOCKERS_RECORDED" &&
                       !inv_sp["release_blockers"].empty? &&
                       %w[spinel_notice mruby_notice mruby_dtoa_provenance
@@ -771,7 +777,7 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
                                      mruby_files_present: false)
   st_nm, err_nm, inv_nm = run_inventory(no_mruby, dir, "inventory-no-mruby-files.json")
   nm_component = inv_nm && inv_nm["embedded_components"].find { |c| c["component"].start_with?("mruby-regexp") }
-  no_mruby_ok = st_nm.success? && inv_nm && nm_component &&
+  no_mruby_ok = !st_nm.success? && inv_nm && nm_component &&
                 nm_component["release_blocker"] == true &&
                 nm_component["notice_status"].include?("UNRESOLVED") &&
                 inv_nm.dig("notice_resolution", "mruby_notice") == false &&
@@ -790,7 +796,7 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
   st_pm, err_pm, inv_pm = run_inventory(partial_mruby, dir, "inventory-partial-mruby-files.json")
   pm_component = inv_pm && inv_pm["embedded_components"].find { |c| c["component"].start_with?("mruby-regexp") }
   pm_dtoa = inv_pm && inv_pm["embedded_components"].find { |c| c["component"].include?("mruby fp_uscale") }
-  partial_mruby_ok = st_pm.success? && inv_pm && pm_component && pm_dtoa &&
+  partial_mruby_ok = !st_pm.success? && inv_pm && pm_component && pm_dtoa &&
                      pm_component["release_blocker"] == true &&
                      pm_component["license"].include?("incomplete") &&
                      pm_component["notice_status"].include?("incomplete") &&

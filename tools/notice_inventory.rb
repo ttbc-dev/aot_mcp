@@ -153,7 +153,7 @@ EXPECTED_NOTICE_SHA256 = {
   "CONTRIBUTING.md" => "531d71f60eefe3f77573cf916b1f97e0f9308de9183cbefd0a7d4840e60ee250",
   "AGENTS.md" => "ff317c5b08a4e9db6f0a21daf5249f431fbe27447171dbf5c50945fd22e98a47",
   "docs/licensing.md" => "48ba7b30357398a2ecaef9ef14c169c7f518d0db28ed51201e1c2954ee9a108d",
-  "docs/provenance-audit.md" => "cc95b6c431e5b0e968f5a9dbbf9f80a9c5d71ef930d48488d4ec4a93eb3bc265",
+  "docs/provenance-audit.md" => "edee1dc26d55c08409b4bd5809163ffe4ca2ce58c473d03e2bfdb8c05e23d96f",
   "docs/embedded-component-inventory.md" => "6d02387bbd3424b0fd23f32e2f64d0d64dc6abe1aaea5bb08de2dcf3b411c18a",
   "docs/decisions/0007-project-license-and-redistribution.md" => "75df2c59fc4c3cf34c02a5bda2a1fb69ce9f97316bbdb726c49c7c0df00f75f0",
   "docs/m4-release-contract.md" => "54f18db44c84978e6d8db53b824b91ff7124cc988dd2ddc330b9fadbd87729c6",
@@ -196,7 +196,9 @@ PROVENANCE_MARKERS = [
   "excluded from the project MIT OR Apache-2.0 grant",
   "not distributed in product archives",
   "repository-only audit",
-  "reviewed `README.dist.txt` staged as `README.txt`"
+  "reviewed `README.dist.txt` staged as `README.txt`",
+  "adopted project license texts",
+  "standard placeholder copyright"
 ] + %w[
   bigdecimal complex core date date_time exception ostruct rational set string time
   range regexp struct symbol

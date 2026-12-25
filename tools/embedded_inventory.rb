@@ -691,3 +691,4 @@ inventory = {
 File.write(out_path, JSON.pretty_generate(inventory) + "\n")
 puts "embedded-inventory: #{inventory['status']} (binary #{inventory['binary']['sha256'][0, 12]}…, #{runtime_members.size} runtime objects, #{generated_sources.size} generated-C sources, #{release_blockers.size} release blocker(s))"
 release_blockers.each { |b| puts "  blocker: #{b}" }
+exit(release_blockers.empty? ? 0 : 1)

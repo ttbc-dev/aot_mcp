@@ -27,11 +27,15 @@ third-party obligations, and is checked by `tools/notice_inventory.rb`.
 
 ## 1. Original project work
 
-Unless listed in sections 2 or 3, or the verbatim upstream license texts
+Unless listed in sections 2 or 3, the verbatim upstream license texts
 under `licenses/` (third-party material reproduced for notice compliance;
-see sections 3 and 4 — these are not project-licensed work), every tracked
-file in this repository is original TTBC work licensed under **MIT OR
-Apache-2.0** (Copyright (c) 2026 TTBC), including:
+see sections 3 and 4 — these are not project-licensed work), or the
+adopted project license texts `LICENSE-MIT` and `LICENSE-APACHE`
+(standard license texts; `LICENSE-APACHE` is the unmodified Apache
+License 2.0 text retaining its standard placeholder copyright and is not
+original TTBC-authored work), every tracked file in this repository is
+original TTBC work licensed under **MIT OR Apache-2.0** (Copyright (c)
+2026 TTBC), including:
 
 - `lib/**`, `examples/**` (independent MCP 2025-11-25 stdio tools
   implementation; no SDK/spec files copied);
@@ -39,7 +43,10 @@ Apache-2.0** (Copyright (c) 2026 TTBC), including:
   files listed in section 2;
 - `tools/**` except the spike-derived files listed in section 2;
 - `docs/**`, `.github/workflows/**`, `Makefile`, `Gemfile`, `.ruby-version`,
-  `AGENTS.md`, `CONTRIBUTING.md`, `README.md`, legal/notice files.
+  `AGENTS.md`, `CONTRIBUTING.md`, `README.md`, `README.dist.txt`, `NOTICE`,
+  `THIRD_PARTY.md`, and `docs/provenance-audit.md` (project docs and
+  notice/provenance records; adopted license texts and `licenses/` are
+  excluded above).
 
 Reference-only upstream sources inspected for behavior (never copied):
 `modelcontextprotocol/ruby-sdk` @ `87cb94cc67996bfe15186984e58a128848b20f11`,

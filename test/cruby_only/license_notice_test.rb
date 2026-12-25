@@ -82,6 +82,11 @@ report("roadmap records #69 license/notice resolution and carried metadata item"
        roadmap.include?("not a license blocker") &&
        !roadmap.include?("embedded license/notice obligations and build-path metadata remain"))
 
+report("results doc records Linux native verification as NOT RUN for PR",
+       result_doc.include?("native.yml") &&
+       result_doc.include?("remains NOT RUN for this PR") &&
+       !result_doc.include?("covered by the existing required"))
+
 %w[notice-inventory-self-test.txt notice-inventory-source.txt inspect.log dist-verify.log].each do |rel|
   text = File.read(File.join(ROOT, "docs/results/2026-12-24-m4-c-licensing", rel))
   report("committed license evidence has no host-absolute paths: #{rel}",
@@ -193,6 +198,11 @@ report("provenance documentation matches distributed archive contents",
        provenance.include?("repository-only audit") &&
        provenance.include?("reviewed `README.dist.txt` staged as `README.txt`") &&
        !provenance.include?("this provenance record in source and archives"))
+
+report("provenance audit classifies adopted project license texts separately",
+       provenance.include?("adopted project license texts") &&
+       provenance.include?("standard placeholder copyright") &&
+       !provenance.include?("README.md`, legal/notice files"))
 
 adr = File.read(File.join(ROOT, "docs/decisions/0007-project-license-and-redistribution.md"))
 report("ADR 0007 records spike provenance location consistently",
