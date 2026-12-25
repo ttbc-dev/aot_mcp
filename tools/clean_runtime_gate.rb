@@ -327,11 +327,16 @@ else
   inv_doc = File.file?(inventory_out) ? (JSON.parse(File.read(inventory_out)) rescue nil) : nil
   if inv_status == "PASS"
     inv_ok = inv_doc.is_a?(Hash) && inv_doc.dig("binary", "sha256") == binary_sha &&
-             inv_doc["schema"] == "ruby-mcp-embedded-inventory/1"
+             inv_doc["schema"] == "ruby-mcp-embedded-inventory/1" &&
+             inv_doc["status"] == "PASS" &&
+             inv_doc["release_blockers"] == []
     inv_status = "FAIL" unless inv_ok
   end
   detail = {
-    "reason" => inv_status == "PASS" ? nil : File.binread(inventory_stderr).lines.first.to_s.strip,
+    "reason" => inv_status == "PASS" ? nil :
+      (inv_doc && inv_doc["status"] == "BLOCKERS_RECORDED" ?
+        "release blockers recorded: #{Array(inv_doc["release_blockers"]).size}" :
+        File.binread(inventory_stderr).lines.first.to_s.strip),
     "inventory_status" => inv_doc && inv_doc["status"],
     "runtime_objects" => inv_doc && CleanRuntime.runtime_object_count(inv_doc),
     "generated_c_sources" => inv_doc && inv_doc["generated_c_sources"]&.size,

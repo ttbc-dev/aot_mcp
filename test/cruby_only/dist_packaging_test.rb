@@ -44,6 +44,16 @@ ROOT = File.expand_path("../..", __dir__)
 BIN_SRC = "/bin/echo".freeze
 FAILED = []
 
+def copy_legal_files(pkg)
+  %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md].each do |rel|
+    FileUtils.cp(File.join(ROOT, rel), File.join(pkg, rel))
+  end
+  FileUtils.mkdir_p(File.join(pkg, "licenses"))
+  Dir.glob(File.join(ROOT, "licenses/*.txt")).sort.each do |src|
+    FileUtils.cp(src, File.join(pkg, "licenses", File.basename(src)))
+  end
+end
+
 def report(name, ok, detail = nil)
   puts format("  %s %s%s", ok ? "ok  " : "FAIL", name, detail ? " — #{detail}" : "")
   FAILED << name unless ok
@@ -303,9 +313,23 @@ if have_fake_bin
              manifest.dig("source", "source_tree_sha256") == source_tree_sha(staging) &&
              manifest.dig("toolchain", "pin_commit").to_s.match?(/\A[0-9a-f]{40}\z/) &&
              manifest["binary_sha256"].is_a?(String) && manifest["binary_sha256"].length == 64)
+      legal_ok = %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md
+                     licenses/spinel-MIT.txt licenses/mruby-MIT.txt
+                     licenses/ruby-json-COPYING.txt licenses/ruby-json-BSDL.txt
+                     licenses/ruby-json-LEGAL.txt].all? do |rel|
+        File.exist?(File.join(staging, rel))
+      end
+      notice_text = File.read(File.join(staging, "NOTICE"))
+      third_party_text = File.read(File.join(staging, "THIRD_PARTY.md"))
+      sanitized_provenance = third_party_text.include?("repository-only provenance") &&
+                             !third_party_text.match?(/shimpeiws\/|spike-spinel-devflow|spike-eval-free-mcp|ttbc-dev\/dan/)
       report("attribution material staged",
-             File.exist?(File.join(staging, "README.txt")) && File.exist?(File.join(staging, "NOTICE.txt")) &&
-             File.read(File.join(staging, "NOTICE.txt")).include?("ALL RIGHTS RESERVED"))
+             File.exist?(File.join(staging, "README.txt")) && legal_ok &&
+             notice_text.include?("MIT OR Apache-2.0") &&
+             notice_text.include?("Copyright (c) 2026 TTBC") &&
+             notice_text.include?("mruby") && notice_text.include?("ruby/json") &&
+             !notice_text.include?("ALL RIGHTS RESERVED") &&
+             sanitized_provenance)
       # Stale-artifact invalidation across identities: a differently-named
       # stale product tarball must not survive a build.
       stale_old = File.join(repo, "build/dist/mcp-example-server-0.0.0-oldos-oldarch.tar.gz")
@@ -418,6 +442,88 @@ if have_fake_bin
   end
 end
 
+# 7d. Archive notice inventory (#69): a product archive missing a legal
+#     file or carrying a mutated NOTICE is rejected by inspect.
+if have_fake_bin
+  Dir.mktmpdir do |dir|
+    fake = fake_compiler(dir, "spinel-legal", :real_binary)
+    _o, err, st = run_cmd({ "SPINEL" => fake }, "#{repo}/tools/package.sh")
+    unless st.success? && File.exist?(tarball)
+      report("archive notice inventory positive build", false, err.lines.first&.strip)
+    else
+      name = File.basename(tarball, ".tar.gz")
+      staging = File.join(repo, "build/dist/#{name}")
+      # The unmodified package produced by package.sh must pass inspect and
+      # notice inventory; otherwise the negative controls below can pass for
+      # the wrong reason (e.g. a README private-marker false positive).
+      pos_out, pos_err, pos_st = run_cmd({}, "#{repo}/tools/inspect_package.sh", tarball)
+      pos_text = pos_out + pos_err
+      report("unmodified package archive passes inspect and notice gate",
+             pos_st.success? && pos_text.include?("notice-inventory: PASS") &&
+               !pos_text.match?(/\bFAIL\b/),
+             pos_text.lines.grep(/FAIL/).first&.strip)
+      bad_tar = File.join(dir, File.basename(tarball))
+      original_readme = File.read(File.join(staging, "README.txt"))
+      File.write(File.join(staging, "README.txt"),
+                 original_readme.gsub("either license at the user's option", "dual"))
+      _oor, _eer, ttr = run_cmd({}, "tar", "-czf", bad_tar, "-C", File.dirname(staging), name)
+      _ior, ierrr, istr = run_cmd({}, "#{repo}/tools/inspect_package.sh", bad_tar)
+      report("inspect rejects README missing either-license wording",
+             ttr.success? && !istr.success? && ierrr.include?("README.txt: missing required marker"),
+             ierrr.lines.first&.strip)
+      File.write(File.join(staging, "README.txt"), original_readme + "\nALL RIGHTS RESERVED\n")
+      _oor2, _eer2, ttr2 = run_cmd({}, "tar", "-czf", bad_tar, "-C", File.dirname(staging), name)
+      _ior2, ierrr2, istr2 = run_cmd({}, "#{repo}/tools/inspect_package.sh", bad_tar)
+      report("inspect rejects README stale all-rights-reserved",
+             ttr2.success? && !istr2.success? && ierrr2.include?("README.txt: contains forbidden"),
+             ierrr2.lines.first&.strip)
+      File.write(File.join(staging, "README.txt"), original_readme)
+      # Mutated NOTICE: remove the mruby attribution from the staged file,
+      # repack and expect the notice gate to reject it.
+      original_notice = File.read(File.join(staging, "NOTICE"))
+      File.write(File.join(staging, "NOTICE"), original_notice.gsub("mruby", "runtime"))
+      _oo, _ee, tt = run_cmd({}, "tar", "-czf", bad_tar, "-C", File.dirname(staging), name)
+      _io, ierr, ist = run_cmd({}, "#{repo}/tools/inspect_package.sh", bad_tar)
+      report("inspect rejects archive with mutated NOTICE",
+             tt.success? && !ist.success? && ierr.include?("NOTICE: missing required marker"),
+             ierr.lines.first&.strip)
+      File.write(File.join(staging, "NOTICE"), original_notice)
+      # Marker-preserving NOTICE drift must also be rejected by the pinned
+      # notice digest (post-build mutation cannot pass local manifest binding).
+      File.write(File.join(staging, "NOTICE"), original_notice + "\nMarker-preserving post-build edit.\n")
+      _oo3, _ee3, tt3 = run_cmd({}, "tar", "-czf", bad_tar, "-C", File.dirname(staging), name)
+      _io3, ierr3, ist3 = run_cmd({}, "#{repo}/tools/inspect_package.sh", bad_tar)
+      report("inspect rejects marker-preserving NOTICE drift",
+             tt3.success? && !ist3.success? && ierr3.include?("NOTICE: SHA256"),
+             ierr3.lines.first&.strip)
+      File.write(File.join(staging, "NOTICE"), original_notice)
+      original_third_party = File.read(File.join(staging, "THIRD_PARTY.md"))
+      File.write(File.join(staging, "THIRD_PARTY.md"),
+                 original_third_party + "\nMarker-preserving post-build edit.\n")
+      _oo4, _ee4, tt4 = run_cmd({}, "tar", "-czf", bad_tar, "-C", File.dirname(staging), name)
+      _io4, ierr4, ist4 = run_cmd({}, "#{repo}/tools/inspect_package.sh", bad_tar)
+      report("inspect rejects marker-preserving THIRD_PARTY drift",
+             tt4.success? && !ist4.success? && ierr4.include?("THIRD_PARTY.md: SHA256"),
+             ierr4.lines.first&.strip)
+      File.write(File.join(staging, "THIRD_PARTY.md"),
+                 original_third_party + "\nshimpeiws/spike-spinel-devflow\n")
+      _oo5, _ee5, tt5 = run_cmd({}, "tar", "-czf", bad_tar, "-C", File.dirname(staging), name)
+      _io5, ierr5, ist5 = run_cmd({}, "#{repo}/tools/inspect_package.sh", bad_tar)
+      report("inspect rejects private-reference leak in THIRD_PARTY",
+             tt5.success? && !ist5.success? && ierr5.include?("THIRD_PARTY.md: forbidden private reference"),
+             ierr5.lines.first&.strip)
+      File.write(File.join(staging, "THIRD_PARTY.md"), original_third_party)
+      # Missing LICENSE-MIT: remove, repack, expect whitelist rejection.
+      FileUtils.rm_f(File.join(staging, "LICENSE-MIT"))
+      _oo2, _ee2, tt2 = run_cmd({}, "tar", "-czf", bad_tar, "-C", File.dirname(staging), name)
+      _io2, ierr2, ist2 = run_cmd({}, "#{repo}/tools/inspect_package.sh", bad_tar)
+      report("inspect rejects archive missing LICENSE-MIT",
+             tt2.success? && !ist2.success? && ierr2.include?("missing #{name}/LICENSE-MIT"),
+             ierr2.lines.first&.strip)
+    end
+  end
+end
+
 # 8. Dirty tree: refused, stale artifacts removed (a tracked-file change
 #    in the scratch repo makes the manifest commit unidentifiable).
 Dir.mktmpdir do |dir|
@@ -514,8 +620,8 @@ def fabricate_valid_package(dir, tarball_base, fake_bin_src)
   File.write(File.join(pkg, "lib/ruby_mcp/version.rb"), "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
   File.write(File.join(pkg, "examples/session.jsonl"),
              File.read("#{ROOT}/examples/stdio_server/session.jsonl"))
-  File.write(File.join(pkg, "README.txt"), "readme\n")
-  File.write(File.join(pkg, "NOTICE.txt"), "ALL RIGHTS RESERVED\n")
+  FileUtils.cp(File.join(ROOT, "README.dist.txt"), File.join(pkg, "README.txt"))
+  copy_legal_files(pkg)
   # examples/stdio_server.rb: emit the valid transcript, then exit 1.
   File.write(File.join(pkg, "examples/stdio_server.rb"),
              "STDOUT.write(#{responses.inspect})\nSTDOUT.flush\nexit 1\n")

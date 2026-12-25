@@ -137,14 +137,21 @@ fi
 
 # Stage the minimal archive: product library source, the reference
 # server consumer source, the compiled binary, the authored session
-# sample, install/usage note, attribution notice and the build manifest.
+# sample, install/usage note, the reviewed legal/notice/provenance files
+# (issue #69) and the build manifest. Legal files are copied verbatim from
+# the repository so the archive cannot drift from the reviewed texts.
 staging="build/dist/${name}"
-mkdir -p "$staging/bin" "$staging/lib" "$staging/examples/stdio_server/tools"
+mkdir -p "$staging/bin" "$staging/lib" "$staging/examples/stdio_server/tools" "$staging/licenses"
 
 cp -R lib/. "$staging/lib/"
 cp examples/stdio_server.rb "$staging/examples/stdio_server.rb"
 cp examples/stdio_server/tools/*.rb "$staging/examples/stdio_server/tools/"
 cp examples/stdio_server/session.jsonl "$staging/examples/session.jsonl"
+cp LICENSE-MIT "$staging/LICENSE-MIT"
+cp LICENSE-APACHE "$staging/LICENSE-APACHE"
+cp NOTICE "$staging/NOTICE"
+cp THIRD_PARTY.md "$staging/THIRD_PARTY.md"
+cp licenses/*.txt "$staging/licenses/"
 # Regular files only — a chmod on a directory would strip its traverse
 # bit and break both the archive and later rm -rf invalidation. The
 # binary is set executable after the read-only normalization.
@@ -152,109 +159,7 @@ find "$staging" -type f -exec chmod 0644 {} +
 cp "$bin" "$staging/bin/mcp-example-server"
 chmod 0755 "$staging/bin/mcp-example-server"
 
-cat > "$staging/README.txt" <<EOF
-mcp-example-server ${version} — ruby-mcp reference stdio server (${os}-${arch} candidate)
-
-A fixed three-tool MCP 2025-11-25 server (echo, status, word_count)
-composed on the ruby-mcp product library and compiled from
-examples/stdio_server.rb with the pinned Spinel toolchain. This is a
-candidate distribution artifact: not a release, not a gem, and NOT a
-generic server — it serves exactly the three registered tools; it does
-not discover arbitrary tools at runtime.
-
-Layout
-------
-  bin/mcp-example-server          native server binary (no Ruby runtime needed)
-  lib/ruby_mcp/                   product library source (one Ruby codebase)
-  examples/stdio_server.rb        reference consumer entry point (same source as CRuby)
-  examples/stdio_server/tools/    the three example consumer tools
-  examples/session.jsonl          authored sample MCP session
-  manifest.json                   build identity (source, toolchain, SHAs)
-  NOTICE.txt                      attribution / license status
-
-Native binary (no runtime installation)
----------------------------------------
-  ./bin/mcp-example-server < examples/session.jsonl
-  # -> initialize result, tools/list [echo status word_count], tool results
-
-The binary speaks MCP 2025-11-25 over stdin/stdout only: no network, no
-credentials, no files touched, stdout carries only MCP messages. Run it
-from any working directory. System libraries only (see the per-platform
-dependency inspection in docs/results/ — native compilation is NOT
-static linking).
-
-Run from source under CRuby 3.4.x / 4.0.x
------------------------------------------
-The archive carries the same documented Ruby consumer source used in
-the repository. From this directory:
-
-  ruby examples/stdio_server.rb < examples/session.jsonl
-
-examples/stdio_server.rb resolves the bundled library through
-require_relative (lib/ruby_mcp), so no gem install and no RubyGems
-publication is involved. RubyMCP::VERSION (${version}, lib/ruby_mcp/version.rb)
-is the single authoritative version — the tarball name and the
-serverInfo.version the server reports are derived from it.
-
-Support boundary
-----------------
-Synchronous single-reader/single-writer stdio server only. Request IDs
-are accounted only while pending or active: a client MUST NOT reuse an
-ID in a session, and the server promises no lifetime duplicate detection
-or replay protection (reuse is a sender violation, not compliant
-behavior and not idempotent). No HTTP, OAuth, client features,
-Resources/Prompts/sampling/tasks, and no other protocol generation. Tool
-access control, rate limits and result sizing are consumer
-responsibilities.
-EOF
-
-cat > "$staging/NOTICE.txt" <<'EOF'
-ruby-mcp example distribution — attribution and license status
-==============================================================
-
-License status: POLICY RECORDED — IMPLEMENTATION PENDING (#69); ALL RIGHTS RESERVED.
-The maintainer decision for original ruby-mcp code is MIT OR Apache-2.0
-(dual, copyright holder TTBC; docs/licensing.md and the M4 release
-contract). LICENSE/NOTICE files and embedded provenance/notice clearance
-remain #69 work; this is a candidate distribution artifact (M3/M4
-preparation), no publication happens here, and redistribution beyond the
-maintaining organization is not authorized while this notice stands.
-
-Embedded components (audited in docs/embedded-component-inventory.md;
-provenance per THIRD_PARTY.md / docs/licensing.md; exact build/link
-evidence recorded in the M3-E results doc):
-
-- ruby-mcp product library source (lib/ruby_mcp/**): original TTBC work,
-  independent implementation of the MCP 2025-11-25 stdio server subset
-  (specification pinned at docs/pins/toolchain.json; behavior re-derived
-  from the specification, no spec files copied).
-- examples/stdio_server.rb and examples/stdio_server/tools/: original
-  example consumer code.
-- Spinel runtime core (libspinel_rt.a): matz/spinel at the commit in
-  manifest.json (MIT, Copyright (c) 2024- Yukihiro Matsumoto). The
-  Spinel LICENSE copyright + permission notice must be included in any
-  redistribution.
-- mruby-derived portions inside the Spinel runtime (lib/regexp/**,
-  lib/sp_bigint.c, lib/mruby_bigint.inc, lib/sp_dtoa.c,
-  lib/mruby_dtoa.inc): file headers reference "See Copyright Notice in
-  mruby.h", but that copyright/license text is NOT present in the pinned
-  Spinel tree. Notice obligation UNRESOLVED — release blocker before
-  redistribution.
-- Spinel bundled json package compiled into the binary
-  (packages/json/json.rb + packages/json/sp_json.o): no package-local
-  LICENSE/COPYING; DESIGN.md states the API follows ruby/json 2.18.0 and
-  parts are gem-derived/copied. Provenance and license UNRESOLVED —
-  release blocker before redistribution.
-- Spinel builtins compiled into generated C (builtins/enumerable.rb):
-  covered by the Spinel LICENSE notice.
-
-Build-only / harness material NOT embedded in or distributed with this
-binary: the Spinel compiler (with libprism and RBS), the CRuby build
-host, optional OpenSSL/libffi probes, and the ruby-sdk + json_schemer
-verification client. The embedded-runtime license inventory remains a
-release blocker for M4 publication until the unresolved items above are
-resolved.
-EOF
+cp README.dist.txt "$staging/README.txt"
 
 # Build manifest (the identity downstream tasks bind against). Written
 # inside the package; dist_verify.sh re-derives the binary SHA256 and

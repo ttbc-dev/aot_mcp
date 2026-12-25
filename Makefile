@@ -305,8 +305,9 @@ DIST_TARBALL := $(shell ./tools/dist_name.sh)
 # The pins file is a real input: a pin `ref` bump must force a rebuild —
 # otherwise the old-pin artifact stays newer than every other input and
 # verify targets would bless a stale binary.
-PRODUCT_INPUTS := docs/pins/toolchain.json \
-	$(shell find lib examples -type f 2>/dev/null) \
+PRODUCT_INPUTS := Makefile docs/pins/toolchain.json \
+	LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md README.dist.txt \
+	$(shell find lib examples licenses -type f 2>/dev/null) \
 	tools/package.sh tools/dist_name.sh tools/spinel_pin.sh tools/dist_layout.sh
 # The compiler as an mtime input. package.sh resolves $SPINEL (an env or
 # command-line override — both reach the recipe environment) or falls

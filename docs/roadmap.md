@@ -11,7 +11,7 @@ of 2026-12-21 (issues #23–#31); the M2 hand-off contract is
 **M4 is the active milestone** and starts from the reviewed M4-A release
 contract ([m4-release-contract.md](m4-release-contract.md), issue #67);
 #68 frozen the v0.x public consumer API; implementation/audit gates
-#69–#73 remain open and the repository stays private while preparing.
+#70–#73 remain open and the repository stays private while preparing.
 Issue #30, required to close with reconciled evidence or an explicit
 maintainer-approved hand-off before M2 activation, closed on
 2026-12-21.
@@ -138,9 +138,11 @@ Linux x86-64) from one source revision `fba0d61` (same source tree
 `021212ef…`), joining 62 required gate cases + native product-test
 reports per target; see [results/2026-12-23-m3-readiness.md](results/2026-12-23-m3-readiness.md).
 The maintainer-accepted synchronous execution limitation is a recorded
-support limit; #79 removed the lifetime completed-ID cap; unresolved
-embedded license/notice obligations and build-path metadata remain
-explicit M4 release blockers. No tag, release, license adoption, API
+support limit; #79 removed the lifetime completed-ID cap; #69 resolved
+the embedded license/notice obligations (see M4 evidence status below);
+build-host path metadata in compiled binary strings remains a carried
+#70/#73 public-surface item, not a license blocker. No tag, release,
+license adoption, API
 freeze or repository visibility change occurred. M4 hand-off scope,
 candidate verification commands and blockers are recorded in that
 result doc; M4 open issues are #67–#73.
@@ -194,7 +196,13 @@ v0.x public consumer API ([api-reference.md](api-reference.md),
 with documented-API-only contract tests on both supported CRuby series
 and pinned Spinel, and explicit public/internal surface and 0.x
 breaking-change policy; no product source (`lib/**`, `examples/**`)
-changed. The remaining implementation/audit gates #69–#73 stay open.
+changed. Evidence status (2026-12-24, #69 M4-C): project license
+(MIT OR Apache-2.0, Copyright (c) 2026 TTBC), LICENSE/NOTICE files,
+per-file provenance and embedded Spinel/mruby/json notices are
+implemented and enforced by source/archive notice inventory checks
+([ADR 0007](decisions/0007-project-license-and-redistribution.md),
+[provenance-audit.md](provenance-audit.md), results under `docs/results/`);
+the remaining implementation/audit gates #70–#73 stay open.
 Release scope/claims map to issues with prerequisites and hard blockers (missing license/rights, unsafe history, unverified
 asset/platform or unresolved required M3 condition prevents release).
 The repository remains private; M4 preparation does not authorize

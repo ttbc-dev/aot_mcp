@@ -1,82 +1,108 @@
 # Licensing
 
 Recorded 2026-12-13; updated 2026-12-24 to record the maintainer policy
-decision from issue #67/#69 (implementation remains #69). Sources below
-are at the revisions pinned in
-[pins/toolchain.json](pins/toolchain.json).
+decisions from issue #67/#69 and the #69 implementation/evidence.
+Embedded third-party components and pinned research/reference sources
+below are at the revisions recorded in
+[pins/toolchain.json](pins/toolchain.json). Harness-only gems without an
+individual pin (hana, regexp_parser, simpleidn, bigdecimal) and the
+internal TTBC convention row are not product dependencies; any harness
+gem or vendored source is re-verified at its exact version before reuse
+(json_schemer resolves the pinned SDK harness version). Copied or
+derived material and private TTBC spike assets are recorded in
+[THIRD_PARTY.md](../THIRD_PARTY.md) and
+[docs/provenance-audit.md](provenance-audit.md).
 
-## Investigation
+## Adopted project license
 
-| Source | License observed | Notes for reuse |
-| --- | --- | --- |
-| `modelcontextprotocol/ruby-sdk` | **MIT→Apache-2.0 transition.** `LICENSE` states: new code/spec contributions Apache-2.0; contributions with relicensing consent Apache-2.0; unconsented original contributions remain MIT; non-spec docs CC-BY-4.0. Gemspec declares `Apache-2.0` — that label alone does not settle every file. | File-level provenance is mandatory before copying any code or tests. Check file history to determine which license governs each copied file; preserve copyright + license text; record modifications. |
-| `modelcontextprotocol/modelcontextprotocol` (spec, docs, schema) | Same transition text; specifications under their own terms. | Paraphrasing protocol behavior into an independent implementation is normal use; copying schema files verbatim needs the same per-file provenance check. |
-| `modelcontextprotocol/conformance` | Repo license reads as non-standard (`NOASSERTION`); same project family — likely the same transition text; verify per file before reuse. | Reuse requirement definitions or case data only after confirming the governing license; an alternative is re-deriving cases from the spec itself. |
-| `matz/spinel` (compiler + bundled runtime/packages) | MIT (`LICENSE`: Copyright (c) 2024- Yukihiro Matsumoto). | Using the compiler does not impose its license on our source, but distributed native binaries embed runtime code. M3-E inventory: [embedded-component-inventory.md](embedded-component-inventory.md) — Spinel runtime core/builtins are MIT; mruby-derived files (`lib/regexp/**`, `lib/sp_bigint.*`, `lib/mruby_bigint.inc`, `lib/sp_dtoa.c`) reference `See Copyright Notice in mruby.h` with that notice absent from the pinned tree; bundled `packages/json` has no package license/notice and references ruby/json. These are explicit M4 release blockers. |
-| Devflow-spike assets (`spike-spinel-devflow`: wire-test battery, transcripts, packaging machinery) | Private TTBC-internal work; no license file. | Internal reuse is allowed, but assets must be sanitized of private references before this repo goes public. Do not copy wholesale — re-derive or port deliberately per file. |
-| json_schemer / hana / regexp_parser / simpleidn / bigdecimal | json_schemer MIT; hana MIT; regexp_parser MIT; simpleidn BSD-2-Clause; bigdecimal BSD-2-Clause (declared; re-verify at the exact versions if ever vendored). | Harness-only via the pinned ruby-sdk; not product dependencies. Any future addition repeats this audit. |
-| `@modelcontextprotocol/inspector` 2.13.0 | LICENSE states the same MIT→Apache-2.0 transition as the ruby-sdk (new contributions Apache-2.0, unconsented MIT contributions remain MIT, docs CC-BY-4.0); npm registry integrity/shasum pinned in `docs/pins/toolchain.json`. | Harness-only M3-D independent client #2, installed under `.tmp/` and never copied into or distributed with the product. No product dependency or vendoring. |
-| TTBC convention | `ttbc-dev/taisan` and `ttbc-dev/rui` ship `LICENSE-APACHE` + `LICENSE-MIT` — Rust-style dual licensing "MIT OR Apache-2.0". | Precedent only; see recorded decision below. |
+**MIT OR Apache-2.0 (dual; either license at the user's option)** for all
+original ruby-mcp code.
 
-## Adopted project license (policy decision recorded; implementation open in #69)
-
-**MIT OR Apache-2.0 (dual)** for all original ruby-mcp code.
+- Copyright notice: `Copyright (c) 2026 TTBC`.
+- License files: [LICENSE-MIT](../LICENSE-MIT),
+  [LICENSE-APACHE](../LICENSE-APACHE).
+- Decision record:
+  [ADR 0007](decisions/0007-project-license-and-redistribution.md) and
+  [m4-release-contract.md](m4-release-contract.md) §1.
+- README states "MIT OR Apache-2.0" explicitly as either license at the
+  user's option; contributions are inbound under the same dual license
+  (see [CONTRIBUTING.md](../CONTRIBUTING.md)).
+- No gemspec/gem artifact is in scope while RubyGems publication is
+  excluded from the initial release; gemspec wording would be added only
+  if a separate RubyGems release is approved.
 
 Rationale:
 
 - Matches existing TTBC product licensing (taisan, rui) so the
   organization has one licensing posture across products.
 - Compatible with every observed dependency license (MIT, Apache-2.0,
-  BSD-2, CC-BY docs) — ported MIT or Apache files keep their own
-  license and copyright under a `THIRD_PARTY.md` record.
+  BSD-2, Ruby License, CC-BY docs) — ported MIT or Apache files keep
+  their own license and copyright under a `THIRD_PARTY.md` record.
 - Apache-2.0 adds an explicit patent grant, relevant for a protocol
   library others may implement against.
 - Dual licensing keeps adoption friction low for both communities.
 
-This policy is recorded as a maintainer decision in issue #67/#69 and
-[m4-release-contract.md](m4-release-contract.md) §1: **MIT OR
-Apache-2.0** for original ruby-mcp code, copyright holder **TTBC**, with
-third-party/bundled components documented separately under the NOTICE /
-attribution policy. It is not yet implemented: the repository still
-ships no LICENSE/NOTICE files until #69 adds `LICENSE-MIT`,
-`LICENSE-APACHE`, copyright/NOTICE files and per-file/embedded
-provenance evidence; until #69 closes with evidence the repository and
-artifacts remain unlicensed/all rights reserved and release is blocked.
-If this document and the contract ever differ, the contract's recorded
-decision governs and this document must be corrected.
+## Third-party and embedded components (not relicensed)
 
-## Attribution requirements
+The project dual license applies to original ruby-mcp code only.
+Third-party and bundled/distributed components keep their own copyright
+and license terms; the project NOTICE does not override them and does
+not imply that third-party material is dual-licensed. The NOTICE/
+attribution policy and per-file provenance are recorded in
+[NOTICE](../NOTICE), [THIRD_PARTY.md](../THIRD_PARTY.md) and
+[docs/provenance-audit.md](provenance-audit.md), with exact upstream
+license texts shipped under [`licenses/`](../licenses/):
+
+| Component | Upstream / revision | Governing license / notice | Resolution |
+| --- | --- | --- | --- |
+| Spinel runtime core + builtins | `matz/spinel` @ `22e9582018369e9156ac36a2ccf599dede7916c3` | MIT, `Copyright (c) 2024- Yukihiro Matsumoto` | `licenses/spinel-MIT.txt` + NOTICE; shipped in source and archives |
+| mruby-derived regexp/bigint/dtoa/table code | `mruby/mruby` @ `91c180eb5f21a4274b2eddb2725abe5947d8c2e8` (imported into Spinel at `7c4cc2a5f554…`) | MIT, `Copyright (c) 2010- mruby developers` | `licenses/mruby-MIT.txt` + NOTICE + per-file provenance; resolves the pinned tree's absent `mruby.h` notice text |
+| Bundled `json` package | `ruby/json` @ `v2.18.0` (`1cdd2122d537d93b32d554dd013f607148291ba4`) via Spinel `packages/json` | Ruby License or 2-clause BSDL, `(C) 1993-2013 Yukihiro Matsumoto. All rights reserved.` | `licenses/ruby-json-COPYING.txt`, `licenses/ruby-json-BSDL.txt`, `licenses/ruby-json-LEGAL.txt` + NOTICE + per-file provenance (11 identical `json/add/*.rb`, 4 modified, `json.rb` adapted, original `sp_json.c`) |
+| Private TTBC spike assets | TTBC-private spike repos recorded in docs/provenance-audit.md section 2 (repository-only; not staged in product archives) | TTBC-owned, no separate license file | Internal reuse only for this private repository; excluded from the project MIT OR Apache-2.0 grant; not included in product archives; provenance kept; sanitization/re-derivation/removal or explicit licensing remains #70/#73 |
+
+## Investigation (reference-only sources)
+
+| Source | License observed | Notes for reuse |
+| --- | --- | --- |
+| `modelcontextprotocol/ruby-sdk` | **MIT→Apache-2.0 transition.** `LICENSE` states: new code/spec contributions Apache-2.0; contributions with relicensing consent Apache-2.0; unconsented original contributions remain MIT; non-spec docs CC-BY-4.0. Gemspec declares `Apache-2.0` — that label alone does not settle every file. | File-level provenance is mandatory before copying any code or tests. Audit found no SDK files copied into this repository or product archives. |
+| `modelcontextprotocol/modelcontextprotocol` (spec, docs, schema) | Same transition text; specifications under their own terms. | Paraphrasing protocol behavior into an independent implementation is normal use; copying schema files verbatim needs the same per-file provenance check. No spec/schema files copied. |
+| `modelcontextprotocol/conformance` | Repo license reads as non-standard (`NOASSERTION`); same project family — likely the same transition text; verify per file before reuse. | Reuse requirement definitions or case data only after confirming the governing license; an alternative is re-deriving cases from the spec itself. Reuse-vs-rederive remains an open human decision under #70. |
+| `@modelcontextprotocol/inspector` 2.13.0 | LICENSE states the same MIT→Apache-2.0 transition as the ruby-sdk; npm registry integrity/shasum pinned in `docs/pins/toolchain.json`. | Harness-only M3-D independent client #2, installed under `.tmp/` and never copied into or distributed with the product. |
+| json_schemer / hana / regexp_parser / simpleidn / bigdecimal | json_schemer MIT; hana MIT; regexp_parser MIT; simpleidn BSD-2-Clause; bigdecimal BSD-2-Clause (declared; re-verify at the exact versions if ever vendored). | Harness-only via the pinned ruby-sdk; not product dependencies. |
+| TTBC convention | `ttbc-dev/taisan` and `ttbc-dev/rui` ship `LICENSE-APACHE` + `LICENSE-MIT` — Rust-style dual licensing "MIT OR Apache-2.0". | Adopted for ruby-mcp; see decision record. |
+
+## Attribution requirements and enforcement
 
 - README states the project is developed with reference to the official
   MCP specification and Ruby SDK — without implying official status or
-  endorsement (done).
-- Any ported file gets a per-file provenance entry in `THIRD_PARTY.md`:
-  upstream URL, full SHA, source/local paths, original copyright,
-  governing license, NOTICE obligations, modifications.
-- If Apache-2.0-licensed material is incorporated and the upstream
-  project carries a NOTICE file, preserve it. The inspected ruby-sdk
-  root has no NOTICE file; re-verify at reuse time.
-- Compiled-binary distribution needs a license inventory of embedded
-  Spinel runtime code (Spinel is MIT; bundled packages like Prism/RBS
-  have their own terms). The M3-E audit is recorded in
-  [embedded-component-inventory.md](embedded-component-inventory.md):
-  the mruby notice gap and bundled-`json` provenance gap are unresolved
-  release blockers for M4, not cleared claims.
+  endorsement.
+- Any copied/ported file gets a per-file provenance entry in
+  `THIRD_PARTY.md` / `docs/provenance-audit.md`: upstream URL, full SHA,
+  source/local paths, original copyright, governing license, NOTICE
+  obligations, modifications.
+- If Apache-2.0-licensed material is incorporated and upstream carries a
+  NOTICE file, preserve it (the inspected ruby-sdk root has no NOTICE
+  file; re-verify at reuse time).
+- `tools/notice_inventory.rb` enforces source and archive notice
+  inventories: required project/third-party texts, exact upstream license
+  SHA256 digests, per-file provenance markers, README/CONTRIBUTING
+  wording, and non-endorsement/non-dual-licensing separation. Product
+  archives stage the reviewed files from the repository and
+  `tools/inspect_package.sh` runs the package gate.
+- Embedded inventory: [embedded-component-inventory.md](embedded-component-inventory.md);
+  the M3-E mruby-notice and bundled-`json` blockers are resolved by the
+  shipped notices/provenance above. Historical M3 candidate artifacts
+  remain at their original revisions; a new candidate must be rebuilt and
+  verified (#73) before release.
 
-## Open implementation items and decisions
+## Remaining decisions / limits
 
-1. **License implementation (#69)** — the MIT OR Apache-2.0 / TTBC
-   decision is recorded; #69 must add `LICENSE-MIT`, `LICENSE-APACHE`,
-   copyright line and the NOTICE/attribution details, and confirm the
-   exact copyright holder wording ("TTBC").
-2. **NOTICE / attribution implementation (#69)** — the separation policy
-   is recorded (third-party/bundled components keep their own terms;
-   project NOTICE does not override them); #69 must resolve the embedded
-   mruby notice and bundled `json` provenance gaps and include the
-   applicable texts in source/native archives.
-3. **Conformance-suite reuse** — whether to reuse its requirement
+1. **Conformance-suite reuse** — whether to reuse its requirement
    definitions under its license or re-derive cases from the spec remains
-   an open human decision under #69/#70.
-4. **Timing** — the recorded policy is LICENSE/NOTICE files added during
-   #69 preparation before any public visibility or #73 release; the repo
-   remains private and unlicensed until then.
+   an open human decision under #70.
+2. **Build-host path metadata** — compiled candidate binaries embed
+   absolute build-host path strings in method/backtrace metadata (not
+   runtime file accesses). This is a public-surface hygiene item for
+   #70/#73, not a license/notice blocker.
+3. **Publication** — repository remains private; no tag, release,
+   visibility change or publication is authorized by this document.

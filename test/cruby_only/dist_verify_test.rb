@@ -34,6 +34,16 @@ ROOT = File.expand_path("../..", __dir__)
 FAILED = []
 RUBY_BIN = RbConfig.ruby
 
+def copy_legal_files(pkg)
+  %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md].each do |rel|
+    FileUtils.cp(File.join(ROOT, rel), File.join(pkg, rel))
+  end
+  FileUtils.mkdir_p(File.join(pkg, "licenses"))
+  Dir.glob(File.join(ROOT, "licenses/*.txt")).sort.each do |src|
+    FileUtils.cp(src, File.join(pkg, "licenses", File.basename(src)))
+  end
+end
+
 def report(name, ok, detail = nil)
   puts format("  %s %s%s", ok ? "ok  " : "FAIL", name, detail ? " — #{detail}" : "")
   FAILED << name unless ok
@@ -142,8 +152,8 @@ def fabricate_package(base_dir, binary_src, missing_binary: false, cruby_body: n
   File.write(File.join(pkg, "lib/ruby_mcp/version.rb"),
              "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
   File.write(File.join(pkg, "examples/session.jsonl"), SESSION_BYTES)
-  File.write(File.join(pkg, "README.txt"), "readme\n")
-  File.write(File.join(pkg, "NOTICE.txt"), "ALL RIGHTS RESERVED\n")
+  FileUtils.cp(File.join(ROOT, "README.dist.txt"), File.join(pkg, "README.txt"))
+  copy_legal_files(pkg)
   body = cruby_body || "STDOUT.write(#{TRANSCRIPT.inspect})\nSTDOUT.flush\n"
   File.write(File.join(pkg, "examples/stdio_server.rb"), body)
 

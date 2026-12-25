@@ -83,6 +83,16 @@ end
 
 PKG_NAME = File.basename(run_cmd({}, File.join(ROOT, "tools/dist_name.sh"))[0].strip, ".tar.gz")
 
+def copy_legal_files(pkg)
+  %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md].each do |rel|
+    FileUtils.cp(File.join(ROOT, rel), File.join(pkg, rel))
+  end
+  FileUtils.mkdir_p(File.join(pkg, "licenses"))
+  Dir.glob(File.join(ROOT, "licenses/*.txt")).sort.each do |src|
+    FileUtils.cp(src, File.join(pkg, "licenses", File.basename(src)))
+  end
+end
+
 def fabricate_tarball(dir, binary_body: :from, binary_path: nil, missing_binary: false, symlink_binary: false)
   pkg = File.join(dir, PKG_NAME)
   FileUtils.mkdir_p(File.join(pkg, "bin"))
@@ -92,8 +102,8 @@ def fabricate_tarball(dir, binary_body: :from, binary_path: nil, missing_binary:
   File.write(File.join(pkg, "lib/ruby_mcp/version.rb"), "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
   File.write(File.join(pkg, "examples/stdio_server.rb"), "# stub\n")
   File.write(File.join(pkg, "examples/session.jsonl"), "{}\n")
-  File.write(File.join(pkg, "README.txt"), "readme\n")
-  File.write(File.join(pkg, "NOTICE.txt"), "ALL RIGHTS RESERVED\n")
+  FileUtils.cp(File.join(ROOT, "README.dist.txt"), File.join(pkg, "README.txt"))
+  copy_legal_files(pkg)
   File.write(File.join(pkg, "manifest.json"), "{}\n")
   bin = File.join(pkg, "bin/mcp-example-server")
   if symlink_binary
@@ -116,7 +126,7 @@ def tree_digest_ruby(dir)
   Digest::SHA256.hexdigest(lines)
 end
 
-def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, json_references_ruby_json:, mruby_reference: true)
+def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, json_references_ruby_json:, mruby_reference: true, repo_notice_resolved: false, repo_checkout_only: false, mruby_files_present: true)
   src = File.join(dir, "spinel-src")
   prefix = File.join(dir, "spinel-prefix")
   source_root = File.join(dir, "candidate-source")
@@ -134,8 +144,29 @@ def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, j
 
   File.write(File.join(src, "LICENSE"),
              "MIT License\nCopyright (c) 2024- Yukihiro Matsumoto (matz@ruby.or.jp)\n")
-  File.write(File.join(src, "lib/regexp/re_compile.c"),
-             mruby_reference ? "/* See Copyright Notice in mruby.h */\n" : "/* regexp engine */\n")
+  mruby_fixture_files = %w[
+    lib/regexp/re_compile.c lib/regexp/re_exec.c lib/regexp/re_utf8.c
+    lib/regexp/unicase.c lib/regexp/re_internal.h lib/regexp/re_ctype.h
+    lib/regexp/re_cased.h lib/regexp/re_script.h lib/regexp/re_prop.h
+    lib/regexp/unicase.h lib/sp_bigint.c lib/sp_bigint.h
+    lib/mruby_bigint.inc lib/mruby_shim.h lib/mruby_dtoa.inc
+    lib/sp_dtoa.c lib/sp_str_cold.c
+  ]
+  if mruby_files_present == :partial
+    File.write(File.join(src, "lib/regexp/re_compile.c"),
+               mruby_reference ? "/* See Copyright Notice in mruby.h */\n" : "/* regexp engine */\n")
+  elsif mruby_files_present
+    mruby_fixture_files.each do |rel|
+      path = File.join(src, rel)
+      FileUtils.mkdir_p(File.dirname(path))
+      content = if rel == "lib/regexp/re_compile.c"
+                  mruby_reference ? "/* See Copyright Notice in mruby.h */\n" : "/* regexp engine */\n"
+                else
+                  "/* mruby file */\n"
+                end
+      File.write(path, content)
+    end
+  end
   File.write(File.join(src, "builtins/enumerable.rb"), "# builtins\n")
   File.write(File.join(src, "packages/json/json.rb"), "# json\n")
   File.write(File.join(src, "packages/json/sp_json.c"), "/* sp_json */\n")
@@ -157,6 +188,23 @@ def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, j
   File.write(File.join(source_root, "examples/stdio_server.rb"), "# candidate source\n")
   File.write(File.join(repo_root, "lib/ruby_mcp.rb"), "# checkout source\n")
   File.write(File.join(repo_root, "examples/stdio_server.rb"), "# checkout source\n")
+  copy_notice = lambda do |root|
+    %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md].each do |rel|
+      dest = File.join(root, rel)
+      FileUtils.mkdir_p(File.dirname(dest))
+      FileUtils.cp(File.join(ROOT, rel), dest)
+    end
+    FileUtils.cp(File.join(ROOT, "README.dist.txt"), File.join(root, "README.txt"))
+    FileUtils.mkdir_p(File.join(root, "licenses"))
+    Dir.glob(File.join(ROOT, "licenses/*.txt")).sort.each do |src_file|
+      FileUtils.cp(src_file, File.join(root, "licenses", File.basename(src_file)))
+    end
+  end
+  if repo_notice_resolved
+    copy_notice.call(source_root)
+    copy_notice.call(repo_root)
+  end
+  copy_notice.call(repo_root) if repo_checkout_only
 
   _o, e, st = run_cmd({}, "git", "-C", src, "init", "-q")
   abort "clean_runtime_test: git init failed: #{e}" unless st.success?
@@ -442,9 +490,10 @@ end
 
 Dir.mktmpdir("clean-runtime-inventory") do |dir|
   resolved = build_inventory_fixture(File.join(dir, "resolved").tap { |d| FileUtils.mkdir_p(d) },
-                                     mruby_notice_present: true,
-                                     json_license_present: true,
-                                     json_references_ruby_json: false)
+                                     mruby_notice_present: false,
+                                     json_license_present: false,
+                                     json_references_ruby_json: true,
+                                     repo_notice_resolved: true)
   st, err, inv = run_inventory(resolved, dir, "inventory-resolved.json")
   cwd_lines = File.file?(resolved[:log]) ? File.readlines(resolved[:log], chomp: true).uniq : []
   cwd_ok = !cwd_lines.empty? &&
@@ -469,13 +518,22 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
   mruby_components = inv ? inv["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint") } : []
   json_component = inv ? inv["embedded_components"].find { |c| c["component"].include?("bundled json") } : nil
   resolved_license_ok = mruby_components.size == 2 &&
-                        mruby_components.all? { |c| c["license"].include?("notice text present") &&
-                                                  c["notice_status"] == "present" && c["release_blocker"] == false } &&
+                        mruby_components.all? { |c| c["license"].include?("repository notice resolution present") &&
+                                                  c["notice_status"].start_with?("present") && c["release_blocker"] == false } &&
                         json_component &&
-                        json_component["license"].start_with?("package-local") &&
-                        json_component["notice_status"].start_with?("package-local") &&
+                        json_component["license"].include?("repository licenses/ruby-json-*") &&
+                        json_component["notice_status"].start_with?("present") &&
                         json_component["release_blocker"] == false &&
-                        inv["release_blockers"].none? { |b| b.include?("mruby-regexp") || b.include?("mruby-bigint") || b.include?("bundled json") }
+                        inv["notice_resolution"] &&
+                        inv["notice_resolution"]["notice_material_root"] == "source-root" &&
+                        inv["notice_resolution"]["project_license_notice"] == true &&
+                        inv["notice_resolution"]["mruby_notice"] == true &&
+                        inv["notice_resolution"]["bundled_json_notice"] == true &&
+                        inv["notice_resolution"]["candidate_notice_files"]["LICENSE-MIT"] ==
+                          Digest::SHA256.file(File.join(resolved[:source_root], "LICENSE-MIT")).hexdigest &&
+                        inv["notice_resolution"]["candidate_notice_files"]["README.txt"] ==
+                          Digest::SHA256.file(File.join(resolved[:source_root], "README.txt")).hexdigest &&
+                        inv["release_blockers"].empty?
 
   unresolved = build_inventory_fixture(File.join(dir, "unresolved").tap { |d| FileUtils.mkdir_p(d) },
                                        mruby_notice_present: false,
@@ -500,9 +558,259 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
   mruby_components3 = inv3 ? inv3["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint") } : []
   no_ref_ok = mruby_components3.size == 2 &&
               mruby_components3.all? { |c| c["release_blocker"] == true && c["notice_status"].include?("UNRESOLVED") }
+  tree_only = build_inventory_fixture(File.join(dir, "tree-only").tap { |d| FileUtils.mkdir_p(d) },
+                                      mruby_notice_present: true,
+                                      json_license_present: false,
+                                      json_references_ruby_json: true)
+  st4, err4, inv4 = run_inventory(tree_only, dir, "inventory-tree-only.json")
+  dtoa_component4 = inv4 && inv4["embedded_components"].find { |c| c["component"].include?("mruby fp_uscale") }
+  tree_only_dtoa_ok = dtoa_component4 &&
+                      dtoa_component4["license"].to_s.include?("UNRESOLVED") &&
+                      dtoa_component4["notice_status"].include?("repository provenance still required") &&
+                      dtoa_component4["release_blocker"] == true
   report("embedded inventory license strings follow detection booleans",
-         st.success? && st2.success? && st3.success? && resolved_license_ok && unresolved_license_ok && no_ref_ok,
-         "resolved=#{resolved_license_ok} unresolved=#{unresolved_license_ok} no_ref=#{no_ref_ok} err=#{(err3.lines.first || err2.lines.first || err.lines.first)&.strip}")
+         st.success? && !st2.success? && !st3.success? && !st4.success? &&
+         resolved_license_ok && unresolved_license_ok && no_ref_ok && tree_only_dtoa_ok,
+         "resolved=#{resolved_license_ok} unresolved=#{unresolved_license_ok} no_ref=#{no_ref_ok} tree_only_dtoa=#{tree_only_dtoa_ok} err=#{(err4.lines.first || err3.lines.first || err2.lines.first || err.lines.first)&.strip}")
+  report("embedded inventory exits nonzero when release blockers are recorded",
+         !st2.success? && st2.exitstatus == 1 && inv2 &&
+         inv2["status"] == "BLOCKERS_RECORDED" && !inv2["release_blockers"].empty?,
+         "exit=#{st2.exitstatus} status=#{inv2 && inv2['status']}")
+
+  build_only_inspector = inv && inv["build_only_components"] &&
+                         inv["build_only_components"].any? do |component|
+                           component["component"].to_s.include?("@modelcontextprotocol/inspector 2.13.0")
+                         end
+  report("embedded inventory build-only list includes documented inspector harness",
+         build_only_inspector, "inspector=#{build_only_inspector}")
+
+  inventories = [inv, inv2, inv3, inv4]
+  unresolved_never_unblocked = inventories.all? do |doc|
+    doc && doc["embedded_components"].all? do |component|
+      unresolved = component["license"].to_s.include?("UNRESOLVED") ||
+                   component["notice_status"].to_s.include?("UNRESOLVED")
+      !unresolved || component["release_blocker"] == true
+    end
+  end
+  table_component = inv ? inv["embedded_components"].find { |c| c["component"].start_with?("mruby packed Unicode table decoding") } : nil
+  table_component2 = inv2 ? inv2["embedded_components"].find { |c| c["component"].start_with?("mruby packed Unicode table decoding") } : nil
+  table_component4 = inv4 ? inv4["embedded_components"].find { |c| c["component"].start_with?("mruby packed Unicode table decoding") } : nil
+  table_ok = table_component &&
+             table_component["role"].to_s.include?("sp_str_cold.o") &&
+             table_component["license"].include?("repository notice resolution present") &&
+             table_component["notice_status"].start_with?("present") &&
+             table_component["release_blocker"] == false &&
+             table_component2 &&
+             table_component2["notice_status"].include?("UNRESOLVED") &&
+             table_component2["release_blocker"] == true &&
+             table_component4 &&
+             table_component4["license"].include?("UNRESOLVED") &&
+             table_component4["notice_status"].include?("UNRESOLVED") &&
+             table_component4["release_blocker"] == true
+  inv_source = File.read(INVENTORY_RB)
+  mruby_file_list = inv_source[/mruby_files = %w\[(.*?)\]/m, 1].to_s
+  mruby_file_list_ok = mruby_file_list.include?("lib/mruby_shim.h") &&
+                       mruby_file_list.include?("lib/sp_str_cold.c") &&
+                       !mruby_file_list.include?("lib/regexp/re_spinel.c")
+  report("embedded inventory tracks all documented mruby-derived components",
+         table_ok && mruby_file_list_ok,
+         "table=#{table_ok} file_list=#{mruby_file_list_ok}")
+
+  shim_component = inv ? inv["embedded_components"].find { |c| c["component"].start_with?("Spinel regexp adaptation shim") } : nil
+  shim_component2 = inv2 ? inv2["embedded_components"].find { |c| c["component"].start_with?("Spinel regexp adaptation shim") } : nil
+  shim_ok = shim_component &&
+            shim_component["role"].to_s.include?("re_spinel.o") &&
+            shim_component["license"].include?("2024- Yukihiro Matsumoto") &&
+            shim_component["notice_status"].start_with?("present") &&
+            shim_component["release_blocker"] == false &&
+            shim_component2 &&
+            shim_component2["notice_status"].include?("UNRESOLVED") &&
+            shim_component2["release_blocker"] == true
+  report("embedded inventory separates Spinel regexp shim from mruby-derived components",
+         shim_ok, "shim=#{shim_ok}")
+
+  tree_only_mruby = inv4 ? inv4["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint", "mruby packed") } : []
+  tree_only_mruby_ok = tree_only_mruby.size == 3 &&
+                       tree_only_mruby.all? do |component|
+                         component["license"].include?("UNRESOLVED") &&
+                           component["notice_status"].include?("UNRESOLVED") &&
+                           component["release_blocker"] == true
+                       end
+  report("embedded inventory never pairs UNRESOLVED status with an unblocked component",
+         unresolved_never_unblocked && tree_only_mruby_ok,
+         "unresolved_never_unblocked=#{unresolved_never_unblocked} tree_only_mruby=#{tree_only_mruby_ok}")
+  report("embedded inventory does not clear mruby blockers from pinned-tree notice alone",
+         tree_only_mruby_ok && inv4 &&
+         inv4.dig("notice_resolution", "mruby_notice") == false &&
+         inv4["status"] == "BLOCKERS_RECORDED" &&
+         tree_only_mruby.all? { |c| c["release_blocker"] == true },
+         "tree_only_mruby=#{tree_only_mruby_ok}")
+
+  tampered = build_inventory_fixture(File.join(dir, "tampered-repo-license").tap { |d| FileUtils.mkdir_p(d) },
+                                      mruby_notice_present: false,
+                                      json_license_present: false,
+                                      json_references_ruby_json: true,
+                                      repo_notice_resolved: true)
+  File.write(File.join(tampered[:source_root], "LICENSE-MIT"),
+             "MIT License\n\nCopyright (c) 2026 TTBC\n\n" \
+             "Permission is hereby granted, free of charge\n\n" \
+             "THE SOFTWARE IS PROVIDED \"AS IS\"\n")
+  st5, err5, inv5 = run_inventory(tampered, dir, "inventory-tampered-project.json")
+  project_component5 = inv5 && inv5["embedded_components"].find { |c| c["component"].include?("ruby-mcp product library") }
+  project_tamper_ok = project_component5 &&
+                      project_component5["license"].include?("UNRESOLVED") &&
+                      project_component5["release_blocker"] == true &&
+                      inv5.dig("notice_resolution", "project_license_notice") == false
+  FileUtils.cp(File.join(ROOT, "LICENSE-MIT"), File.join(tampered[:source_root], "LICENSE-MIT"))
+  File.write(File.join(tampered[:source_root], "licenses/mruby-MIT.txt"),
+             "Copyright (c) 2010- mruby developers\nPermission is hereby granted, free of charge\n")
+  st6, err6, inv6 = run_inventory(tampered, dir, "inventory-tampered-mruby.json")
+  mruby_components6 = inv6 ? inv6["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint", "mruby fp_uscale", "mruby packed") } : []
+  mruby_tamper_ok = mruby_components6.size == 4 &&
+                    mruby_components6.all? { |c| c["release_blocker"] == true && c["notice_status"].include?("UNRESOLVED") } &&
+                    inv6.dig("notice_resolution", "mruby_notice") == false &&
+                    inv6.dig("notice_resolution", "spinel_notice") == true
+  report("embedded inventory rejects mutated repository license texts via pinned digests",
+         !st5.success? && !st6.success? && project_tamper_ok && mruby_tamper_ok &&
+         inv5 && inv5["status"] == "BLOCKERS_RECORDED" &&
+         inv6 && inv6["status"] == "BLOCKERS_RECORDED",
+         "project=#{project_tamper_ok} mruby=#{mruby_tamper_ok} err=#{(err6.lines.first || err5.lines.first)&.strip}")
+
+  checkout_only = build_inventory_fixture(File.join(dir, "checkout-only-notice").tap { |d| FileUtils.mkdir_p(d) },
+                                          mruby_notice_present: false,
+                                          json_license_present: false,
+                                          json_references_ruby_json: true,
+                                          repo_checkout_only: true)
+  st7, err7, inv7 = run_inventory(checkout_only, dir, "inventory-checkout-only.json")
+  checkout_only_ok = !st7.success? && inv7 &&
+                     inv7.dig("notice_resolution", "notice_material_root") == "source-root" &&
+                     inv7.dig("notice_resolution", "project_license_notice") == false &&
+                     inv7.dig("notice_resolution", "mruby_notice") == false &&
+                     inv7.dig("notice_resolution", "candidate_notice_files", "LICENSE-MIT").nil? &&
+                     inv7["status"] == "BLOCKERS_RECORDED" &&
+                     !inv7["release_blockers"].empty?
+  report("embedded inventory notice clearance is bound to candidate source root, not checkout",
+         checkout_only_ok, "checkout_only=#{checkout_only_ok} err=#{err7.lines.first&.strip}")
+
+  base_args = [RUBY_BIN, INVENTORY_RB,
+               "--binary", resolved[:binary],
+               "--spinel-src", resolved[:src],
+               "--spinel-prefix", resolved[:prefix],
+               "--pins", resolved[:pins],
+               "--repo-root", resolved[:repo_root]]
+  missing_src_out = File.join(dir, "inventory-missing-source-root.json")
+  _o, missing_src_err, missing_src_st = run_cmd({}, *base_args, "--out", missing_src_out)
+  report("embedded inventory requires candidate --source-root",
+         !missing_src_st.success? && missing_src_err.include?("missing --source-root"),
+         missing_src_err.lines.first&.strip)
+  same_root_out = File.join(dir, "inventory-same-source-root.json")
+  _o, same_root_err, same_root_st = run_cmd({}, *base_args,
+                                           "--source-root", resolved[:repo_root],
+                                           "--out", same_root_out)
+  report("embedded inventory rejects checkout path as candidate source-root",
+         !same_root_st.success? && same_root_err.include?("--source-root must differ from --repo-root checkout"),
+         same_root_err.lines.first&.strip)
+  alias_root = File.join(dir, "repo-alias")
+  File.symlink(resolved[:repo_root], alias_root)
+  alias_out = File.join(dir, "inventory-alias-source-root.json")
+  _o, alias_err, alias_st = run_cmd({}, *base_args,
+                                     "--source-root", alias_root, "--out", alias_out)
+  report("embedded inventory rejects symlink alias to checkout as candidate source-root",
+         !alias_st.success? && alias_err.include?("--source-root must differ from --repo-root checkout"),
+         alias_err.lines.first&.strip)
+
+  drifted = build_inventory_fixture(File.join(dir, "drifted-candidate-notice").tap { |d| FileUtils.mkdir_p(d) },
+                                    mruby_notice_present: false,
+                                    json_license_present: false,
+                                    json_references_ruby_json: true,
+                                    repo_notice_resolved: true)
+  drift_ok = true
+  drift_details = []
+  {
+    "NOTICE" => "\nMarker-preserving candidate notice drift.\n",
+    "README.txt" => "\nAll rights reserved.\nCommercial use prohibited.\n",
+    "THIRD_PARTY.md" => "\nCommercial use prohibited.\n"
+  }.each_with_index do |(rel, suffix), idx|
+    path = File.join(drifted[:source_root], rel)
+    original = File.binread(path)
+    File.binwrite(path, original + suffix)
+    st_d, err_d, inv_d = run_inventory(drifted, dir, "inventory-drift-#{idx}.json")
+    nr = inv_d.is_a?(Hash) ? inv_d["notice_resolution"] : {}
+    expected_false = case rel
+                     when "NOTICE"
+                       %w[project_license_notice spinel_notice mruby_notice bundled_json_notice]
+                     when "README.txt"
+                       %w[project_license_notice]
+                     when "THIRD_PARTY.md"
+                       %w[mruby_notice mruby_dtoa_provenance bundled_json_notice]
+                     end
+    ok_d = !st_d.success? && inv_d && inv_d["status"] == "BLOCKERS_RECORDED" &&
+           !inv_d["release_blockers"].empty? &&
+           expected_false.all? { |key| nr[key] == false }
+    drift_ok &&= ok_d
+    drift_details << "#{rel}=#{ok_d}"
+    File.binwrite(path, original)
+  end
+  report("embedded inventory rejects marker-preserving candidate notice drift",
+         drift_ok, drift_details.join(" " ))
+  FileUtils.mv(File.join(drifted[:source_root], "licenses"),
+               File.join(drifted[:source_root], "licenses-original"))
+  File.symlink(File.join(drifted[:repo_root], "licenses"),
+               File.join(drifted[:source_root], "licenses"))
+  st_sp, err_sp, inv_sp = run_inventory(drifted, dir, "inventory-symlink-parent.json")
+  nr_sp = inv_sp.is_a?(Hash) ? inv_sp["notice_resolution"] : {}
+  symlink_parent_ok = !st_sp.success? && inv_sp &&
+                      inv_sp["status"] == "BLOCKERS_RECORDED" &&
+                      !inv_sp["release_blockers"].empty? &&
+                      %w[spinel_notice mruby_notice mruby_dtoa_provenance
+                         bundled_json_notice].all? { |k| nr_sp[k] == false } &&
+                      nr_sp["project_license_notice"] == true &&
+                      nr_sp.dig("candidate_notice_files", "licenses/mruby-MIT.txt").nil?
+  report("embedded inventory rejects symlinked parent directories in candidate notice materials",
+         symlink_parent_ok, "symlink_parent=#{symlink_parent_ok} err=#{err_sp.lines.first&.strip}")
+
+  no_mruby = build_inventory_fixture(File.join(dir, "no-mruby-files").tap { |d| FileUtils.mkdir_p(d) },
+                                     mruby_notice_present: false,
+                                     json_license_present: false,
+                                     json_references_ruby_json: true,
+                                     repo_notice_resolved: true,
+                                     mruby_files_present: false)
+  st_nm, err_nm, inv_nm = run_inventory(no_mruby, dir, "inventory-no-mruby-files.json")
+  nm_component = inv_nm && inv_nm["embedded_components"].find { |c| c["component"].start_with?("mruby-regexp") }
+  no_mruby_ok = !st_nm.success? && inv_nm && nm_component &&
+                nm_component["release_blocker"] == true &&
+                nm_component["notice_status"].include?("UNRESOLVED") &&
+                inv_nm.dig("notice_resolution", "mruby_notice") == false &&
+                inv_nm.dig("notice_resolution", "mruby_dtoa_provenance") == false &&
+                inv_nm["status"] == "BLOCKERS_RECORDED" &&
+                !inv_nm["release_blockers"].empty?
+  report("embedded inventory does not resolve mruby notice without pinned mruby files",
+         no_mruby_ok, "no_mruby=#{no_mruby_ok} err=#{err_nm.lines.first&.strip}")
+
+  partial_mruby = build_inventory_fixture(File.join(dir, "partial-mruby-files").tap { |d| FileUtils.mkdir_p(d) },
+                                          mruby_notice_present: false,
+                                          json_license_present: false,
+                                          json_references_ruby_json: true,
+                                          repo_notice_resolved: true,
+                                          mruby_files_present: :partial)
+  st_pm, err_pm, inv_pm = run_inventory(partial_mruby, dir, "inventory-partial-mruby-files.json")
+  pm_component = inv_pm && inv_pm["embedded_components"].find { |c| c["component"].start_with?("mruby-regexp") }
+  pm_dtoa = inv_pm && inv_pm["embedded_components"].find { |c| c["component"].include?("mruby fp_uscale") }
+  partial_mruby_ok = !st_pm.success? && inv_pm && pm_component && pm_dtoa &&
+                     pm_component["release_blocker"] == true &&
+                     pm_component["license"].include?("incomplete") &&
+                     pm_component["notice_status"].include?("incomplete") &&
+                     pm_dtoa["release_blocker"] == true &&
+                     pm_dtoa["license"].include?("incomplete") &&
+                     pm_dtoa["notice_status"].include?("incomplete") &&
+                     !pm_dtoa["license"].include?("mruby notice present in pinned tree") &&
+                     pm_component["notice_status"].include?("UNRESOLVED") &&
+                     inv_pm.dig("notice_resolution", "mruby_notice") == false &&
+                     inv_pm.dig("notice_resolution", "mruby_dtoa_provenance") == false &&
+                     inv_pm["status"] == "BLOCKERS_RECORDED" &&
+                     !inv_pm["release_blockers"].empty?
+  report("embedded inventory does not resolve mruby notice from partial pinned mruby files",
+         partial_mruby_ok, "partial_mruby=#{partial_mruby_ok} err=#{err_pm.lines.first&.strip}")
 
   fake_nm_dir = File.join(dir, "fake-nm-bin")
   FileUtils.mkdir_p(fake_nm_dir)

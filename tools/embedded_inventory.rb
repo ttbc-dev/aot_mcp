@@ -12,20 +12,43 @@
 #
 #   ruby tools/embedded_inventory.rb --binary PATH --spinel-src DIR \
 #     --spinel-prefix DIR --pins docs/pins/toolchain.json \
-#     --repo-root DIR [--source-root DIR] --out FILE
+#     --repo-root DIR --source-root DIR --out FILE
 #
 # --source-root is the candidate source tree to compile/inventory (the
-# gate passes the digest-verified extracted candidate tree); it defaults
-# to --repo-root for direct invocations.
+# gate passes the digest-verified extracted candidate tree). It is
+# required and must differ from --repo-root so notice clearance cannot be
+# derived from the checkout.
 
 require "digest"
 require "json"
 require "open3"
 require "tmpdir"
 
+Encoding.default_external = Encoding::UTF_8
+
 def fail!(msg)
   warn "embedded-inventory: FAIL - #{msg}"
   exit 1
+end
+
+def safe_candidate_notice_path?(source_root, source_real, rel)
+  path = File.join(source_root, rel)
+  parts = rel.split("/").reject(&:empty?)
+  current = source_root
+  parts.each_with_index do |part, idx|
+    current = File.join(current, part)
+    stat = File.lstat(current)
+    return false if stat.symlink?
+    if idx == parts.length - 1
+      return false unless stat.file?
+    else
+      return false unless stat.directory?
+    end
+  end
+  real = File.realpath(path)
+  real.start_with?(source_real + "/")
+rescue Errno::ENOENT
+  false
 end
 
 opts = {}
@@ -41,7 +64,7 @@ while !argv.empty?
     fail!("unknown argument #{flag}")
   end
 end
-%w[--binary --spinel-src --spinel-prefix --pins --repo-root --out].each do |k|
+%w[--binary --spinel-src --spinel-prefix --pins --repo-root --source-root --out].each do |k|
   fail!("missing #{k}") unless opts.key?(k)
 end
 
@@ -50,12 +73,21 @@ src = File.expand_path(opts["--spinel-src"])
 prefix = File.expand_path(opts["--spinel-prefix"])
 pins_path = File.expand_path(opts["--pins"])
 repo_root = File.expand_path(opts["--repo-root"])
-source_root = opts["--source-root"] ? File.expand_path(opts["--source-root"]) : repo_root
+source_root = File.expand_path(opts["--source-root"])
 out_path = File.expand_path(opts["--out"])
+
+fail!("--source-root must differ from --repo-root checkout") if source_root == repo_root
 
 fail!("binary absent: #{binary}") unless File.file?(binary)
 fail!("spinel source tree absent: #{src}") unless File.directory?(src)
 fail!("candidate source root absent: #{source_root}") unless File.directory?(source_root)
+fail!("repo root absent: #{repo_root}") unless File.directory?(repo_root)
+source_real = File.realpath(source_root)
+repo_real = File.realpath(repo_root)
+same_source_root = source_real == repo_real ||
+                   [File.stat(source_root).dev, File.stat(source_root).ino] ==
+                     [File.stat(repo_root).dev, File.stat(repo_root).ino]
+fail!("--source-root must differ from --repo-root checkout") if same_source_root
 fail!("spinel prefix absent: #{prefix}") unless File.directory?(prefix)
 pins = JSON.parse(File.read(pins_path))
 pin_commit = pins.dig("spinel", "commit").to_s
@@ -100,6 +132,104 @@ rel_under = lambda do |path, root|
   r = File.expand_path(root)
   p == r ? "." : (p.start_with?(r + "/") ? p[(r.length + 1)..] : nil)
 end
+
+# Repository-side notice resolution (M4-C, issue #69): the pinned Spinel
+# tree lacks mruby.h's notice text and packages/json has no package-local
+# license, so this repository ships exact upstream license texts under
+# licenses/ plus NOTICE and per-file provenance. A component's notice
+# obligation is cleared only when those repository materials actually
+# exist and carry the required attribution; otherwise the blocker stays.
+EXPECTED_NOTICE_LICENSE_SHA256 = {
+  "LICENSE-MIT" => "dca28a81932125e1cba031e716e84385aa4b8184cb25b646140432def392f8df",
+  "NOTICE" => "a1db07f0863c619ad4edcedd19a2151b5c0fc436b951a58e2282439af89a8f53",
+  "README.txt" => "0f276261998070918d8866e774c7610250fd0ba194e23a620ab97b9267f10c53",
+  "THIRD_PARTY.md" => "9eff41aa75581947fa7bfca6a3b807cb1e3e74cd1f9f535f995ff340532e4c4d",
+  "LICENSE-APACHE" => "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "licenses/spinel-MIT.txt" => "a5584a3689ec35004d1f33c8bc13d0495c36541bb42acae922532c3841b59f86",
+  "licenses/mruby-MIT.txt" => "07dc3c033f3f0ee600f76ac52211a04cbb67e722f8da44767687e86151586170",
+  "licenses/ruby-json-COPYING.txt" => "f5eb1b2956d5f7a67b2e5722a3749bc2fe86f9c580f2e3f5a08519cf073b5864",
+  "licenses/ruby-json-BSDL.txt" => "36a9a6e7347214bbba599a412617204e65bff065dcbe5c46f5cb454c80de9eb0",
+  "licenses/ruby-json-LEGAL.txt" => "e888ee7fedf28a18fa722ab3fb698c4fe722b92fcbfe3d21fb338446c8edfcc7"
+}.freeze
+# Candidate-side notice resolution (M4-C, issue #69): notice clearance is
+# bound to the candidate source root (--source-root; the extracted package
+# tree in the clean-runtime gate), never to the --repo-root checkout. A
+# component's notice obligation is cleared only when materials in the
+# candidate tree exist with exact digests and required attribution;
+# otherwise the blocker stays.
+candidate_file_text = lambda do |rel|
+  safe_candidate_notice_path?(source_root, source_real, rel) ? File.read(File.join(source_root, rel)) : nil
+end
+has_all = lambda do |text, markers|
+  !text.nil? && markers.all? { |m| text.include?(m) }
+end
+exact_license_text = lambda do |rel, text|
+  !text.nil? && Digest::SHA256.hexdigest(text) == EXPECTED_NOTICE_LICENSE_SHA256[rel]
+end
+notice_text = candidate_file_text.call("NOTICE")
+readme_text = candidate_file_text.call("README.txt")
+provenance_text = candidate_file_text.call("THIRD_PARTY.md")
+third_party_text = candidate_file_text.call("THIRD_PARTY.md")
+mit_text = candidate_file_text.call("LICENSE-MIT")
+apache_text = candidate_file_text.call("LICENSE-APACHE")
+mruby_license_repo = candidate_file_text.call("licenses/mruby-MIT.txt")
+spinel_license_repo = candidate_file_text.call("licenses/spinel-MIT.txt")
+json_copying_repo = candidate_file_text.call("licenses/ruby-json-COPYING.txt")
+json_bsdl_repo = candidate_file_text.call("licenses/ruby-json-BSDL.txt")
+json_legal_repo = candidate_file_text.call("licenses/ruby-json-LEGAL.txt")
+project_notice_resolved =
+  exact_license_text.call("LICENSE-MIT", mit_text) &&
+  exact_license_text.call("LICENSE-APACHE", apache_text) &&
+  exact_license_text.call("NOTICE", notice_text) &&
+  exact_license_text.call("README.txt", readme_text) &&
+  has_all.call(mit_text, ["MIT License", "Copyright (c) 2026 TTBC"]) &&
+  has_all.call(apache_text, ["Apache License", "Version 2.0, January 2004"]) &&
+  has_all.call(notice_text, ["MIT OR Apache-2.0", "Copyright (c) 2026 TTBC", "are NOT dual-licensed"]) &&
+  !notice_text.to_s.include?("ALL RIGHTS RESERVED") &&
+  has_all.call(readme_text, ["MIT OR Apache-2.0", "either license at the user's option"])
+mruby_files = %w[
+  lib/regexp/re_compile.c lib/regexp/re_exec.c lib/regexp/re_utf8.c
+  lib/regexp/unicase.c lib/regexp/re_internal.h lib/regexp/re_ctype.h
+  lib/regexp/re_cased.h lib/regexp/re_script.h lib/regexp/re_prop.h
+  lib/regexp/unicase.h lib/sp_bigint.c lib/sp_bigint.h
+  lib/mruby_bigint.inc lib/mruby_shim.h lib/mruby_dtoa.inc
+  lib/sp_dtoa.c lib/sp_str_cold.c
+]
+mruby_file_regular = lambda do |f|
+  path = File.join(src, f)
+  File.file?(path) && !File.symlink?(path)
+end
+mruby_files_any = mruby_files.any? { |f| mruby_file_regular.call(f) }
+mruby_files_complete = mruby_files.all? { |f| mruby_file_regular.call(f) }
+mruby_notice_resolved =
+  mruby_files_complete &&
+  exact_license_text.call("licenses/mruby-MIT.txt", mruby_license_repo) &&
+  exact_license_text.call("NOTICE", notice_text) &&
+  exact_license_text.call("THIRD_PARTY.md", provenance_text) &&
+  has_all.call(mruby_license_repo, ["Copyright (c) 2010- mruby developers", "Permission is hereby granted, free of charge"]) &&
+  has_all.call(notice_text, ["mruby", "91c180eb5f21a4274b2eddb2725abe5947d8c2e8", "licenses/mruby-MIT.txt"]) &&
+  has_all.call(provenance_text, ["lib/sp_bigint.c", "lib/sp_dtoa.c", "91c180eb5f21a4274b2eddb2725abe5947d8c2e8"])
+dtoa_notice_resolved =
+  mruby_notice_resolved &&
+  has_all.call(notice_text, ["sp_dtoa.c", "mruby_dtoa.inc", "fp_uscale"]) &&
+  has_all.call(provenance_text, ["lib/sp_dtoa.c", "lib/mruby_dtoa.inc"])
+json_notice_resolved =
+  exact_license_text.call("NOTICE", notice_text) &&
+  exact_license_text.call("THIRD_PARTY.md", third_party_text) &&
+  exact_license_text.call("licenses/ruby-json-COPYING.txt", json_copying_repo) &&
+  exact_license_text.call("licenses/ruby-json-BSDL.txt", json_bsdl_repo) &&
+  exact_license_text.call("licenses/ruby-json-LEGAL.txt", json_legal_repo) &&
+  has_all.call(json_copying_repo, ["Ruby is copyrighted free software", "2-clause BSDL"]) &&
+  has_all.call(json_bsdl_repo, ["Copyright (C) 1993-2013 Yukihiro Matsumoto", "Redistribution and use in source and binary forms"]) &&
+  has_all.call(json_legal_repo, ["LEGAL NOTICE INFORMATION"]) &&
+  has_all.call(notice_text, ["ruby/json", "1cdd2122d537d93b32d554dd013f607148291ba4", "licenses/ruby-json-COPYING.txt", "Ruby License", "2-clause BSDL"]) &&
+  has_all.call(provenance_text, ["packages/json/json.rb", "sp_json.c", "json/add/range.rb"]) &&
+  has_all.call(third_party_text, ["ruby/json", "1cdd2122d537d93b32d554dd013f607148291ba4"])
+spinel_notice_resolved =
+  exact_license_text.call("NOTICE", notice_text) &&
+  exact_license_text.call("licenses/spinel-MIT.txt", spinel_license_repo) &&
+  has_all.call(spinel_license_repo, ["Copyright (c) 2024- Yukihiro Matsumoto", "Permission is hereby granted"]) &&
+  has_all.call(notice_text, ["22e9582018369e9156ac36a2ccf599dede7916c3", "licenses/spinel-MIT.txt"])
 
 # 1. Build/link ingredients from the pinned compiler (no compile).
 print_build_out, print_build_err, st = capture(
@@ -281,14 +411,6 @@ fail!("spinel LICENSE absent") unless File.file?(spinel_license_path)
 spinel_license_text = File.read(spinel_license_path)
 spinel_copyright = spinel_license_text.lines.find { |l| l.start_with?("Copyright") }.to_s.strip
 
-mruby_files = %w[
-  lib/regexp/re_compile.c lib/regexp/re_exec.c lib/regexp/re_utf8.c
-  lib/regexp/unicase.c lib/regexp/re_internal.h lib/regexp/re_ctype.h
-  lib/regexp/re_cased.h lib/regexp/re_script.h lib/regexp/re_prop.h
-  lib/regexp/unicase.h lib/sp_bigint.c lib/sp_bigint.h lib/mruby_bigint.inc
-  lib/mruby_dtoa.inc lib/sp_dtoa.c
-]
-mruby_files_present = mruby_files.any? { |f| File.file?(File.join(src, f)) }
 mruby_referenced = mruby_files.any? do |f|
   path = File.join(src, f)
   File.file?(path) && File.read(path).include?("See Copyright Notice in mruby.h")
@@ -298,28 +420,59 @@ mruby_notice_candidates = Dir.glob(File.join(src, "{LICENSE*,COPYING*,NOTICE*}")
 mruby_notice_present = mruby_notice_candidates.any? do |path|
   File.file?(path) && File.read(path).match?(/mruby developers|Copyright.*mruby/i)
 end
-mruby_notice_missing = mruby_files_present && !mruby_notice_present
+mruby_notice_missing = mruby_files_any && !mruby_notice_present
 mruby_header_note = mruby_referenced ? "; headers say 'See Copyright Notice in mruby.h'" : ""
 mruby_bigint_header_note = mruby_referenced ? " (headers say 'See Copyright Notice in mruby.h')" : ""
-mruby_license = if mruby_notice_missing
-  "mruby MIT (expected; exact notice not present in pinned tree)"
+mruby_license = if mruby_notice_resolved
+  "mruby MIT (Copyright (c) 2010- mruby developers); repository notice resolution present"
+elsif !mruby_files_any
+  "UNRESOLVED — no pinned mruby-derived files found in Spinel tree"
+elsif !mruby_files_complete
+  "UNRESOLVED — pinned Spinel tree has incomplete mruby-derived file set"
 elsif mruby_notice_present
-  "mruby MIT (notice text present in pinned tree)"
+  "UNRESOLVED — pinned tree notice only; candidate licenses/mruby-MIT.txt + NOTICE/provenance missing"
+elsif mruby_notice_missing
+  "UNRESOLVED — exact mruby notice not present in pinned tree and candidate materials missing"
 else
-  "mruby MIT (no mruby notice reference or notice text found in pinned tree)"
+  "UNRESOLVED — no mruby notice reference found in pinned tree or candidate notice materials"
 end
-mruby_notice_status = if mruby_notice_missing
-  "UNRESOLVED — mruby copyright/license text absent from pinned tree"
+mruby_notice_status = if mruby_notice_resolved
+  "present — repository licenses/mruby-MIT.txt + NOTICE/provenance resolve the pinned tree gap"
+elsif !mruby_files_any
+  "UNRESOLVED — no pinned mruby-derived files found in Spinel tree"
+elsif !mruby_files_complete
+  "UNRESOLVED — pinned Spinel tree has incomplete mruby-derived file set"
 elsif mruby_notice_present
-  "present"
+  "UNRESOLVED — pinned tree notice only; candidate licenses/mruby-MIT.txt + NOTICE/provenance missing"
+elsif mruby_notice_missing
+  "UNRESOLVED — mruby copyright/license text absent from pinned tree and repository notice materials"
 else
-  "no mruby notice reference found in pinned tree"
+  "UNRESOLVED — no mruby notice reference found in pinned tree or candidate notice materials"
 end
-dtoa_license = if mruby_notice_missing
+mruby_blocker = !mruby_notice_resolved
+dtoa_license = if dtoa_notice_resolved
+  "mruby MIT (Copyright (c) 2010- mruby developers) via mruby fp_uscale.c (Russ Cox); repository notice/provenance present"
+elsif !mruby_files_complete
+  "UNRESOLVED — pinned Spinel tree has incomplete mruby-derived file set"
+elsif mruby_notice_missing
   "UNRESOLVED — no license/copyright notice in file; mruby notice absent"
+elsif mruby_notice_present
+  "UNRESOLVED — no license/copyright notice in file; mruby notice present in pinned tree only"
 else
-  "UNRESOLVED — no license/copyright notice in file; mruby notice present in pinned tree"
+  "UNRESOLVED — no license/copyright notice in file; mruby notice/provenance absent"
 end
+dtoa_notice_status = if dtoa_notice_resolved
+  "present — repository licenses/mruby-MIT.txt + NOTICE/provenance resolve the mruby-derived dtoa obligation"
+elsif !mruby_files_complete
+  "UNRESOLVED — incomplete pinned mruby-derived file set; per-file provenance/license review required before redistribution"
+elsif mruby_notice_missing
+  "UNRESOLVED — per-file provenance/license review required before redistribution"
+elsif mruby_notice_present
+  "UNRESOLVED — mruby notice present in pinned tree only; repository provenance still required"
+else
+  "UNRESOLVED — mruby notice/provenance absent from pinned tree and candidate materials"
+end
+dtoa_blocker = !dtoa_notice_resolved
 
 json_package_dir = File.join(src, "packages", "json")
 json_license_files = Dir.glob(File.join(json_package_dir, "{LICENSE*,COPYING*,BSDL,NOTICE*}")).sort
@@ -335,16 +488,21 @@ else
 end
 json_reference_note = json_references_ruby_json ?
   "provenance references ruby/json" : "DESIGN.md does not reference ruby/json"
-json_license = if json_blocker
+json_license = if json_notice_resolved
+  "Ruby License or 2-clause BSDL (ruby/json v2.18.0); repository licenses/ruby-json-* + NOTICE/provenance resolve the pinned tree gap"
+elsif json_blocker
   "UNRESOLVED — #{json_license_note}; #{json_reference_note}"
 else
   "package-local license/notice present (#{json_license_names.join(', ')}); #{json_reference_note}"
 end
-json_notice_status = if json_blocker
+json_notice_status = if json_notice_resolved
+  "present — repository licenses/ruby-json-COPYING.txt/BSDL/LEGAL + NOTICE/provenance resolve the bundled package obligation"
+elsif json_blocker
   "UNRESOLVED — establish per-file provenance/license and ruby/json notice obligations before redistribution"
 else
   "package-local license/notice present; include its copyright and permission notice in distributed NOTICE"
 end
+json_blocker_final = !json_notice_resolved && json_blocker
 json_source_reference = if json_references_ruby_json
   "matz/spinel @ #{pin_commit} packages/json; DESIGN.md references ruby/json 2.18.0 API and gem-derived parts"
 else
@@ -356,25 +514,41 @@ components = [
     "component" => "ruby-mcp product library + reference consumer (repo lib/**, examples/**)",
     "role" => "embedded (compiled Ruby source -> generated C)",
     "source_reference" => "this repository (artifact_source_git_commit in package manifest)",
-    "license" => "MIT OR Apache-2.0 policy recorded (TTBC); implementation pending #69 — ALL RIGHTS RESERVED until then",
-    "notice_status" => "candidate-only; no redistribution authorization",
-    "release_blocker" => true
+    "license" => project_notice_resolved ?
+      "MIT OR Apache-2.0 (Copyright (c) 2026 TTBC); LICENSE-MIT/LICENSE-APACHE/NOTICE present" :
+      "UNRESOLVED — project LICENSE/NOTICE files missing or incomplete (#69)",
+    "notice_status" => project_notice_resolved ?
+      "present — project license/notice files included in source and archives" :
+      "UNRESOLVED — add LICENSE-MIT/LICENSE-APACHE/NOTICE and README license wording",
+    "release_blocker" => !project_notice_resolved
   },
   {
     "component" => "Spinel runtime core (lib/sp_*.c objects)",
     "role" => "embedded (libspinel_rt.a)",
     "source_reference" => "matz/spinel @ #{pin_commit} (LICENSE)",
     "license" => "MIT (#{spinel_copyright})",
-    "notice_status" => "Spinel LICENSE present in pinned tree; include copyright + permission notice in distributed NOTICE",
-    "release_blocker" => false
+    "notice_status" => spinel_notice_resolved ?
+      "present — licenses/spinel-MIT.txt + NOTICE attribution" :
+      "UNRESOLVED — include Spinel copyright + MIT permission notice in distributed NOTICE",
+    "release_blocker" => !spinel_notice_resolved
   },
   {
-    "component" => "mruby-regexp engine + Unicode tables (lib/regexp/**)",
-    "role" => "embedded (libspinel_rt.a: re_compile/re_exec/re_utf8/unicase/re_spinel)",
+    "component" => "mruby-regexp engine + Unicode tables (lib/regexp/** excluding Spinel shim)",
+    "role" => "embedded (libspinel_rt.a: re_compile/re_exec/re_utf8/unicase)",
     "source_reference" => "matz/spinel @ #{pin_commit} lib/regexp (mruby-regexp#{mruby_header_note})",
     "license" => mruby_license,
     "notice_status" => mruby_notice_status,
-    "release_blocker" => mruby_notice_missing
+    "release_blocker" => mruby_blocker
+  },
+  {
+    "component" => "Spinel regexp adaptation shim (lib/regexp/re_spinel*, lib/regexp/shim/**)",
+    "role" => "embedded (libspinel_rt.a: re_spinel.o)",
+    "source_reference" => "matz/spinel @ #{pin_commit} lib/regexp/re_spinel.c/re_spinel.h/re_spinel_utf8.inc/shim/** (original Spinel adaptation layer around mruby-regexp API)",
+    "license" => "MIT (#{spinel_copyright})",
+    "notice_status" => spinel_notice_resolved ?
+      "present — covered by licenses/spinel-MIT.txt + NOTICE attribution" :
+      "UNRESOLVED — Spinel notice missing from repository materials",
+    "release_blocker" => !spinel_notice_resolved
   },
   {
     "component" => "mruby-bigint (lib/sp_bigint.c, lib/mruby_bigint.inc, lib/sp_bigint.h, lib/mruby_shim.h)",
@@ -382,15 +556,23 @@ components = [
     "source_reference" => "matz/spinel @ #{pin_commit}; mruby-bigint#{mruby_bigint_header_note}",
     "license" => mruby_license,
     "notice_status" => mruby_notice_status,
-    "release_blocker" => mruby_notice_missing
+    "release_blocker" => mruby_blocker
   },
   {
     "component" => "mruby fp_uscale-derived float conversion (lib/sp_dtoa.c, lib/mruby_dtoa.inc)",
     "role" => "embedded (libspinel_rt.a: sp_dtoa.o)",
     "source_reference" => "matz/spinel @ #{pin_commit}; header says from mruby's fp_uscale.c (Russ Cox)",
     "license" => dtoa_license,
-    "notice_status" => "UNRESOLVED — per-file provenance/license review required before redistribution",
-    "release_blocker" => true
+    "notice_status" => dtoa_notice_status,
+    "release_blocker" => dtoa_blocker
+  },
+  {
+    "component" => "mruby packed Unicode table decoding (lib/sp_str_cold.c)",
+    "role" => "embedded (libspinel_rt.a: sp_str_cold.o)",
+    "source_reference" => "matz/spinel @ #{pin_commit} lib/sp_str_cold.c (mruby packed Unicode tables)",
+    "license" => mruby_license,
+    "notice_status" => mruby_notice_status,
+    "release_blocker" => mruby_blocker
   },
   {
     "component" => "Spinel bundled json package (packages/json/json.rb + sp_json.o)",
@@ -398,15 +580,17 @@ components = [
     "source_reference" => json_source_reference,
     "license" => json_license,
     "notice_status" => json_notice_status,
-    "release_blocker" => json_blocker
+    "release_blocker" => json_blocker_final
   },
   {
     "component" => "Spinel builtins compiled into generated C (builtins/enumerable.rb)",
     "role" => "embedded (generated C)",
     "source_reference" => "matz/spinel @ #{pin_commit} builtins/enumerable.rb",
     "license" => "MIT (#{spinel_copyright})",
-    "notice_status" => "covered by Spinel LICENSE notice",
-    "release_blocker" => false
+    "notice_status" => spinel_notice_resolved ?
+      "covered by Spinel LICENSE notice (licenses/spinel-MIT.txt + NOTICE)" :
+      "UNRESOLVED — Spinel notice missing from repository materials",
+    "release_blocker" => !spinel_notice_resolved
   }
 ]
 
@@ -417,6 +601,7 @@ build_only = [
   { "component" => "CRuby 4.0.10 build host", "why" => "Makefile shell-outs while building the compiler; not embedded" },
   { "component" => "OpenSSL 3 / libffi (Makefile probes; packages/openssl, packages/ffi)", "why" => "compiler/bundled package build-time probes; not linked into this candidate (no symbols, dependency allowlist passes)" },
   { "component" => "ruby-sdk 87cb94cc + json_schemer 2.5.0", "why" => "real-client observer/harness tooling; not distributed in the candidate artifact" },
+  { "component" => "@modelcontextprotocol/inspector 2.13.0", "why" => "harness-only independent MCP client; never copied into or shipped with the product" },
   { "component" => "build tooling (cc, ar, tar, git, sha256sum/shasum, file, otool/ldd/readelf/nm)", "why" => "build/verification harness only" }
 ]
 
@@ -485,6 +670,20 @@ inventory = {
     "note" => stripped ? "stripped binary: static symbols unavailable; embedded content bound by build/link ingredients, runtime archive members and generated-C source list; string markers confirm runtime/json presence" : "unstripped binary: embedded symbols verified directly"
   },
   "embedded_build_path_metadata" => path_metadata,
+  "notice_resolution" => {
+    "project_license_notice" => project_notice_resolved,
+    "spinel_notice" => spinel_notice_resolved,
+    "mruby_notice" => mruby_notice_resolved,
+    "mruby_dtoa_provenance" => dtoa_notice_resolved,
+    "bundled_json_notice" => json_notice_resolved,
+    "notice_material_root" => "source-root",
+    "candidate_notice_files" => %w[
+      LICENSE-MIT LICENSE-APACHE NOTICE README.txt THIRD_PARTY.md
+      licenses/spinel-MIT.txt licenses/mruby-MIT.txt
+      licenses/ruby-json-COPYING.txt licenses/ruby-json-BSDL.txt
+      licenses/ruby-json-LEGAL.txt
+    ].to_h { |rel| p = File.join(source_root, rel); [rel, safe_candidate_notice_path?(source_root, source_real, rel) ? sha.call(p) : nil] }
+  },
   "release_blockers" => release_blockers,
   "status" => release_blockers.empty? ? "PASS" : "BLOCKERS_RECORDED"
 }
@@ -492,3 +691,4 @@ inventory = {
 File.write(out_path, JSON.pretty_generate(inventory) + "\n")
 puts "embedded-inventory: #{inventory['status']} (binary #{inventory['binary']['sha256'][0, 12]}…, #{runtime_members.size} runtime objects, #{generated_sources.size} generated-C sources, #{release_blockers.size} release blocker(s))"
 release_blockers.each { |b| puts "  blocker: #{b}" }
+exit(release_blockers.empty? ? 0 : 1)

@@ -123,12 +123,14 @@ are marked accordingly.
   [docs/results/2026-12-23-m3-readiness.md](docs/results/2026-12-23-m3-readiness.md).
   The synchronous ping/cancellation/EOF limitation is maintainer-accepted
   for v0.1.0; completed-ID reuse is a sender obligation with no lifetime
-  detection/replay protection (#79). Unresolved embedded license/notice
-  and build-path metadata blockers remain explicit M4 release blockers
-  (#67–#73 own API freeze, licensing, history/artifact audit, docs,
-  public CI/release mechanics and final publication). No tag, release,
-  license adoption, API freeze or repository visibility change is
-  authorized in M3.
+  detection/replay protection (#79). Embedded license/notice blockers
+  were resolved by #69 (see [docs/licensing.md](docs/licensing.md),
+  [docs/provenance-audit.md](docs/provenance-audit.md) and ADR 0007);
+  build-host path metadata in compiled binary strings remains a carried
+  #70/#73 public-surface item, not a license blocker. #67–#73 own API
+  freeze, licensing, history/artifact audit, docs, public CI/release
+  mechanics and final publication. No tag, release, license adoption,
+  API freeze or repository visibility change is authorized in M3.
 - Issue #68 (2026-12-24) froze the v0.x public Ruby consumer API in
   [docs/api-reference.md](docs/api-reference.md) and
   [docs/decisions/0006-v0x-public-consumer-api-freeze.md](docs/decisions/0006-v0x-public-consumer-api-freeze.md)
@@ -136,7 +138,8 @@ are marked accordingly.
   0.x compatibility policy; product source `lib/**`/`examples/**`
   unchanged). New consumer-facing work must use only the documented
   surface; changes to it require a reviewed decision and release-note
-  migration entry. #69–#73 remain open.
+  migration entry. #69 license/notice implementation/evidence is recorded;
+  #70–#73 remain open.
 - M4 preparation follows the reviewed
   [docs/m4-release-contract.md](docs/m4-release-contract.md) and
   [docs/m4-release-checklist.md](docs/m4-release-checklist.md) (issue
