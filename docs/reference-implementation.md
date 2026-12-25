@@ -7,6 +7,22 @@ what exists; it does not authorize copying — see
 
 ## Official Ruby MCP SDK (`modelcontextprotocol/ruby-sdk`)
 
+**2026-12-25 re-verification note (after Fluxpinel merged into Spinel on
+2026-12-07, matz/spinel `553ca94e`):** the official `mcp` gem 1.10.0 and
+1.13.1 run under the Fluxpinel interpreter with a single application-side
+`Psych::TreeBuilder` stub class (SDK unmodified) — stdio `initialize`,
+`tools/list`, `tools/call`, `define_tool` and `server/discover` verified;
+skills (SEP-2640) remain unusable because the reduced `psych` lacks
+`Psych.parse`, `TreeBuilder` and `Nodes`. Spinel AOT still cannot compile
+it: rejected at `regexp_parser` 2.13.4
+`expression/methods/construct.rb:23`, and `xpin compile`'s fallback
+interpreter-embedded binary fails at runtime with `NameError:
+uninitialized constant MCP::ResultType` (spinel `bfdaf3511f`, macOS
+arm64; the 12-item inventory below was recorded at Spinel `112bae85` and
+is not re-enumerated under the current toolchain). This changes why
+ruby-mcp exists — no-interpreter AOT, zero runtime dependencies, small
+single binary, static auditability — not the decision to maintain it.
+
 Inspected at `87cb94cc` (main HEAD, 2026-12-12); latest release
 v1.13.1 (2026-12-08). A prior measurement at `8659de74` (2026-11-30)
 counted **87 lib files / 20,321 lines** and **98 test files / 55,318
