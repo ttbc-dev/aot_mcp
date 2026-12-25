@@ -581,9 +581,9 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
              table_component2["notice_status"].include?("UNRESOLVED") &&
              table_component2["release_blocker"] == true &&
              table_component4 &&
-             table_component4["license"].include?("notice text present in pinned tree") &&
-             table_component4["notice_status"] == "present" &&
-             table_component4["release_blocker"] == false
+             table_component4["license"].include?("UNRESOLVED") &&
+             table_component4["notice_status"].include?("UNRESOLVED") &&
+             table_component4["release_blocker"] == true
   inv_source = File.read(INVENTORY_RB)
   mruby_file_list = inv_source[/mruby_files = %w\[(.*?)\]/m, 1].to_s
   mruby_file_list_ok = mruby_file_list.include?("lib/mruby_shim.h") &&
@@ -609,13 +609,19 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
   tree_only_mruby = inv4 ? inv4["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint", "mruby packed") } : []
   tree_only_mruby_ok = tree_only_mruby.size == 3 &&
                        tree_only_mruby.all? do |component|
-                         component["license"].include?("notice text present in pinned tree") &&
-                           component["notice_status"] == "present" &&
-                           component["release_blocker"] == false
+                         component["license"].include?("UNRESOLVED") &&
+                           component["notice_status"].include?("UNRESOLVED") &&
+                           component["release_blocker"] == true
                        end
   report("embedded inventory never pairs UNRESOLVED status with an unblocked component",
          unresolved_never_unblocked && tree_only_mruby_ok,
          "unresolved_never_unblocked=#{unresolved_never_unblocked} tree_only_mruby=#{tree_only_mruby_ok}")
+  report("embedded inventory does not clear mruby blockers from pinned-tree notice alone",
+         tree_only_mruby_ok && inv4 &&
+         inv4.dig("notice_resolution", "mruby_notice") == false &&
+         inv4["status"] == "BLOCKERS_RECORDED" &&
+         tree_only_mruby.all? { |c| c["release_blocker"] == true },
+         "tree_only_mruby=#{tree_only_mruby_ok}")
 
   tampered = build_inventory_fixture(File.join(dir, "tampered-repo-license").tap { |d| FileUtils.mkdir_p(d) },
                                       mruby_notice_present: false,

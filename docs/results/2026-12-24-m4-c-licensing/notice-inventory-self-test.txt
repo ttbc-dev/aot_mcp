@@ -1,4 +1,4 @@
-  ok   source fixture passes — notice-inventory: PASS (source /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/notice-inventory-selftest20261226-47889-way0n6/root)
+  ok   source fixture passes — notice-inventory: PASS (source)
   ok   source negative control: missing LICENSE-MIT
   ok   source negative control: mutated mruby license text
   ok   source negative control: missing NOTICE mruby attribution
@@ -24,7 +24,7 @@
   ok   source negative control: stale roadmap license blocker wording
   ok   source negative control: THIRD_PARTY dangling doc reference
   ok   source negative control: THIRD_PARTY private-reference leak
-  ok   package fixture passes — notice-inventory: PASS (package /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/notice-inventory-selftest20261226-47889-way0n6/package)
+  ok   package fixture passes — notice-inventory: PASS (package)
   ok   package negative control: missing README.txt
   ok   package negative control: README missing either-license wording
   ok   package negative control: README stale all-rights-reserved

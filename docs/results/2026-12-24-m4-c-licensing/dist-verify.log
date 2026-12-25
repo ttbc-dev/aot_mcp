@@ -58,7 +58,7 @@ mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server
 == contents whitelist (anchored at mcp-example-server-0.0.0-darwin-arm64/) ==
 whitelist: ok
 == notice inventory ==
-notice-inventory: PASS (package /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/tmp.hpZQYhzq8K/mcp-example-server-0.0.0-darwin-arm64)
+notice-inventory: PASS (package)
 == sizes ==
 tarball_bytes=1166552
 binary_bytes=2757696

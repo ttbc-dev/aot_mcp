@@ -784,7 +784,8 @@ if [ "$mode" = product ]; then
     RUBY_BIN=${RUBY:-ruby}
     command -v "$RUBY_BIN" >/dev/null 2>&1 || {
         echo "inspect: FAIL - RUBY ($RUBY_BIN) unavailable; notice inventory gate cannot run" >&2; exit 1; }
-    "$RUBY_BIN" "$(dirname "$0")/notice_inventory.rb" --package "$top" || exit 1
+    notice_inventory="$(cd "$(dirname "$0")" && pwd)/notice_inventory.rb"
+    (cd "$tmp" && "$RUBY_BIN" "$notice_inventory" --package "$name") || exit 1
 fi
 
 echo "== sizes =="

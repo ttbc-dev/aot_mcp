@@ -491,7 +491,7 @@ def run_source(root)
   c = Checker.new
   c.check_source(root)
   if c.failures.empty?
-    puts "notice-inventory: PASS (source #{root})"
+    puts "notice-inventory: PASS (source)"
     true
   else
     c.failures.each { |f| warn "notice-inventory: FAIL - #{f}" }
@@ -503,7 +503,7 @@ def run_package(dir)
   c = Checker.new
   c.check_package(dir)
   if c.failures.empty?
-    puts "notice-inventory: PASS (package #{dir})"
+    puts "notice-inventory: PASS (package)"
     true
   else
     c.failures.each { |f| warn "notice-inventory: FAIL - #{f}" }

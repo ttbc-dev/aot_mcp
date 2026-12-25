@@ -82,6 +82,12 @@ report("roadmap records #69 license/notice resolution and carried metadata item"
        roadmap.include?("not a license blocker") &&
        !roadmap.include?("embedded license/notice obligations and build-path metadata remain"))
 
+%w[notice-inventory-self-test.txt notice-inventory-source.txt inspect.log dist-verify.log].each do |rel|
+  text = File.read(File.join(ROOT, "docs/results/2026-12-24-m4-c-licensing", rel))
+  report("committed license evidence has no host-absolute paths: #{rel}",
+         !text.match?(%r{/var/folders/|/private/var/|/Users/|/private/tmp|/tmp/}))
+end
+
 %w[check-cruby-4.0.10.txt check-cruby-3.4.13.txt].each do |rel|
   log = File.read(File.join(ROOT, "docs/results/2026-12-24-m4-c-licensing", rel))
   report("committed check evidence reflects current checker: #{rel}",

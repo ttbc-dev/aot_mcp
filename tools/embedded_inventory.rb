@@ -401,7 +401,7 @@ mruby_bigint_header_note = mruby_referenced ? " (headers say 'See Copyright Noti
 mruby_license = if mruby_notice_resolved
   "mruby MIT (Copyright (c) 2010- mruby developers); repository notice resolution present"
 elsif mruby_notice_present
-  "mruby MIT (notice text present in pinned tree)"
+  "UNRESOLVED — pinned tree notice only; candidate licenses/mruby-MIT.txt + NOTICE/provenance missing"
 elsif mruby_notice_missing
   "mruby MIT (expected; exact notice not present in pinned tree)"
 else
@@ -410,13 +410,13 @@ end
 mruby_notice_status = if mruby_notice_resolved
   "present — repository licenses/mruby-MIT.txt + NOTICE/provenance resolve the pinned tree gap"
 elsif mruby_notice_present
-  "present"
+  "UNRESOLVED — pinned tree notice only; candidate licenses/mruby-MIT.txt + NOTICE/provenance missing"
 elsif mruby_notice_missing
   "UNRESOLVED — mruby copyright/license text absent from pinned tree and repository notice materials"
 else
-  "no mruby notice reference found in pinned tree"
+  "UNRESOLVED — no mruby notice reference found in pinned tree or candidate notice materials"
 end
-mruby_blocker = mruby_files_present && !mruby_notice_resolved && !mruby_notice_present
+mruby_blocker = mruby_files_present && !mruby_notice_resolved
 dtoa_license = if dtoa_notice_resolved
   "mruby MIT (Copyright (c) 2010- mruby developers) via mruby fp_uscale.c (Russ Cox); repository notice/provenance present"
 elsif mruby_notice_missing
@@ -429,7 +429,7 @@ dtoa_notice_status = if dtoa_notice_resolved
 elsif mruby_notice_missing
   "UNRESOLVED — per-file provenance/license review required before redistribution"
 else
-  "present (mruby notice in pinned tree; repository provenance still required)"
+  "UNRESOLVED — mruby notice present in pinned tree only; repository provenance still required"
 end
 dtoa_blocker = !dtoa_notice_resolved
 
