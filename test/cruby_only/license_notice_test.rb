@@ -59,6 +59,8 @@ report("committed embedded inventory evidence uses distinct candidate source roo
        inventory_evidence.dig("notice_resolution", "source_root_defaulted_to_repo_root").nil? &&
        inventory_evidence.dig("notice_resolution", "candidate_notice_files", "LICENSE-MIT") ==
          Digest::SHA256.file(File.join(ROOT, "LICENSE-MIT")).hexdigest &&
+       inventory_evidence.dig("notice_resolution", "candidate_notice_files", "README.txt") ==
+         Digest::SHA256.file(File.join(ROOT, "README.dist.txt")).hexdigest &&
        inventory_evidence["status"] == "PASS" && inventory_evidence["release_blockers"] == [] &&
        result_doc.include?('--source-root "$candidate"') &&
        !result_doc.include?("--source-root ."))

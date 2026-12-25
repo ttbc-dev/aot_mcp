@@ -512,6 +512,8 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
                         inv["notice_resolution"]["bundled_json_notice"] == true &&
                         inv["notice_resolution"]["candidate_notice_files"]["LICENSE-MIT"] ==
                           Digest::SHA256.file(File.join(resolved[:source_root], "LICENSE-MIT")).hexdigest &&
+                        inv["notice_resolution"]["candidate_notice_files"]["README.txt"] ==
+                          Digest::SHA256.file(File.join(resolved[:source_root], "README.txt")).hexdigest &&
                         inv["release_blockers"].empty?
 
   unresolved = build_inventory_fixture(File.join(dir, "unresolved").tap { |d| FileUtils.mkdir_p(d) },
@@ -677,6 +679,49 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
   report("embedded inventory rejects checkout path as candidate source-root",
          !same_root_st.success? && same_root_err.include?("--source-root must differ from --repo-root checkout"),
          same_root_err.lines.first&.strip)
+  alias_root = File.join(dir, "repo-alias")
+  File.symlink(resolved[:repo_root], alias_root)
+  alias_out = File.join(dir, "inventory-alias-source-root.json")
+  _o, alias_err, alias_st = run_cmd({}, *base_args,
+                                     "--source-root", alias_root, "--out", alias_out)
+  report("embedded inventory rejects symlink alias to checkout as candidate source-root",
+         !alias_st.success? && alias_err.include?("--source-root must differ from --repo-root checkout"),
+         alias_err.lines.first&.strip)
+
+  drifted = build_inventory_fixture(File.join(dir, "drifted-candidate-notice").tap { |d| FileUtils.mkdir_p(d) },
+                                    mruby_notice_present: false,
+                                    json_license_present: false,
+                                    json_references_ruby_json: true,
+                                    repo_notice_resolved: true)
+  drift_ok = true
+  drift_details = []
+  {
+    "NOTICE" => "\nMarker-preserving candidate notice drift.\n",
+    "README.txt" => "\nAll rights reserved.\nCommercial use prohibited.\n",
+    "THIRD_PARTY.md" => "\nCommercial use prohibited.\n"
+  }.each_with_index do |(rel, suffix), idx|
+    path = File.join(drifted[:source_root], rel)
+    original = File.binread(path)
+    File.binwrite(path, original + suffix)
+    st_d, err_d, inv_d = run_inventory(drifted, dir, "inventory-drift-#{idx}.json")
+    nr = inv_d.is_a?(Hash) ? inv_d["notice_resolution"] : {}
+    expected_false = case rel
+                     when "NOTICE"
+                       %w[project_license_notice spinel_notice mruby_notice bundled_json_notice]
+                     when "README.txt"
+                       %w[project_license_notice]
+                     when "THIRD_PARTY.md"
+                       %w[mruby_notice mruby_dtoa_provenance bundled_json_notice]
+                     end
+    ok_d = st_d.success? && inv_d && inv_d["status"] == "BLOCKERS_RECORDED" &&
+           !inv_d["release_blockers"].empty? &&
+           expected_false.all? { |key| nr[key] == false }
+    drift_ok &&= ok_d
+    drift_details << "#{rel}=#{ok_d}"
+    File.binwrite(path, original)
+  end
+  report("embedded inventory rejects marker-preserving candidate notice drift",
+         drift_ok, drift_details.join(" " ))
 
   fake_nm_dir = File.join(dir, "fake-nm-bin")
   FileUtils.mkdir_p(fake_nm_dir)

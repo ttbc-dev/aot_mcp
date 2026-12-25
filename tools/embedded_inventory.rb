@@ -61,6 +61,11 @@ fail!("--source-root must differ from --repo-root checkout") if source_root == r
 fail!("binary absent: #{binary}") unless File.file?(binary)
 fail!("spinel source tree absent: #{src}") unless File.directory?(src)
 fail!("candidate source root absent: #{source_root}") unless File.directory?(source_root)
+fail!("repo root absent: #{repo_root}") unless File.directory?(repo_root)
+same_source_root = File.realpath(source_root) == File.realpath(repo_root) ||
+                   [File.stat(source_root).dev, File.stat(source_root).ino] ==
+                     [File.stat(repo_root).dev, File.stat(repo_root).ino]
+fail!("--source-root must differ from --repo-root checkout") if same_source_root
 fail!("spinel prefix absent: #{prefix}") unless File.directory?(prefix)
 pins = JSON.parse(File.read(pins_path))
 pin_commit = pins.dig("spinel", "commit").to_s
@@ -114,6 +119,9 @@ end
 # exist and carry the required attribution; otherwise the blocker stays.
 EXPECTED_NOTICE_LICENSE_SHA256 = {
   "LICENSE-MIT" => "dca28a81932125e1cba031e716e84385aa4b8184cb25b646140432def392f8df",
+  "NOTICE" => "a1db07f0863c619ad4edcedd19a2151b5c0fc436b951a58e2282439af89a8f53",
+  "README.txt" => "0f276261998070918d8866e774c7610250fd0ba194e23a620ab97b9267f10c53",
+  "THIRD_PARTY.md" => "9eff41aa75581947fa7bfca6a3b807cb1e3e74cd1f9f535f995ff340532e4c4d",
   "LICENSE-APACHE" => "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
   "licenses/spinel-MIT.txt" => "a5584a3689ec35004d1f33c8bc13d0495c36541bb42acae922532c3841b59f86",
   "licenses/mruby-MIT.txt" => "07dc3c033f3f0ee600f76ac52211a04cbb67e722f8da44767687e86151586170",
@@ -129,7 +137,9 @@ EXPECTED_NOTICE_LICENSE_SHA256 = {
 # otherwise the blocker stays.
 candidate_file_text = lambda do |rel|
   path = File.join(source_root, rel)
-  File.file?(path) ? File.read(path) : nil
+  File.lstat(path).file? && !File.symlink?(path) ? File.read(path) : nil
+rescue Errno::ENOENT
+  nil
 end
 has_all = lambda do |text, markers|
   !text.nil? && markers.all? { |m| text.include?(m) }
@@ -151,6 +161,8 @@ json_legal_repo = candidate_file_text.call("licenses/ruby-json-LEGAL.txt")
 project_notice_resolved =
   exact_license_text.call("LICENSE-MIT", mit_text) &&
   exact_license_text.call("LICENSE-APACHE", apache_text) &&
+  exact_license_text.call("NOTICE", notice_text) &&
+  exact_license_text.call("README.txt", readme_text) &&
   has_all.call(mit_text, ["MIT License", "Copyright (c) 2026 TTBC"]) &&
   has_all.call(apache_text, ["Apache License", "Version 2.0, January 2004"]) &&
   has_all.call(notice_text, ["MIT OR Apache-2.0", "Copyright (c) 2026 TTBC", "are NOT dual-licensed"]) &&
@@ -158,6 +170,8 @@ project_notice_resolved =
   has_all.call(readme_text, ["MIT OR Apache-2.0", "either license at the user's option"])
 mruby_notice_resolved =
   exact_license_text.call("licenses/mruby-MIT.txt", mruby_license_repo) &&
+  exact_license_text.call("NOTICE", notice_text) &&
+  exact_license_text.call("THIRD_PARTY.md", provenance_text) &&
   has_all.call(mruby_license_repo, ["Copyright (c) 2010- mruby developers", "Permission is hereby granted, free of charge"]) &&
   has_all.call(notice_text, ["mruby", "91c180eb5f21a4274b2eddb2725abe5947d8c2e8", "licenses/mruby-MIT.txt"]) &&
   has_all.call(provenance_text, ["lib/sp_bigint.c", "lib/sp_dtoa.c", "91c180eb5f21a4274b2eddb2725abe5947d8c2e8"])
@@ -166,6 +180,8 @@ dtoa_notice_resolved =
   has_all.call(notice_text, ["sp_dtoa.c", "mruby_dtoa.inc", "fp_uscale"]) &&
   has_all.call(provenance_text, ["lib/sp_dtoa.c", "lib/mruby_dtoa.inc"])
 json_notice_resolved =
+  exact_license_text.call("NOTICE", notice_text) &&
+  exact_license_text.call("THIRD_PARTY.md", third_party_text) &&
   exact_license_text.call("licenses/ruby-json-COPYING.txt", json_copying_repo) &&
   exact_license_text.call("licenses/ruby-json-BSDL.txt", json_bsdl_repo) &&
   exact_license_text.call("licenses/ruby-json-LEGAL.txt", json_legal_repo) &&
@@ -176,6 +192,7 @@ json_notice_resolved =
   has_all.call(provenance_text, ["packages/json/json.rb", "sp_json.c", "json/add/range.rb"]) &&
   has_all.call(third_party_text, ["ruby/json", "1cdd2122d537d93b32d554dd013f607148291ba4"])
 spinel_notice_resolved =
+  exact_license_text.call("NOTICE", notice_text) &&
   exact_license_text.call("licenses/spinel-MIT.txt", spinel_license_repo) &&
   has_all.call(spinel_license_repo, ["Copyright (c) 2024- Yukihiro Matsumoto", "Permission is hereby granted"]) &&
   has_all.call(notice_text, ["22e9582018369e9156ac36a2ccf599dede7916c3", "licenses/spinel-MIT.txt"])
@@ -620,11 +637,11 @@ inventory = {
     "bundled_json_notice" => json_notice_resolved,
     "notice_material_root" => "source-root",
     "candidate_notice_files" => %w[
-      LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md
+      LICENSE-MIT LICENSE-APACHE NOTICE README.txt THIRD_PARTY.md
       licenses/spinel-MIT.txt licenses/mruby-MIT.txt
       licenses/ruby-json-COPYING.txt licenses/ruby-json-BSDL.txt
       licenses/ruby-json-LEGAL.txt
-    ].to_h { |rel| p = File.join(source_root, rel); [rel, File.file?(p) ? sha.call(p) : nil] }
+    ].to_h { |rel| p = File.join(source_root, rel); [rel, File.file?(p) && !File.symlink?(p) ? sha.call(p) : nil] }
   },
   "release_blockers" => release_blockers,
   "status" => release_blockers.empty? ? "PASS" : "BLOCKERS_RECORDED"
