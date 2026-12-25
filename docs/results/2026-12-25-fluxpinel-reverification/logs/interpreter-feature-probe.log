@@ -1,0 +1,8 @@
+eval: 2
+define_method: 42
+method_missing: 7
+binding: 5
+autoload: 9
+psych.parse: false
+psych TreeBuilder: nil
+psych Nodes: nil

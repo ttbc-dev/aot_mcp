@@ -1,0 +1,2 @@
+{"jsonrpc":"2.0","id":1,"result":{"supportedVersions":["2026-07-28"],"capabilities":{"tools":{},"prompts":{},"resources":{},"logging":{}},"_meta":{"io.modelcontextprotocol/serverInfo":{"name":"example_server","version":"1.0.0"}},"ttlMs":0,"cacheScope":"private","resultType":"complete"}}
+exit=0

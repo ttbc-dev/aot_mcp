@@ -1,0 +1,9 @@
+warning: /private/tmp/fp-invest/gemhome110/gems/mcp-1.10.0/lib/mcp/client/http.rb:242: cannot load such file -- event_stream_parser (the require raises LoadError when it runs)
+warning: /private/tmp/fp-invest/gemhome110/gems/mcp-1.10.0/lib/mcp/client/http.rb:1125: cannot load such file -- faraday (the require raises LoadError when it runs)
+warning: /private/tmp/fp-invest/gemhome110/gems/mcp-1.10.0/lib/mcp/client/oauth/flow.rb:204: cannot load such file -- faraday (the require raises LoadError when it runs)
+warning: /private/tmp/fp-invest/gemhome110/gems/mcp-1.10.0/lib/mcp/client/oauth/id_jag_token_exchange.rb:102: cannot load such file -- faraday (the require raises LoadError when it runs)
+warning: /private/tmp/fp-invest/gemhome110/gems/mcp-1.10.0/lib/mcp/server/oauth/jwt_verifier.rb:11: cannot load such file -- jwt (the require raises LoadError when it runs)
+warning: /private/tmp/fp-invest/gemhome110/gems/mcp-1.10.0/lib/mcp/server/transports/streamable_http_transport.rb:12: cannot load such file -- rack (the require raises LoadError when it runs)
+warning: /Users/shin/.local/share/mise/installs/ruby/4.0.10/lib/ruby/gems/4.0.0/gems/bigdecimal-4.0.1/lib/bigdecimal.rb:10: cannot load such file -- bigdecimal.so (the require raises LoadError when it runs)
+spinel: /Users/shin/.local/share/mise/installs/ruby/4.0.10/lib/ruby/gems/4.0.0/gems/regexp_parser-2.13.4/lib/regexp_parser/expression/methods/construct.rb:23: a constant path through a run-time value (`<value>::Type`) in a class or module definition, a rescue list or through a value other than a local, self or its class is not supported when classes or modules in more than one scope are named Type (see docs/limitations.md)
+exit=1

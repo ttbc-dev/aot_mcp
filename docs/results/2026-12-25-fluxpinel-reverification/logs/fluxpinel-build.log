@@ -1,0 +1,35 @@
+mkdir -p build
+mkdir -p build
+ruby tools/prelude_gen.rb src/prelude.rb > build/prelude.inc
+ruby --disable-gems tools/responds_gen.rb src/fx_tu.c > build/responds.inc
+mkdir -p build
+ruby tools/native_link.rb /Users/shin/.herdr/worktrees/spinel/fix-safe-nav-priority-nil 1 1 > build/native.flags
+rm -rf build/prism build/libprism.a
+mkdir -p build/prism
+for f in /Users/shin/.herdr/worktrees/spinel/fix-safe-nav-priority-nil/vendor/prism/src/*.c /Users/shin/.herdr/worktrees/spinel/fix-safe-nav-priority-nil/vendor/prism/src/util/*.c; do \
+	  cc -c -O2 -I/Users/shin/.herdr/worktrees/spinel/fix-safe-nav-priority-nil/vendor/prism/include -I/Users/shin/.herdr/worktrees/spinel/fix-safe-nav-priority-nil/vendor/prism/src -o build/prism/$(basename $f .c).o $f || exit 1; \
+	done
+gem_dirs.rb: --irb of this build will not start: no irb, reline, prism, rdoc, did_you_mean in /private/tmp/fp-invest/fluxpinel/deps/libs. Run `make libs`.
+mkdir -p build
+cc -std=gnu11 -include stdarg.h -include builtin_names.h -include tools/bop_gen_decls.h \
+	  -I/Users/shin/.herdr/worktrees/spinel/fix-safe-nav-priority-nil/src -o build/bop_gen tools/bop_gen.c \
+	  /Users/shin/.herdr/worktrees/spinel/fix-safe-nav-priority-nil/src/types.c /Users/shin/.herdr/worktrees/spinel/fix-safe-nav-priority-nil/src/builtin_names.c
+build/bop_gen build/bop_gen_out.c build/manifest.tsv
+SPINEL=/Users/shin/.herdr/worktrees/spinel/fix-safe-nav-priority-nil RT_ARCHIVE=/Users/shin/.herdr/worktrees/spinel/fix-safe-nav-priority-nil/lib/libspinel_rt_mt.a RT_CFLAGS="-DSP_THREADS -ftls-model=initial-exec" RT_LIBS="-lpthread" \
+	  ruby tools/bop_report.rb build > build/bop_report.txt
+ar rcs build/libprism.a build/prism/*.o
+cc -O2 -g -std=gnu11 -ffp-contract=off -DSP_ONE_STRING -DSP_THREADS -ftls-model=initial-exec -DFX_PACKAGES_DIR='"/Users/shin/.herdr/worktrees/spinel/fix-safe-nav-priority-nil/packages"' -DFX_BUILTINS_DIR='"/Users/shin/.herdr/worktrees/spinel/fix-safe-nav-priority-nil/builtins"' -DFX_LIB_DIR='"/private/tmp/fp-invest/fluxpinel/lib"' -DFX_KIT_CONF='"/private/tmp/fp-invest/fluxpinel/build/kit.conf"' -DFX_FFI=1 -DFX_VERSION='"1"' -DFX_SPINEL_REV='"bfdaf3511"' -DFX_RUBY_VERSION='"4.0.10"' -DFX_RUBY_RELEASE_DATE='"2026-11-19"' -DFX_RUBY_REVISION='"a704b7cd95a42cc0cf5f307137bf3aac0285b915"' -DFX_RUBY_COPYRIGHT='"ruby - Copyright (C) 1993-2026 Yukihiro Matsumoto"' -DFX_HOOK_LIB -DFX_EXT_KW -DFX_EXT_RECORD -Isrc -Ibuild -I/Users/shin/.herdr/worktrees/spinel/fix-safe-nav-priority-nil/lib -I/Users/shin/.herdr/worktrees/spinel/fix-safe-nav-priority-nil/lib/regexp -I/Users/shin/.herdr/worktrees/spinel/fix-safe-nav-priority-nil/vendor/prism/include -DSP_INT_OVERFLOW_MODE_PROMOTE $(cat build/off.flags) -o build/fluxpinel src/main.c $(cat build/native.flags) \
+	  /Users/shin/.herdr/worktrees/spinel/fix-safe-nav-priority-nil/lib/libspinel_rt_mt.a build/libprism.a -lm  -lpthread -lffi -ldl -rdynamic
+In file included from src/main.c:58:
+In file included from src/fx_tu.c:19:
+In file included from src/fx_tu.h:9:
+/Users/shin/.herdr/worktrees/spinel/fix-safe-nav-priority-nil/lib/spinel_rt.h:20:92: warning: '/*' within block comment [-Wcomment]
+   20 | #include "sp_re.h"      /* regexp wrappers + MatchData (lib/sp_re.c); engine = build/regexp/*.o */
+      |                                                                                            ^
+1 warning generated.
+ld: warning: ignoring duplicate libraries: '-lffi'
+git -C /Users/shin/.herdr/worktrees/spinel/fix-safe-nav-priority-nil rev-parse HEAD > build/spinel.rev
+ln -sf fluxpinel build/ruby
+ln -sf fluxpinel build/irb
+ln -sf fluxpinel build/xpin
+EXIT=0

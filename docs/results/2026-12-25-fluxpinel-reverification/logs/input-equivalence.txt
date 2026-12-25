@@ -1,0 +1,14 @@
+$ diff -u tracked minimal_110.rb vs scratch proj/minimal_110.rb
+diff_exit=0
+$ diff -u tracked server_shim_110.rb vs scratch proj/server_shim_110.rb
+diff_exit=0
+$ diff -r repo examples/ lib/ vs scratch rmcp copies
+examples_diff_exit=0
+lib_diff_exit=0
+$ sha256 of tracked/scratch inputs
+0b3d10537e29e74ac99887011cc1e7bd8eef67e03c514675fa62363d44af3140  /Users/shin/.herdr/worktrees/ruby-mcp/issue-87-agent/docs/results/2026-12-25-fluxpinel-reverification/inputs/minimal_110.rb
+0b3d10537e29e74ac99887011cc1e7bd8eef67e03c514675fa62363d44af3140  /tmp/fp-invest/fluxpinel/proj/minimal_110.rb
+fae8ffcfbe815ce98e9dd317953e20050511ba6ad1db413d35ab2eab00c9cdf1  /Users/shin/.herdr/worktrees/ruby-mcp/issue-87-agent/docs/results/2026-12-25-fluxpinel-reverification/inputs/server_shim_110.rb
+fae8ffcfbe815ce98e9dd317953e20050511ba6ad1db413d35ab2eab00c9cdf1  /tmp/fp-invest/fluxpinel/proj/server_shim_110.rb
+9c9a8d5506b809e98540a350528a95bf54e52c5e9c8c42ba0b76456e881a33d9  /Users/shin/.herdr/worktrees/ruby-mcp/issue-87-agent/examples/stdio_server.rb
+9c9a8d5506b809e98540a350528a95bf54e52c5e9c8c42ba0b76456e881a33d9  /tmp/fp-invest/rmcp/examples/stdio_server.rb

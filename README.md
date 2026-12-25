@@ -42,16 +42,44 @@ TTBC builds native applications that can be used as CLIs and MCP servers.
 We want both Ruby's authoring experience and ahead-of-time native
 compilation and binary distribution via [Spinel](https://github.com/matz/spinel).
 
-Prior feasibility work showed that compiling the official Ruby MCP SDK
-under Spinel runs into dynamic method generation, reflection, dependency,
+Prior feasibility work (spike, 2026-11-28) showed that compiling the
+official Ruby MCP SDK (`mcp` gem 1.10.0) under Spinel `112bae85`
+(2026.09.12) runs into dynamic method generation, reflection, dependency,
 and compiler-analysis walls (eleven enumerated construct blockers plus a
 whole-program analysis non-termination). A C-library + FFI route works
 but keeps the long-term maintenance of a second, non-Ruby protocol
 implementation.
 
+Fluxpinel merged into Spinel on 2026-12-07 (matz/spinel `553ca94e`),
+adding an interpreter that supports `eval`, `define_method`,
+`method_missing`, `binding`, `autoload` and gem directory lookup. The
+2026-12-25 re-verification recorded that the official `mcp` gem 1.10.0
+and 1.13.1 do run under the Fluxpinel interpreter with one
+application-side `Psych::TreeBuilder` stub class (SDK unmodified) —
+stdio `initialize`, `tools/list`, `tools/call`, `define_tool` and
+`server/discover` were verified — while skills (SEP-2640) remain
+unusable on Fluxpinel's reduced `psych`, which has no `Psych.parse`,
+`TreeBuilder` or `Nodes` (source inspection; the skills runtime path was
+not exercised). Spinel AOT still cannot compile the official
+SDK (verified with the 2026-12-25 re-verification build spinel
+`bfdaf3511f`, macOS arm64; the pinned toolchain remains
+`master-22e95820`): compilation is rejected at `regexp_parser` 2.13.4
+`expression/methods/construct.rb:23`, and `xpin compile`'s fallback
+interpreter-embedded binary fails at runtime with `NameError:
+uninitialized constant MCP::ResultType` (evidence:
+[results/2026-12-25-fluxpinel-reverification.md](docs/results/2026-12-25-fluxpinel-reverification.md);
+further detail in
+[docs/reference-implementation.md](docs/reference-implementation.md)).
+
 ruby-mcp explores the third option: an independent, statically
-understandable Ruby implementation that runs on CRuby and is designed to
-compile under Spinel from the start.
+understandable Ruby implementation for CRuby and full Spinel AOT native
+binaries — no interpreter, zero runtime dependencies, a small single
+binary (~3 MB measured for the example server), an auditable static
+design, and a server surface scoped to MCP 2025-11-25 stdio tools.
+Fluxpinel's `xpin compile --select` also builds the ruby-mcp example
+into an interpreter-free Spinel binary (3,033,592 bytes on 2026-12-25,
+run under `env -i`); evaluating that as a distribution path is a
+separate follow-up and does not change the current Spinel pin.
 
 ## Design goals
 

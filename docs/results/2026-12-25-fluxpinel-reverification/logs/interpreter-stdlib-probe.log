@@ -1,0 +1,29 @@
+eval: 2
+define_method: 42
+method_missing: 7
+binding: 5
+ObjectSpace.each_object: BasicObject
+ObjectSpace.memsize_of: NoMethodError
+TracePoint defined?: nil
+TracePoint.new: "NameError: uninitialized constant TracePoint"
+set_trace_func: "method"
+Thread.new: 1
+Fiber: 3
+Ractor: nil
+Thread::Backtrace::Location: Thread::Backtrace::Location
+require json: "{\"a\":1}"
+require openssl: "ca978112"
+require net/http: "Class"
+require psych: [false, "nil"]
+require yaml: "{\"a\" => 1}"
+require ipaddr: "127.0.0.1"
+require bigdecimal: "0.15e1"
+require securerandom: 8
+require set: 2
+require monitor: Monitor
+IO.select: nil
+Process.spawn: Integer
+fork: "method"
+load a file: "constant"
+__dir__: "/Users/shin/.herdr/worktrees/ruby-mcp/issue-87-agent/docs/results/2026-12-25-fluxpinel-reverification/inputs"
+Singleton: #<Class:0x00000009be93f300>

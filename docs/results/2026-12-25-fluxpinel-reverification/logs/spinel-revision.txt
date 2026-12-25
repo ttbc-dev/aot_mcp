@@ -1,0 +1,16 @@
+$ git -C "$SPINEL_WORKTREE" rev-parse HEAD
+bfdaf3511fd4af68be24f3a923932a76c002feee
+$ git -C "$SPINEL_WORKTREE" show -s --format="%H %cI %s" HEAD
+bfdaf3511fd4af68be24f3a923932a76c002feee 2026-12-25T07:41:14+09:00 Honor an optional scalar answer in boxed builtin dispatch
+$ git -C "$SPINEL_WORKTREE" show -s --format="%H %cI %s" 553ca94e
+553ca94ee8dbf25e9ea8864a86e1f56190030d20 2026-12-07T09:22:58+09:00 Add 'fluxpinel/' from commit '52bba3f9293a5e6b6ddb8938f7065c9f4f3f4d9f'
+$ git -C "$SPINEL_WORKTREE" show -s --format="%H %cI %s" 67038eb25ff53272287045624e04d16c0585ed28
+67038eb25ff53272287045624e04d16c0585ed28 2026-12-25T02:53:40+09:00 Merge branch 'oissb-req-mention'
+$ git -C "$SPINEL_WORKTREE" rev-list --count HEAD..67038eb25ff53272287045624e04d16c0585ed28
+134
+$ git -C "$SPINEL_WORKTREE" diff --stat HEAD 67038eb25ff53272287045624e04d16c0585ed28 -- fluxpinel/
+(empty diff = fluxpinel/ subtree identical)
+$ "$SPINEL_WORKTREE/bin/spinel" --version
+spinel 2026.12.22+2685 (bfdaf3511f) [apple clang 21.0.0 (cc)]
+$ "$FLUXPINEL" --version
+fluxpinel 1 (spinel bfdaf3511, ruby 4.0.10) [aarch64-darwin]
