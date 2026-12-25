@@ -77,6 +77,10 @@ freeze, license adoption and public release mechanics stay in M4.
 - **Candidate vs release**: M3 produces candidate distribution artifacts
   only. No tag, GitHub release, package publication or repository
   visibility change happens in M3; M4 (#67–#73) owns those.
+- **Future build-path note (2026-12-25, #89)**: Fluxpinel `xpin compile`
+  was evaluated as a future distribution build path and is **not**
+  adopted; the pinned `spinel -o` build remains the required path. See
+  [2026-12-25 xpin compile evaluation](results/2026-12-25-xpin-compile-evaluation.md).
 
 ## Clean runtime, dependencies, licensing and measurements
 
