@@ -659,6 +659,25 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
   report("embedded inventory notice clearance is bound to candidate source root, not checkout",
          checkout_only_ok, "checkout_only=#{checkout_only_ok} err=#{err7.lines.first&.strip}")
 
+  base_args = [RUBY_BIN, INVENTORY_RB,
+               "--binary", resolved[:binary],
+               "--spinel-src", resolved[:src],
+               "--spinel-prefix", resolved[:prefix],
+               "--pins", resolved[:pins],
+               "--repo-root", resolved[:repo_root]]
+  missing_src_out = File.join(dir, "inventory-missing-source-root.json")
+  _o, missing_src_err, missing_src_st = run_cmd({}, *base_args, "--out", missing_src_out)
+  report("embedded inventory requires candidate --source-root",
+         !missing_src_st.success? && missing_src_err.include?("missing --source-root"),
+         missing_src_err.lines.first&.strip)
+  same_root_out = File.join(dir, "inventory-same-source-root.json")
+  _o, same_root_err, same_root_st = run_cmd({}, *base_args,
+                                           "--source-root", resolved[:repo_root],
+                                           "--out", same_root_out)
+  report("embedded inventory rejects checkout path as candidate source-root",
+         !same_root_st.success? && same_root_err.include?("--source-root must differ from --repo-root checkout"),
+         same_root_err.lines.first&.strip)
+
   fake_nm_dir = File.join(dir, "fake-nm-bin")
   FileUtils.mkdir_p(fake_nm_dir)
   File.write(File.join(fake_nm_dir, "nm"),

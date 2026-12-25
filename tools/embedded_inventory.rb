@@ -12,11 +12,12 @@
 #
 #   ruby tools/embedded_inventory.rb --binary PATH --spinel-src DIR \
 #     --spinel-prefix DIR --pins docs/pins/toolchain.json \
-#     --repo-root DIR [--source-root DIR] --out FILE
+#     --repo-root DIR --source-root DIR --out FILE
 #
 # --source-root is the candidate source tree to compile/inventory (the
-# gate passes the digest-verified extracted candidate tree); it defaults
-# to --repo-root for direct invocations.
+# gate passes the digest-verified extracted candidate tree). It is
+# required and must differ from --repo-root so notice clearance cannot be
+# derived from the checkout.
 
 require "digest"
 require "json"
@@ -43,7 +44,7 @@ while !argv.empty?
     fail!("unknown argument #{flag}")
   end
 end
-%w[--binary --spinel-src --spinel-prefix --pins --repo-root --out].each do |k|
+%w[--binary --spinel-src --spinel-prefix --pins --repo-root --source-root --out].each do |k|
   fail!("missing #{k}") unless opts.key?(k)
 end
 
@@ -52,8 +53,10 @@ src = File.expand_path(opts["--spinel-src"])
 prefix = File.expand_path(opts["--spinel-prefix"])
 pins_path = File.expand_path(opts["--pins"])
 repo_root = File.expand_path(opts["--repo-root"])
-source_root = opts["--source-root"] ? File.expand_path(opts["--source-root"]) : repo_root
+source_root = File.expand_path(opts["--source-root"])
 out_path = File.expand_path(opts["--out"])
+
+fail!("--source-root must differ from --repo-root checkout") if source_root == repo_root
 
 fail!("binary absent: #{binary}") unless File.file?(binary)
 fail!("spinel source tree absent: #{src}") unless File.directory?(src)
@@ -136,10 +139,6 @@ exact_license_text = lambda do |rel, text|
 end
 notice_text = candidate_file_text.call("NOTICE")
 readme_text = candidate_file_text.call("README.txt")
-if readme_text.nil? && source_root == repo_root
-  readme_text = candidate_file_text.call("README.dist.txt") ||
-                candidate_file_text.call("README.md")
-end
 provenance_text = candidate_file_text.call("THIRD_PARTY.md")
 third_party_text = candidate_file_text.call("THIRD_PARTY.md")
 mit_text = candidate_file_text.call("LICENSE-MIT")
@@ -620,7 +619,6 @@ inventory = {
     "mruby_dtoa_provenance" => dtoa_notice_resolved,
     "bundled_json_notice" => json_notice_resolved,
     "notice_material_root" => "source-root",
-    "source_root_defaulted_to_repo_root" => source_root == repo_root,
     "candidate_notice_files" => %w[
       LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md
       licenses/spinel-MIT.txt licenses/mruby-MIT.txt

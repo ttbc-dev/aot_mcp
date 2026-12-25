@@ -53,6 +53,16 @@ self_test_count = self_test_out.lines.last.to_s[/: (\d+) ok \/ (\d+) bad/, 1]
 report("results doc records current notice-inventory self-test count",
        self_test_count && result_doc.include?("#{self_test_count}/#{self_test_count} self-test checks PASS"))
 
+inventory_evidence = JSON.parse(File.read(File.join(ROOT, "docs/results/2026-12-24-m4-c-licensing/embedded-inventory.json")))
+report("committed embedded inventory evidence uses distinct candidate source root",
+       inventory_evidence.dig("notice_resolution", "notice_material_root") == "source-root" &&
+       inventory_evidence.dig("notice_resolution", "source_root_defaulted_to_repo_root").nil? &&
+       inventory_evidence.dig("notice_resolution", "candidate_notice_files", "LICENSE-MIT") ==
+         Digest::SHA256.file(File.join(ROOT, "LICENSE-MIT")).hexdigest &&
+       inventory_evidence["status"] == "PASS" && inventory_evidence["release_blockers"] == [] &&
+       result_doc.include?('--source-root "$candidate"') &&
+       !result_doc.include?("--source-root ."))
+
 %w[check-cruby-4.0.10.txt check-cruby-3.4.13.txt].each do |rel|
   log = File.read(File.join(ROOT, "docs/results/2026-12-24-m4-c-licensing", rel))
   report("committed check evidence reflects current checker: #{rel}",
