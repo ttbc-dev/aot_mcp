@@ -144,11 +144,28 @@ def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, j
 
   File.write(File.join(src, "LICENSE"),
              "MIT License\nCopyright (c) 2024- Yukihiro Matsumoto (matz@ruby.or.jp)\n")
-  if mruby_files_present
+  mruby_fixture_files = %w[
+    lib/regexp/re_compile.c lib/regexp/re_exec.c lib/regexp/re_utf8.c
+    lib/regexp/unicase.c lib/regexp/re_internal.h lib/regexp/re_ctype.h
+    lib/regexp/re_cased.h lib/regexp/re_script.h lib/regexp/re_prop.h
+    lib/regexp/unicase.h lib/sp_bigint.c lib/sp_bigint.h
+    lib/mruby_bigint.inc lib/mruby_shim.h lib/mruby_dtoa.inc
+    lib/sp_dtoa.c lib/sp_str_cold.c
+  ]
+  if mruby_files_present == :partial
     File.write(File.join(src, "lib/regexp/re_compile.c"),
                mruby_reference ? "/* See Copyright Notice in mruby.h */\n" : "/* regexp engine */\n")
-    File.write(File.join(src, "lib/mruby_shim.h"), "/* mruby shim */\n")
-    File.write(File.join(src, "lib/sp_str_cold.c"), "/* mruby table decoding */\n")
+  elsif mruby_files_present
+    mruby_fixture_files.each do |rel|
+      path = File.join(src, rel)
+      FileUtils.mkdir_p(File.dirname(path))
+      content = if rel == "lib/regexp/re_compile.c"
+                  mruby_reference ? "/* See Copyright Notice in mruby.h */\n" : "/* regexp engine */\n"
+                else
+                  "/* mruby file */\n"
+                end
+      File.write(path, content)
+    end
   end
   File.write(File.join(src, "builtins/enumerable.rb"), "# builtins\n")
   File.write(File.join(src, "packages/json/json.rb"), "# json\n")
@@ -763,6 +780,24 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
                 !inv_nm["release_blockers"].empty?
   report("embedded inventory does not resolve mruby notice without pinned mruby files",
          no_mruby_ok, "no_mruby=#{no_mruby_ok} err=#{err_nm.lines.first&.strip}")
+
+  partial_mruby = build_inventory_fixture(File.join(dir, "partial-mruby-files").tap { |d| FileUtils.mkdir_p(d) },
+                                          mruby_notice_present: false,
+                                          json_license_present: false,
+                                          json_references_ruby_json: true,
+                                          repo_notice_resolved: true,
+                                          mruby_files_present: :partial)
+  st_pm, err_pm, inv_pm = run_inventory(partial_mruby, dir, "inventory-partial-mruby-files.json")
+  pm_component = inv_pm && inv_pm["embedded_components"].find { |c| c["component"].start_with?("mruby-regexp") }
+  partial_mruby_ok = st_pm.success? && inv_pm && pm_component &&
+                     pm_component["release_blocker"] == true &&
+                     pm_component["notice_status"].include?("UNRESOLVED") &&
+                     inv_pm.dig("notice_resolution", "mruby_notice") == false &&
+                     inv_pm.dig("notice_resolution", "mruby_dtoa_provenance") == false &&
+                     inv_pm["status"] == "BLOCKERS_RECORDED" &&
+                     !inv_pm["release_blockers"].empty?
+  report("embedded inventory does not resolve mruby notice from partial pinned mruby files",
+         partial_mruby_ok, "partial_mruby=#{partial_mruby_ok} err=#{err_pm.lines.first&.strip}")
 
   fake_nm_dir = File.join(dir, "fake-nm-bin")
   FileUtils.mkdir_p(fake_nm_dir)

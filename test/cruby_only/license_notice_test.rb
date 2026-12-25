@@ -240,6 +240,16 @@ Dir.mktmpdir("license-notice-test") do |tmp|
   ok, out = run_tool("--package", pkg)
   report("package notice inventory passes for a complete archive", ok, out.lines.first&.strip)
 
+  # Non-regular entry at a required license path is rejected.
+  spinel_license = File.join(pkg, "licenses/spinel-MIT.txt")
+  FileUtils.rm_f(spinel_license)
+  FileUtils.mkdir_p(spinel_license)
+  ok, out = run_tool("--package", pkg)
+  report("package notice inventory rejects non-regular third-party license entry",
+         !ok && out.include?("non-regular"))
+  FileUtils.rm_rf(spinel_license)
+  FileUtils.cp(File.join(ROOT, "licenses/spinel-MIT.txt"), spinel_license)
+
   # Missing third-party text is rejected.
   FileUtils.rm_f(File.join(pkg, "licenses/ruby-json-BSDL.txt"))
   ok, out = run_tool("--package", pkg)

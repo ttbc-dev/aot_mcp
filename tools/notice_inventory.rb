@@ -311,8 +311,13 @@ class Checker
 
   def check_license_texts(root)
     dir = File.join(root, "licenses")
-    unless File.directory?(dir)
-      fail!("licenses/: directory missing")
+    dir_stat = begin
+      File.lstat(dir)
+    rescue Errno::ENOENT
+      nil
+    end
+    unless dir_stat && dir_stat.directory? && !dir_stat.symlink?
+      fail!("licenses/: directory missing or non-regular")
       return
     end
     actual = Dir.children(dir).sort.map { |f| "licenses/#{f}" }
@@ -323,7 +328,15 @@ class Checker
     fail!("licenses/: unexpected file(s) requiring audit: #{extra.join(', ')}") unless extra.empty?
     EXPECTED_LICENSE_FILES.each do |rel, spec|
       path = File.join(root, rel)
-      next unless File.file?(path)
+      stat = begin
+        File.lstat(path)
+      rescue Errno::ENOENT
+        nil
+      end
+      unless stat && stat.file? && !stat.symlink?
+        fail!("#{rel}: missing or non-regular file (directory/symlink rejected)")
+        next
+      end
       sha = Digest::SHA256.file(path).hexdigest
       fail!("#{rel}: SHA256 #{sha} != audited upstream #{spec[:sha]}") unless sha == spec[:sha]
       text = File.read(path)
@@ -566,6 +579,16 @@ def self_test
         File.write(p, File.read(p).gsub("verbatim upstream license texts", "license files"))
       },
       "unexpected license file" => ->(r) { File.write(File.join(r, "licenses/extra.txt"), "extra\n") },
+      "required license path is a directory" => ->(r) {
+        p = File.join(r, "licenses/mruby-MIT.txt")
+        FileUtils.rm_f(p)
+        FileUtils.mkdir_p(p)
+      },
+      "required license path is a dangling symlink" => ->(r) {
+        p = File.join(r, "licenses/mruby-MIT.txt")
+        FileUtils.rm_f(p)
+        File.symlink(File.join(r, "no-such-target"), p)
+      },
       "truncated project LICENSE-MIT" => ->(r) {
         File.write(File.join(r, "LICENSE-MIT"),
                    "MIT License\n\nCopyright (c) 2026 TTBC\n\n" \

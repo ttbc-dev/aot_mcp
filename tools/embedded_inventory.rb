@@ -195,7 +195,10 @@ mruby_files = %w[
   lib/mruby_bigint.inc lib/mruby_shim.h lib/mruby_dtoa.inc
   lib/sp_dtoa.c lib/sp_str_cold.c
 ]
-mruby_files_present = mruby_files.any? { |f| File.file?(File.join(src, f)) }
+mruby_files_present = mruby_files.all? do |f|
+  path = File.join(src, f)
+  File.file?(path) && !File.symlink?(path)
+end
 mruby_notice_resolved =
   mruby_files_present &&
   exact_license_text.call("licenses/mruby-MIT.txt", mruby_license_repo) &&

@@ -8,6 +8,8 @@
   ok   source negative control: provenance audit missing sp_json.c
   ok   source negative control: provenance audit misclassifies upstream license texts
   ok   source negative control: unexpected license file
+  ok   source negative control: required license path is a directory
+  ok   source negative control: required license path is a dangling symlink
   ok   source negative control: truncated project LICENSE-MIT
   ok   source negative control: stripped project LICENSE-APACHE
   ok   source negative control: pins missing embedded mruby revision
@@ -35,4 +37,4 @@
   ok   package negative control: marker-preserving NOTICE drift
   ok   package negative control: marker-preserving THIRD_PARTY drift
   ok   package negative control: private-reference leak
-notice-inventory self-test: 37 ok / 0 bad
+notice-inventory self-test: 39 ok / 0 bad
