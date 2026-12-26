@@ -1,7 +1,7 @@
 platform: arm64-darwin25 (Darwin arm64)
 native product tests: 21 entries discovered (12 cruby_only excluded)
 spinel: spinel unreleased (22e95820) [apple clang 21.0.0 (cc)]
-compiler path: $HOME/.local/spinel-master-22e95820/bin/spinel
+compiler path: <HOME>/.local/spinel-master-22e95820/bin/spinel
 test/api/public_api_test.rb: PASS (log .tmp/m4e-native-test/api/public_api_test.run.log)
 test/api/quickstart_example_test.rb: PASS (log .tmp/m4e-native-test/api/quickstart_example_test.run.log)
 test/dispatch/tool_dispatch_test.rb: PASS (log .tmp/m4e-native-test/dispatch/tool_dispatch_test.run.log)

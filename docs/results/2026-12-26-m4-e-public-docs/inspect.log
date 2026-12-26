@@ -51,7 +51,7 @@ whitelist: ok
 == notice inventory ==
 notice-inventory: PASS (package)
 == sizes ==
-tarball_bytes=1168116
+tarball_bytes=1168139
 binary_bytes=2757696
 extracted_tree_bytes=3048329
 == file type ==

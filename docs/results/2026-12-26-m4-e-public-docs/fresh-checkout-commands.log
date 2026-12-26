@@ -1,4 +1,4 @@
-== fresh checkout: 5b38df91acac5dec53dd747887f9d7306bf40433 ==
+== fresh checkout: 7491382b977c31721f77c8e30799cfbf99920bc7 ==
 -- ruby examples/stdio_server.rb
 {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}},"serverInfo":{"name":"ruby-mcp-example","version":"0.0.0"},"instructions":"Provisional ruby-mcp example server"}}
 {"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"echo","description":"Echo the text argument back","inputSchema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false}},{"name":"status","description":"Report example server status with structured content","inputSchema":{"type":"object","properties":{},"additionalProperties":false},"outputSchema":{"type":"object","properties":{"status":{"type":"string"},"server":{"type":"string"}},"required":["status","server"]}},{"name":"word_count","description":"Count whitespace-separated words in text","inputSchema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false}}]}}
