@@ -201,8 +201,20 @@ changed. Evidence status (2026-12-24, #69 M4-C): project license
 per-file provenance and embedded Spinel/mruby/json notices are
 implemented and enforced by source/archive notice inventory checks
 ([ADR 0007](decisions/0007-project-license-and-redistribution.md),
-[provenance-audit.md](provenance-audit.md), results under `docs/results/`);
-the remaining implementation/audit gates #70–#73 stay open.
+[provenance-audit.md](provenance-audit.md), results under `docs/results/`).
+Evidence status (2026-12-26, #70 M4-D): the public-surface/history/artifact
+audit is recorded in
+[results/2026-12-26-m4-d-public-visibility-audit.md](results/2026-12-26-m4-d-public-visibility-audit.md)
+with a redacted scanner report; secret-material scanning is clean
+(working tree, reachable history/object DB, commit metadata/messages,
+GitHub text), while the public-visibility gate is **FAIL** because
+tracked content/full history, GitHub Issues/PRs/comments, Actions
+artifacts/logs, outbound private references/CI runners, repository
+webhook/settings and carried binary build-path metadata require
+maintainer review and explicit approval for restricted remediation
+(including any history rewrite/deletion or separate public mirror)
+before #73 candidate freeze or visibility change. The repository
+remains private; #71–#73 stay open.
 Release scope/claims map to issues with prerequisites and hard blockers (missing license/rights, unsafe history, unverified
 asset/platform or unresolved required M3 condition prevents release).
 The repository remains private; M4 preparation does not authorize
