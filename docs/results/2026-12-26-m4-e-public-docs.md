@@ -4,11 +4,16 @@ Status: **PASS** on macOS arm64 local (CRuby 4.0.10, CRuby 3.4.13,
 CRuby 4.0.10 `--enable-frozen-string-literal`, pinned Spinel
 `22e95820` native smoke/probes/product tests, fresh-checkout and
 extracted-package commands, reference example server/client setup and
-candidate archive verification) and on the pinned-Spinel native workflow
-run [51889053760](https://github.com/ttbc-dev/ruby-mcp/actions/runs/51889053760) for both macOS 15 arm64 and Ubuntu 24.04 x86-64 (product
-tests including quickstart_example_test, package inspect/dist-verify/
-clean-runtime, wire parity, pinned real clients and M3 readiness PASS);
-local Linux x86-64 execution **NOT RUN** (macOS-only host).
+candidate archive verification) and native product/package/client flows
+on the pinned-Spinel native workflow run
+[51889053760](https://github.com/ttbc-dev/ruby-mcp/actions/runs/51889053760)
+at source `3879dbb` for both macOS 15 arm64 and Ubuntu 24.04 x86-64
+(21/21 product tests including quickstart_example_test, package
+inspect/dist-verify/clean-runtime, wire parity, pinned real clients and
+M3 readiness PASS); local Linux x86-64 execution **NOT RUN** (macOS-only
+host), and that Linux workflow does not run the CRuby-only
+`docs_commands_test` controls or fresh-checkout native quickstart
+command flows (recorded open in the checklist).
 
 Issue: #71 — M4-E: Complete public documentation, examples and
 contributor onboarding. Dependencies #68 (API freeze) and #69
@@ -17,8 +22,13 @@ visibility audit is recorded with remediation blockers that remain
 separate maintainer-approved work (no private references are added by
 this issue's public docs). Tested implementation revision:
 `7491382b977c31721f77c8e30799cfbf99920bc7` on `issue-71-agent` based on
-`origin/main` `a8d82b4` (with both manifest review rounds applied). Evidence commit follows this tested revision
-(docs/results evidence only; no product source `lib/**` change).
+`origin/main` `a8d82b4` (with both manifest review rounds applied).
+Evidence commit follows this tested revision (docs/results evidence
+only; no product source `lib/**` change). The Linux native workflow run
+recorded below ran at source
+`3879dbb869a45ebff7246eb1fd839e0f2809e228` (docs-only evidence
+normalization over the tested revision; same `lib/**`/`examples/**`
+product source).
 
 ## Reproduction
 
@@ -103,7 +113,7 @@ RUBY="$(mise exec ruby@4.0.10 -- which ruby)" \
 | Pinned Spinel native smoke/probes/product tests | smoke PASS, 6 probes PASS, 21/21 product entries PASS | all PASS | PASS | [native-smoke.log](2026-12-26-m4-e-public-docs/native-smoke.log), [native-probes.log](2026-12-26-m4-e-public-docs/native-probes.log), [native-test.log](2026-12-26-m4-e-public-docs/native-test.log) |
 | Source/package notice inventory and living-doc pins | source/package PASS with refreshed README/README.dist/CONTRIBUTING/roadmap/AGENTS digests and M4-C candidate notice evidence | source PASS; M4-C license_notice_test PASS; package inspect notice gate PASS | PASS | [notice-inventory-source.txt](2026-12-26-m4-e-public-docs/notice-inventory-source.txt), [inspect.log](2026-12-26-m4-e-public-docs/inspect.log) |
 | Contributor onboarding/security/changelog/release notes | inbound dual license, bug/security route, issue templates, CHANGELOG + v0.1.0 release notes with breaking-change/limitations/disclosure sections and attribution links | docs_commands_test and doc-link checks PASS; security route documents GitHub private vulnerability reporting (maintainer confirmation/enabling is a release check); release notes prepared for v0.1.0 pending #73 | PASS | [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECURITY.md](../../SECURITY.md), [CHANGELOG.md](../../CHANGELOG.md), [docs/release-notes/v0.1.0.md](../release-notes/v0.1.0.md) |
-| Linux x86-64 native verification | same source commands/package/client flows on Linux target | local Linux run NOT RUN (macOS-only host); pinned-Spinel native workflow run 51889053760 at source 3879dbb PASS on both native targets (macOS 15 arm64 and Ubuntu 24.04 x86-64) including product tests (quickstart_example_test 21/21), package inspect/dist-verify/clean-runtime, wire parity, pinned real clients and M3 readiness | PASS (CI) / local NOT RUN | [native-workflow.json](2026-12-26-m4-e-public-docs/native-workflow.json), https://github.com/ttbc-dev/ruby-mcp/actions/runs/51889053760 |
+| Linux x86-64 native verification | same source commands/package/client flows on Linux target | local Linux run NOT RUN (macOS-only host); pinned-Spinel native workflow run 51889053760 at source 3879dbb (docs-only evidence normalization over tested revision 7491382; same product source) PASS on both native targets (macOS 15 arm64 and Ubuntu 24.04 x86-64) including 21/21 product tests (including quickstart_example_test), package inspect/dist-verify/clean-runtime, wire parity, pinned real clients and M3 readiness; that workflow does not run CRuby-only docs_commands_test or fresh-checkout native quickstart command flows, so those remain unverified on Linux | PASS (CI native product/package/client flows) / local NOT RUN | [native-workflow.json](2026-12-26-m4-e-public-docs/native-workflow.json), https://github.com/ttbc-dev/ruby-mcp/actions/runs/51889053760 |
 | Spinel README build recipe consistency | README clone/fetch/checkout path, `make deps`, `make -j1`, `make install PREFIX=...` match pinned source/pin helpers | pinned source `Makefile` has `deps` and `install` targets; `tools/spinel_pin.sh --src/--prefix` paths match README recipe and pinned commit `22e95820…` | PASS | [spinel-recipe-check.log](2026-12-26-m4-e-public-docs/spinel-recipe-check.log) |
 
 Statuses: PASS / FAIL / COMPILE-FAIL / TIMEOUT / NOT RUN. No Linux
@@ -112,7 +122,7 @@ native result is claimed from local macOS execution.
 ## Independent review
 
 Two external manifest review rounds (pi) were run; all findings are
-fixed with regression checks and recorded in `findings.json`:
+fixed with regression checks and recorded in this section:
 
 Round 1:
 
@@ -180,7 +190,9 @@ release notes are complete and tested from fresh-checkout and extracted
 package layouts on CRuby 4.0.10/3.4.13 and pinned Spinel; both CRuby
 checks, the frozen-string-literal oracle, native product tests (21/21),
 reference server/client flows, candidate archive inspect/dist-verify/
-clean-runtime gates pass. Not proven locally: Linux x86-64 native
-execution (covered by the native workflow on that target), enabling
-GitHub private vulnerability reporting, and #70/#73 remediation/
-publication approvals.
+clean-runtime gates pass. Not proven locally: Linux x86-64 execution;
+the native workflow covers native product/package/client flows on that
+target, while Linux CRuby-only docs-command controls and fresh-checkout
+native quickstart command flows remain unverified there (carried to #73
+preflight; checklist #71 remains open), enabling GitHub private
+vulnerability reporting, and #70/#73 remediation/publication approvals.

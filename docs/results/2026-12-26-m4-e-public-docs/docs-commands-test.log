@@ -12,5 +12,7 @@
   ok   bug and feature issue templates exist
   ok   new public docs contain no private repository/CI references — 
   ok   public docs contain no M0-only/internal experiment commands or claims — 
+  ok   M4-E evidence logs have normalized local paths — 
+  ok   fresh-checkout evidence commit matches the result doc tested revision — result="7491382b977c31721f77c8e30799cfbf99920bc7" log="7491382b977c31721f77c8e30799cfbf99920bc7"
 
 docs_commands: PASS
