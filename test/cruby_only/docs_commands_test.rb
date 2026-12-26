@@ -128,6 +128,14 @@ report("archive README is self-contained with commands, checksum, limits and not
        !dist_readme.include?("docs/") &&
        !dist_readme.include?("ALL RIGHTS RESERVED"))
 
+report("public docs distinguish release target ABI from local host build floor",
+       readme.include?("built and verified on the matching target runners") &&
+       readme.include?("minos 26.0") &&
+       dist_readme.include?("matching target runner") &&
+       !dist_readme.include?("ABI floor is the one recorded in manifest.json") &&
+       read("docs/release-notes/v0.1.0.md").include?("built and verified on the matching target runners") &&
+       read("docs/release-notes/v0.1.0.md").include?("minos 26.0"))
+
 contributing = read("CONTRIBUTING.md")
 report("CONTRIBUTING covers inbound license, setup, tests, bug and security reporting",
        ["Inbound license", "MIT OR Apache-2.0", "same dual license",
@@ -151,6 +159,13 @@ report("CHANGELOG and v0.1.0 release notes cover supported surface, breaking cha
        end)
 
 examples_readme = read("examples/README.md")
+roadmap = read("docs/roadmap.md")
+agents = read("AGENTS.md")
+report("roadmap and working agreement keep #70 remediation open consistently",
+       roadmap.include?("#70 remediation and #72–#73 stay open") &&
+       agents.include?("#70/#72/#73") &&
+       roadmap.include?("public-visibility gate is **FAIL**"))
+
 report("examples README documents both independent examples and no stale placeholder",
        examples_readme.include?("stdio_server.rb") &&
        examples_readme.include?("quickstart_server.rb") &&

@@ -103,6 +103,14 @@ native result is claimed from macOS execution. One transient
 CRuby 4.0.10 and passed on rerun; both full `check.rb` runs above are
 green.
 
+**Evidence refresh note (2026-12-26, #71 M4-E):** the candidate notice
+evidence [embedded-inventory.json](2026-12-24-m4-c-licensing/embedded-inventory.json)
+was regenerated after #71 updated the living `README.dist.txt` digest
+(the notice gate pins it). Its binary/source-root identity therefore
+corresponds to the #71 candidate, not the #69 package row above; no
+license/notice conclusion changed (`status` PASS, 0 release blockers,
+candidate notice digests current).
+
 ## Compatibility and maintenance cost
 
 - Adds two project license files (`LICENSE-MIT`, `LICENSE-APACHE`), five

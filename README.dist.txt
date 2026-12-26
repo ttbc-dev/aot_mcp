@@ -30,8 +30,13 @@ clean EOF or 1 on fatal I/O/write failure. It speaks MCP 2025-11-25 over
 stdio only: no network, no credentials, no files touched by the example
 server, and no diagnostics on stdout. Run it from any working directory.
 The binary links only system libraries (native compilation is NOT static
-linking); the supported target/ABI floor is the one recorded in
-manifest.json and release notes.
+linking). Published release archives are built and verified on the
+matching target runner (macOS 15 arm64 or Ubuntu 24.04 x86-64);
+per-archive deployment/loader facts and checksums are recorded in the
+release manifest/evidence, while manifest.json records the artifact,
+source, toolchain and target identity. A locally built archive on a newer
+host may have a higher deployment floor and is not the published release
+artifact.
 
 Quickstart: run from source under CRuby 3.4.x / 4.0.x
 -----------------------------------------------------

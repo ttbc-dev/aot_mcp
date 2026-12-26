@@ -25,7 +25,7 @@ project.
 | Protocol | MCP **2025-11-25** over stdio only: `initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call`, `notifications/cancelled` (observed, non-interrupting). JSON-RPC 2.0 over LF-delimited messages. No HTTP/SSE, OAuth, client features, resources, prompts, sampling, tasks or newer protocol generations. |
 | Tool model | Static registration at startup; bounded JSON Schema 2020-12 subset for `inputSchema` / `outputSchema`; text content blocks; single-page `tools/list`; structured content and `isError` result channels. |
 | Ruby runtime | CRuby **3.4.x** and **4.0.x** (tested patches: 3.4.13 and 4.0.10). Zero runtime dependencies beyond the Ruby standard library `json`. |
-| Native runtime | Pinned Spinel commit `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`): macOS 15 arm64 (`minos 15.0`) and Ubuntu 24.04 x86-64 (`glibc 2.38`, system-library allowlist only). No other OS, ABI, architecture or Ruby series is claimed. |
+| Native runtime | Pinned Spinel commit `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`): macOS 15 arm64 (`minos 15.0`) and Ubuntu 24.04 x86-64 (`glibc 2.38`, system-library allowlist only). Published release archives are built and verified on the matching target runners; a local build on a newer host inherits that host SDK's higher deployment floor (for example `minos 26.0` on macOS 26) and is not the published release artifact. No other OS, ABI, architecture or Ruby series is claimed. |
 | Public API | `RubyMCP::Server` and the documented building blocks in [docs/api-reference.md](docs/api-reference.md). Everything outside that reference is internal and may change without notice. |
 | Example consumer | `examples/stdio_server.rb` — a fixed three-tool example (`echo`, `status`, `word_count`), not a generic or dynamically discovering server. `examples/quickstart_server.rb` is an independent two-tool example. |
 | Distribution | Source checkout (no RubyGems/gem publication for v0.1.0) and GitHub release native example archives `mcp-example-server-<version>-<os>-<arch>.tar.gz`. |
@@ -82,6 +82,9 @@ ruby examples/quickstart_server.rb < examples/quickstart/session.jsonl
 ```
 
 ### Static registration and result/error model
+
+With `lib/` on the load path (for example `ruby -I lib my_server.rb`, or
+use `require_relative` as in the examples above):
 
 ```ruby
 require "ruby_mcp"
@@ -235,9 +238,12 @@ ruby examples/stdio_server.rb < examples/session.jsonl
 
 `manifest.json` binds the artifact name/version, source git commit,
 packaged source-tree SHA256, toolchain pin/compiler identity, target
-OS/architecture/file type and binary SHA256. The archive's `README.txt`
-repeats the self-contained binary/source usage, support limits and
-license/notice pointers.
+OS/architecture/file type and binary SHA256. Per-archive deployment/loader
+facts (macOS `minos`/SDK, Linux glibc floor) and release digests are
+recorded in the release manifest/evidence; a locally built archive on a
+newer host is not the published release artifact. The archive's
+`README.txt` repeats the self-contained binary/source usage, support
+limits and license/notice pointers.
 
 ## Build and test commands
 

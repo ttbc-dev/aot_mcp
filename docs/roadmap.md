@@ -220,7 +220,7 @@ limits/security responsibilities/troubleshooting, contributor guide,
 security route, CHANGELOG/release notes and API/attribution links are
 recorded with fresh-checkout/extracted-package command verification
 ([results/2026-12-26-m4-e-public-docs.md](results/2026-12-26-m4-e-public-docs.md));
-the repository remains private and #72–#73 stay open.
+the repository remains private and #70 remediation and #72–#73 stay open.
 Release scope/claims map to issues with prerequisites and hard blockers (missing license/rights, unsafe history, unverified
 asset/platform or unresolved required M3 condition prevents release).
 The repository remains private; M4 preparation does not authorize
