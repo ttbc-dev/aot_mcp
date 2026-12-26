@@ -300,7 +300,11 @@ def check_tool_selftests
     # notice checks and negative controls for missing/mutated/stale
     # legal files and attribution.
     [{ "RUBY" => RUBY }, RUBY, "tools/notice_inventory.rb", "--self-test"],
-    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/license_notice_test.rb"]
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/license_notice_test.rb"],
+    # M4-D public-surface audit controls (issue #70): redacted scanner
+    # fixture self-tests and committed audit-evidence consistency.
+    [{}, RUBY, "tools/public_surface_audit.rb", "--self-test"],
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/public_surface_audit_test.rb"]
   ]
   tools.each do |entry|
     env, cmd, script, *args = entry

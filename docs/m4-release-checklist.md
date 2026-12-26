@@ -31,7 +31,14 @@ independent review, not assertion alone.
   resolved; source and native archive notice inventory checks pass;
   independent review confirms original vs third-party obligations and no
   unknown/conflicting rights remain.
-- [ ] **#70 M4-D** — public-surface/history/artifact audit complete:
+- [ ] **#70 M4-D** — public-surface/history/artifact audit recorded in
+  [results/2026-12-26-m4-d-public-visibility-audit.md](results/2026-12-26-m4-d-public-visibility-audit.md)
+  (secret scan clean; public-visibility gate **FAIL** with tracked/reachability,
+  GitHub-text, Actions, outbound-link, repo-setting and build-path metadata
+  blockers pending maintainer-approved restricted remediation; detailed
+  sensitive findings go only to a maintainer-approved private store). The
+  remaining checklist condition applies once remediation is approved and
+  completed: public-surface/history/artifact audit complete:
   tracked tree, all history/branches/tags entering public scope, Issues/
   PRs/comments, wiki/releases, Actions logs/artifacts, `docs/results`
   transcripts and generated archives inspected; private TTBC paths/
