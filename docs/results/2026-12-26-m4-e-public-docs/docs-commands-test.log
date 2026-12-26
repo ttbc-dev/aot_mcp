@@ -3,9 +3,11 @@
   ok   archive README command: bundled source layout runs the reference server under CRuby — exit=0 err=
   ok   README covers public quickstart, API, matrix, limits, troubleshooting and links
   ok   archive README is self-contained with commands, checksum, limits and notices
+  ok   public docs distinguish release target ABI from local host build floor
   ok   CONTRIBUTING covers inbound license, setup, tests, bug and security reporting
   ok   SECURITY documents private vulnerability reporting route and scope
   ok   CHANGELOG and v0.1.0 release notes cover supported surface, breaking changes, limits, license and attribution
+  ok   roadmap and working agreement keep #70 remediation open consistently
   ok   examples README documents both independent examples and no stale placeholder
   ok   bug and feature issue templates exist
   ok   new public docs contain no private repository/CI references — 

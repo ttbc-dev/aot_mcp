@@ -1,10 +1,10 @@
 == extracted package commands ==
 -- archive sha256
-e840e88590b5cf57a5ad560e73698ee50a9bb4e588f208e000af65b4813e7be9  build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz
+c41b4337607fdb06947b22f7e517e292ee9142ac489a7a0312883e77249d7cb4  build/dist/mcp-example-server-0.0.0-darwin-arm64.tar.gz
 -- binary sha256 vs manifest.json
-e7f2a9228c80d2d729f49d251fc717b8c5fddfdd7174d9d71af334062db602a9  /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/tmp.DVXlvbLvFx/mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server
+e7f2a9228c80d2d729f49d251fc717b8c5fddfdd7174d9d71af334062db602a9  /var/folders/b2/78mzqz1109j_lylk0r5mzz_h0000gn/T/tmp.4f9SjDnVZv/mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server
 manifest binary_sha256=e7f2a9228c80d2d729f49d251fc717b8c5fddfdd7174d9d71af334062db602a9
-manifest source git_commit=4700b66ea909063418ffb0a4b0042780d2f651b1
+manifest source git_commit=5b38df91acac5dec53dd747887f9d7306bf40433
 manifest source_tree_sha256=021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2
 -- native binary session
 {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}},"serverInfo":{"name":"ruby-mcp-example","version":"0.0.0"},"instructions":"Provisional ruby-mcp example server"}}

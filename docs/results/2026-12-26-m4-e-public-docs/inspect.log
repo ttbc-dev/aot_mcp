@@ -51,9 +51,9 @@ whitelist: ok
 == notice inventory ==
 notice-inventory: PASS (package)
 == sizes ==
-tarball_bytes=1168084
+tarball_bytes=1168116
 binary_bytes=2757696
-extracted_tree_bytes=3047999
+extracted_tree_bytes=3048329
 == file type ==
 mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server: Mach-O 64-bit executable arm64
 host ABI gate (darwin-arm64): PASS

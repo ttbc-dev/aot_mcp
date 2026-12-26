@@ -14,8 +14,8 @@ contributor onboarding. Dependencies #68 (API freeze) and #69
 visibility audit is recorded with remediation blockers that remain
 separate maintainer-approved work (no private references are added by
 this issue's public docs). Tested implementation revision:
-`4700b66ea909063418ffb0a4b0042780d2f651b1` on `issue-71-agent` based on
-`origin/main` `a8d82b4`. Evidence commit follows this tested revision
+`5b38df91acac5dec53dd747887f9d7306bf40433` on `issue-71-agent` based on
+`origin/main` `a8d82b4` (with review fixes applied). Evidence commit follows this tested revision
 (docs/results evidence only; no product source `lib/**` change).
 
 ## Reproduction
@@ -81,7 +81,7 @@ RUBY="$(mise exec ruby@4.0.10 -- which ruby)" \
   bash tools/dist_verify.sh "$(./tools/dist_name.sh)" --require \
   --check 'clean-runtime=bash "$DIST_REPO_ROOT/tools/clean_runtime_gate.sh" --from-env --require' \
   --out .tmp/m4e-dist-clean-runtime
-# Fresh checkout (git archive 4700b66): reference + quickstart under CRuby,
+# Fresh clone at 5b38df9: reference + quickstart under CRuby,
 # README printf session, and pinned Spinel compile/run of both examples.
 # Extracted archive: checksum vs manifest, native binary session and
 # CRuby source session from the extracted package layout.
@@ -94,7 +94,7 @@ RUBY="$(mise exec ruby@4.0.10 -- which ruby)" \
 | Public README/support matrix/quickstart/limits/security/troubleshooting | Actual frozen v0.x API, MCP 2025-11-25 stdio subset, CRuby 3.4.x/4.0.x + pinned Spinel macOS/Linux targets, bounds/limits, unsupported features, license/attribution, no M0-only/private claims | all sections/markers/links present; docs_commands_test passes; no private references or M0-only commands in new public docs | PASS | [README.md](../../README.md), [docs-commands-test.log](2026-12-26-m4-e-public-docs/docs-commands-test.log) |
 | Independent multi-tool example | Static registration, schema validation, structured output, in-band argument error; same source on CRuby + pinned Spinel | `examples/quickstart_server.rb` (`add`, `repeat`) passes quickstart_example_test on CRuby and native product tests; fresh-copy and native runs return expected 5 replies including `sum:5`, `repeat:ababab`, `Invalid arguments for tool add: $.a (type)` | PASS | [quickstart_example_test.rb](../../test/api/quickstart_example_test.rb), [fresh-checkout-commands.log](2026-12-26-m4-e-public-docs/fresh-checkout-commands.log), [native-test.log](2026-12-26-m4-e-public-docs/native-test.log) |
 | Fresh checkout commands (CRuby + pinned Spinel) | README commands run from `git archive` checkout without private access or gems | reference server (5 replies), quickstart server (5 replies), README printf session (3 replies), pinned Spinel compile/run of both examples all PASS (exit 0, no stderr) | PASS | [fresh-checkout-commands.log](2026-12-26-m4-e-public-docs/fresh-checkout-commands.log) |
-| Extracted package commands and checksum verification | Archive README commands work; archive/binary SHA256 match manifest; mandatory notices present | archive sha256 `e840e88590b5cf57a5ad560e73698ee50a9bb4e588f208e000af65b4813e7be9` (1,168,084 B); binary sha256 `e7f2a9228c80d2d729f49d251fc717b8c5fddfdd7174d9d71af334062db602a9`; manifest binary/source-tree/commit verified; native binary and CRuby source sessions 5 replies each; layout/notices present | PASS | [extracted-package-commands.log](2026-12-26-m4-e-public-docs/extracted-package-commands.log), [package-manifest.json](2026-12-26-m4-e-public-docs/package-manifest.json) |
+| Extracted package commands and checksum verification | Archive README commands work; archive/binary SHA256 match manifest; mandatory notices present | archive sha256 `c41b4337607fdb06947b22f7e517e292ee9142ac489a7a0312883e77249d7cb4` (1,168,116 B); binary sha256 `e7f2a9228c80d2d729f49d251fc717b8c5fddfdd7174d9d71af334062db602a9`; manifest binary/source-tree/commit verified; native binary and CRuby source sessions 5 replies each; layout/notices present | PASS | [extracted-package-commands.log](2026-12-26-m4-e-public-docs/extracted-package-commands.log), [package-manifest.json](2026-12-26-m4-e-public-docs/package-manifest.json) |
 | Archive inspect + candidate-bound verification + clean-runtime gate | whitelist/notice/ABI/dependency gates, inspect/clean-smoke/cruby-source and clean-runtime/embedded-inventory gates PASS on one candidate | all PASS; candidate tarball/binary/source-tree binding verified | PASS | [inspect.log](2026-12-26-m4-e-public-docs/inspect.log), [dist-verify.log](2026-12-26-m4-e-public-docs/dist-verify.log), [dist-clean-runtime.log](2026-12-26-m4-e-public-docs/dist-clean-runtime.log), [verification-manifest.json](2026-12-26-m4-e-public-docs/verification-manifest.json) |
 | Reference example server/client setup | `make server-test` CRuby + native 9 cases each; pinned ruby-sdk client smoke CRuby + native all checks true | server-test 9/9 + 9/9 PASS; sdk-smoke both PASS (pinned SDK v1.13.1 legacy 2025-11-25, 12/12 checks each) | PASS | [server-test.log](2026-12-26-m4-e-public-docs/server-test.log), [sdk-smoke.log](2026-12-26-m4-e-public-docs/sdk-smoke.log) |
 | `ruby tools/check.rb` @ CRuby 4.0.10 | all legs green including docs_commands_test, notice inventory, 21 product tests and doc links | all green | PASS | [check-cruby-4.0.10.txt](2026-12-26-m4-e-public-docs/check-cruby-4.0.10.txt) |
@@ -110,10 +110,32 @@ native result is claimed from local macOS execution.
 
 ## Independent review
 
-Manifest/doc review is recorded in the PR review ledger; findings (if
-any) and their fixes are recorded in `findings.json` and summarized in
-the PR body. No unresolved documentation finding remains at the time of
-the final report.
+External manifest review (pi) returned two findings, both fixed with
+regression checks:
+
+- **FIND-001 (medium, docs/ABI floor mismatch):** public docs stated the
+  macOS 15 / minos 15.0 target and `README.dist.txt` implied the ABI floor
+  was recorded in `manifest.json`, while the locally built macOS 26
+  candidate has `minos 26.0` and `manifest.json` records target
+  OS/architecture/file type rather than deployment floor. Fix: README,
+  archive README and v0.1.0 release notes now distinguish published
+  release archives built/verified on the matching target runners
+  (macOS 15 arm64 / Ubuntu 24.04 x86-64) from local builds on newer hosts
+  (e.g. macOS `minos 26.0`), and point deployment/loader facts to the
+  release manifest/evidence; `docs_commands_test.rb` asserts the wording.
+  Release artifacts remain built on the target runners by #72/#73.
+- **FIND-002 (low, status record inconsistency):** roadmap said only
+  `#72–#73` stay open while #70 remediation is still open/FAIL. Fix:
+  roadmap now says `#70 remediation and #72–#73 stay open` and
+  `docs_commands_test.rb` checks roadmap/AGENTS consistency.
+- Context note also addressed: `docs/results/2026-12-24-m4-c-licensing.md`
+  records that its embedded-inventory notice evidence was refreshed for
+  the #71 `README.dist.txt` digest change; the README static-registration
+  snippet now notes `ruby -I lib`/`require_relative` load-path usage; and
+  the manifest `tests.executed` command string matches the result doc.
+
+Findings and resolutions are recorded in the agent-side `findings.json`;
+no unresolved documentation finding remains.
 
 ## Compatibility and maintenance cost
 
