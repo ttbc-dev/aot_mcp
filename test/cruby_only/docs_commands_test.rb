@@ -205,6 +205,30 @@ end
 report("public docs contain no M0-only/internal experiment commands or claims",
        m0_hits.empty?, m0_hits.join("; "))
 
+# Tracked M4-E evidence logs must be normalized (no host/repo/temp paths).
+evidence_dir = File.join(ROOT, "docs/results/2026-12-26-m4-e-public-docs")
+evidence_files = Dir.glob(File.join(evidence_dir, "*")).select { |path| File.file?(path) }.sort
+local_patterns = [
+  %r{/Users/}, %r{/home/}, %r{/var/folders/}, %r{/private/var/},
+  %r{/private/tmp}, %r{/tmp/}, %r{\$HOME/}, %r{~/}, %r{ruby-mcp-issue-}
+]
+evidence_leaks = evidence_files.filter_map do |path|
+  text = File.read(path)
+  hits = local_patterns.select { |re| text.match?(re) }.map(&:source)
+  "#{File.basename(path)}: #{hits.join(',')}" unless hits.empty?
+end
+report("M4-E evidence logs have normalized local paths",
+       !evidence_files.empty? && evidence_leaks.empty?,
+       evidence_leaks.join("; "))
+
+result_doc_text = read("docs/results/2026-12-26-m4-e-public-docs.md")
+tested_rev = result_doc_text[/Tested implementation revision:\s*`([0-9a-f]{40})`/, 1]
+fresh_log = File.read(File.join(evidence_dir, "fresh-checkout-commands.log"))
+fresh_rev = fresh_log[/== fresh checkout: ([0-9a-f]{40}) ==/, 1]
+report("fresh-checkout evidence commit matches the result doc tested revision",
+       !tested_rev.nil? && tested_rev == fresh_rev,
+       "result=#{tested_rev.inspect} log=#{fresh_rev.inspect}")
+
 puts
 if FAILED.empty?
   puts "docs_commands: PASS"

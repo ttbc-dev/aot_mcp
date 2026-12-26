@@ -476,7 +476,7 @@ class Checker
     check_notice(root)
     check_pinned_notice_file(root, "THIRD_PARTY.md", THIRD_PARTY_MARKERS)
     check_forbidden(root, "THIRD_PARTY.md")
-    check_private_references(root, %w[NOTICE THIRD_PARTY.md README.dist.txt README.md CONTRIBUTING.md SECURITY.md CHANGELOG.md examples/README.md])
+    check_private_references(root, %w[NOTICE THIRD_PARTY.md README.dist.txt README.md CONTRIBUTING.md SECURITY.md CHANGELOG.md examples/README.md docs/release-notes/v0.1.0.md])
     check_no_repo_doc_references(root, %w[NOTICE THIRD_PARTY.md README.dist.txt])
     check_pinned_notice_file(root, "docs/provenance-audit.md", PROVENANCE_MARKERS)
     check_pinned_notice_file(root, "docs/licensing.md", LICENSING_MARKERS)

@@ -54,7 +54,7 @@ independent review, not assertion alone.
   operation; any required history rewrite/redaction explicitly approved
   by the maintainer for that exact operation before it runs and
   completed before #73 preflight; candidate rechecked after remediation.
-- [x] **#71 M4-E** — public documentation and examples complete: README
+- [ ] **#71 M4-E** — public documentation and examples complete: README
   quickstart on actual public API, static registration/schema/result/
   error/stdio/CRuby + pinned Spinel compile, independent multi-tool
   example; supported Ruby series/OS/ABI/pins/install/source/tag/example
@@ -64,9 +64,10 @@ independent review, not assertion alone.
   release notes ready for exact version, API reference/attribution links;
   every command verified from fresh checkout/extracted package on CRuby
   and both native targets; docs independently reviewed and links tested
-  ([evidence](results/2026-12-26-m4-e-public-docs.md); Linux x86-64
-  native local run NOT RUN — covered by native workflow; maintainer must
-  confirm/enable GitHub private vulnerability reporting before visibility).
+  ([evidence](results/2026-12-26-m4-e-public-docs.md); carried conditions
+  before #73 preflight: Linux x86-64 native verification result attached
+  from the native workflow, and maintainer confirmation/enabling of GitHub
+  private vulnerability reporting).
 - [ ] **#72 M4-F** — public GitHub Actions CI and artifact-bound release
   automation complete: no active Blacksmith runner (standard
   GitHub-hosted runners for actual target architectures), CRuby matrix/
