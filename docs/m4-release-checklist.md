@@ -63,7 +63,20 @@ independent review, not assertion alone.
   with inbound dual license, bug/security reporting route, CHANGELOG and
   release notes ready for exact version, API reference/attribution links;
   every command verified from fresh checkout/extracted package on CRuby
-  and both native targets; docs independently reviewed and links tested.
+  and both native targets; docs independently reviewed and links tested
+  ([evidence](results/2026-12-26-m4-e-public-docs.md)). Fresh-checkout/
+  extracted-package commands and docs review/links are verified on macOS
+  arm64 (CRuby 4.0.10/3.4.13, frozen-string-literal oracle, pinned
+  Spinel); Linux x86-64 native workflow run 51889053760 at source
+  `3879dbb` (docs-only evidence normalization over tested revision
+  `7491382`; same product source) PASS covers native product tests,
+  package inspect/dist-verify/clean-runtime, wire parity, pinned real
+  clients and M3 readiness, but does not run the CRuby-only
+  `docs_commands_test` controls or fresh-checkout native quickstart
+  command flows. Those Linux command verifications remain open for #73
+  preflight (or before this box is checked); maintainer confirmation/
+  enabling of GitHub private vulnerability reporting remains a #73
+  visibility check.
 - [ ] **#72 M4-F** — public GitHub Actions CI and artifact-bound release
   automation complete: no active Blacksmith runner (standard
   GitHub-hosted runners for actual target architectures), CRuby matrix/

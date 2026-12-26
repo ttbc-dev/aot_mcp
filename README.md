@@ -1,164 +1,163 @@
 # ruby-mcp
 
-An MCP library for Ruby, designed with simplicity, explicit behavior, and
-native compilation compatibility in mind.
+An independent MCP library for Ruby, designed with simplicity, explicit
+behavior, and native compilation compatibility in mind. One Ruby source
+runs on stock CRuby and compiles to a standalone native binary with the
+pinned [Spinel](https://github.com/matz/spinel) toolchain — zero runtime
+dependencies, a small single binary, and a statically auditable design.
 
-**Status: M1 protocol core complete (2026-12-21); M2 stdio tool server
-complete (M2-H gate evidence 2026-12-21); M3 compatibility and
-distribution readiness PASS (2026-12-23); M4 initial OSS release
-preparation active (#67 contract, #68 v0.x consumer API freeze and #69
-license/notice implementation recorded; #70–#73 open, repository private).**
-M0 feasibility validation completed 2026-12-16 with verdict CONDITIONAL GO
-([ADR 0005](docs/decisions/0005-m0-verdict-conditional-go.md)). M1
-delivered the in-memory protocol core — JSON codec, envelope
-classification and error envelopes, method payload contracts, schema
-declaration/instance validation, and the transport-independent boundary
-that composes them — against the frozen contract in
-[docs/protocol-core.md](docs/protocol-core.md). M2 adds the session
-lifecycle, request accounting, sealed tool registry, validated dispatch,
-bounded LF stdio transport and the product server composition behind a
-`RubyMCP::Server` API with a runnable example server
-([docs/server-composition.md](docs/server-composition.md)). The v0.x
-public consumer API is frozen by [ADR 0006](docs/decisions/0006-v0x-public-consumer-api-freeze.md)
-and [docs/api-reference.md](docs/api-reference.md) (#68); 0.x breaking
-changes are permitted but must be recorded in release notes with
-migration notes. The M2-H
-wire gate evidence — an authored spec-derived wire matrix with negative
-controls on both runtimes and real pinned ruby-sdk client interop on
-both platforms — is recorded
-([results/2026-12-21-m2-h-wire-gate.md](docs/results/2026-12-21-m2-h-wire-gate.md)).
-The synchronous single-reader/single-writer execution model and its
-documented ping/cancellation/EOF limitations are accepted for v0.1.0;
-issue #79 removed the provisional lifetime 4,096-ID / 4 MiB request-ID
-history cap and completed-ID rejection, leaving bounded
-outstanding-request accounting only (a client MUST NOT reuse an ID in a
-session; the server promises no lifetime detection or replay
-protection) — evidence in
-[results/2026-12-23-request-id-history-removal.md](docs/results/2026-12-23-request-id-history-removal.md).
+**Release status:** `v0.1.0` release preparation is in progress; no
+public tag, release archive or visibility change has been published yet.
+The repository version constant `RubyMCP::VERSION` is set to the approved
+release version during release candidate freeze, and the example archive
+name and `serverInfo.version` follow that single constant. See
+[CHANGELOG.md](CHANGELOG.md) and
+[docs/release-notes/v0.1.0.md](docs/release-notes/v0.1.0.md).
 
-## Motivation
+This is an independent implementation. It is not the official MCP Ruby
+SDK, not a fork of it, and not affiliated with or endorsed by the MCP
+project.
 
-TTBC builds native applications that can be used as CLIs and MCP servers.
-We want both Ruby's authoring experience and ahead-of-time native
-compilation and binary distribution via [Spinel](https://github.com/matz/spinel).
+## Supported feature matrix
 
-Prior feasibility work (spike, 2026-11-28) showed that compiling the
-official Ruby MCP SDK (`mcp` gem 1.10.0) under Spinel `112bae85`
-(2026.09.12) runs into dynamic method generation, reflection, dependency,
-and compiler-analysis walls (eleven enumerated construct blockers plus a
-whole-program analysis non-termination). A C-library + FFI route works
-but keeps the long-term maintenance of a second, non-Ruby protocol
-implementation.
-
-Fluxpinel merged into Spinel on 2026-12-07 (matz/spinel `553ca94e`),
-adding an interpreter that supports `eval`, `define_method`,
-`method_missing`, `binding`, `autoload` and gem directory lookup. The
-2026-12-25 re-verification recorded that the official `mcp` gem 1.10.0
-and 1.13.1 do run under the Fluxpinel interpreter with one
-application-side `Psych::TreeBuilder` stub class (SDK unmodified):
-stdio `initialize`, `tools/list` and `tools/call` were verified on both
-versions, with `define_tool` echo and `server/discover` verified on
-1.13.1 — while skills (SEP-2640) remain
-unusable on Fluxpinel's reduced `psych`, which has no `Psych.parse`,
-`TreeBuilder` or `Nodes` (source inspection; the skills runtime path was
-not exercised). Spinel AOT still cannot compile the official
-SDK (verified with the 2026-12-25 re-verification build spinel
-`bfdaf3511f`, macOS arm64; the pinned toolchain remains
-`master-22e95820`): compilation is rejected at `regexp_parser` 2.13.4
-`expression/methods/construct.rb:23`, and `xpin compile`'s fallback
-interpreter-embedded binary fails at runtime with `NameError:
-uninitialized constant MCP::ResultType` (evidence:
-[results/2026-12-25-fluxpinel-reverification.md](docs/results/2026-12-25-fluxpinel-reverification.md);
-further detail in
-[docs/reference-implementation.md](docs/reference-implementation.md)).
-
-ruby-mcp explores the third option: an independent, statically
-understandable Ruby implementation for CRuby and full Spinel AOT native
-binaries — no interpreter, zero runtime dependencies, a small single
-binary (~3 MB measured for the example server), an auditable static
-design, and a server surface scoped to MCP 2025-11-25 stdio tools.
-Fluxpinel's `xpin compile --select` also builds the ruby-mcp example
-into an interpreter-free Spinel binary (3,033,592 bytes on 2026-12-25,
-run under `env -i`); evaluating that as a distribution path is a
-separate follow-up and does not change the current Spinel pin.
-
-## Design goals
-
-- Ruby-first — idiomatic, readable, maintainable Ruby
-- Explicit over implicit — declared structures over runtime convention
-- Static structure over runtime metaprogramming — no eval, no
-  `method_missing`-based dispatch, no runtime code generation
-- Minimal dependencies — the library currently has zero runtime
-  dependencies and intends to keep it that way
-- Protocol correctness — against the MCP specification and its schema
-- Testable behavior — plain-Ruby tests that both runtimes can execute
-- Native compilation compatibility — a design constraint, not the whole
-  design; Spinel-specific workarounds stay scoped and documented
-- CRuby compatibility — the same source runs on stock CRuby
-
-See [docs/product-direction.md](docs/product-direction.md) for scope and
-non-goals.
-
-## Reference implementations
-
-ruby-mcp is developed with reference to the official
-[MCP specification](https://github.com/modelcontextprotocol/modelcontextprotocol)
-and the official [Ruby MCP SDK](https://github.com/modelcontextprotocol/ruby-sdk).
-Exact inspected revisions are pinned in
-[docs/pins/toolchain.json](docs/pins/toolchain.json); the inventory and
-reuse policy are in
-[docs/reference-implementation.md](docs/reference-implementation.md).
-
-This is an independent implementation. It is not the official SDK, not a
-fork of it, and not endorsed by the MCP project.
-
-## Current status
-
-| Area | State |
+| Area | Supported in v0.1.0 |
 | --- | --- |
-| MCP protocol core (M1) | Implemented in memory — codec, envelope, payload, schema, boundary ([protocol-boundary.md](docs/protocol-boundary.md)); evidence [results/2026-12-21-m1-h-integration.md](docs/results/2026-12-21-m1-h-integration.md) |
-| MCP stdio server (M2) | Lifecycle, bounded outstanding-request accounting (no lifetime completed-ID history, #79), registry, validated dispatch, bounded stdio transport and `RubyMCP::Server` composition implemented with a runnable example server ([server-composition.md](docs/server-composition.md); evidence [results/2026-12-21-m2-g-composition.md](docs/results/2026-12-21-m2-g-composition.md), [results/2026-12-23-request-id-history-removal.md](docs/results/2026-12-23-request-id-history-removal.md)). Public consumer API frozen for v0.x by [ADR 0006](docs/decisions/0006-v0x-public-consumer-api-freeze.md) and [docs/api-reference.md](docs/api-reference.md) (#68); wire matrix and real-client interop evidence recorded ([results/2026-12-21-m2-h-wire-gate.md](docs/results/2026-12-21-m2-h-wire-gate.md)); the synchronous execution limits are accepted for v0.1.0. No HTTP/OAuth/client/resources/prompts/sampling/tasks |
-| Scaffold checks (`make check`) | Passing on CRuby 4.0.10 (development pin; supported series 3.4.x/4.0.x, out-of-series runtimes fail) — see [docs/results/2026-12-17-m1-runtime-migration.md](docs/results/2026-12-17-m1-runtime-migration.md) |
-| Native (Spinel) compilation | Verified on macOS arm64 — the pinned toolchain builds and runs the product tests (same results doc; see also [docs/results/2026-12-15-cross-platform.md](docs/results/2026-12-15-cross-platform.md)); Linux x86-64 covered by the required native CI leg, which runs on merge to main and manual `workflow_dispatch` — not per-PR (#21 cost gate) |
-| License | **MIT OR Apache-2.0** (dual; either license at the user's option) for original ruby-mcp code, copyright holder **TTBC** — see [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE), [NOTICE](NOTICE), [docs/licensing.md](docs/licensing.md) and [docs/provenance-audit.md](docs/provenance-audit.md). Third-party/embedded components keep their own terms and notices. Repository remains private until #73 release approval |
+| Protocol | MCP **2025-11-25** over stdio only: `initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call`, `notifications/cancelled` (observed, non-interrupting). JSON-RPC 2.0 over LF-delimited messages. No HTTP/SSE, OAuth, client features, resources, prompts, sampling, tasks or newer protocol generations. |
+| Tool model | Static registration at startup; bounded JSON Schema 2020-12 subset for `inputSchema` / `outputSchema`; text content blocks; single-page `tools/list`; structured content and `isError` result channels. |
+| Ruby runtime | CRuby **3.4.x** and **4.0.x** (tested patches: 3.4.13 and 4.0.10). Zero runtime dependencies beyond the Ruby standard library `json`. |
+| Native runtime | Pinned Spinel commit `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`): macOS 15 arm64 (`minos 15.0`) and Ubuntu 24.04 x86-64 (`glibc 2.38`, system-library allowlist only). Published release archives are built and verified on the matching target runners; a local build on a newer host inherits that host SDK's higher deployment floor (for example `minos 26.0` on macOS 26) and is not the published release artifact. No other OS, ABI, architecture or Ruby series is claimed. |
+| Public API | `RubyMCP::Server` and the documented building blocks in [docs/api-reference.md](docs/api-reference.md). Everything outside that reference is internal and may change without notice. |
+| Example consumer | `examples/stdio_server.rb` — a fixed three-tool example (`echo`, `status`, `word_count`), not a generic or dynamically discovering server. `examples/quickstart_server.rb` is an independent two-tool example. |
+| Distribution | Source checkout (no RubyGems/gem publication for v0.1.0) and GitHub release native example archives `mcp-example-server-<version>-<os>-<arch>.tar.gz`. |
+| License | Original ruby-mcp code: **MIT OR Apache-2.0** (dual; either license at the user's option), Copyright (c) 2026 TTBC. Third-party/embedded components keep their own terms and notices; see [NOTICE](NOTICE), [THIRD_PARTY.md](THIRD_PARTY.md), [docs/licensing.md](docs/licensing.md) and [docs/provenance-audit.md](docs/provenance-audit.md). |
 
-## Roadmap
+## Quickstart from a fresh checkout
 
-| Milestone | Goal |
-| --- | --- |
-| M0 | Feasibility validation → GO / CONDITIONAL GO / NO-GO |
-| M1 | Protocol core (JSON-RPC, message model, validation, errors) |
-| M2 | Stdio tool server (lifecycle, tools/list, tools/call) |
-| M3 | Compatibility and distribution (CRuby↔Spinel parity, real clients, macOS arm64 + Linux x86-64) |
-| M4 | Initial OSS release |
-
-Details in [docs/roadmap.md](docs/roadmap.md); the M0 validation plan is
-[docs/feasibility-plan.md](docs/feasibility-plan.md).
-
-## Running the example server
-
-The bundled consumer entry point is
-[examples/stdio_server.rb](examples/stdio_server.rb) (three tools:
-`echo`, `status` with structured content, and `word_count` from its own
-file). The `RubyMCP::Server` consumer API is **frozen for v0.x**
-([docs/api-reference.md](docs/api-reference.md), [ADR 0006](docs/decisions/0006-v0x-public-consumer-api-freeze.md);
-0.x breaking changes are documented in release notes with migration
-notes). Only the MCP 2025-11-25 server surface above is implemented — no
-HTTP transport, OAuth, client, resources, prompts, sampling or tasks.
+Requirements: CRuby 3.4.13 or 4.0.10 (or a compatible 3.4.x/4.0.x patch).
+No gems, service accounts or private access are needed.
 
 ```sh
-# CRuby (pinned development runtime 4.0.10; supported series 3.4.x/4.0.x)
-ruby examples/stdio_server.rb
-
-# Exact pinned native compilation (docs/pins/toolchain.json)
-SPINEL=$(./tools/spinel_pin.sh --bin)
-mkdir -p .tmp/native
-"$SPINEL" examples/stdio_server.rb -I lib -o .tmp/native/stdio_server
-.tmp/native/stdio_server
+git clone https://github.com/ttbc-dev/ruby-mcp.git
+cd ruby-mcp
+ruby examples/stdio_server.rb < examples/stdio_server/session.jsonl
 ```
 
-Both commands read LF-delimited JSON-RPC from stdin and write only MCP
-messages to stdout, e.g.:
+The command reads LF-delimited JSON-RPC from stdin, writes only MCP
+messages to stdout (one complete JSON envelope per line) and exits `0` on
+clean EOF or `1` on a fatal I/O failure. The authored session file covers
+`initialize`, `tools/list` and calls to `echo`, `word_count` and
+`status`; see [examples/stdio_server/session.jsonl](examples/stdio_server/session.jsonl).
+
+### Independently authored multi-tool example
+
+[examples/quickstart_server.rb](examples/quickstart_server.rb) registers
+two plain Ruby consumer classes using only the documented public API:
+
+```ruby
+require_relative "../lib/ruby_mcp"
+require_relative "quickstart/tools/add_tool"
+require_relative "quickstart/tools/repeat_tool"
+
+server = RubyMCP::Server.new(
+  server_info: { "name" => "ruby-mcp-quickstart", "version" => RubyMCP::VERSION },
+  instructions: "Independent multi-tool quickstart example"
+)
+server.register(AddTool::METADATA, AddTool.new)
+server.register(RepeatTool::METADATA, RepeatTool.new)
+server.seal
+exit(server.serve_stdio)
+```
+
+Each tool is an ordinary class with one public `call(arguments)` method
+and a declaration Hash (`inputSchema`, optional `outputSchema`, and
+optional annotations). `AddTool` returns structured content validated
+against its `outputSchema`; `RepeatTool` demonstrates bounded string
+input. Adding a tool requires a new class and one `register` line — no
+edits to protocol, transport, registry or dispatch internals.
+
+Run it on CRuby:
+
+```sh
+ruby examples/quickstart_server.rb < examples/quickstart/session.jsonl
+```
+
+### Static registration and result/error model
+
+With `lib/` on the load path (for example `ruby -I lib my_server.rb`, or
+use `require_relative` as in the examples above):
+
+```ruby
+require "ruby_mcp"
+
+class EchoTool
+  METADATA = {
+    "name" => "echo",
+    "description" => "Echo text back",
+    "inputSchema" => {
+      "type" => "object",
+      "properties" => { "text" => { "type" => "string" } },
+      "required" => ["text"],
+      "additionalProperties" => false
+    }
+  }.freeze
+
+  def call(arguments)
+    { "content" => [{ "type" => "text", "text" => "echo:#{arguments["text"]}" }] }
+  end
+end
+
+server = RubyMCP::Server.new(
+  server_info: { "name" => "my-server", "version" => RubyMCP::VERSION }
+)
+server.register(EchoTool::METADATA, EchoTool.new)
+server.seal
+exit(server.serve_stdio)
+```
+
+- Declaration/registration errors raise typed `RubyMCP::ToolRegistry::*Error`
+  exceptions before state changes.
+- Schema-invalid call arguments return an in-band `isError: true` result
+  and never invoke the handler.
+- A handler raising `StandardError` returns the fixed in-band text
+  `Tool execution failed`; exception details never reach the wire.
+- A handler returns either a `CallToolResult`-shaped Hash or a
+  `RubyMCP::Protocol::Payload::CallToolResult`; malformed results are
+  rejected with sanitized `-32603`, never serialized.
+- Handler arguments are a deeply frozen module-owned copy. Handlers must
+  not write to stdout; use stderr for diagnostics.
+
+The full contract (methods, schemas, errors, ownership and advanced
+building blocks) is [docs/api-reference.md](docs/api-reference.md).
+
+## stdio client setup
+
+ruby-mcp speaks MCP 2025-11-25 over a child process's stdin/stdout.
+Configure any MCP client that accepts a `command`/`args` stdio server
+entry with the source checkout or the extracted native example binary:
+
+```json
+{
+  "mcpServers": {
+    "ruby-mcp-source": {
+      "command": "ruby",
+      "args": ["/path/to/ruby-mcp/examples/stdio_server.rb"]
+    },
+    "ruby-mcp-native": {
+      "command": "/path/to/mcp-example-server",
+      "args": []
+    }
+  }
+}
+```
+
+The server writes no diagnostics to stdout and opens no network
+connection or credential store. Clients must complete the MCP lifecycle
+(`initialize` → `notifications/initialized`) before relying on server
+state; the server serves `tools/list` and `tools/call` in pre-ready states
+too, per the pinned specification compatibility policy. The example
+binary is a fixed three-tool consumer example, not a generic server.
+
+A raw stdio session can be exercised without a client framework:
 
 ```sh
 printf '%s\n' \
@@ -169,31 +168,216 @@ printf '%s\n' \
   | ruby examples/stdio_server.rb
 ```
 
-## Development
+## Native compilation with the pinned Spinel toolchain
+
+The same source compiles with the exact Spinel pin recorded in
+[docs/pins/toolchain.json](docs/pins/toolchain.json) (commit
+`22e9582018369e9156ac36a2ccf599dede7916c3`). `tools/spinel_pin.sh`
+resolves the pinned compiler path; if it is not installed, build it from
+public upstream:
 
 ```sh
-ruby tools/check.rb      # or: make check — syntax, smoke, probes, product tests, pins, doc links
-make native-probes       # M0 probes under the pinned Spinel (tools/spinel_pin.sh); reports NOT RUN when the pinned install is absent
-make native-smoke        # smoke test under the pinned Spinel — same, NOT RUN when the pinned install is absent
-make native-test         # product tests compiled+run under the pinned Spinel — same NOT RUN rule
-make transport-test      # M2-F transport pipe driver (CRuby + pinned Spinel; NOT RUN when absent)
-make server-test         # M2-G example server pipe driver (CRuby + pinned Spinel; NOT RUN when absent)
-make wire-test           # M2-H authored wire matrix + verifier self-test (CRuby + pinned Spinel; NOT RUN when absent)
-make sdk-smoke           # M2-H real pinned ruby-sdk client smoke (MCP_SDK_LIB or recorded checkout; NOT RUN if absent)
+# Build the pinned Spinel compiler once (requires CRuby 4.0.10 and a C compiler).
+git clone https://github.com/matz/spinel.git "$HOME/.local/src/spinel-master-22e95820"
+git -C "$HOME/.local/src/spinel-master-22e95820" \
+  fetch --depth 1 origin 22e9582018369e9156ac36a2ccf599dede7916c3
+git -C "$HOME/.local/src/spinel-master-22e95820" checkout FETCH_HEAD
+(cd "$HOME/.local/src/spinel-master-22e95820" \
+  && make deps && make -j1 \
+  && make install PREFIX="$HOME/.local/spinel-master-22e95820")
+
+SPINEL=$(./tools/spinel_pin.sh --bin)
+mkdir -p .tmp/native
+
+# Reference example server (same source as CRuby).
+"$SPINEL" examples/stdio_server.rb -I lib -o .tmp/native/stdio_server
+.tmp/native/stdio_server < examples/stdio_server/session.jsonl
+
+# Independent multi-tool quickstart example (same source as CRuby).
+"$SPINEL" examples/quickstart_server.rb -I lib -o .tmp/native/quickstart_server
+.tmp/native/quickstart_server < examples/quickstart/session.jsonl
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and
-[AGENTS.md](AGENTS.md) for the working agreement agents must follow.
+The pinned compiler reports `spinel unreleased (22e95820) [...]`; a
+different compiler identity is refused by the packaging gates. Native
+compilation is not static linking: the packaged binary links only system
+libraries, and the supported ABI floor is the per-archive evidence
+recorded in release notes.
 
-## License
+## Release archive and example binary usage
+
+When the `v0.1.0` release is published, GitHub release assets will include
+the two required native example archives and release checksum/manifest
+material:
+
+- `mcp-example-server-<version>-darwin-arm64.tar.gz`
+- `mcp-example-server-<version>-linux-x86_64.tar.gz`
+- release checksums (`SHA256SUMS` / release manifest) and release notes
+
+No RubyGems package is published for v0.1.0. Each archive contains the
+fixed three-tool example server binary, the product library source, the
+reference consumer source and authored session, `README.txt`,
+`manifest.json`, `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`,
+`THIRD_PARTY.md` and the exact third-party license texts under
+`licenses/`.
+
+Verify the download before use (compare the printed digest with the
+release manifest / `SHA256SUMS`):
+
+```sh
+# macOS: shasum -a 256 <archive>; Linux: sha256sum <archive>
+shasum -a 256 mcp-example-server-<version>-<os>-<arch>.tar.gz
+tar -xzf mcp-example-server-<version>-<os>-<arch>.tar.gz
+cd mcp-example-server-<version>-<os>-<arch>
+shasum -a 256 bin/mcp-example-server
+# compare with manifest.json "binary_sha256"
+
+./bin/mcp-example-server < examples/session.jsonl
+ruby examples/stdio_server.rb < examples/session.jsonl
+```
+
+`manifest.json` binds the artifact name/version, source git commit,
+packaged source-tree SHA256, toolchain pin/compiler identity, target
+OS/architecture/file type and binary SHA256. Per-archive deployment/loader
+facts (macOS `minos`/SDK, Linux glibc floor) and release digests are
+recorded in the release manifest/evidence; a locally built archive on a
+newer host is not the published release artifact. The archive's
+`README.txt` repeats the self-contained binary/source usage, support
+limits and license/notice pointers.
+
+## Build and test commands
+
+Run the full CRuby check on both supported series:
+
+```sh
+make check
+mise exec ruby@3.4.13 -- make check
+mise exec ruby@4.0.10 -- make check
+# or without mise: RUBY=/path/to/ruby make check
+```
+
+`make check` runs syntax checks, smoke/probe/product tests, pins
+structure, tooling self-tests, public API consumption and documentation
+link checks. The separate semantic oracle for Spinel language comparisons
+is CRuby 4.0.10 with `--enable-frozen-string-literal`:
+
+```sh
+RUBYOPT=--enable-frozen-string-literal \
+  mise exec ruby@4.0.10 -- ruby tools/product_test.rb
+```
+
+Native targets report `NOT RUN` when the pinned Spinel toolchain is
+absent; required mode (`REQUIRE=1`) fails closed instead:
+
+```sh
+make native-smoke                 # compile/run smoke under pinned Spinel
+make native-probes                # M0 language probes (evidence only)
+make native-test REQUIRE=1        # every product test compiled/run natively
+make server-test                  # example server over pipes (CRuby + native)
+make sdk-smoke                    # pinned ruby-sdk interop client (if present)
+make dist                         # build the example archive (clean tree required)
+make dist-inspect                 # archive whitelist/ABI/dependency/notice gates
+make dist-verify                  # inspect + clean smoke + binding + CRuby source
+make dist-clean-runtime REQUIRE=1 # isolated runtime/embedded provenance gate
+```
+
+CI runs the CRuby scaffold matrix on 3.4.13 and 4.0.10. The pinned-Spinel
+native and package verification legs run on the two supported native
+targets in the native workflow; see [CONTRIBUTING.md](CONTRIBUTING.md) for
+the contributor workflow.
+
+## Execution, resource bounds and security responsibilities
+
+- **Synchronous single-reader/single-writer loop.** One handler runs at a
+  time. `ping` during long or blocked handler work, cancellation during
+  work, and EOF observation while a handler runs are not prompt or
+  concurrent. There is no library-enforced handler deadline; use bounded
+  handlers and your process supervisor for deadlines.
+- **Request IDs.** A client MUST NOT reuse a request ID in a session. The
+  server accounts only for outstanding pending/active requests (one
+  pending slot and one active request) and offers no lifetime duplicate
+  detection, history cap or replay protection; reuse is a sender
+  violation, not compliant behavior or idempotence.
+- **Wire bounds.** Input frames are LF-delimited and capped at 1 MiB;
+  serialized replies are capped at 8 MiB (oversized replies are replaced
+  with sanitized `-32603` carrying the original ID); malformed/oversized
+  input receives the fixed JSON-RPC error and the connection can recover.
+  `tools/list` is capped at 256 tools and 1 MiB.
+- **Schema bounds.** Declarations use a bounded JSON Schema 2020-12
+  subset: depth 64, 10,000 subschemas, JSON container depth 256, 100,000
+  JSON values; instance validation uses 5,000 work units, at most 100
+  errors, instance depth 100 and evaluation depth 64. Unsupported
+  keywords/dialects are rejected explicitly, never silently ignored.
+- **Consumer responsibilities.** You own tool authorization/access
+  control, rate limits, result sizing, handler resource limits, secrets
+  and any filesystem/network access performed by your tool code. The
+  library and example server validate protocol shape and schema only —
+  JSON Schema validation is not a sandbox. Do not write diagnostics to
+  stdout from handlers; stdout is reserved for MCP messages.
+- **Example server scope.** `examples/stdio_server.rb` and the packaged
+  `bin/mcp-example-server` expose exactly `echo`, `status` and
+  `word_count`; they do not discover arbitrary tools at runtime and are
+  not generic server infrastructure.
+
+## Unsupported features
+
+Not implemented in v0.1.0: HTTP/SSE transports, OAuth or authorization
+flows, MCP client features, Resources, Prompts, sampling, tasks,
+image/audio/resource content blocks, multi-page `tools/list`/cursors,
+runtime/dynamic tool discovery, server-initiated requests, newer protocol
+generations (including 2026-07-28 `server/discover`), RubyGems/gem
+publication, and other OS/architecture/ABI/Ruby-series combinations than
+the matrix above. Compatibility with the official MCP Ruby SDK or other
+MCP SDKs is not claimed.
+
+## Troubleshooting
+
+- **`make native-*` reports `NOT RUN`:** the pinned Spinel compiler is
+  not installed. Build the pinned compiler as shown above, set
+  `SPINEL=/path/to/spinel`, or use `REQUIRE=1` to make absence fail.
+- **`compiler identity does not match pin`:** a different Spinel
+  checkout/binary was selected. Use the exact pin in
+  [docs/pins/toolchain.json](docs/pins/toolchain.json).
+- **`runtime is a supported CRuby series` failure:** run with CRuby
+  3.4.13/4.0.10 (or a supported 3.4.x/4.0.x patch); `tools/check.rb`
+  fails loudly outside the supported series.
+- **A tool call returns `isError: true`:** invalid arguments return the
+  schema path/keyword in the error text without invoking the handler;
+  handler `StandardError` returns the fixed text `Tool execution failed`.
+  Check stderr/logs for your handler's diagnostic output.
+- **Malformed/oversized input or output errors:** keep each JSON frame
+  under 1 MiB, ensure handlers return documented text content blocks,
+  and keep replies under 8 MiB. A handler writing to stdout corrupts the
+  MCP stream.
+- **Native binary will not run on another machine:** use an archive built
+  for that target OS/architecture (macOS 15 arm64 minos 15.0; Ubuntu
+  24.04 x86-64 glibc 2.38); no cross-platform or older-ABI claim is made.
+- **Archive/documentation mismatch:** verify the tarball and binary
+  SHA256 against the release manifest, and read the archive's own
+  `README.txt` and `NOTICE`/`licenses/` files.
+
+## Development and contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, test commands, PR
+guidelines, bug reporting and the inbound dual-license terms, and
+[SECURITY.md](SECURITY.md) for private vulnerability reporting. Design
+and behavior references: [docs/api-reference.md](docs/api-reference.md),
+[docs/product-direction.md](docs/product-direction.md),
+[docs/protocol-core.md](docs/protocol-core.md),
+[docs/server-contract.md](docs/server-contract.md),
+[docs/reference-implementation.md](docs/reference-implementation.md) and
+[docs/pins/toolchain.json](docs/pins/toolchain.json).
+
+## License and attribution
 
 Original ruby-mcp code is licensed under **MIT OR Apache-2.0** (dual
 licensing; either license at the user's option), copyright holder
-**TTBC**. See [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE),
-[NOTICE](NOTICE), [docs/licensing.md](docs/licensing.md) and
-[docs/provenance-audit.md](docs/provenance-audit.md). Third-party and
-embedded components (Spinel, mruby-derived runtime portions, bundled
-`json` from ruby/json) keep their own copyright, license texts and
-notices under [`licenses/`](licenses/) and are not dual-licensed under
-the project license. Contributions are inbound under the same dual
-license. The repository remains private until the #73 release approval.
+**TTBC**. See [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE)
+and [NOTICE](NOTICE). Third-party and embedded components (Spinel,
+mruby-derived runtime portions, bundled `json` from ruby/json) keep their
+own copyright, license texts and notices under [`licenses/`](licenses/)
+and are not dual-licensed under the project license. Contributions are
+inbound under the same dual license. See
+[docs/licensing.md](docs/licensing.md),
+[THIRD_PARTY.md](THIRD_PARTY.md) and
+[docs/provenance-audit.md](docs/provenance-audit.md).

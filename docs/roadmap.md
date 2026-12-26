@@ -213,8 +213,14 @@ artifacts/logs, outbound private references/CI runners, repository
 webhook/settings and carried binary build-path metadata require
 maintainer review and explicit approval for restricted remediation
 (including any history rewrite/deletion or separate public mirror)
-before #73 candidate freeze or visibility change. The repository
-remains private; #71–#73 stay open.
+before #73 candidate freeze or visibility change. Evidence status
+(2026-12-26, #71 M4-E): public README/quickstart/support matrix,
+independent multi-tool example, stdio client setup, native/archive usage,
+limits/security responsibilities/troubleshooting, contributor guide,
+security route, CHANGELOG/release notes and API/attribution links are
+recorded with fresh-checkout/extracted-package command verification
+([results/2026-12-26-m4-e-public-docs.md](results/2026-12-26-m4-e-public-docs.md));
+the repository remains private and #70 remediation and #72–#73 stay open.
 Release scope/claims map to issues with prerequisites and hard blockers (missing license/rights, unsafe history, unverified
 asset/platform or unresolved required M3 condition prevents release).
 The repository remains private; M4 preparation does not authorize

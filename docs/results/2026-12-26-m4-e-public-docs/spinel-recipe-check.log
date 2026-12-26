@@ -1,0 +1,6 @@
+== Spinel README recipe check ==
+tools/spinel_pin.sh --src: <HOME>/.local/src/spinel-master-22e95820
+tools/spinel_pin.sh --prefix: <HOME>/.local/spinel-master-22e95820
+242:deps: vendor/prism/include/prism/diagnostic.h vendor/rbs/include/rbs/parser.h
+4169:install: all bin/spin
+pinned commit: 22e9582018369e9156ac36a2ccf599dede7916c3

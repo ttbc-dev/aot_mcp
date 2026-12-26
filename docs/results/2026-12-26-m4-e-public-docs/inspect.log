@@ -1,0 +1,64 @@
+== contents (tar -tzf) ==
+mcp-example-server-0.0.0-darwin-arm64/
+mcp-example-server-0.0.0-darwin-arm64/LICENSE-APACHE
+mcp-example-server-0.0.0-darwin-arm64/THIRD_PARTY.md
+mcp-example-server-0.0.0-darwin-arm64/bin/
+mcp-example-server-0.0.0-darwin-arm64/licenses/
+mcp-example-server-0.0.0-darwin-arm64/NOTICE
+mcp-example-server-0.0.0-darwin-arm64/examples/
+mcp-example-server-0.0.0-darwin-arm64/manifest.json
+mcp-example-server-0.0.0-darwin-arm64/lib/
+mcp-example-server-0.0.0-darwin-arm64/README.txt
+mcp-example-server-0.0.0-darwin-arm64/LICENSE-MIT
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/schema.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/transport/
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/protocol/
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/schema/
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/session.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/tool_dispatch.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/protocol.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/tool_registry.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/version.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/transport.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/server.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/session/
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/session/lifecycle.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/session/request_tracker.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/schema/definition.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/schema/validator.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/protocol/envelope.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/protocol/payload.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/protocol/json_codec.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/protocol/boundary.rb
+mcp-example-server-0.0.0-darwin-arm64/lib/ruby_mcp/transport/stdio.rb
+mcp-example-server-0.0.0-darwin-arm64/examples/session.jsonl
+mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server.rb
+mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server/
+mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server/tools/
+mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server/tools/status_tool.rb
+mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server/tools/echo_tool.rb
+mcp-example-server-0.0.0-darwin-arm64/examples/stdio_server/tools/word_count_tool.rb
+mcp-example-server-0.0.0-darwin-arm64/licenses/ruby-json-COPYING.txt
+mcp-example-server-0.0.0-darwin-arm64/licenses/spinel-MIT.txt
+mcp-example-server-0.0.0-darwin-arm64/licenses/mruby-MIT.txt
+mcp-example-server-0.0.0-darwin-arm64/licenses/ruby-json-LEGAL.txt
+mcp-example-server-0.0.0-darwin-arm64/licenses/ruby-json-BSDL.txt
+mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server
+== contents whitelist (anchored at mcp-example-server-0.0.0-darwin-arm64/) ==
+whitelist: ok
+== notice inventory ==
+notice-inventory: PASS (package)
+== sizes ==
+tarball_bytes=1168139
+binary_bytes=2757696
+extracted_tree_bytes=3048329
+== file type ==
+mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server: Mach-O 64-bit executable arm64
+host ABI gate (darwin-arm64): PASS
+== shared libraries + dependency gate ==
+mcp-example-server-0.0.0-darwin-arm64/bin/mcp-example-server:
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
+dependency gate (otool): PASS - all deps within allowlist
+deployment: platform=macOS minos=26.0 sdk=26.5
