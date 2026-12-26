@@ -12,9 +12,13 @@ Issue: #70 — M4-D: Audit repository history and artifacts for safe
 public visibility. Dependencies: #67 M4-A release contract and #69 M4-C
 licensing/notices (both closed with evidence). Tested baseline revision:
 `3a50ffd0e2f6d80b6f8f5126b448490da27acbb0` (`origin/main`, merge of PR
-#92). The audit tool, test and evidence docs are the only changes in
-this issue; no product source (`lib/**`, `examples/**`), packaging,
-license files or toolchain pins changed.
+#92). The committed machine report describes that baseline snapshot in
+an isolated checkout of `3a50ffd0` (1,315 tracked files, 353 reachable
+commits), so it excludes this issue's tool, test and evidence files;
+those additions are exercised separately by `tools/check.rb`. The audit
+tool, test and evidence docs are the only changes in this issue; no
+product source (`lib/**`, `examples/**`), packaging, license files or
+toolchain pins changed.
 
 ## Reproduction
 
@@ -30,13 +34,21 @@ license files or toolchain pins changed.
     (redacted machine-readable report);
   - [audit-self-test.txt](2026-12-26-m4-d-public-visibility-audit/audit-self-test.txt);
   - [audit-summary.txt](2026-12-26-m4-d-public-visibility-audit/audit-summary.txt);
-  - [check-cruby-4.0.10.txt](2026-12-26-m4-d-public-visibility-audit/check-cruby-4.0.10.txt);
-  - [check-cruby-3.4.13.txt](2026-12-26-m4-d-public-visibility-audit/check-cruby-3.4.13.txt).
+  - [check-cruby-4.0.10.txt](2026-12-26-m4-d-public-visibility-audit/check-cruby-4.0.10.txt)
+    (HOME-normalized run log);
+  - [check-cruby-3.4.13.txt](2026-12-26-m4-d-public-visibility-audit/check-cruby-3.4.13.txt)
+    (HOME-normalized run log).
 - Exact commands (with `$HOME` normalized; read-only GitHub API calls):
 
 ```sh
 ruby tools/public_surface_audit.rb --self-test
-ruby tools/public_surface_audit.rb --github ttbc-dev/ruby-mcp \
+audit_root="$(mktemp -d)"
+git init -q "$audit_root"
+git -C "$audit_root" fetch -q --no-tags "$PWD" \
+  3a50ffd0e2f6d80b6f8f5126b448490da27acbb0:refs/remotes/origin/main
+git -C "$audit_root" checkout -q -b main FETCH_HEAD
+ruby tools/public_surface_audit.rb --root "$audit_root" \
+  --github ttbc-dev/ruby-mcp \
   --out docs/results/2026-12-26-m4-d-public-visibility-audit/public-surface-audit.json \
   | tee docs/results/2026-12-26-m4-d-public-visibility-audit/audit-summary.txt
 git ls-remote origin 'refs/pull/*/head' 'refs/heads/*' 'refs/tags/*'
@@ -60,29 +72,35 @@ gh api 'repos/ttbc-dev/ruby-mcp/code-scanning/alerts?per_page=1'
 # 17840369762) and one Scaffold run log archive (run id 51764929902)
 # were downloaded to a temporary directory, inspected for redacted
 # path/category counts, and discarded.
-mise exec ruby@4.0.10 -- ruby tools/check.rb
-mise exec ruby@3.4.13 -- ruby tools/check.rb
+mise exec ruby@4.0.10 -- ruby tools/check.rb 2>&1 \
+  | sed "s|${HOME}|\\\$HOME|g" \
+  | tee docs/results/2026-12-26-m4-d-public-visibility-audit/check-cruby-4.0.10.txt
+mise exec ruby@3.4.13 -- ruby tools/check.rb 2>&1 \
+  | sed "s|${HOME}|\\\$HOME|g" \
+  | tee docs/results/2026-12-26-m4-d-public-visibility-audit/check-cruby-3.4.13.txt
 ```
 
-- Input/fixture provenance: local scan covers every tracked file and
-  every blob in the local git object database (reachable history plus
-  local unreachable blobs), all local/remote-tracking refs and
-  commit metadata/messages. GitHub scan covers all Issues/PRs (92),
-  issue comments (103), PR review comments (848), PR reviews (571) and
-  all repository Actions/release/tag/settings endpoints listed above.
-  The tool self-test uses synthetic temporary git fixtures; no
-  sensitive value is copied into repository evidence.
+- Input/fixture provenance: the baseline scan covers every tracked
+  file in the isolated `3a50ffd0` checkout and every blob in that
+  checkout's git object database (353 reachable commits, 2,697
+  reachable blobs, 0 unreachable blobs), its local/remote-tracking refs
+  and commit metadata/messages. GitHub scan covers all Issues/PRs (93),
+  issue comments (105), PR review comments (854), PR reviews (572) and
+  all repository Actions/release/tag/settings endpoints listed above
+  (a live snapshot on the audit date, including this PR's own
+  discussion). The tool self-test uses synthetic temporary git
+  fixtures; no sensitive value is copied into repository evidence.
 
 ## Observations
 
 | Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
-| Secret-material scan (working tree, all reachable history blobs, local object DB including unreachable blobs, commit messages, GitHub text) | Zero token prefixes, auth-header values, private-key blocks, credential assignments or credential/dotenv path names | Zero in every scope (`security_findings: NONE`); no rotation is indicated by repository content | PASS | [public-surface-audit.json](2026-12-26-m4-d-public-visibility-audit/public-surface-audit.json), [audit-summary.txt](2026-12-26-m4-d-public-visibility-audit/audit-summary.txt) |
-| Git surface inventory | Tracked tree, refs, PR heads, tags, LFS/submodules, archives identifiable | Baseline 1,315 tracked files; 356 reachable commits; 4 current remote branches plus 44 PR head refs all present locally; 46 local branches, 7 remote-tracking refs, 0 tags; no LFS attributes, no submodule gitlinks, no tracked archives/binaries; working tree clean | PASS | [public-surface-audit.json](2026-12-26-m4-d-public-visibility-audit/public-surface-audit.json), `git ls-remote` command above |
-| Tracked working-tree public hygiene | No private/local references in surfaces becoming public | Local home-directory paths in 311 files (824 hits, concentrated in historical results logs/JSON and including these two check logs); historical internal spike repository references in 13 files (29 hits); private TTBC repository references in 6 files (9 hits); private CI provider references in 38 files (90 hits); 0 personal webmail matches in file content | FAIL (blocker B1) | [public-surface-audit.json](2026-12-26-m4-d-public-visibility-audit/public-surface-audit.json) |
-| Reachable history hygiene and commit metadata | No private/local identifiers exposed by full visibility | History blobs: local home-directory paths in 619 paths (1,686 hits); internal spike references in 87 paths (227 hits); private TTBC repository references in 51 paths (66 hits); private CI provider references in 239 paths (577 hits); the local object DB (including unreachable local blobs) has the same category classes and no secret material; 338 of 356 baseline commits carry a personal webmail-domain author/committer address (49 commits use noreply); commit messages mention the CI provider in 2 commits and private TTBC repository references in 0 after excluding GitHub merge branch-name refs | FAIL (blocker B2) | [public-surface-audit.json](2026-12-26-m4-d-public-visibility-audit/public-surface-audit.json) |
-| GitHub Issues/PRs/comments/reviews/releases/tags/wiki/discussions | No private/local references in public-visible text; no releases/tags/wiki surprises | 92 issues+PRs, 44 PRs, 103 issue comments, 848 review comments, 571 reviews (1,614 text items): 2 review comments with local home-directory paths (5 hits), 2 items with internal spike references (2 hits), 32 items with private TTBC repository references (45 hits), 35 items with private CI provider references (78 hits), 30 items with non-public URLs (59 hits); 0 secret material; 0 releases, 0 tags; wiki/pages/discussions disabled | FAIL (blocker B3) | [public-surface-audit.json](2026-12-26-m4-d-public-visibility-audit/public-surface-audit.json) |
-| Actions runs, logs, artifacts, caches | No retained private-visible logs/artifacts; retention bounded | 435 completed runs (405 success, 22 cancelled, 8 failure; 230 PR, 143 push, 62 dispatch); 246 artifacts, 0 expired, 2,471,828,610 bytes (117 Linux + 117 macOS cross-platform + 12 readiness artifacts); 0 caches; retention 90 days; sampled latest macOS artifact contains 172 local home-directory path occurrences; sampled Scaffold log archive names private CI runner labels | FAIL (blocker B4) | [public-surface-audit.json](2026-12-26-m4-d-public-visibility-audit/public-surface-audit.json), [audit-summary.txt](2026-12-26-m4-d-public-visibility-audit/audit-summary.txt) |
+| Secret-material scan (working tree, all reachable history blobs, baseline object DB, commit messages, GitHub text) | Zero token prefixes, auth-header values, private-key blocks, credential assignments or credential/dotenv path names | Zero in every scope (`security_findings: NONE`); no rotation is indicated by repository content | PASS | [public-surface-audit.json](2026-12-26-m4-d-public-visibility-audit/public-surface-audit.json), [audit-summary.txt](2026-12-26-m4-d-public-visibility-audit/audit-summary.txt) |
+| Git surface inventory | Tracked tree, refs, PR heads, tags, LFS/submodules, archives identifiable | Baseline 1,315 tracked files; 353 reachable commits; 2,697 reachable blobs (0 unreachable in the isolated baseline object set); isolated baseline checkout has 1 local branch and 1 remote-tracking ref, while `git ls-remote` inventories the live remote heads/PR refs; 0 tags; no LFS attributes, no submodule gitlinks, no tracked archives/binaries; baseline checkout clean | PASS | [public-surface-audit.json](2026-12-26-m4-d-public-visibility-audit/public-surface-audit.json), `git ls-remote` command above |
+| Tracked working-tree public hygiene | No private/local references in surfaces becoming public | Local home-directory paths in 309 files (822 hits, concentrated in historical results logs/JSON; this issue's check logs are HOME-normalized); historical internal spike repository references in 13 files (29 hits); private TTBC repository references in 6 files (9 hits); private CI provider references in 38 files (90 hits); 0 personal webmail matches in file content | FAIL (blocker B1) | [public-surface-audit.json](2026-12-26-m4-d-public-visibility-audit/public-surface-audit.json) |
+| Reachable history hygiene and commit metadata | No private/local identifiers exposed by full visibility | History blobs: local home-directory paths in 616 paths (1,683 hits); internal spike references in 87 paths (227 hits); private TTBC repository references in 50 paths (64 hits); private CI provider references in 238 paths (576 hits); the baseline object DB has the same category classes and no secret material (0 unreachable blobs in the isolated baseline checkout); 335 of 353 baseline commits carry a personal webmail-domain author/committer address (48 commits use noreply); commit messages mention the CI provider in 2 commits and private TTBC repository references in 0 after excluding GitHub merge branch-name refs | FAIL (blocker B2) | [public-surface-audit.json](2026-12-26-m4-d-public-visibility-audit/public-surface-audit.json) |
+| GitHub Issues/PRs/comments/reviews/releases/tags/wiki/discussions | No private/local references in public-visible text; no releases/tags/wiki surprises | 93 issues+PRs, 45 PRs, 105 issue comments, 854 review comments, 572 reviews (1,624 text items): 3 review comments with local home-directory paths (7 hits), 2 items with internal spike references (2 hits), 33 items with private TTBC repository references (46 hits), 36 items with private CI provider references (83 hits), 31 items with non-public URLs (64 hits); 0 secret material; 0 releases, 0 tags; wiki/pages/discussions disabled | FAIL (blocker B3) | [public-surface-audit.json](2026-12-26-m4-d-public-visibility-audit/public-surface-audit.json) |
+| Actions runs, logs, artifacts, caches | No retained private-visible logs/artifacts; retention bounded | 436 completed runs (406 success, 22 cancelled, 8 failure; 231 PR, 143 push, 62 dispatch); 246 artifacts, 0 expired, 2,471,828,610 bytes (117 Linux + 117 macOS cross-platform + 12 readiness artifacts); 0 caches; retention 90 days; sampled latest macOS artifact contains 172 local home-directory path occurrences; sampled Scaffold log archive names private CI runner labels | FAIL (blocker B4) | [public-surface-audit.json](2026-12-26-m4-d-public-visibility-audit/public-surface-audit.json), [audit-summary.txt](2026-12-26-m4-d-public-visibility-audit/audit-summary.txt) |
 | Outbound dependencies and links | Baseline local dev/CI usable without private access or secrets; links resolve publicly | Local `ruby tools/check.rb` and `make check` use CRuby stdlib only; native CI fetches public `matz/spinel`, `modelcontextprotocol/ruby-sdk`, RubyGems and npm Inspector only, and workflow files reference no secrets; however active workflows target private CI provider runners (owned by #72) and docs link/mention private TTBC repositories; no public-repo-only baseline is yet in place | FAIL (blocker B5) | [public-surface-audit.json](2026-12-26-m4-d-public-visibility-audit/public-surface-audit.json), `.github/workflows/native.yml`, `.github/workflows/scaffold.yml` |
 | Repository settings and security posture | Least-privilege public-ready settings; no private webhook; protection/alerts configured | Private repo, default branch `main`, issues/projects enabled, wiki/pages/discussions disabled, `allow_forking` false, no branch protection (private-plan API 403), Actions enabled with `allowed_actions: all` and `sha_pinning_required: false`, default workflow token read-only, 0 secrets/environments/deploy keys, 1 admin collaborator, 1 active repository webhook to an internal host for `pull_request` (URL/secret redacted), vulnerability alerts/Dependabot disabled or unavailable, secret/code scanning unavailable/disabled, 90-day artifact/log retention | FAIL (blocker B6) | [public-surface-audit.json](2026-12-26-m4-d-public-visibility-audit/public-surface-audit.json) |
 | Generated artifacts and final candidate | No tracked generated archives; final binary metadata normalized or explicitly accepted | No tracked archives/binaries and no build/tmp output in the checkout; historical M3/M4-C evidence preserved; recorded M4-C candidate inventory shows build-host path metadata in compiled binary strings (repo-root 13, Spinel-prefix 58, home 71 occurrences); the #73 release candidate does not exist yet and must be rebuilt after remediation and re-audited | FAIL (carried item B7) / NOT RUN (final candidate) | [embedded-inventory.json](2026-12-24-m4-c-licensing/embedded-inventory.json) |
@@ -119,10 +137,10 @@ is part of the required maintainer checkpoint.
   strings. Either option changes public-history identity; preserved
   M0/M1/M2 evidence claims and commit-SHA citations must be reconciled.
 - **B2 — Full history and commit metadata expose identifiers.**
-  Visibility exposes all 356 reachable commits plus PR refs (and
+  Visibility exposes all 353 reachable baseline commits plus PR refs (and
   GitHub may retain old commit/PR objects after a same-repo rewrite).
-  The history contains the same private/path categories in 619 paths
-  and a personal webmail-domain address in 338 commit metadata entries.
+  The history contains the same private/path categories in 616 paths
+  and a personal webmail-domain address in 335 commit metadata entries.
   A same-repository history rewrite alone may not remove objects
   reachable through PR refs/cached views. Recommended decision:
   evaluate a **fresh public mirror** (sanitized tracked tree plus
@@ -135,14 +153,14 @@ is part of the required maintainer checkpoint.
   replace commit identity with the maintainer-approved public identity
   in the same approved rewrite.
 - **B3 — GitHub Issues/PRs/comments/reviews contain non-public
-  references.** 92 issues/PRs and their comment/review bodies contain
+  references.** 93 issues/PRs and their comment/review bodies contain
   local paths, private-repository/CI references and internal URLs.
   Remediation: edit/remove or move to a sanitized public mirror before
   visibility, under maintainer-approved restricted remediation; keep a
   restricted copy of the original discussion record outside the public
   surface. Preserve non-sensitive decision records and approval text.
 - **B4 — Actions logs/artifacts remain attached and unexpired.**
-  246 artifacts (~2.47 GB) and 435 run log records are within the
+  246 artifacts (~2.47 GB) and 436 run log records are within the
   90-day retention window; sampled artifact/log content contains
   local home-directory paths and private CI runner metadata. Before
   visibility, approve deletion/expiry of all artifacts (and caches,
@@ -192,7 +210,7 @@ is part of the required maintainer checkpoint.
 - GitHub Actions logs/artifacts were inventoried across all runs and
   artifacts; one latest macOS cross-platform artifact and one
   representative Scaffold run log archive were downloaded and content-
-  sampled, not every byte of all 246 artifacts/435 log archives. All
+  sampled, not every byte of all 246 artifacts/436 run log archives. All
   retained artifacts/logs are therefore treated as unsafe until
   deleted/cleaned under approved remediation.
 - Organization-level GitHub settings, installed GitHub Apps/SSO/IP

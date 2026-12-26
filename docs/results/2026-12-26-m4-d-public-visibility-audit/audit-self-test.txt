@@ -1,9 +1,11 @@
 PASS self-test detects working-tree secret token
 PASS self-test detects deleted-file history secret token
+PASS self-test records submodule gitlink path
 PASS self-test detects sensitive path name in history
 PASS self-test detects local home path
 PASS self-test detects private/internal reference categories
 PASS self-test detects personal email in commit metadata
+PASS self-test excludes GitHub merge branch refs from commit message findings
 PASS self-test report omits matched values
 PASS self-test fail-closed security finding reported
 PASS self-test clean fixture reports no findings

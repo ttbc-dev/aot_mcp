@@ -15,8 +15,8 @@
     ]
   },
   "working_tree": {
-    "tracked_files": 1323,
-    "text_files_scanned": 1323,
+    "tracked_files": 1315,
+    "text_files_scanned": 1315,
     "categories": {
       "secret_token": {
         "files": 0,
@@ -43,8 +43,8 @@
         }
       },
       "local_home_path": {
-        "files": 311,
-        "hits": 824,
+        "files": 309,
+        "hits": 822,
         "paths": {
           "docs/results/2026-12-18-toolchain-bump/install.log": 45,
           "docs/results/2026-12-13-toolchain-candidate/install.log": 39,
@@ -354,8 +354,6 @@
           "docs/results/2026-12-25-fluxpinel-reverification/logs/fp-sdk-1.10.0-no-stub.log": 1,
           "docs/results/2026-12-25-fluxpinel-reverification/logs/interpreter-stdlib-probe.log": 1,
           "docs/results/2026-12-25-xpin-compile-evaluation.md": 1,
-          "docs/results/2026-12-26-m4-d-public-visibility-audit/check-cruby-3.4.13.txt": 1,
-          "docs/results/2026-12-26-m4-d-public-visibility-audit/check-cruby-4.0.10.txt": 1,
           "tools/inspect_package.sh": 1
         }
       },
@@ -441,7 +439,7 @@
         }
       }
     },
-    "urls_allowed_host_count": 166,
+    "urls_allowed_host_count": 164,
     "non_public_url": {
       "files": 0,
       "hits": 0,
@@ -450,11 +448,11 @@
     }
   },
   "history": {
-    "commits": 356,
-    "total_objects": 5015,
-    "total_blobs": 2782,
-    "reachable_blobs": 2706,
-    "unreachable_blobs": 76,
+    "commits": 353,
+    "total_objects": 4752,
+    "total_blobs": 2697,
+    "reachable_blobs": 2697,
+    "unreachable_blobs": 0,
     "oversized_blobs_skipped": 0,
     "categories": {
       "secret_token": {
@@ -482,8 +480,8 @@
         }
       },
       "local_home_path": {
-        "files": 619,
-        "hits": 1686,
+        "files": 616,
+        "hits": 1683,
         "paths": {
           "docs/results/2026-12-23-m3-readiness/local-wire-parity-details.json": 72,
           "docs/results/2026-12-23-m3-readiness/local/wire-parity-details.json": 72,
@@ -611,10 +609,7 @@
           "docs/results/2026-12-17-m1-runtime-migration/smoke_test.compile.log": 2,
           "docs/results/2026-12-18-m1-json-codec/json_codec_test.compile.log": 2,
           "docs/results/2026-12-19-m1-d-envelope/envelope_test.compile.log": 2,
-          "docs/results/2026-12-19-m1-e-schema-declaration/cruby-3.4.13-check.log": 2,
-          "docs/results/2026-12-19-m1-e-schema-declaration/cruby-4.0.10-check.log": 2,
           "docs/results/2026-12-19-m1-e-schema-declaration/definition_test.compile.log": 2,
-          "docs/results/2026-12-19-m1-e-schema-declaration/native-test-darwin-arm64.log": 2,
           "docs/results/2026-12-20-m1-f-schema-instance/native-test/schema/validator_spoof_test.compile.log": 2,
           "docs/results/2026-12-20-m1-f-schema-instance/native-test/schema/validator_test.compile.log": 2,
           "docs/results/2026-12-21-m1-classified-seam/boundary_test.compile.log": 2,
@@ -831,10 +826,13 @@
           "docs/results/2026-12-19-m1-d-envelope/linux-x86_64-ci/native-test.log": 1,
           "docs/results/2026-12-19-m1-d-envelope/linux-x86_64-ci/native-test/protocol/envelope_test.compile.log": 1,
           "docs/results/2026-12-19-m1-d-envelope/native-test-darwin-arm64.log": 1,
+          "docs/results/2026-12-19-m1-e-schema-declaration/cruby-3.4.13-check.log": 1,
+          "docs/results/2026-12-19-m1-e-schema-declaration/cruby-4.0.10-check.log": 1,
           "docs/results/2026-12-19-m1-e-schema-declaration/darwin-arm64-ci/native-test.log": 1,
           "docs/results/2026-12-19-m1-e-schema-declaration/darwin-arm64-ci/native-test/schema/definition_test.compile.log": 1,
           "docs/results/2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/native-test.log": 1,
           "docs/results/2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/native-test/schema/definition_test.compile.log": 1,
+          "docs/results/2026-12-19-m1-e-schema-declaration/native-test-darwin-arm64.log": 1,
           "docs/results/2026-12-20-m1-f-schema-instance/darwin-arm64-ci/native-test/schema/validator_spoof_test.compile.log": 1,
           "docs/results/2026-12-20-m1-f-schema-instance/darwin-arm64-ci/native-test/schema/validator_test.compile.log": 1,
           "docs/results/2026-12-20-m1-f-schema-instance/linux-x86_64-ci/native-test/schema/validator_spoof_test.compile.log": 1,
@@ -934,20 +932,20 @@
         }
       },
       "private_org_repo_ref": {
-        "files": 51,
-        "hits": 66,
+        "files": 50,
+        "hits": 64,
         "paths": {
           "AGENTS.md": 20,
           "docs/licensing.md": 16,
           "tools/notice_inventory.rb": 10,
           "docs/decisions/0005-m0-verdict-conditional-go.md": 8,
-          "docs/decisions/0004-runtime-compatibility-and-oracles.md": 6,
-          "docs/reference-implementation.md": 6
+          "docs/reference-implementation.md": 6,
+          "docs/decisions/0004-runtime-compatibility-and-oracles.md": 4
         }
       },
       "private_ci_vendor_ref": {
-        "files": 239,
-        "hits": 577,
+        "files": 238,
+        "hits": 576,
         "paths": {
           "docs/results/2026-12-23-m3-readiness.md": 70,
           "CONTRIBUTING.md": 65,
@@ -960,7 +958,7 @@
           "docs/roadmap.md": 18,
           ".github/workflows/scaffold.yml": 16,
           "docs/results/2026-12-23-m3-f-measurement.md": 16,
-          "docs/results/2026-12-19-m1-e-schema-declaration.md": 13,
+          "docs/results/2026-12-19-m1-e-schema-declaration.md": 12,
           "docs/results/2026-12-19-m1-e-schema-declaration/darwin-arm64-ci/README.md": 12,
           "docs/results/2026-12-19-m1-e-schema-declaration/linux-x86_64-ci/README.md": 12,
           "docs/results/2026-12-21-m2-h-wire-gate.md": 12,
@@ -993,16 +991,12 @@
       }
     },
     "unreachable_object_category_hits": {
-      "internal_spike_repo_ref": 8,
-      "local_home_path": 11,
-      "private_ci_vendor_ref": 45,
-      "private_org_repo_ref": 5
     }
   },
   "git_metadata": {
-    "commits": 356,
-    "personal_email_commits": 338,
-    "noreply_email_commits": 49,
+    "commits": 353,
+    "personal_email_commits": 335,
+    "noreply_email_commits": 48,
     "commit_message_categories": {
       "private_ci_vendor_ref": {
         "commits": 2,
@@ -1011,8 +1005,8 @@
     }
   },
   "paths_and_refs": {
-    "tracked_files": 1323,
-    "unique_paths_ever_in_reachable_history": 1492,
+    "tracked_files": 1315,
+    "unique_paths_ever_in_reachable_history": 1483,
     "sensitive_path_findings": [
 
     ],
@@ -1025,20 +1019,20 @@
     "has_gitmodules": false,
     "has_gitattributes": false,
     "lfs_filter_attributes": false,
-    "local_branch_count": 46,
-    "remote_tracking_ref_count": 7,
+    "local_branch_count": 1,
+    "remote_tracking_ref_count": 1,
     "tag_refs": [
 
     ]
   },
   "github": {
     "repository": "ttbc-dev/ruby-mcp",
-    "issues_and_pulls": 92,
-    "pull_requests": 44,
-    "issue_comments": 103,
-    "review_comments": 848,
-    "reviews": 571,
-    "text_items_scanned": 1614,
+    "issues_and_pulls": 93,
+    "pull_requests": 45,
+    "issue_comments": 105,
+    "review_comments": 854,
+    "reviews": 572,
+    "text_items_scanned": 1624,
     "categories": {
       "secret_token": {
         "files": 0,
@@ -1065,11 +1059,12 @@
         }
       },
       "local_home_path": {
-        "files": 2,
-        "hits": 5,
+        "files": 3,
+        "hits": 7,
         "paths": {
           "review_comment:17": 3,
-          "review_comment:85": 2
+          "review_comment:85": 2,
+          "review_comment:93": 2
         }
       },
       "personal_email": {
@@ -1087,8 +1082,8 @@
         }
       },
       "private_org_repo_ref": {
-        "files": 32,
-        "hits": 45,
+        "files": 33,
+        "hits": 46,
         "paths": {
           "issue_comment:92": 9,
           "issue_comment:81": 3,
@@ -1121,18 +1116,20 @@
           "pull:88": 1,
           "pull:90": 1,
           "pull:91": 1,
-          "pull:92": 1
+          "pull:92": 1,
+          "pull:93": 1
         }
       },
       "private_ci_vendor_ref": {
-        "files": 35,
-        "hits": 78,
+        "files": 36,
+        "hits": 83,
         "paths": {
           "issue_comment:92": 14,
           "issue_comment:81": 8,
           "issue_comment:56": 7,
           "issue_comment:80": 7,
           "issue_comment:84": 7,
+          "pull:93": 5,
           "pull:20": 3,
           "issue:21": 2,
           "issue:72": 2,
@@ -1167,14 +1164,15 @@
       }
     },
     "non_public_url": {
-      "files": 30,
-      "hits": 59,
+      "files": 31,
+      "hits": 64,
       "paths": {
         "issue_comment:92": 12,
         "issue_comment:81": 6,
         "issue_comment:56": 5,
         "issue_comment:80": 5,
         "issue_comment:84": 5,
+        "pull:93": 5,
         "pull:76": 2,
         "pull:10": 1,
         "pull:11": 1,
@@ -1205,16 +1203,16 @@
     "releases": 0,
     "tags": 0,
     "actions": {
-      "runs": 435,
+      "runs": 436,
       "run_events": {
-        "pull_request": 230,
+        "pull_request": 231,
         "push": 143,
         "workflow_dispatch": 62
       },
       "run_conclusions": {
         "cancelled": 22,
         "failure": 8,
-        "success": 405
+        "success": 406
       },
       "artifacts": 246,
       "expired_artifacts": 0,

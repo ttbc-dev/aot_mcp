@@ -39,6 +39,10 @@ else
   report("report schema is public-surface-audit/1", evidence["schema"] == "public-surface-audit/1")
   report("secret-material/sensitive-path findings are empty",
          evidence["security_findings"] == [])
+  report("report records the baseline 3a50ffd snapshot (1,315 tracked files, 353 commits)",
+         evidence.dig("working_tree", "tracked_files") == 1315 &&
+         evidence.dig("history", "commits") == 353,
+         "tracked=#{evidence.dig("working_tree", "tracked_files")} commits=#{evidence.dig("history", "commits")}")
 
   secret_categories = PublicSurfaceAudit::SECRET_CATEGORIES
   %w[working_tree history github].each do |section|
@@ -87,7 +91,8 @@ if File.exist?(DOC_PATH)
          doc.include?("Status: **FAIL**") &&
          doc.include?("Issue: #70") &&
          doc.include?("blocker") &&
-         doc.include?("maintainer-approved restricted remediation"))
+         doc.include?("maintainer-approved restricted remediation") &&
+         doc.include?("Baseline 1,315 tracked files; 353 reachable commits"))
   report("result doc records secret scan clean and restricted store requirement",
          doc.include?("Zero in every scope") &&
          doc.include?("private store") &&
@@ -102,10 +107,13 @@ if File.exist?(DOC_PATH)
          ].all? { |name| doc.include?(name) } &&
          File.exist?(File.join(ROOT, "docs/results/2026-12-26-m4-d-public-visibility-audit/audit-self-test.txt")))
 
-  evidence_strings = [doc]
-  evidence_strings << File.read(REPORT_PATH) if File.exist?(REPORT_PATH)
-  leaked = evidence_strings.any? { |text| PublicSurfaceAudit.scan_text(text).any? }
-  report("result doc and report contain no unredacted matched values", !leaked)
+  evidence_paths = ([DOC_PATH] +
+                    Dir.glob(File.join(ROOT, RESULT_DIR, "**/*")).select { |path| File.file?(path) }
+                       .sort).uniq
+  leaked_paths = evidence_paths.select { |path| PublicSurfaceAudit.scan_text(File.read(path)).any? }
+  report("result doc and every tracked evidence artifact contain no unredacted matched values",
+         leaked_paths.empty?,
+         leaked_paths.empty? ? nil : leaked_paths.map { |p| p.sub("#{ROOT}/", "") }.join(","))
 else
   report("result doc exists", false, DOC_PATH)
 end

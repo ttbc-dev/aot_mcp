@@ -278,7 +278,14 @@ module PublicSurfaceAudit
                    .reject { |name| name.empty? || name == "HEAD" }
                    .uniq
     # GitHub merge commit messages name the source branch as org/branch;
-    # those are not private repository references.
+    # those are not private repository references. Recognize the standard
+    # `Merge pull request #N from org/<branch>` line even when the audit
+    # checkout carries only the baseline branch, and also exclude local
+    # branch names passed through org/<branch> elsewhere in messages.
+    merge_branch_regex = Regexp.new(
+      '^(Merge pull request #\\d+ from )' + Regexp.escape(ORG_PREFIX) +
+      '[A-Za-z0-9_.-]+'
+    )
     branch_ref_regex = if branch_names.empty?
                          nil
                        else
@@ -298,7 +305,8 @@ module PublicSurfaceAudit
       personal = emails.any? { |e| CONTENT_PATTERNS["personal_email"].match?(e) }
       personal_email_commits += 1 if personal
       noreply_commits += 1 if emails.any? { |e| e.include?("noreply") }
-      scan_message = branch_ref_regex ? message.gsub(branch_ref_regex, "") : message
+      scan_message = message.gsub(merge_branch_regex, "\\1<branch>")
+      scan_message = scan_message.gsub(branch_ref_regex, "") if branch_ref_regex
       scan_text(scan_message).each do |cat, count|
         message_hits[cat]["commits"] += 1
         message_hits[cat]["hits"] += count
@@ -320,10 +328,12 @@ module PublicSurfaceAudit
 
     gitlinks = []
     git_out(root, "ls-files", "-s", "-z").split("\0").each do |entry|
-      mode_path = entry.split(" ", 2)
-      next unless mode_path.length == 2 && mode_path[0] == "160000"
+      # `ls-files -s -z` emits `<mode> <sha> <stage>\t<path>`.
+      meta, path = entry.split("\t", 2)
+      next unless path
+      next unless meta.split(" ", 2).first == "160000"
 
-      gitlinks << mode_path[1]
+      gitlinks << path
     end
     has_gitmodules = tracked.include?(".gitmodules")
     attributes = tracked.include?(".gitattributes") ? File.read(File.join(root, ".gitattributes")) : ""
@@ -654,16 +664,20 @@ module PublicSurfaceAudit
       fake_spike = ["spi" + "ke", "fixture-private"].join("-")
       fake_org = ["ttbc" + "-dev", "fixture-private"].join("/")
       fake_vendor = ["blac" + "k" + "smith", "runner"].join("-")
+      fake_deleted_token = ["ghp", "D" * 32].join("_")
       File.write(File.join(dir, "note.md"),
                  "local #{fake_home} ref #{fake_spike} #{fake_org} #{fake_vendor} #{fake_token}\n")
-      File.write(File.join(dir, ".env"), "secret=#{fake_token}\n")
+      File.write(File.join(dir, ".env"), "secret=#{fake_deleted_token}\n")
       git.call("add", ".")
       git.call("commit", "-q", "-m", "add fixture")
+      deleted_sha = git.call("rev-parse", "HEAD").strip
       git.call("rm", "-q", ".env")
       git.call("commit", "-q", "-m", "remove fixture env")
+      git.call("update-index", "--add", "--cacheinfo", "160000,#{deleted_sha},linked-repo")
+      git.call("commit", "-q", "-m", "Merge pull request #1 from #{fake_org}")
       File.write(File.join(dir, "clean.md"), "public link https://example.com/ok\n")
       git.call("add", "clean.md")
-      git.call("commit", "-q", "-m", "add clean note")
+      git.call("commit", "-q", "-m", "add clean note referencing #{fake_org}")
 
       report = scan(dir)
       serialized = JSON.generate(report)
@@ -672,10 +686,16 @@ module PublicSurfaceAudit
       else
         failures << "fixture working-tree secret token not detected"
       end
-      if report.dig("history", "categories", "secret_token", "hits").to_i.positive?
+      if report.dig("history", "categories", "secret_token", "hits").to_i.positive? &&
+         report.dig("history", "categories", "secret_token", "paths", ".env").to_i.positive?
         puts "PASS self-test detects deleted-file history secret token"
       else
-        failures << "fixture history secret token not detected"
+        failures << "fixture deleted-file history secret token not detected"
+      end
+      if report.dig("paths_and_refs", "submodule_gitlinks") == ["linked-repo"]
+        puts "PASS self-test records submodule gitlink path"
+      else
+        failures << "fixture submodule gitlink path malformed: #{report.dig("paths_and_refs", "submodule_gitlinks").inspect}"
       end
       unless report.dig("paths_and_refs", "sensitive_path_findings").include?(".env")
         failures << "fixture sensitive .env path not detected"
@@ -699,7 +719,12 @@ module PublicSurfaceAudit
       else
         failures << "fixture personal commit email not detected"
       end
-      [fake_token, fake_email, fake_home, fake_spike, fake_org, fake_vendor].each do |value|
+      if report.dig("git_metadata", "commit_message_categories", "private_org_repo_ref", "hits") == 1
+        puts "PASS self-test excludes GitHub merge branch refs from commit message findings"
+      else
+        failures << "fixture commit message private reference detection/exclusion wrong: #{report.dig("git_metadata", "commit_message_categories").inspect}"
+      end
+      [fake_token, fake_deleted_token, fake_email, fake_home, fake_spike, fake_org, fake_vendor].each do |value|
         if serialized.include?(value)
           failures << "redaction failure: matched value leaked in report"
         end

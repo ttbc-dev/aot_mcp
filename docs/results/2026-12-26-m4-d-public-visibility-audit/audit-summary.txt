@@ -1,39 +1,39 @@
 public-surface-audit: public-surface-audit/1
-working tree: tracked=1323 text_scanned=1323
+working tree: tracked=1315 text_scanned=1315
   secret_token                   files=0 hits=0
   secret_auth_header             files=0 hits=0
   secret_private_key             files=0 hits=0
   secret_credential_assignment   files=0 hits=0
-  local_home_path                files=311 hits=824
+  local_home_path                files=309 hits=822
   personal_email                 files=0 hits=0
   internal_spike_repo_ref        files=13 hits=29
   private_org_repo_ref           files=6 hits=9
   private_ci_vendor_ref          files=38 hits=90
   non_public_url                 files=0 hits=0
-history: commits=356 reachable_blobs=2706 unreachable_blobs=76 oversized_skipped=0
+history: commits=353 reachable_blobs=2697 unreachable_blobs=0 oversized_skipped=0
   secret_token                   files=0 hits=0
   secret_auth_header             files=0 hits=0
   secret_private_key             files=0 hits=0
   secret_credential_assignment   files=0 hits=0
-  local_home_path                files=619 hits=1686
+  local_home_path                files=616 hits=1683
   personal_email                 files=0 hits=0
   internal_spike_repo_ref        files=87 hits=227
-  private_org_repo_ref           files=51 hits=66
-  private_ci_vendor_ref          files=239 hits=577
-git metadata: commits=356 personal_email_commits=338 noreply_email_commits=49
+  private_org_repo_ref           files=50 hits=64
+  private_ci_vendor_ref          files=238 hits=576
+git metadata: commits=353 personal_email_commits=335 noreply_email_commits=48
   message private_ci_vendor_ref    commits=2 hits=5
-paths/refs: tracked=1323 paths_ever=1492 branches=46 remote_tracking=7 tags=0 sensitive_paths=0 tracked_archives=0 submodules=0 lfs=false
-github ttbc-dev/ruby-mcp: issues_and_pulls=92 pulls=44 issue_comments=103 review_comments=848 reviews=571 text_items=1614 releases=0 tags=0
+paths/refs: tracked=1315 paths_ever=1483 branches=1 remote_tracking=1 tags=0 sensitive_paths=0 tracked_archives=0 submodules=0 lfs=false
+github ttbc-dev/ruby-mcp: issues_and_pulls=93 pulls=45 issue_comments=105 review_comments=854 reviews=572 text_items=1624 releases=0 tags=0
   secret_token                   items=0 hits=0
   secret_auth_header             items=0 hits=0
   secret_private_key             items=0 hits=0
   secret_credential_assignment   items=0 hits=0
-  local_home_path                items=2 hits=5
+  local_home_path                items=3 hits=7
   personal_email                 items=0 hits=0
   internal_spike_repo_ref        items=2 hits=2
-  private_org_repo_ref           items=32 hits=45
-  private_ci_vendor_ref          items=35 hits=78
-  non_public_url                 items=30 hits=59
-  actions runs=435 artifacts=246 expired=0 bytes=2471828610 caches=0
+  private_org_repo_ref           items=33 hits=46
+  private_ci_vendor_ref          items=36 hits=83
+  non_public_url                 items=31 hits=64
+  actions runs=436 artifacts=246 expired=0 bytes=2471828610 caches=0
 security_findings: NONE
 wrote redacted report: docs/results/2026-12-26-m4-d-public-visibility-audit/public-surface-audit.json
