@@ -1,14 +1,14 @@
-mcp-example-server — ruby-mcp reference stdio server (candidate distribution artifact)
+mcp-example-server — ruby-mcp reference stdio example server
 
-A fixed three-tool MCP 2025-11-25 server (echo, status, word_count)
-composed on the ruby-mcp product library and compiled from
-examples/stdio_server.rb with the pinned Spinel toolchain. This is a
-candidate distribution artifact: not a release, not a gem, and NOT a
-generic server — it serves exactly the three registered tools; it does
-not discover arbitrary tools at runtime.
+This archive contains the ruby-mcp product library source, a fixed
+three-tool MCP 2025-11-25 reference example server (echo, status,
+word_count), the compiled native example binary for this archive's target
+OS/architecture, and the authored sample session. The example server is
+a consumer example, NOT a generic server: it serves exactly the three
+registered tools and does not discover arbitrary tools at runtime.
 
-Layout
-------
+Archive layout
+--------------
   bin/mcp-example-server          native server binary (no Ruby runtime needed)
   lib/ruby_mcp/                   product library source (one Ruby codebase)
   examples/stdio_server.rb        reference consumer entry point (same source as CRuby)
@@ -20,45 +20,114 @@ Layout
   THIRD_PARTY.md                  per-file provenance and modifications
   licenses/                       exact upstream third-party license texts
 
-Native binary (no runtime installation)
----------------------------------------
+Quickstart: native binary (no Ruby runtime installation)
+--------------------------------------------------------
   ./bin/mcp-example-server < examples/session.jsonl
-  # -> initialize result, tools/list [echo status word_count], tool results
 
-The binary speaks MCP 2025-11-25 over stdin/stdout only: no network, no
-credentials, no files touched, stdout carries only MCP messages. Run it
-from any working directory. System libraries only (per-platform
-dependency inspection is recorded in release evidence — native
-compilation is NOT static linking).
+The command reads LF-delimited JSON-RPC from stdin, writes only MCP
+messages to stdout (one complete JSON envelope per line), and exits 0 on
+clean EOF or 1 on fatal I/O/write failure. It speaks MCP 2025-11-25 over
+stdio only: no network, no credentials, no files touched by the example
+server, and no diagnostics on stdout. Run it from any working directory.
+The binary links only system libraries (native compilation is NOT static
+linking); the supported target/ABI floor is the one recorded in
+manifest.json and release notes.
 
-Run from source under CRuby 3.4.x / 4.0.x
------------------------------------------
+Quickstart: run from source under CRuby 3.4.x / 4.0.x
+-----------------------------------------------------
 The archive carries the same documented Ruby consumer source used in
-the repository. From this directory:
+the repository. From the extracted archive directory:
 
   ruby examples/stdio_server.rb < examples/session.jsonl
 
+CRuby 3.4.13 and 4.0.10 are the tested patches (supported series 3.4.x
+and 4.0.x); no gems or RubyGems publication are involved.
 examples/stdio_server.rb resolves the bundled library through
-require_relative (lib/ruby_mcp), so no gem install and no RubyGems
-publication is involved. RubyMCP::VERSION (lib/ruby_mcp/version.rb) is
-the single authoritative version — the tarball name and the
-serverInfo.version the server reports are derived from it.
+require_relative (lib/ruby_mcp), so no gem install is needed.
+RubyMCP::VERSION (lib/ruby_mcp/version.rb) is the single authoritative
+version: the archive name and the serverInfo.version reported by the
+server derive from it.
+
+Verify the artifact identity
+----------------------------
+Compare the downloaded archive SHA256 with the release checksum/manifest
+material supplied with the release (macOS: shasum -a 256 <archive>;
+Linux: sha256sum <archive>), then extract and verify the binary against
+the manifest inside this archive:
+
+  shasum -a 256 bin/mcp-example-server
+  # compare with manifest.json "binary_sha256"
+
+manifest.json records the artifact name/version, source git commit,
+packaged source-tree SHA256, toolchain pin and compiler identity, target
+OS/architecture/file type, and the binary SHA256. A mismatched digest or
+identity means the archive is not the verified artifact.
+
+Example consumer and client setup
+---------------------------------
+The server is a standard stdio MCP child process. Configure an MCP client
+that accepts command/args with this archive's binary, for example:
+
+  {
+    "mcpServers": {
+      "ruby-mcp-native": {
+        "command": "/path/to/bin/mcp-example-server",
+        "args": []
+      }
+    }
+  }
+
+Clients must complete initialize -> notifications/initialized before
+relying on session state. The server serves tools/list and tools/call in
+pre-ready states too, per the pinned MCP 2025-11-25 compatibility policy.
+Only text content blocks and single-page tools/list are supported; no
+HTTP/SSE, OAuth, client features, resources, prompts, sampling, tasks or
+other protocol generations are implemented.
+
+Support limits and security responsibilities
+--------------------------------------------
+- Synchronous single-reader/single-writer loop: one handler runs at a
+  time; ping during long/blocked handler work, cancellation during work,
+  and EOF observation while a handler runs are not prompt or concurrent.
+  There is no library-enforced handler deadline; use bounded handlers and
+  your process supervisor for deadlines.
+- Request IDs: a client MUST NOT reuse an ID in a session. The server
+  accounts only for outstanding pending/active requests and offers no
+  lifetime duplicate detection, history cap or replay protection; reuse
+  is a sender violation, not compliant behavior or idempotence.
+- Wire bounds: LF-delimited input frames up to 1 MiB; serialized replies
+  up to 8 MiB (oversized replies are replaced with sanitized -32603
+  carrying the original ID); tools/list is capped at 256 tools / 1 MiB.
+- Schema validation uses a bounded JSON Schema 2020-12 subset; invalid
+  arguments return an in-band isError result without invoking the
+  handler. Handler StandardError maps to the fixed text
+  "Tool execution failed" with no exception detail on the wire.
+- Consumers own tool authorization/access control, rate limits, result
+  sizing, handler resource limits, secrets and any filesystem/network
+  access performed by tool code. JSON Schema validation is not a sandbox.
+  Handlers must not write to stdout; use stderr for diagnostics.
+
+Troubleshooting
+---------------
+- "isError: true" for a tool call: check the returned schema path/keyword
+  (invalid arguments) or your handler's stderr (handler raised). The
+  example tools only accept their declared string/number/integer inputs.
+- Corrupted MCP stream: a handler or wrapper is writing diagnostics to
+  stdout. Keep stdout for MCP messages only and log to stderr.
+- Binary will not start: use the archive built for your OS/architecture
+  (macOS 15 arm64 or Ubuntu 24.04 x86-64); no cross-platform or older-ABI
+  claim is made. No Ruby runtime is required for bin/mcp-example-server.
+- Source run fails: use CRuby 3.4.x or 4.0.x and run from the extracted
+  archive directory so require_relative resolves lib/ruby_mcp.
 
 Project license and notices
 ---------------------------
 Original ruby-mcp code in this archive is licensed under MIT OR Apache-2.0
-(either license at the user's option), Copyright (c) 2026 TTBC. See
-LICENSE-MIT, LICENSE-APACHE, and NOTICE. Third-party and embedded components
-are not dual-licensed; their notices and provenance are in NOTICE,
-THIRD_PARTY.md, and licenses/.
-
-Support boundary
-----------------
-Synchronous single-reader/single-writer stdio server only. Request IDs
-are accounted only while pending or active: a client MUST NOT reuse an
-ID in a session, and the server promises no lifetime duplicate detection
-or replay protection (reuse is a sender violation, not compliant
-behavior and not idempotent). No HTTP, OAuth, client features,
-Resources/Prompts/sampling/tasks, and no other protocol generation. Tool
-access control, rate limits and result sizing are consumer
-responsibilities.
+(dual licensing; either license at the user's option), Copyright (c) 2026
+TTBC. See LICENSE-MIT, LICENSE-APACHE, and NOTICE. Third-party and
+embedded components are NOT dual-licensed under the project license and
+keep their own copyright, license texts and notices; see NOTICE,
+THIRD_PARTY.md, and licenses/. The project is not affiliated with or
+endorsed by the upstream projects (Spinel, mruby, ruby/json) or the MCP
+project. This archive is an example distribution; it is not the official
+MCP Ruby SDK.

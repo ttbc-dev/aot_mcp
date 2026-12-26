@@ -148,26 +148,28 @@ THIRD_PARTY_MARKERS = [
 EXPECTED_NOTICE_SHA256 = {
   "NOTICE" => "a1db07f0863c619ad4edcedd19a2151b5c0fc436b951a58e2282439af89a8f53",
   "THIRD_PARTY.md" => "9eff41aa75581947fa7bfca6a3b807cb1e3e74cd1f9f535f995ff340532e4c4d",
-  "README.md" => "7422d7470f7cf764e00dd4dc22669653103032546a2485a19638dc929f86180c",
-  "README.dist.txt" => "0f276261998070918d8866e774c7610250fd0ba194e23a620ab97b9267f10c53",
-  "CONTRIBUTING.md" => "531d71f60eefe3f77573cf916b1f97e0f9308de9183cbefd0a7d4840e60ee250",
-  "AGENTS.md" => "ff317c5b08a4e9db6f0a21daf5249f431fbe27447171dbf5c50945fd22e98a47",
+  "README.md" => "4ef67616cef758d7566a0182c0572d3b18507397e3d4a19da768353c2e697088",
+  "README.dist.txt" => "1c09a4dba0ab8613db7063919705611cf342c8e1522883cd2c42c8ed7b9dfbca",
+  "CONTRIBUTING.md" => "29b3174906e66667da2f17c788e138924300caed111a445d55814ccd7d557278",
+  "AGENTS.md" => "9a5c10e87b3e55349d54676a5dad3782e2746e12503975e5d8ecf71b6bf07dee",
   "docs/licensing.md" => "48ba7b30357398a2ecaef9ef14c169c7f518d0db28ed51201e1c2954ee9a108d",
   "docs/provenance-audit.md" => "edee1dc26d55c08409b4bd5809163ffe4ca2ce58c473d03e2bfdb8c05e23d96f",
   "docs/embedded-component-inventory.md" => "6d02387bbd3424b0fd23f32e2f64d0d64dc6abe1aaea5bb08de2dcf3b411c18a",
   "docs/decisions/0007-project-license-and-redistribution.md" => "75df2c59fc4c3cf34c02a5bda2a1fb69ce9f97316bbdb726c49c7c0df00f75f0",
   "docs/m4-release-contract.md" => "54f18db44c84978e6d8db53b824b91ff7124cc988dd2ddc330b9fadbd87729c6",
-  "docs/roadmap.md" => "1e9a22aa1b66ea4eb730e5fef72f8ce834f2dcbc111f98cdfadfbc0c1dd49958",
-  "README.txt" => "0f276261998070918d8866e774c7610250fd0ba194e23a620ab97b9267f10c53"
+  "docs/roadmap.md" => "25585c74aa4f85329a6c8ffb002415ed7cd9635bfbddef3ef87b26f204d09708",
+  "README.txt" => "1c09a4dba0ab8613db7063919705611cf342c8e1522883cd2c42c8ed7b9dfbca"
 }.freeze
 
 ROADMAP_MARKERS = [
+  "#71 M4-E",
   "#69 resolved",
   "not a license blocker",
   "M4-C"
 ].freeze
 
 AGENTS_MARKERS = [
+  "#71 public docs",
   "Working agreement",
   "resolved by #69",
   "not a license blocker"
@@ -205,6 +207,11 @@ PROVENANCE_MARKERS = [
 ].map { |n| "json/add/#{n}.rb" }.freeze
 
 README_MARKERS = [
+  "Supported feature matrix",
+  "Quickstart from a fresh checkout",
+  "stdio client setup",
+  "Troubleshooting",
+  "Unsupported features",
   "MIT OR Apache-2.0",
   "either license at the user's option",
   "LICENSE-MIT",
@@ -214,6 +221,10 @@ README_MARKERS = [
 ].freeze
 
 PACKAGE_README_MARKERS = [
+  "Quickstart: native binary",
+  "Quickstart: run from source",
+  "Verify the artifact identity",
+  "Troubleshooting",
   "MIT OR Apache-2.0",
   "either license at the user's option",
   "Copyright (c) 2026 TTBC",
@@ -225,6 +236,8 @@ PACKAGE_README_MARKERS = [
 ].freeze
 
 CONTRIBUTING_MARKERS = [
+  "Bug reports and feature requests",
+  "SECURITY.md",
   "Inbound license",
   "MIT OR Apache-2.0",
   "same dual license"
@@ -462,7 +475,7 @@ class Checker
     check_notice(root)
     check_pinned_notice_file(root, "THIRD_PARTY.md", THIRD_PARTY_MARKERS)
     check_forbidden(root, "THIRD_PARTY.md")
-    check_private_references(root, %w[NOTICE THIRD_PARTY.md README.dist.txt])
+    check_private_references(root, %w[NOTICE THIRD_PARTY.md README.dist.txt README.md CONTRIBUTING.md SECURITY.md CHANGELOG.md examples/README.md])
     check_no_repo_doc_references(root, %w[NOTICE THIRD_PARTY.md README.dist.txt])
     check_pinned_notice_file(root, "docs/provenance-audit.md", PROVENANCE_MARKERS)
     check_pinned_notice_file(root, "docs/licensing.md", LICENSING_MARKERS)

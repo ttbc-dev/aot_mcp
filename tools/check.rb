@@ -232,7 +232,7 @@ def check_public_api_consumption
 end
 
 def check_doc_links
-  docs = Dir.glob(File.join(ROOT, "{README,AGENTS,CONTRIBUTING,THIRD_PARTY}.md")) +
+  docs = Dir.glob(File.join(ROOT, "{README,AGENTS,CONTRIBUTING,THIRD_PARTY,SECURITY,CHANGELOG}.md")) +
          Dir.glob(File.join(ROOT, "docs/**/*.md")) +
          Dir.glob(File.join(ROOT, "{experiments,examples,probes,test}/**/*.md"))
   docs.each do |doc|
@@ -304,7 +304,11 @@ def check_tool_selftests
     # M4-D public-surface audit controls (issue #70): redacted scanner
     # fixture self-tests and committed audit-evidence consistency.
     [{}, RUBY, "tools/public_surface_audit.rb", "--self-test"],
-    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/public_surface_audit_test.rb"]
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/public_surface_audit_test.rb"],
+    # M4-E public documentation/example command controls (issue #71):
+    # fresh-copy quickstart/reference/archive-source commands and public
+    # doc content/hygiene checks.
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/docs_commands_test.rb"]
   ]
   tools.each do |entry|
     env, cmd, script, *args = entry
