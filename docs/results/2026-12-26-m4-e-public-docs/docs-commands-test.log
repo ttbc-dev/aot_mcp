@@ -1,0 +1,14 @@
+  ok   README quickstart: reference server from fresh copy exits 0, no stderr, 5 JSON replies — exit=0 err=
+  ok   README quickstart: independent multi-tool example from fresh copy serves tools/results/errors — exit=0 err=
+  ok   archive README command: bundled source layout runs the reference server under CRuby — exit=0 err=
+  ok   README covers public quickstart, API, matrix, limits, troubleshooting and links
+  ok   archive README is self-contained with commands, checksum, limits and notices
+  ok   CONTRIBUTING covers inbound license, setup, tests, bug and security reporting
+  ok   SECURITY documents private vulnerability reporting route and scope
+  ok   CHANGELOG and v0.1.0 release notes cover supported surface, breaking changes, limits, license and attribution
+  ok   examples README documents both independent examples and no stale placeholder
+  ok   bug and feature issue templates exist
+  ok   new public docs contain no private repository/CI references — 
+  ok   public docs contain no M0-only/internal experiment commands or claims — 
+
+docs_commands: PASS
