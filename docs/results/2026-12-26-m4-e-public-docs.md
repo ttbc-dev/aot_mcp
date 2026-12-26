@@ -4,9 +4,11 @@ Status: **PASS** on macOS arm64 local (CRuby 4.0.10, CRuby 3.4.13,
 CRuby 4.0.10 `--enable-frozen-string-literal`, pinned Spinel
 `22e95820` native smoke/probes/product tests, fresh-checkout and
 extracted-package commands, reference example server/client setup and
-candidate archive verification); Linux x86-64 native local **NOT RUN**
-(macOS-only host; the same source is exercised by the pinned-Spinel
-native workflow on the Linux leg).
+candidate archive verification) and on the pinned-Spinel native workflow
+run [51889053760](https://github.com/ttbc-dev/ruby-mcp/actions/runs/51889053760) for both macOS 15 arm64 and Ubuntu 24.04 x86-64 (product
+tests including quickstart_example_test, package inspect/dist-verify/
+clean-runtime, wire parity, pinned real clients and M3 readiness PASS);
+local Linux x86-64 execution **NOT RUN** (macOS-only host).
 
 Issue: #71 — M4-E: Complete public documentation, examples and
 contributor onboarding. Dependencies #68 (API freeze) and #69
@@ -101,7 +103,7 @@ RUBY="$(mise exec ruby@4.0.10 -- which ruby)" \
 | Pinned Spinel native smoke/probes/product tests | smoke PASS, 6 probes PASS, 21/21 product entries PASS | all PASS | PASS | [native-smoke.log](2026-12-26-m4-e-public-docs/native-smoke.log), [native-probes.log](2026-12-26-m4-e-public-docs/native-probes.log), [native-test.log](2026-12-26-m4-e-public-docs/native-test.log) |
 | Source/package notice inventory and living-doc pins | source/package PASS with refreshed README/README.dist/CONTRIBUTING/roadmap/AGENTS digests and M4-C candidate notice evidence | source PASS; M4-C license_notice_test PASS; package inspect notice gate PASS | PASS | [notice-inventory-source.txt](2026-12-26-m4-e-public-docs/notice-inventory-source.txt), [inspect.log](2026-12-26-m4-e-public-docs/inspect.log) |
 | Contributor onboarding/security/changelog/release notes | inbound dual license, bug/security route, issue templates, CHANGELOG + v0.1.0 release notes with breaking-change/limitations/disclosure sections and attribution links | docs_commands_test and doc-link checks PASS; security route documents GitHub private vulnerability reporting (maintainer confirmation/enabling is a release check); release notes prepared for v0.1.0 pending #73 | PASS | [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECURITY.md](../../SECURITY.md), [CHANGELOG.md](../../CHANGELOG.md), [docs/release-notes/v0.1.0.md](../release-notes/v0.1.0.md) |
-| Linux x86-64 native local verification | same commands on Linux target | not executable on macOS-only host; carried condition before #73 preflight: attach Linux x86-64 native workflow result (product tests including quickstart_example_test, package verification and reference example/client flows) | NOT RUN | — |
+| Linux x86-64 native verification | same source commands/package/client flows on Linux target | local Linux run NOT RUN (macOS-only host); pinned-Spinel native workflow run 51889053760 at source 3879dbb PASS on both native targets (macOS 15 arm64 and Ubuntu 24.04 x86-64) including product tests (quickstart_example_test 21/21), package inspect/dist-verify/clean-runtime, wire parity, pinned real clients and M3 readiness | PASS (CI) / local NOT RUN | [native-workflow.json](2026-12-26-m4-e-public-docs/native-workflow.json), https://github.com/ttbc-dev/ruby-mcp/actions/runs/51889053760 |
 | Spinel README build recipe consistency | README clone/fetch/checkout path, `make deps`, `make -j1`, `make install PREFIX=...` match pinned source/pin helpers | pinned source `Makefile` has `deps` and `install` targets; `tools/spinel_pin.sh --src/--prefix` paths match README recipe and pinned commit `22e95820…` | PASS | [spinel-recipe-check.log](2026-12-26-m4-e-public-docs/spinel-recipe-check.log) |
 
 Statuses: PASS / FAIL / COMPILE-FAIL / TIMEOUT / NOT RUN. No Linux
@@ -145,9 +147,10 @@ Round 2:
   historical `docs/results` paths remain in #70's remediation scope.
 - **FIND-003 (low, checklist overclaim):** checklist `[x]` claimed both
   native targets while Linux x86-64 was `NOT RUN`. Fix: #71 checklist
-  item is `[ ]` with explicit carried conditions before #73 preflight
-  (attach Linux x86-64 native workflow result; confirm/enable GitHub
-  private vulnerability reporting).
+  item was reverted to `[ ]`; after attaching the pinned-Spinel native
+  workflow run 51889053760 PASS (both targets) it is marked `[x]` with
+  the maintainer confirmation/enabling of GitHub private vulnerability
+  reporting recorded as a #73 visibility check.
 
 Context items also addressed: M4-C result doc records its refreshed
 embedded-inventory notice evidence; README static-registration snippet
