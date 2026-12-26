@@ -833,6 +833,24 @@ Dir.mktmpdir("release-automation-test") do |tmp|
          manifest.is_a?(Hash) &&
          !JSON.generate(manifest).match?(%r{/Users/|/home/|/tmp/|/var/}))
 
+  flat_notice_names = %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md] +
+                      ::EXPECTED_LICENSE_FILES.keys.map { |rel| File.basename(rel) }.sort
+  flat_ok = manifest.is_a?(Hash) &&
+    staged_files.none? { |name| name.include?("/") } &&
+    flat_notice_names.all? { |name| staged_files.include?(name) } &&
+    manifest["approved_notices"].is_a?(Array) &&
+    manifest["approved_notices"].sort == flat_notice_names.sort &&
+    manifest["assets"].all? { |a| !a["name"].include?("/") } &&
+    manifest["assets"].select { |a| a["kind"] == "notice" }.all? do |a|
+      a["source_path"].is_a?(String) && a["name"] == File.basename(a["source_path"])
+    end &&
+    File.readlines(File.join(promo_fx[:staging], "SHA256SUMS"), chomp: true).all? do |line|
+      _sha, name = line.split(/\s+/, 2)
+      !name.to_s.include?("/")
+    end
+  report("staging uses flat release asset names matching SHA256SUMS/manifest/GitHub uploads",
+         flat_ok)
+
   # Release-draft staging includes notes and can feed publish dry-run.
   draft_fx = clone_fixture(base_dir, File.join(tmp, "promote-draft"), base_fx)
   out, err, st = run_tool("tools/release_promote.rb", *promote_args(draft_fx, mode: "release-draft"))
@@ -853,6 +871,12 @@ Dir.mktmpdir("release-automation-test") do |tmp|
                          "missing required target linux-x86_64")
   report("promote removes stale staging on missing-platform failure",
          !File.exist?(miss[:staging]))
+
+  # Unsafe arbitrary staging paths are refused before any deletion.
+  unsafe = clone_fixture(base_dir, File.join(tmp, "unsafe-staging"), base_fx)
+  expect_promote_failure("unsafe arbitrary staging path", promote_args(unsafe, staging: "/"),
+                         "unsafe --staging")
+  report("unsafe staging refusal leaves root intact", File.directory?("/"))
 
   # Wrong platform (swapped target manifests/artifacts).
   wrong = clone_fixture(base_dir, File.join(tmp, "wrong-platform"), base_fx)
@@ -1049,6 +1073,8 @@ Dir.mktmpdir("release-automation-test") do |tmp|
     env: { "GH_TOKEN" => "fixture" }
   )
   gh_calls = File.file?(gh_log) ? File.readlines(gh_log, chomp: true) : []
+  flat_notice_names = %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md] +
+                      ::EXPECTED_LICENSE_FILES.keys.map { |rel| File.basename(rel) }.sort
   report("publish --execute creates only a non-publishing draft from exact staged assets",
          st.success? && gh_calls.size == 1 &&
          gh_calls[0].include?("release create #{draft_fx[:tag]}") &&
@@ -1056,6 +1082,8 @@ Dir.mktmpdir("release-automation-test") do |tmp|
          gh_calls[0].include?("--repo ttbc-dev/fixture") &&
          gh_calls[0].include?("--notes-file") &&
          expected_archives.all? { |name| gh_calls[0].include?(File.join(draft_fx[:staging], name)) } &&
+         flat_notice_names.all? { |name| gh_calls[0].include?(File.join(draft_fx[:staging], name)) } &&
+         !gh_calls[0].include?(File.join(draft_fx[:staging], "licenses/")) &&
          !gh_calls[0].match?(/--latest|--prerelease|gh release edit/i),
          (err + out + (gh_calls.first || "")).lines.first&.strip)
 end

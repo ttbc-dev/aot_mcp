@@ -66,9 +66,12 @@
 == release_promote.rb positive dry run and negative controls ==
   ok   promote positive dry run stages exact verified bytes, SHA256SUMS, manifest and notices
   ok   staging manifest contains no host-absolute paths
+  ok   staging uses flat release asset names matching SHA256SUMS/manifest/GitHub uploads
   ok   promote release-draft mode stages approved release notes
   ok   promote rejects missing platform
   ok   promote removes stale staging on missing-platform failure
+  ok   promote rejects unsafe arbitrary staging path
+  ok   unsafe staging refusal leaves root intact
   ok   promote rejects wrong platform artifact/manifest binding
   ok   promote rejects mismatched tag/version
   ok   promote rejects mismatched source commit

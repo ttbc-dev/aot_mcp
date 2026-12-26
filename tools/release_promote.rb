@@ -80,6 +80,48 @@ module ReleasePromote
     %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md] + ::EXPECTED_LICENSE_FILES.keys.sort
   end
 
+  # GitHub release assets are uploaded by basename (no nested paths).
+  # Stage license texts at the top level with unique flat names so
+  # SHA256SUMS, the release manifest and the published asset names match.
+  def staged_notice_name(rel)
+    rel.start_with?("licenses/") ? File.basename(rel) : rel
+  end
+
+  # Never recursively delete an arbitrary path from argv. Staging output
+  # must stay under the repository .tmp tree or the system temp root,
+  # must be a non-empty child path, and must not traverse symlinks.
+  def safe_staging_path!(staging_abs, repo)
+    repo_abs = File.expand_path(repo)
+    tmp_abs = File.expand_path(Dir.tmpdir)
+    roots = [File.join(repo_abs, ".tmp"), tmp_abs]
+    begin
+      roots << File.join(File.realpath(repo_abs), ".tmp")
+    rescue SystemCallError
+      # ignore non-realpathable repo; expanded root remains checked below
+    end
+    begin
+      roots << File.realpath(tmp_abs)
+    rescue SystemCallError
+      # ignore non-realpathable temp dir; expanded root remains checked below
+    end
+    roots = roots.compact.map { |r| r.sub(%r{/+\z}, "") }.reject { |r| r.empty? || r == "/" }.uniq
+    roots.each do |root|
+      next unless staging_abs.start_with?("#{root}/")
+      rel = staging_abs.delete_prefix("#{root}/")
+      fail!("unsafe --staging path #{staging_abs.inspect}: must be a non-empty child of #{root}/") if rel.empty?
+      current = root
+      rel.split("/").each do |part|
+        current = File.join(current, part)
+        next unless File.exist?(current) || File.symlink?(current)
+        if File.symlink?(current)
+          fail!("refusing unsafe --staging path #{staging_abs.inspect}: symlink component #{current}")
+        end
+      end
+      return staging_abs
+    end
+    fail!("refusing unsafe --staging path #{staging_abs.inspect}; must be under <repo>/.tmp/ or #{tmp_abs}/ and contain no symlinks")
+  end
+
   def check_approved_source_notices(repo)
     checker = ::Checker.new
     checker.check_project_licenses(repo)
@@ -123,22 +165,8 @@ module ReleasePromote
 
     tar_sha_before = sha256_file(artifact)
     tar_bytes_before = File.size(artifact)
-    info = ReleaseBuild.inspect_package_archive(
-      tarball: artifact, name: actual_name, version: version,
-      target: label, repo: repo, expected_commit: source_commit
-    )
-    tar_sha_after = sha256_file(artifact)
-    unless tar_sha_before == tar_sha_after && File.size(artifact) == tar_bytes_before
-      fail!("target #{label} artifact changed while verifying: before #{tar_sha_before} after #{tar_sha_after}")
-    end
-    unless info["source_git_commit"] == source_commit
-      fail!("target #{label} package commit #{info['source_git_commit']} != source commit #{source_commit}")
-    end
-    unless info["source_tree_sha256"] == repo_tree
-      fail!("target #{label} package source tree #{info['source_tree_sha256']} != checkout source tree #{repo_tree} — stale or substituted source")
-    end
-
     candidate = parse_json(candidate_path, "candidate manifest #{label}")
+    candidate_sha = sha256_file(candidate_path)
     begin
       DistCandidate.validate_structure(candidate, "candidate manifest #{label}")
       unless candidate["kind"] == "candidate"
@@ -147,10 +175,7 @@ module ReleasePromote
       DistCandidate.validate_manifest(
         candidate_path, pins_path,
         version: version, system: spec["system"], machine: spec["machine"],
-        tarball_sha256: tar_sha_before, tarball_bytes: tar_bytes_before,
-        binary_sha256: info["binary_sha256"],
-        source_tree_sha256: info["source_tree_sha256"],
-        source_git_commit: source_commit
+        tarball_sha256: tar_sha_before, tarball_bytes: tar_bytes_before
       )
     rescue DistCandidate::Error => e
       fail!("target #{label} candidate manifest binding failed: #{e.message}")
@@ -161,19 +186,12 @@ module ReleasePromote
     unless candidate["artifact_source_git_commit"] == source_commit
       fail!("target #{label} candidate manifest artifact commit #{candidate['artifact_source_git_commit'].inspect} != #{source_commit}")
     end
-    unless candidate["artifact_source_tree_sha256"] == info["source_tree_sha256"]
-      fail!("target #{label} candidate manifest source tree does not match extracted package")
-    end
     unless candidate["pins"] == pins
       fail!("target #{label} candidate manifest pins != docs/pins/toolchain.json")
     end
     unless candidate.dig("artifact", "tarball") == expected_name
       fail!("target #{label} candidate manifest artifact.tarball #{candidate.dig('artifact', 'tarball').inspect} != #{expected_name.inspect}")
     end
-    unless candidate["build_command"] == info["build_command"]
-      fail!("target #{label} candidate manifest build_command does not match packaged manifest")
-    end
-    candidate_sha = sha256_file(candidate_path)
 
     verification = parse_json(verification_path, "verification manifest #{label}")
     begin
@@ -184,10 +202,7 @@ module ReleasePromote
       DistCandidate.validate_manifest(
         verification_path, pins_path,
         version: version, system: spec["system"], machine: spec["machine"],
-        tarball_sha256: tar_sha_before, tarball_bytes: tar_bytes_before,
-        binary_sha256: info["binary_sha256"],
-        source_tree_sha256: info["source_tree_sha256"],
-        source_git_commit: source_commit
+        tarball_sha256: tar_sha_before, tarball_bytes: tar_bytes_before
       )
     rescue DistCandidate::Error => e
       fail!("target #{label} verification manifest binding failed: #{e.message}")
@@ -227,6 +242,50 @@ module ReleasePromote
       fail!("target #{label} verification check #{required} is not PASS") unless check["status"] == "PASS"
     end
     verification_sha = sha256_file(verification_path)
+
+    # Structural/identity gates above run before any archive extraction or
+    # package execution: a modified tarball or substituted manifest is
+    # rejected by digest/binding before tar/tooling sees its bytes.
+    info = ReleaseBuild.inspect_package_archive(
+      tarball: artifact, name: actual_name, version: version,
+      target: label, repo: repo, expected_commit: source_commit
+    )
+    tar_sha_after = sha256_file(artifact)
+    unless tar_sha_before == tar_sha_after && File.size(artifact) == tar_bytes_before
+      fail!("target #{label} artifact changed while verifying: before #{tar_sha_before} after #{tar_sha_after}")
+    end
+    unless info["source_git_commit"] == source_commit
+      fail!("target #{label} package commit #{info['source_git_commit']} != source commit #{source_commit}")
+    end
+    unless info["source_tree_sha256"] == repo_tree
+      fail!("target #{label} package source tree #{info['source_tree_sha256']} != checkout source tree #{repo_tree} — stale or substituted source")
+    end
+    begin
+      DistCandidate.validate_manifest(
+        candidate_path, pins_path,
+        version: version, system: spec["system"], machine: spec["machine"],
+        tarball_sha256: tar_sha_before, tarball_bytes: tar_bytes_before,
+        binary_sha256: info["binary_sha256"],
+        source_tree_sha256: info["source_tree_sha256"],
+        source_git_commit: source_commit
+      )
+      DistCandidate.validate_manifest(
+        verification_path, pins_path,
+        version: version, system: spec["system"], machine: spec["machine"],
+        tarball_sha256: tar_sha_before, tarball_bytes: tar_bytes_before,
+        binary_sha256: info["binary_sha256"],
+        source_tree_sha256: info["source_tree_sha256"],
+        source_git_commit: source_commit
+      )
+    rescue DistCandidate::Error => e
+      fail!("target #{label} manifest package binding failed: #{e.message}")
+    end
+    unless candidate["artifact_source_tree_sha256"] == info["source_tree_sha256"]
+      fail!("target #{label} candidate manifest source tree does not match extracted package")
+    end
+    unless candidate["build_command"] == info["build_command"]
+      fail!("target #{label} candidate manifest build_command does not match packaged manifest")
+    end
 
     fail!("target #{label} aggregate #{aggregate_path} absent") unless File.file?(aggregate_path)
     fail!("target #{label} native report #{native_path} absent") unless File.file?(native_path)
@@ -381,8 +440,13 @@ module ReleasePromote
   end
 
   def promote(opts)
-    staging_abs = File.expand_path(opts.fetch(:staging))
     root = File.expand_path(opts.fetch(:repo))
+    staging_abs = safe_staging_path!(File.expand_path(opts.fetch(:staging)), root)
+    # Safe staging only: clear stale staging output before any validation
+    # can fail so a previous PASS staging directory never survives.
+    if File.exist?(staging_abs) || File.symlink?(staging_abs)
+      FileUtils.rm_rf(staging_abs)
+    end
     version = opts.fetch(:version)
     tag = opts.fetch(:tag)
     source_commit = opts.fetch(:source_commit)
@@ -478,18 +542,29 @@ module ReleasePromote
         }
       end
 
+      notice_names = notice_paths.map { |rel| staged_notice_name(rel) }
+      unless notice_names.uniq.size == notice_names.size
+        fail!("approved notice flat asset names collide: #{notice_names.inspect}")
+      end
       notice_paths.each do |rel|
+        asset_name = staged_notice_name(rel)
+        fail!("staged notice name #{asset_name.inspect} is not a flat asset name") if asset_name.include?("/")
         src = File.join(root, rel)
         fail!("approved notice #{rel} absent") unless File.file?(src)
-        dest = File.join(tmp, rel)
-        FileUtils.mkdir_p(File.dirname(dest))
+        dest = File.join(tmp, asset_name)
         FileUtils.cp(src, dest)
         File.chmod(0o644, dest)
         sha = sha256_file(src)
         unless sha256_file(dest) == sha
           fail!("copied notice #{rel} digest mismatch")
         end
-        assets << { "name" => rel, "sha256" => sha, "bytes" => File.size(src), "kind" => "notice" }
+        assets << {
+          "name" => asset_name,
+          "source_path" => rel,
+          "sha256" => sha,
+          "bytes" => File.size(src),
+          "kind" => "notice"
+        }
       end
 
       release_notes_asset = nil
@@ -512,6 +587,12 @@ module ReleasePromote
       end
 
       assets = assets.sort_by { |a| a["name"] }
+      unless assets.map { |a| a["name"] }.uniq.size == assets.size
+        fail!("staged asset names are not unique: #{assets.map { |a| a['name'] }.inspect}")
+      end
+      unless assets.all? { |a| !a["name"].include?("/") }
+        fail!("staged asset names must be flat (GitHub release assets upload by basename)")
+      end
       checksums_text = assets.map { |a| "#{a['sha256']}  #{a['name']}\n" }.join
       checksums_path = File.join(tmp, "SHA256SUMS")
       File.write(checksums_path, checksums_text)
@@ -558,7 +639,7 @@ module ReleasePromote
         "assets" => assets,
         "checksums" => checksums_asset,
         "release_notes" => release_notes_asset,
-        "approved_notices" => notice_paths
+        "approved_notices" => assets.select { |a| a["kind"] == "notice" }.map { |a| a["name"] }.sort
       }
       manifest_path = File.join(tmp, "release-manifest.json")
       File.write(manifest_path, JSON.pretty_generate(manifest_doc) + "\n")
@@ -635,20 +716,7 @@ module ReleasePromote
     opts
   end
 
-  def clear_staging_from_argv(argv)
-    i = 0
-    while i < argv.length
-      if argv[i] == "--staging" && argv[i + 1] && !argv[i + 1].start_with?("--")
-        FileUtils.rm_rf(File.expand_path(argv[i + 1]))
-        i += 2
-      else
-        i += 1
-      end
-    end
-  end
-
   def run_cli(argv)
-    clear_staging_from_argv(argv)
     opts = parse_args(argv)
     %i[version tag source_commit staging].each do |key|
       raise ArgumentError, "--#{key.to_s.tr('_', '-')} is required" if opts[key].nil?

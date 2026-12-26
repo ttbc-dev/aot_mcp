@@ -121,18 +121,36 @@ module ReleasePublish
     unless assets.is_a?(Array) && !assets.empty?
       fail!("staging manifest has no assets")
     end
+    unless assets.all? { |a| a.is_a?(Hash) && a["name"].is_a?(String) && !a["name"].empty? && !a["name"].include?("/") }
+      fail!("staging manifest contains non-flat asset name(s); GitHub release assets upload by basename")
+    end
     asset_names = assets.map { |a| a["name"] }.sort
-    expected_notices = notice_paths.sort
-    notice_names = assets.select { |a| a["kind"] == "notice" }.map { |a| a["name"] }.sort
+    expected_notices = notice_paths.map { |rel| ReleasePromote.staged_notice_name(rel) }.sort
+    notice_assets = assets.select { |a| a["kind"] == "notice" }
+    notice_names = notice_assets.map { |a| a["name"] }.sort
     unless notice_names == expected_notices
       fail!("staging manifest notices #{notice_names.inspect} != approved notices #{expected_notices.inspect}")
     end
+    unless notice_assets.map { |a| a["source_path"] }.sort == notice_paths.sort
+      fail!("staging manifest notice source_path values do not cover approved notice sources")
+    end
+    unless manifest["approved_notices"].is_a?(Array) && manifest["approved_notices"].sort == expected_notices
+      fail!("staging manifest approved_notices #{manifest['approved_notices'].inspect} != #{expected_notices.inspect}")
+    end
     notice_paths.each do |rel|
-      staged = File.join(staging, rel)
+      asset_name = ReleasePromote.staged_notice_name(rel)
+      entry = notice_assets.find { |a| a["source_path"] == rel }
+      unless entry && entry["name"] == asset_name
+        fail!("staging manifest notice entry for #{rel} missing or not named #{asset_name.inspect}")
+      end
+      staged = File.join(staging, asset_name)
       src = File.join(root, rel)
-      fail!("staged approved notice #{rel} absent") unless File.file?(staged)
+      fail!("staged approved notice #{asset_name} absent") unless File.file?(staged)
       unless sha256_file(staged) == sha256_file(src) && File.size(staged) == File.size(src)
-        fail!("staged approved notice #{rel} differs from approved source notice")
+        fail!("staged approved notice #{asset_name} differs from approved source notice #{rel}")
+      end
+      unless entry["sha256"] == sha256_file(staged) && entry["bytes"] == File.size(staged)
+        fail!("staging manifest notice entry for #{asset_name} digest/bytes mismatch")
       end
     end
     notes = manifest["release_notes"]
