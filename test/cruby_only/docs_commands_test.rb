@@ -162,8 +162,8 @@ examples_readme = read("examples/README.md")
 roadmap = read("docs/roadmap.md")
 agents = read("AGENTS.md")
 report("roadmap and working agreement keep #70 remediation open consistently",
-       roadmap.include?("#70 remediation and #72–#73 stay open") &&
-       agents.include?("#70/#72/#73") &&
+       roadmap.include?("#70 remediation and #73 stay open") &&
+       agents.include?("#70/#73") &&
        roadmap.include?("public-visibility gate is **FAIL**"))
 
 report("examples README documents both independent examples and no stale placeholder",

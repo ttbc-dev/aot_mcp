@@ -1,0 +1,497 @@
+# frozen_string_literal: true
+
+# Release candidate input validation and candidate manifest builder
+# (M4-F, issue #72). Builds the external candidate manifest for one
+# native target archive that the M3 immutable-binding suite verifies
+# against, from an exact reviewed source commit/version/tag and the
+# clean-tree archive produced by tools/package.sh.
+#
+#   ruby tools/release_build.rb --validate-only --repo DIR \
+#     --version V --tag TAG --source-commit SHA
+#   ruby tools/release_build.rb --repo DIR --tarball PATH \
+#     --version V --tag TAG --source-commit SHA \
+#     --target darwin-arm64|linux-x86_64 \
+#     --out CANDIDATE_MANIFEST.json [--checksums-out SHA256SUMS]
+#
+# Fail-closed checks before any verification or promotion:
+#   - exact version matches lib/ruby_mcp/version.rb (RubyMCP::VERSION);
+#   - tag is exactly v<version>; if the tag ref already exists it must
+#     point at the exact source commit (no mismatched tag/commit);
+#   - checkout HEAD is the exact reviewed 40-hex source commit and the
+#     working tree is clean;
+#   - the requested target matches the actual host architecture
+#     (`uname -s`/`uname -m`), never assumed from a runner label;
+#   - the archive name matches version/target, archive members are safe
+#     plain entries under one top-level directory, and the packaged
+#     manifest/binary/source tree bind to the reviewed commit, pins and
+#     expected version;
+#   - approved license/notice texts are present in the archive with
+#     their pinned digests (tools/notice_inventory.rb package gate).
+#
+# The emitted candidate manifest uses schema ruby-mcp-dist-manifest/1
+# kind "candidate", accepted by tools/dist_verify.sh --manifest. It is
+# recorded as an output only after all checks pass; a failed invocation
+# removes any pre-existing output so a stale PASS manifest never
+# survives.
+
+require "digest"
+require "fileutils"
+require "json"
+require "open3"
+require "rbconfig"
+require "time"
+require_relative "dist_candidate_check"
+require_relative "notice_inventory"
+
+module ReleaseBuild
+  TARGETS = {
+    "darwin-arm64" => {
+      "system" => "Darwin", "machine" => "arm64",
+      "os" => "darwin", "arch" => "arm64"
+    },
+    "linux-x86_64" => {
+      "system" => "Linux", "machine" => "x86_64",
+      "os" => "linux", "arch" => "x86_64"
+    }
+  }.freeze
+  TARGET_ORDER = %w[darwin-arm64 linux-x86_64].freeze
+  COMMIT_PATTERN = /\A[0-9a-f]{40}\z/
+  SHA256_PATTERN = /\A[0-9a-f]{64}\z/
+
+  class Error < StandardError; end
+
+  module_function
+
+  def fail!(reason)
+    raise Error, reason
+  end
+
+  def sha256_file(path)
+    Digest::SHA256.file(path).hexdigest
+  end
+
+  def sha256?(value)
+    value.is_a?(String) && value.match?(SHA256_PATTERN)
+  end
+
+  def commit?(value)
+    value.is_a?(String) && value.match?(COMMIT_PATTERN)
+  end
+
+  def read_json(path, label)
+    fail!("#{label} #{path} absent") unless path && File.file?(path)
+    doc = JSON.parse(File.read(path))
+    fail!("#{label} #{path} is not a JSON object") unless doc.is_a?(Hash)
+    doc
+  rescue JSON::ParserError => e
+    fail!("#{label} #{path} is not valid JSON: #{e.message.lines.first&.strip}")
+  rescue SystemCallError => e
+    fail!("cannot read #{label} #{path}: #{e.message}")
+  end
+
+  def read_version(repo)
+    path = File.join(repo, "lib", "ruby_mcp", "version.rb")
+    fail!("version source #{path} absent") unless File.file?(path)
+    match = File.read(path).match(/^[[:space:]]*VERSION = "([^"]+)"/)
+    fail!("cannot read RubyMCP::VERSION from #{path}") unless match
+    match[1]
+  end
+
+  def expected_pins(repo)
+    path = File.join(repo, "docs", "pins", "toolchain.json")
+    DistCandidate.expected_pins(path)
+  rescue DistCandidate::Error => e
+    fail!("cannot read pins: #{e.message}")
+  end
+
+  def git(repo, *args)
+    out, err, status = Open3.capture3("git", "-C", repo, *args)
+    [out, err, status]
+  rescue SystemCallError => e
+    fail!("cannot execute git: #{e.message}")
+  end
+
+  def host_platform
+    out, err, status = Open3.capture3("uname", "-s", "-m")
+    fail!("cannot resolve host platform: #{err.strip}") unless status.success?
+    system_name, machine = out.strip.split(/\s+/, 2)
+    fail!("cannot resolve host platform from uname: #{out.inspect}") if system_name.to_s.empty? || machine.to_s.empty?
+    { "system" => system_name, "machine" => machine }
+  rescue SystemCallError => e
+    fail!("cannot execute uname: #{e.message}")
+  end
+
+  def target_for_host(host)
+    found = TARGETS.find do |_label, spec|
+      spec["system"] == host["system"] && spec["machine"] == host["machine"]
+    end
+    return found.first unless found.nil?
+
+    fail!("unsupported host platform #{host['system']}/#{host['machine']} (supported targets: #{TARGET_ORDER.join(', ')})")
+  end
+
+  def validate_target!(target)
+    fail!("unknown target #{target.inspect} (expected #{TARGET_ORDER.join(', ')})") unless TARGETS.key?(target)
+    host = host_platform
+    actual = target_for_host(host)
+    unless actual == target
+      fail!("target #{target} does not match actual host architecture #{host['system']}/#{host['machine']} (host target #{actual}) — wrong/missing platform")
+    end
+    TARGETS[target]
+  end
+
+  # Validate the exact reviewed inputs (version/tag/source commit, clean
+  # checkout, existing tag target when present, and optional host target
+  # match). Returns a summary hash; raises Error on any mismatch.
+  def validate_common_inputs(repo:, version:, tag:, source_commit:, target: nil, require_tag: false)
+    root = File.expand_path(repo)
+    fail!("repo #{root} is not a directory") unless File.directory?(root)
+    fail!("version must be a non-empty string") unless version.is_a?(String) && !version.empty?
+    fail!("tag must be a non-empty string") unless tag.is_a?(String) && !tag.empty?
+    unless source_commit.is_a?(String) && source_commit.match?(COMMIT_PATTERN)
+      fail!("source commit #{source_commit.inspect} is not a full 40-hex commit")
+    end
+
+    repo_version = read_version(root)
+    unless repo_version == version
+      fail!("version #{version.inspect} != lib/ruby_mcp/version.rb RubyMCP::VERSION #{repo_version.inspect}")
+    end
+    expected_tag = "v#{version}"
+    unless tag == expected_tag
+      fail!("tag #{tag.inspect} != expected #{expected_tag.inspect} for version #{version} — mismatched tag/version")
+    end
+
+    head_out, _err, head_status = git(root, "rev-parse", "HEAD")
+    fail!("cannot resolve checkout HEAD in #{root}") unless head_status.success?
+    head = head_out.strip
+    unless head == source_commit
+      fail!("source commit #{source_commit} != checkout HEAD #{head} — mismatched tag/commit")
+    end
+
+    status_out, _serr, sstatus = git(root, "status", "--porcelain")
+    fail!("cannot read checkout status in #{root}") unless sstatus.success?
+    unless status_out.strip.empty?
+      fail!("dirty git tree in #{root}; release builds require the exact reviewed clean commit")
+    end
+
+    tag_out, _terr, tstatus = git(root, "rev-parse", "--verify", "refs/tags/#{tag}^{commit}")
+    tag_present = tstatus.success?
+    if tag_present
+      tag_commit = tag_out.strip
+      unless tag_commit == source_commit
+        fail!("existing tag #{tag} points to #{tag_commit}, not source commit #{source_commit} — mismatched tag/commit")
+      end
+    elsif require_tag
+      fail!("tag #{tag} is absent; an operator-approved existing tag is required")
+    end
+
+    target_spec = nil
+    unless target.nil?
+      target_spec = validate_target!(target)
+    end
+
+    {
+      "repo" => root,
+      "version" => version,
+      "tag" => tag,
+      "source_commit" => source_commit,
+      "tag_present" => tag_present,
+      "pins" => expected_pins(root),
+      "target" => target,
+      "platform" => target_spec && { "system" => target_spec["system"], "machine" => target_spec["machine"] },
+      "host" => host_platform
+    }
+  end
+
+  def expected_artifact_name(version, target)
+    spec = TARGETS[target]
+    fail!("unknown target #{target.inspect}") if spec.nil?
+    "mcp-example-server-#{version}-#{spec['os']}-#{spec['arch']}.tar.gz"
+  end
+
+  def unsafe_member?(entry)
+    return true if entry.empty? || entry.start_with?("/") || entry.include?("//")
+
+    rest = entry
+    until rest.empty?
+      slash = rest.index("/")
+      part = slash ? rest[0...slash] : rest
+      return true if part.empty? || part == "." || part == ".."
+      rest = slash ? rest[(slash + 1)..] : ""
+    end
+    false
+  end
+
+  def safe_extract(tarball, dest, expected_name)
+    list_out, list_err, list_status = Open3.capture3("tar", "-tzf", tarball)
+    fail!("cannot list archive members: #{list_err.strip}") unless list_status.success?
+    entries = list_out.lines.map(&:chomp).reject(&:empty?)
+    fail!("archive has no members") if entries.empty?
+    entries.each do |entry|
+      fail!("unsafe archive member: #{entry.inspect}") if unsafe_member?(entry)
+      unless entry == expected_name || entry.start_with?("#{expected_name}/")
+        fail!("archive member outside expected top-level #{expected_name}: #{entry.inspect}")
+      end
+    end
+    verbose_out, verbose_err, verbose_status = Open3.capture3("tar", "-tvzf", tarball)
+    fail!("cannot inspect archive member types: #{verbose_err.strip}") unless verbose_status.success?
+    verbose_out.each_line do |line|
+      type = line.to_s[0]
+      fail!("unsafe archive member type in listing: #{line.strip}") unless type == "-" || type == "d"
+    end
+    extract_out, extract_err, extract_status = Open3.capture3("tar", "-xzf", tarball, "-C", dest)
+    unless extract_status.success?
+      fail!("cannot extract archive: #{(extract_err + extract_out).strip}")
+    end
+  rescue SystemCallError => e
+    fail!("cannot extract archive: #{e.message}")
+  end
+
+  def plain_entries!(top)
+    stray = Dir.glob(File.join(top, "**", "*"), File::FNM_DOTMATCH).find do |path|
+      base = File.basename(path)
+      next false if base == "." || base == ".."
+      stat = File.lstat(path)
+      !(stat.directory? || stat.file?)
+    rescue Errno::ENOENT
+      false
+    end
+    fail!("non-plain entry in extracted package: #{stray}") if stray
+  end
+
+  # Deterministic SHA256 over the packaged Ruby source closure:
+  # lib/** + examples/** (the same mapping as tools/dist_verify.sh).
+  def source_tree_sha256(top)
+    files = Dir.chdir(top) do
+      Dir.glob("{lib,examples}/**/*", File::FNM_DOTMATCH)
+         .select { |rel| (File.lstat(rel).file? rescue false) }
+         .sort
+    end
+    listing = files.map do |rel|
+      "#{sha256_file(File.join(top, rel))}  #{rel}\n"
+    end.join
+    Digest::SHA256.hexdigest(listing)
+  end
+
+  # Inspect one extracted candidate archive through the same package
+  # manifest and approved-notice gates used by distribution verification.
+  # Returns the extracted identity needed to emit/bind a candidate
+  # manifest. Never executes the packaged binary.
+  def inspect_package_archive(tarball:, name:, version:, target:, repo:, expected_commit:)
+    spec = TARGETS[target]
+    fail!("unknown target #{target.inspect}") if spec.nil?
+    fail!("archive #{tarball} absent") unless File.file?(tarball)
+    expected = expected_artifact_name(version, target)
+    unless name == expected
+      fail!("artifact name #{name.inspect} != expected #{expected.inspect} — wrong version/platform")
+    end
+    top_expected = File.basename(expected, ".tar.gz")
+    pins_path = File.join(repo, "docs", "pins", "toolchain.json")
+
+    Dir.mktmpdir("release-build-extract-") do |dir|
+      safe_extract(tarball, dir, top_expected)
+      entries = Dir.children(dir)
+      unless entries.size == 1 && File.directory?(File.join(dir, entries.first)) && !File.symlink?(File.join(dir, entries.first))
+        fail!("non-canonical package layout: expected exactly one top-level directory")
+      end
+      top = File.join(dir, entries.first)
+      fail!("top-level directory #{entries.first.inspect} != #{top_expected.inspect}") unless entries.first == top_expected
+      plain_entries!(top)
+
+      bin = File.join(top, "bin", "mcp-example-server")
+      fail!("extracted package missing executable bin/mcp-example-server") unless File.file?(bin) && File.executable?(bin)
+      manifest_path = File.join(top, "manifest.json")
+      fail!("extracted package missing manifest.json") unless File.file?(manifest_path)
+      manifest = read_json(manifest_path, "package manifest")
+      bin_sha = sha256_file(bin)
+      bin_bytes = File.size(bin)
+      tree_sha = source_tree_sha256(top)
+      actual_name = File.basename(expected, ".tar.gz")
+
+      check_out, check_err, check_status = Open3.capture3(
+        RbConfig.ruby, File.expand_path("dist_manifest_check.rb", __dir__),
+        "--package-manifest", manifest_path,
+        "--artifact-name", actual_name,
+        "--binary-sha256", bin_sha,
+        "--source-tree-sha256", tree_sha,
+        "--os", spec["os"],
+        "--arch", spec["arch"],
+        "--pins", pins_path,
+        "--expected-version", version,
+        "--expected-commit", expected_commit
+      )
+      unless check_status.success?
+        detail = (check_err + check_out).lines.last&.strip || "package manifest binding failed"
+        fail!(detail.sub(/\Adist-manifest-check: FAIL - /, ""))
+      end
+
+      checker = Checker.new
+      checker.check_package(top)
+      unless checker.failures.empty?
+        fail!("approved notice inventory failed: #{checker.failures.join('; ')}")
+      end
+
+      {
+        "package_manifest" => manifest,
+        "binary_sha256" => bin_sha,
+        "binary_bytes" => bin_bytes,
+        "source_tree_sha256" => tree_sha,
+        "source_git_commit" => manifest.dig("source", "git_commit").to_s,
+        "build_command" => manifest.dig("toolchain", "compile_command").to_s
+      }
+    end
+  end
+
+  def write_atomic(path, content)
+    FileUtils.mkdir_p(File.dirname(File.expand_path(path)))
+    tmp = "#{path}.tmp.#{Process.pid}"
+    File.write(tmp, content)
+    File.rename(tmp, path)
+  ensure
+    FileUtils.rm_f(tmp) if defined?(tmp) && tmp && File.exist?(tmp)
+  end
+
+  def validate_cli_inputs(repo:, version:, tag:, source_commit:)
+    validate_common_inputs(repo: repo, version: version, tag: tag, source_commit: source_commit)
+  end
+
+  def build_candidate_manifest(repo:, tarball:, version:, tag:, source_commit:, target:, out:, checksums_out: nil, require_tag: false)
+    root = File.expand_path(repo)
+    inputs = validate_common_inputs(repo: root,
+                                    version: version, tag: tag,
+                                    source_commit: source_commit, target: target,
+                                    require_tag: require_tag)
+    tarball_abs = File.expand_path(tarball)
+    fail!("archive #{tarball_abs} absent") unless File.file?(tarball_abs)
+    expected = expected_artifact_name(version, target)
+    actual_name = File.basename(tarball_abs)
+    unless actual_name == expected
+      fail!("artifact name #{actual_name.inspect} != expected #{expected.inspect} — wrong version/platform")
+    end
+
+    tar_sha_before = sha256_file(tarball_abs)
+    tar_bytes = File.size(tarball_abs)
+    info = inspect_package_archive(
+      tarball: tarball_abs, name: actual_name, version: version,
+      target: target, repo: root, expected_commit: source_commit
+    )
+    tar_sha_after = sha256_file(tarball_abs)
+    unless tar_sha_before == tar_sha_after && File.size(tarball_abs) == tar_bytes
+      fail!("archive changed while reading: before #{tar_sha_before} after #{tar_sha_after}")
+    end
+    unless info["source_git_commit"] == source_commit
+      fail!("package source commit #{info['source_git_commit']} != reviewed commit #{source_commit}")
+    end
+
+    spec = TARGETS[target]
+    doc = {
+      "schema" => DistCandidate::SCHEMA,
+      "kind" => "candidate",
+      "recorded_at" => Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+      "platform" => { "system" => spec["system"], "machine" => spec["machine"] },
+      "version" => version,
+      "pins" => inputs["pins"],
+      "build_command" => info["build_command"],
+      "source_git_commit" => source_commit,
+      "artifact_source_git_commit" => info["source_git_commit"],
+      "artifact_source_tree_sha256" => info["source_tree_sha256"],
+      "artifact" => {
+        "tarball" => actual_name,
+        "tarball_sha256" => tar_sha_before,
+        "tarball_bytes" => tar_bytes,
+        "binary_sha256" => info["binary_sha256"],
+        "binary_bytes" => info["binary_bytes"]
+      }
+    }
+    begin
+      DistCandidate.validate_structure(doc, "release candidate manifest")
+    rescue DistCandidate::Error => e
+      fail!(e.message)
+    end
+    write_atomic(out, JSON.pretty_generate(doc) + "\n")
+    if checksums_out
+      write_atomic(checksums_out, "#{tar_sha_before}  #{actual_name}\n")
+    end
+    {
+      "manifest" => doc,
+      "tarball_sha256" => tar_sha_before,
+      "tarball_bytes" => tar_bytes,
+      "binary_sha256" => info["binary_sha256"],
+      "artifact" => actual_name
+    }
+  end
+
+  def parse_args(argv)
+    opts = {
+      repo: File.expand_path("..", __dir__), version: nil, tag: nil,
+      source_commit: nil, target: nil, tarball: nil, out: nil,
+      checksums_out: nil, validate_only: false, require_tag: false
+    }
+    i = 0
+    while i < argv.length
+      arg = argv[i]
+      case arg
+      when "--validate-only"
+        opts[:validate_only] = true
+        i += 1
+      when "--require-tag"
+        opts[:require_tag] = true
+        i += 1
+      when "--repo", "--version", "--tag", "--source-commit", "--target",
+           "--tarball", "--out", "--checksums-out"
+        value = argv[i + 1]
+        if value.nil? || value.empty? || value.start_with?("--")
+          raise ArgumentError, "#{arg} requires a value"
+        end
+        key = arg.delete_prefix("--").tr("-", "_").to_sym
+        opts[key] = value
+        i += 2
+      else
+        raise ArgumentError, "unknown argument #{arg}"
+      end
+    end
+    opts
+  end
+
+  def run_cli(argv)
+    opts = parse_args(argv)
+    if opts[:out]
+      FileUtils.rm_f(opts[:out])
+    end
+    if opts[:checksums_out]
+      FileUtils.rm_f(opts[:checksums_out])
+    end
+    %i[version tag source_commit].each do |key|
+      raise ArgumentError, "--#{key.to_s.tr('_', '-')} is required" if opts[key].nil?
+    end
+    if opts[:validate_only]
+      inputs = validate_cli_inputs(repo: opts[:repo], version: opts[:version],
+                                   tag: opts[:tag], source_commit: opts[:source_commit])
+      puts "release-build: PASS (inputs commit #{inputs['source_commit'][0, 12]}, version #{inputs['version']}, tag #{inputs['tag']})"
+      return 0
+    end
+    %i[target tarball out].each do |key|
+      raise ArgumentError, "--#{key.to_s.tr('_', '-')} is required" if opts[key].nil?
+    end
+    result = build_candidate_manifest(
+      repo: opts[:repo], tarball: opts[:tarball], version: opts[:version],
+      tag: opts[:tag], source_commit: opts[:source_commit],
+      target: opts[:target], out: opts[:out],
+      checksums_out: opts[:checksums_out], require_tag: opts[:require_tag]
+    )
+    puts "release-build: PASS (#{result['artifact']} tarball #{result['tarball_sha256'][0, 12]}…; candidate manifest #{opts[:out]})"
+    0
+  rescue ArgumentError => e
+    warn "release-build: FAIL - #{e.message}"
+    2
+  rescue Error, DistCandidate::Error => e
+    FileUtils.rm_f(opts[:out]) if defined?(opts) && opts && opts[:out]
+    FileUtils.rm_f(opts[:checksums_out]) if defined?(opts) && opts && opts[:checksums_out]
+    warn "release-build: FAIL - #{e.message}"
+    1
+  end
+end
+
+if __FILE__ == $PROGRAM_NAME
+  exit ReleaseBuild.run_cli(ARGV.dup)
+end

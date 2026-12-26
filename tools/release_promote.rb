@@ -1,0 +1,674 @@
+# frozen_string_literal: true
+
+# Fail-closed release promotion gate (M4-F, issue #72). Promotes the
+# EXACT verified candidate archive bytes for the two required native
+# targets into a release staging directory without rebuilding or
+# substituting any asset, together with SHA256SUMS, the release manifest,
+# approved license/notice texts and release notes.
+#
+#   ruby tools/release_promote.rb --repo DIR --version V --tag TAG \
+#     --source-commit SHA --mode dry-run|release-draft \
+#     --artifact TARGET=TARBALL --candidate TARGET=MANIFEST \
+#     --verification TARGET=VERIFICATION_MANIFEST \
+#     --aggregate TARGET=AGGREGATE --native-report TARGET=NATIVE_REPORT \
+#     --readiness READINESS.json --inventory INVENTORY.json \
+#     --staging DIR [--release-notes PATH] [--require-tag]
+#
+# Required targets are exactly darwin-arm64 and linux-x86_64. Promotion
+# is refused (and any stale staging output removed) when:
+#   - version/tag/source commit disagree with the checkout, existing tag
+#     ref or candidate/verification/aggregate/readiness identities;
+#   - either platform is missing/unknown/wrong, or an artifact name
+#     encodes another version/platform;
+#   - the archive bytes changed from the candidate manifest, binary or
+#     source-tree binding, extracted package manifest or approved notice
+#     inventory (manifest/hash substitution);
+#   - verification checks or native product tests are absent, FAIL,
+#     TIMEOUT, NOT RUN or SKIPPED, or the M3 readiness join is not PASS;
+#   - evidence files disagree with the readiness report hashes;
+#   - approved source notice texts are missing/mutated.
+#
+# The promoted tarballs are byte-for-byte copies of the verified inputs;
+# their SHA256/bytes are rechecked after copying and against the final
+# staging SHA256SUMS before the staging directory is moved into place.
+
+require "digest"
+require "fileutils"
+require "json"
+require "rbconfig"
+require "time"
+require_relative "release_build"
+require_relative "dist_candidate_check"
+require_relative "dist_evidence"
+require_relative "m3_readiness_gate"
+require_relative "notice_inventory"
+
+module ReleasePromote
+  MANIFEST_SCHEMA = "ruby-mcp-release-manifest/1"
+  REQUIRED_VERIFICATION_CHECKS = %w[
+    build-manifest inspect clean-smoke cruby-source
+    clean-runtime wire-parity measurement
+  ].freeze
+  MODES = %w[dry-run release-draft].freeze
+  TARGETS = ReleaseBuild::TARGETS
+  TARGET_ORDER = ReleaseBuild::TARGET_ORDER
+
+  class Error < StandardError; end
+
+  module_function
+
+  def fail!(reason)
+    raise Error, reason
+  end
+
+  def sha256_file(path)
+    Digest::SHA256.file(path).hexdigest
+  end
+
+  def parse_json(path, label)
+    fail!("#{label} #{path} absent") unless path && File.file?(path)
+    doc = JSON.parse(File.read(path))
+    fail!("#{label} #{path} is not a JSON object") unless doc.is_a?(Hash)
+    doc
+  rescue JSON::ParserError => e
+    fail!("#{label} #{path} is not valid JSON: #{e.message.lines.first&.strip}")
+  rescue SystemCallError => e
+    fail!("cannot read #{label} #{path}: #{e.message}")
+  end
+
+  def approved_notice_paths
+    %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md] + ::EXPECTED_LICENSE_FILES.keys.sort
+  end
+
+  def check_approved_source_notices(repo)
+    checker = ::Checker.new
+    checker.check_project_licenses(repo)
+    checker.check_license_texts(repo)
+    checker.check_notice(repo)
+    checker.check_pinned_notice_file(repo, "THIRD_PARTY.md", ::THIRD_PARTY_MARKERS)
+    checker.check_private_references(repo, %w[NOTICE THIRD_PARTY.md])
+    checker.check_no_repo_doc_references(repo, %w[NOTICE THIRD_PARTY.md])
+    unless checker.failures.empty?
+      fail!("approved source notice inventory failed: #{checker.failures.join('; ')}")
+    end
+    approved_notice_paths
+  end
+
+  def resolve_release_notes(repo, tag, mode, explicit)
+    if explicit
+      path = File.expand_path(explicit)
+      fail!("release notes #{path} absent") unless File.file?(path)
+      return path
+    end
+    default = File.join(repo, "docs", "release-notes", "#{tag}.md")
+    return default if File.file?(default)
+    return nil if mode == "dry-run"
+
+    fail!("release notes for #{tag} absent (#{default}); release-draft promotion requires approved release notes")
+  end
+
+  def validate_pair!(label, spec, paths, repo:, version:, source_commit:, pins:, pins_path:, repo_tree:)
+    artifact = File.expand_path(paths.fetch(:artifact))
+    candidate_path = File.expand_path(paths.fetch(:candidate))
+    verification_path = File.expand_path(paths.fetch(:verification))
+    aggregate_path = File.expand_path(paths.fetch(:aggregate))
+    native_path = File.expand_path(paths.fetch(:native_report))
+
+    fail!("target #{label} artifact #{artifact} absent") unless File.file?(artifact)
+    expected_name = ReleaseBuild.expected_artifact_name(version, label)
+    actual_name = File.basename(artifact)
+    unless actual_name == expected_name
+      fail!("target #{label} artifact name #{actual_name.inspect} != expected #{expected_name.inspect} — wrong/missing platform or version")
+    end
+
+    tar_sha_before = sha256_file(artifact)
+    tar_bytes_before = File.size(artifact)
+    info = ReleaseBuild.inspect_package_archive(
+      tarball: artifact, name: actual_name, version: version,
+      target: label, repo: repo, expected_commit: source_commit
+    )
+    tar_sha_after = sha256_file(artifact)
+    unless tar_sha_before == tar_sha_after && File.size(artifact) == tar_bytes_before
+      fail!("target #{label} artifact changed while verifying: before #{tar_sha_before} after #{tar_sha_after}")
+    end
+    unless info["source_git_commit"] == source_commit
+      fail!("target #{label} package commit #{info['source_git_commit']} != source commit #{source_commit}")
+    end
+    unless info["source_tree_sha256"] == repo_tree
+      fail!("target #{label} package source tree #{info['source_tree_sha256']} != checkout source tree #{repo_tree} — stale or substituted source")
+    end
+
+    candidate = parse_json(candidate_path, "candidate manifest #{label}")
+    begin
+      DistCandidate.validate_structure(candidate, "candidate manifest #{label}")
+      unless candidate["kind"] == "candidate"
+        fail!("candidate manifest #{label} kind #{candidate['kind'].inspect} != \"candidate\"")
+      end
+      DistCandidate.validate_manifest(
+        candidate_path, pins_path,
+        version: version, system: spec["system"], machine: spec["machine"],
+        tarball_sha256: tar_sha_before, tarball_bytes: tar_bytes_before,
+        binary_sha256: info["binary_sha256"],
+        source_tree_sha256: info["source_tree_sha256"],
+        source_git_commit: source_commit
+      )
+    rescue DistCandidate::Error => e
+      fail!("target #{label} candidate manifest binding failed: #{e.message}")
+    end
+    unless candidate["source_git_commit"] == source_commit
+      fail!("target #{label} candidate manifest source_git_commit #{candidate['source_git_commit'].inspect} != #{source_commit}")
+    end
+    unless candidate["artifact_source_git_commit"] == source_commit
+      fail!("target #{label} candidate manifest artifact commit #{candidate['artifact_source_git_commit'].inspect} != #{source_commit}")
+    end
+    unless candidate["artifact_source_tree_sha256"] == info["source_tree_sha256"]
+      fail!("target #{label} candidate manifest source tree does not match extracted package")
+    end
+    unless candidate["pins"] == pins
+      fail!("target #{label} candidate manifest pins != docs/pins/toolchain.json")
+    end
+    unless candidate.dig("artifact", "tarball") == expected_name
+      fail!("target #{label} candidate manifest artifact.tarball #{candidate.dig('artifact', 'tarball').inspect} != #{expected_name.inspect}")
+    end
+    unless candidate["build_command"] == info["build_command"]
+      fail!("target #{label} candidate manifest build_command does not match packaged manifest")
+    end
+    candidate_sha = sha256_file(candidate_path)
+
+    verification = parse_json(verification_path, "verification manifest #{label}")
+    begin
+      DistCandidate.validate_structure(verification, "verification manifest #{label}")
+      unless verification["kind"] == "verification"
+        fail!("verification manifest #{label} kind #{verification['kind'].inspect} != \"verification\"")
+      end
+      DistCandidate.validate_manifest(
+        verification_path, pins_path,
+        version: version, system: spec["system"], machine: spec["machine"],
+        tarball_sha256: tar_sha_before, tarball_bytes: tar_bytes_before,
+        binary_sha256: info["binary_sha256"],
+        source_tree_sha256: info["source_tree_sha256"],
+        source_git_commit: source_commit
+      )
+    rescue DistCandidate::Error => e
+      fail!("target #{label} verification manifest binding failed: #{e.message}")
+    end
+    unless verification["required"] == true
+      fail!("target #{label} verification manifest is not required-mode (required must be true)")
+    end
+    integ = verification["integrity"]
+    unless integ.is_a?(Hash) && integ["unchanged"] == true
+      fail!("target #{label} verification integrity.unchanged is not true")
+    end
+    cm = verification["candidate_manifest"]
+    unless cm.is_a?(Hash) && cm["sha256"].is_a?(String)
+      fail!("target #{label} verification manifest missing candidate_manifest sha256 binding")
+    end
+    unless cm["sha256"] == candidate_sha
+      fail!("target #{label} verification manifest candidate_manifest sha256 #{cm['sha256']} != supplied candidate manifest #{candidate_sha} — manifest substitution")
+    end
+    checks = verification["checks"]
+    unless checks.is_a?(Array) && !checks.empty?
+      fail!("target #{label} verification manifest checks absent")
+    end
+    by_name = {}
+    checks.each do |check|
+      name = check["name"]
+      fail!("target #{label} verification check name missing") unless name.is_a?(String) && !name.empty?
+      fail!("target #{label} duplicate verification check #{name.inspect}") if by_name.key?(name)
+      by_name[name] = check
+      status = check["status"]
+      unless status == "PASS"
+        fail!("target #{label} verification check #{name} status #{status.inspect} != PASS — failed/absent/timeout evidence blocks promotion")
+      end
+    end
+    REQUIRED_VERIFICATION_CHECKS.each do |required|
+      check = by_name[required]
+      fail!("target #{label} verification missing required check #{required}") if check.nil?
+      fail!("target #{label} verification check #{required} is not PASS") unless check["status"] == "PASS"
+    end
+    verification_sha = sha256_file(verification_path)
+
+    fail!("target #{label} aggregate #{aggregate_path} absent") unless File.file?(aggregate_path)
+    fail!("target #{label} native report #{native_path} absent") unless File.file?(native_path)
+    aggregate = parse_json(aggregate_path, "aggregate #{label}")
+    aggregate_candidate = aggregate["candidate"]
+    unless aggregate_candidate.is_a?(Hash)
+      fail!("target #{label} aggregate candidate block missing")
+    end
+    expected_candidate = {
+      "tarball_sha256" => tar_sha_before,
+      "binary_sha256" => info["binary_sha256"],
+      "source_tree_sha256" => info["source_tree_sha256"],
+      "artifact_source_git_commit" => source_commit,
+      "version" => version,
+      "platform_system" => spec["system"],
+      "platform_machine" => spec["machine"],
+      "pins" => pins
+    }
+    unless aggregate_candidate == expected_candidate
+      differing = expected_candidate.keys.reject { |k| aggregate_candidate[k] == expected_candidate[k] }
+      fail!("target #{label} aggregate candidate identity mismatch on #{differing.sort.join(', ')} — cross-candidate evidence")
+    end
+
+    {
+      "label" => label,
+      "artifact_path" => artifact,
+      "artifact_name" => expected_name,
+      "tarball_sha256" => tar_sha_before,
+      "tarball_bytes" => tar_bytes_before,
+      "binary_sha256" => info["binary_sha256"],
+      "binary_bytes" => info["binary_bytes"],
+      "source_tree_sha256" => info["source_tree_sha256"],
+      "build_command" => info["build_command"],
+      "candidate_path" => candidate_path,
+      "candidate_sha256" => candidate_sha,
+      "verification_path" => verification_path,
+      "verification_sha256" => verification_sha,
+      "aggregate_path" => aggregate_path,
+      "aggregate_sha256" => sha256_file(aggregate_path),
+      "native_report_path" => native_path,
+      "native_report_sha256" => sha256_file(native_path)
+    }
+  end
+
+  def validate_readiness!(readiness_path, computed, targets_info, inventory_path, repo_tree, source_commit)
+    doc = parse_json(readiness_path, "M3 readiness report")
+    {
+      "schema" => computed["schema"],
+      "kind" => computed["kind"],
+      "status" => computed["status"],
+      "verdict" => computed["verdict"],
+      "version" => computed["version"],
+      "source_tree_sha256" => computed["source_tree_sha256"],
+      "pins" => computed["pins"],
+      "required_targets" => computed["required_targets"],
+      "artifact_source_git_commit" => computed["artifact_source_git_commit"],
+      "repo_git_commit" => computed["repo_git_commit"],
+      "targets" => computed["targets"],
+      "checks" => computed["checks"],
+      "findings" => computed["findings"]
+    }.each do |key, want|
+      unless doc[key] == want
+        fail!("M3 readiness report #{key} does not match recomputed M3 gate evidence — stale/substituted report")
+      end
+    end
+    unless doc["status"] == "PASS" && doc["verdict"] == "PASS"
+      fail!("M3 readiness report is not PASS")
+    end
+    unless doc["artifact_source_git_commit"] == source_commit && doc["repo_git_commit"] == source_commit
+      fail!("M3 readiness report commit mismatch: artifact #{doc['artifact_source_git_commit'].inspect}, repo #{doc['repo_git_commit'].inspect}, expected #{source_commit}")
+    end
+    unless doc["source_tree_sha256"] == repo_tree
+      fail!("M3 readiness report source tree mismatch")
+    end
+    inv = doc["inventory"]
+    unless inv.is_a?(Hash) && inv["sha256"] == sha256_file(inventory_path)
+      fail!("M3 readiness report inventory sha256 does not match supplied inventory")
+    end
+    arts = doc["artifacts"]
+    unless arts.is_a?(Hash) && arts.keys.sort == TARGET_ORDER.sort
+      fail!("M3 readiness report artifacts must cover both required targets")
+    end
+    TARGET_ORDER.each do |label|
+      info = targets_info.fetch(label)
+      expected_art = {
+        "aggregate" => { "sha256" => info["aggregate_sha256"] },
+        "native_report" => { "sha256" => info["native_report_sha256"] }
+      }
+      block = arts[label]
+      unless block.is_a?(Hash) && block["aggregate"].is_a?(Hash) && block["native_report"].is_a?(Hash)
+        fail!("M3 readiness report artifacts.#{label} malformed")
+      end
+      unless block["aggregate"]["sha256"] == expected_art["aggregate"]["sha256"]
+        fail!("M3 readiness report aggregate digest for #{label} does not match supplied aggregate")
+      end
+      unless block["native_report"]["sha256"] == expected_art["native_report"]["sha256"]
+        fail!("M3 readiness report native report digest for #{label} does not match supplied native report")
+      end
+    end
+    doc
+  end
+
+  def verify_staged_staging(staging, manifest_doc)
+    manifest_path = File.join(staging, "release-manifest.json")
+    fail!("staged release manifest absent: #{manifest_path}") unless File.file?(manifest_path)
+    parsed = parse_json(manifest_path, "release manifest")
+    unless parsed == manifest_doc
+      fail!("staged release manifest does not match generated manifest")
+    end
+    checksums_path = File.join(staging, "SHA256SUMS")
+    fail!("staged SHA256SUMS absent") unless File.file?(checksums_path)
+    listed = {}
+    File.readlines(checksums_path, chomp: true).each do |line|
+      next if line.empty?
+      match = line.match(/\A([0-9a-f]{64})  (.+)\z/)
+      fail!("malformed SHA256SUMS line: #{line.inspect}") unless match
+      name = match[2]
+      fail!("duplicate SHA256SUMS entry #{name}") if listed.key?(name)
+      path = File.join(staging, name)
+      fail!("SHA256SUMS entry #{name} absent from staging") unless File.file?(path)
+      actual = sha256_file(path)
+      unless actual == match[1]
+        fail!("SHA256SUMS mismatch for #{name}: expected #{match[1]} actual #{actual}")
+      end
+      listed[name] = actual
+    end
+    manifest_assets = manifest_doc["assets"]
+    unless manifest_assets.is_a?(Array)
+      fail!("release manifest assets must be an array")
+    end
+    expected_names = manifest_assets.map { |a| a["name"] }.sort
+    unless listed.keys.sort == expected_names
+      fail!("SHA256SUMS entries #{listed.keys.sort.inspect} != manifest assets #{expected_names.inspect}")
+    end
+    manifest_assets.each do |asset|
+      name = asset["name"]
+      path = File.join(staging, name)
+      fail!("manifest asset #{name} absent from staging") unless File.file?(path)
+      unless sha256_file(path) == asset["sha256"] && File.size(path) == asset["bytes"]
+        fail!("manifest asset #{name} digest/bytes mismatch in staging")
+      end
+    end
+    expected_files = (expected_names + ["SHA256SUMS", "release-manifest.json"]).sort
+    actual_files = Dir.glob(File.join(staging, "**", "*"), File::FNM_DOTMATCH)
+                    .select { |p| (File.lstat(p).file? rescue false) }
+                    .map { |p| p.delete_prefix("#{staging}/") }
+                    .sort
+    unless actual_files == expected_files
+      fail!("unexpected/missing staged file(s): expected #{expected_files.inspect}, found #{actual_files.inspect}")
+    end
+    parsed
+  end
+
+  def promote(opts)
+    staging_abs = File.expand_path(opts.fetch(:staging))
+    root = File.expand_path(opts.fetch(:repo))
+    version = opts.fetch(:version)
+    tag = opts.fetch(:tag)
+    source_commit = opts.fetch(:source_commit)
+    mode = opts.fetch(:mode)
+    fail!("mode #{mode.inspect} is not one of #{MODES.inspect}") unless MODES.include?(mode)
+
+    inputs = ReleaseBuild.validate_common_inputs(
+      repo: root, version: version, tag: tag,
+      source_commit: source_commit, require_tag: opts[:require_tag] || false
+    )
+    pins = inputs["pins"]
+    pins_path = File.join(root, "docs", "pins", "toolchain.json")
+    repo_tree = M3Readiness.source_tree_digest(root)
+    inventory_path = File.expand_path(opts.fetch(:inventory))
+    fail!("inventory #{inventory_path} absent") unless File.file?(inventory_path)
+    readiness_path = File.expand_path(opts.fetch(:readiness))
+    fail!("M3 readiness report #{readiness_path} absent") unless File.file?(readiness_path)
+
+    maps = %i[artifact candidate verification aggregate native_report]
+    target_inputs = {}
+    TARGET_ORDER.each do |label|
+      target_inputs[label] = {}
+      maps.each do |kind|
+        supplied = opts.fetch(kind)
+        fail!("missing required target #{label} for --#{kind.to_s.tr('_', '-')}") unless supplied.key?(label)
+        target_inputs[label][kind] = supplied[label]
+      end
+    end
+    known = TARGET_ORDER
+    maps.each do |kind|
+      unknown = opts.fetch(kind).keys - known
+      unless unknown.empty?
+        fail!("unknown target label(s) for --#{kind.to_s.tr('_', '-')}: #{unknown.sort.join(', ')} (expected #{TARGET_ORDER.join(', ')})")
+      end
+    end
+
+    targets_info = {}
+    TARGET_ORDER.each do |label|
+      paths = target_inputs[label]
+      targets_info[label] = validate_pair!(
+        label, TARGETS[label], paths,
+        repo: root, version: version, source_commit: source_commit,
+        pins: pins, pins_path: pins_path, repo_tree: repo_tree
+      )
+    end
+
+    gate_targets = {}
+    TARGET_ORDER.each do |label|
+      gate_targets[label] = {
+        aggregate: targets_info[label]["aggregate_path"],
+        native_report: targets_info[label]["native_report_path"]
+      }
+    end
+    begin
+      joined = M3Readiness.validate(
+        { repo: root, inventory: inventory_path, targets: gate_targets },
+        require_mode: true
+      )
+    rescue M3Readiness::Error, DistEvidence::Error, DistCandidate::Error => e
+      fail!("M3 readiness revalidation failed: #{e.message}")
+    end
+    unless joined[:status] == "PASS" && joined[:report].is_a?(Hash)
+      fail!("M3 readiness revalidation did not PASS (status #{joined[:status].inspect})")
+    end
+    computed = joined[:report]
+    readiness_doc = validate_readiness!(readiness_path, computed, targets_info,
+                                        inventory_path, repo_tree, source_commit)
+
+    notice_paths = check_approved_source_notices(root)
+    release_notes_path = resolve_release_notes(root, tag, mode, opts[:release_notes])
+
+    staging_parent = File.dirname(staging_abs)
+    FileUtils.mkdir_p(staging_parent)
+    tmp = "#{staging_abs}.tmp.#{Process.pid}"
+    FileUtils.rm_rf(tmp)
+    FileUtils.mkdir_p(tmp)
+    done = false
+    begin
+      assets = []
+      TARGET_ORDER.each do |label|
+        info = targets_info[label]
+        dest = File.join(tmp, info["artifact_name"])
+        FileUtils.cp(info["artifact_path"], dest)
+        File.chmod(0o644, dest)
+        unless sha256_file(dest) == info["tarball_sha256"] && File.size(dest) == info["tarball_bytes"]
+          fail!("copied artifact #{info['artifact_name']} no longer matches verified bytes")
+        end
+        assets << {
+          "name" => info["artifact_name"],
+          "sha256" => info["tarball_sha256"],
+          "bytes" => info["tarball_bytes"],
+          "kind" => "archive"
+        }
+      end
+
+      notice_paths.each do |rel|
+        src = File.join(root, rel)
+        fail!("approved notice #{rel} absent") unless File.file?(src)
+        dest = File.join(tmp, rel)
+        FileUtils.mkdir_p(File.dirname(dest))
+        FileUtils.cp(src, dest)
+        File.chmod(0o644, dest)
+        sha = sha256_file(src)
+        unless sha256_file(dest) == sha
+          fail!("copied notice #{rel} digest mismatch")
+        end
+        assets << { "name" => rel, "sha256" => sha, "bytes" => File.size(src), "kind" => "notice" }
+      end
+
+      release_notes_asset = nil
+      if release_notes_path
+        dest = File.join(tmp, "RELEASE_NOTES.md")
+        FileUtils.cp(release_notes_path, dest)
+        File.chmod(0o644, dest)
+        sha = sha256_file(dest)
+        assets << {
+          "name" => "RELEASE_NOTES.md",
+          "sha256" => sha,
+          "bytes" => File.size(dest),
+          "kind" => "release-notes"
+        }
+        release_notes_asset = {
+          "name" => "RELEASE_NOTES.md",
+          "sha256" => sha,
+          "bytes" => File.size(dest)
+        }
+      end
+
+      assets = assets.sort_by { |a| a["name"] }
+      checksums_text = assets.map { |a| "#{a['sha256']}  #{a['name']}\n" }.join
+      checksums_path = File.join(tmp, "SHA256SUMS")
+      File.write(checksums_path, checksums_text)
+      File.chmod(0o644, checksums_path)
+      checksums_asset = {
+        "name" => "SHA256SUMS",
+        "sha256" => sha256_file(checksums_path),
+        "bytes" => File.size(checksums_path)
+      }
+
+      target_manifest = {}
+      TARGET_ORDER.each do |label|
+        info = targets_info[label]
+        spec = TARGETS[label]
+        target_manifest[label] = {
+          "platform" => { "system" => spec["system"], "machine" => spec["machine"] },
+          "artifact" => {
+            "name" => info["artifact_name"],
+            "sha256" => info["tarball_sha256"],
+            "bytes" => info["tarball_bytes"],
+            "binary_sha256" => info["binary_sha256"],
+            "binary_bytes" => info["binary_bytes"]
+          },
+          "build_command" => info["build_command"],
+          "candidate_manifest_sha256" => info["candidate_sha256"],
+          "verification_manifest_sha256" => info["verification_sha256"],
+          "aggregate_sha256" => info["aggregate_sha256"],
+          "native_report_sha256" => info["native_report_sha256"]
+        }
+      end
+      manifest_doc = {
+        "schema" => MANIFEST_SCHEMA,
+        "kind" => "release-staging",
+        "mode" => mode,
+        "version" => version,
+        "tag" => tag,
+        "source_git_commit" => source_commit,
+        "source_tree_sha256" => repo_tree,
+        "pins" => pins,
+        "required_targets" => TARGET_ORDER,
+        "targets" => target_manifest,
+        "readiness" => { "sha256" => sha256_file(readiness_path) },
+        "inventory" => { "sha256" => sha256_file(inventory_path) },
+        "assets" => assets,
+        "checksums" => checksums_asset,
+        "release_notes" => release_notes_asset,
+        "approved_notices" => notice_paths
+      }
+      manifest_path = File.join(tmp, "release-manifest.json")
+      File.write(manifest_path, JSON.pretty_generate(manifest_doc) + "\n")
+      File.chmod(0o644, manifest_path)
+      verify_staged_staging(tmp, manifest_doc)
+
+      fail!("staging path #{staging_abs} unexpectedly exists") if File.exist?(staging_abs)
+      File.rename(tmp, staging_abs)
+      done = true
+      {
+        "staging" => staging_abs,
+        "manifest" => manifest_doc,
+        "readiness" => readiness_doc
+      }
+    ensure
+      FileUtils.rm_rf(tmp) unless done
+      FileUtils.rm_rf(staging_abs) unless done
+    end
+  end
+
+  def parse_args(argv)
+    opts = {
+      repo: File.expand_path("..", __dir__),
+      version: nil, tag: nil, source_commit: nil,
+      mode: "dry-run", readiness: nil, inventory: nil,
+      release_notes: nil, staging: nil, require_tag: false,
+      artifact: {}, candidate: {}, verification: {},
+      aggregate: {}, native_report: {}
+    }
+    repeated = %i[artifact candidate verification aggregate native_report]
+    value_flags = {
+      "--repo" => :repo, "--version" => :version, "--tag" => :tag,
+      "--source-commit" => :source_commit, "--mode" => :mode,
+      "--readiness" => :readiness, "--inventory" => :inventory,
+      "--release-notes" => :release_notes, "--staging" => :staging
+    }
+    target_flags = {
+      "--artifact" => :artifact, "--candidate" => :candidate,
+      "--verification" => :verification, "--aggregate" => :aggregate,
+      "--native-report" => :native_report
+    }
+    i = 0
+    while i < argv.length
+      arg = argv[i]
+      if arg == "--require-tag"
+        opts[:require_tag] = true
+        i += 1
+      elsif value_flags.key?(arg)
+        value = argv[i + 1]
+        if value.nil? || value.empty? || value.start_with?("--")
+          raise ArgumentError, "#{arg} requires a value"
+        end
+        opts[value_flags[arg]] = value
+        i += 2
+      elsif target_flags.key?(arg)
+        spec = argv[i + 1]
+        if spec.nil? || spec.empty? || spec.start_with?("--")
+          raise ArgumentError, "#{arg} requires TARGET=PATH"
+        end
+        label, path = spec.split("=", 2)
+        if label.to_s.empty? || path.to_s.empty?
+          raise ArgumentError, "#{arg} expects TARGET=PATH: #{spec}"
+        end
+        key = target_flags[arg]
+        if repeated.include?(key) && opts[key].key?(label)
+          raise ArgumentError, "duplicate #{arg} for target #{label}"
+        end
+        opts[key][label] = path
+        i += 2
+      else
+        raise ArgumentError, "unknown argument #{arg}"
+      end
+    end
+    opts
+  end
+
+  def clear_staging_from_argv(argv)
+    i = 0
+    while i < argv.length
+      if argv[i] == "--staging" && argv[i + 1] && !argv[i + 1].start_with?("--")
+        FileUtils.rm_rf(File.expand_path(argv[i + 1]))
+        i += 2
+      else
+        i += 1
+      end
+    end
+  end
+
+  def run_cli(argv)
+    clear_staging_from_argv(argv)
+    opts = parse_args(argv)
+    %i[version tag source_commit staging].each do |key|
+      raise ArgumentError, "--#{key.to_s.tr('_', '-')} is required" if opts[key].nil?
+    end
+    opts[:readiness] = nil if opts[:readiness] == ""
+    raise ArgumentError, "--readiness is required" if opts[:readiness].nil?
+    opts[:inventory] ||= File.join(opts[:repo], "docs/results/2026-12-23-m3-readiness/evidence-inventory.json")
+    result = promote(opts)
+    m = result["manifest"]
+    puts "release-promote: PASS (mode #{m['mode']}, #{m['tag']} @ #{m['source_git_commit'][0, 12]}, #{m['targets'].size} targets, staging #{result['staging']})"
+    0
+  rescue ArgumentError => e
+    warn "release-promote: FAIL - #{e.message}"
+    2
+  rescue Error, DistCandidate::Error, DistEvidence::Error, M3Readiness::Error => e
+    warn "release-promote: FAIL - #{e.message}"
+    1
+  end
+end
+
+if __FILE__ == $PROGRAM_NAME
+  exit ReleasePromote.run_cli(ARGV.dup)
+end

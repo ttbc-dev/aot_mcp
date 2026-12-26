@@ -21,31 +21,65 @@ permissions:
 
 jobs:
   scaffold:
+    timeout-minutes: 15
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
-        # CI runner policy (see CONTRIBUTING.md): this repository is
-        # private, so Blacksmith runners are preferred. Platforms or
-        # architectures Blacksmith does not serve fall back to standard
-        # GitHub-hosted runners. On publication (M4) the workflow moves
-        # back to standard GitHub-hosted runners.
-        os: [blacksmith-2vcpu-ubuntu-2404, blacksmith-6vcpu-macos-15]
-        # Both M1 supported series (#23/#31), exact patches as of
-        # 2026-12-17 (docs/pins/toolchain.json). If a runner cannot
-        # resolve an exact patch, select the series instead and let the
-        # `ruby -v` step record what actually ran — exact equality is
-        # never silently claimed (cruby.ci_divergence in the pins file).
-        ruby: ["3.4.13", "4.0.10"]
+        # Public repository runner policy (CONTRIBUTING.md): standard
+        # GitHub-hosted runners for the actual required architectures —
+        # ubuntu-24.04 is x86_64 and macos-15 is arm64 (verified by the
+        # explicit uname step below, never assumed from the label).
+        # Every matrix entry pairs the runner label with its expected
+        # architecture and both supported CRuby series (#23/#31).
+        include:
+          - os: ubuntu-24.04
+            system: Linux
+            machine: x86_64
+            ruby: "3.4.13"
+          - os: ubuntu-24.04
+            system: Linux
+            machine: x86_64
+            ruby: "4.0.10"
+          - os: macos-15
+            system: Darwin
+            machine: arm64
+            ruby: "3.4.13"
+          - os: macos-15
+            system: Darwin
+            machine: arm64
+            ruby: "4.0.10"
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: ruby/setup-ruby@v1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Verify and record runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "${{ matrix.system }}" || {
+            echo "runner architecture mismatch: system $actual_system != ${{ matrix.system }}" >&2
+            exit 1
+          }
+          test "$actual_machine" = "${{ matrix.machine }}" || {
+            echo "runner architecture mismatch: machine $actual_machine != ${{ matrix.machine }}" >&2
+            exit 1
+          }
+          echo "runner=${{ matrix.os }} system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
         with:
           ruby-version: ${{ matrix.ruby }}
+          # No dependency cache: cache identity cannot drift or mix
+          # across PRs (zero runtime dependencies, empty Gemfile).
+          bundler-cache: false
       - run: ruby -v
       - run: ruby tools/check.rb
 
 # This workflow stays a cheap CRuby scaffold gate: the pinned-Spinel
 # native legs (dist, toolchain repros, product tests) live in
 # native.yml at main-push/manual triggers per the #21 spend policy.
-# This workflow makes no native or MCP-protocol claim.
+# This workflow makes no native or MCP-protocol claim. Public test gates
+# use no repository secrets and untrusted pull requests only receive a
+# read token with persisted credentials disabled.

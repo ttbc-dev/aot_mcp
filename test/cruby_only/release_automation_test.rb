@@ -1,0 +1,1069 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# M4-F (#72) public CI runner policy and release automation controls.
+# Plain-Ruby assertions over:
+#   - the active workflow configuration (standard GitHub-hosted runners
+#     for actual target architectures, least privilege, pinned actions,
+#     bounded timeouts, untrusted PR isolation, no secrets, separated
+#     release build/promotion/publish authority);
+#   - tools/release_build.rb candidate manifest build and input gates;
+#   - tools/release_promote.rb fail-closed promotion against fabricated
+#     two-target candidate artifacts/evidence (no toolchain or network);
+#   - tools/release_publish.rb authorization/staging gates with a fake
+#     gh executable (never publishing anything).
+# Prints "release_automation_test: PASS" only when every control holds.
+
+require "digest"
+require "fileutils"
+require "json"
+require "open3"
+require "rbconfig"
+require "tmpdir"
+require "yaml"
+require_relative "../../tools/release_build"
+require_relative "../../tools/release_promote"
+require_relative "../../tools/release_publish"
+require_relative "../../tools/m3_readiness_gate"
+require_relative "../../tools/dist_candidate_check"
+require_relative "../../tools/test_discovery"
+
+Encoding.default_external = Encoding::UTF_8
+
+TEST_ROOT = File.expand_path("../..", __dir__)
+RUBY_BIN = RbConfig.ruby
+FAILED = []
+ALLOWED_RUNNERS = %w[ubuntu-24.04 macos-15].freeze
+ALLOWED_ACTIONS = %w[
+  actions/checkout actions/setup-node actions/upload-artifact
+  actions/download-artifact ruby/setup-ruby
+].freeze
+
+def report(name, ok, detail = nil)
+  puts format("  %s %s%s", ok ? "ok  " : "FAIL", name, detail && !ok ? " — #{detail}" : "")
+  FAILED << name unless ok
+end
+
+def sha256_file(path)
+  Digest::SHA256.file(path).hexdigest
+end
+
+def sha256_text(text)
+  Digest::SHA256.hexdigest(text)
+end
+
+def write_json(path, doc)
+  FileUtils.mkdir_p(File.dirname(path))
+  File.write(path, JSON.pretty_generate(doc) + "\n")
+  path
+end
+
+def run_tool(script, *args, env: {}, chdir: TEST_ROOT)
+  Open3.capture3({ "RUBY" => RUBY_BIN }.merge(env),
+                 RUBY_BIN, File.join(TEST_ROOT, script), *args, chdir: chdir)
+end
+
+def git_run(repo, *args)
+  Open3.capture3("git", "-C", repo, "-c", "user.email=t@example.com",
+                 "-c", "user.name=t", "-c", "commit.gpgsign=false", *args)
+end
+
+# ---------------------------------------------------------------------
+# 1. Workflow configuration and public runner policy
+# ---------------------------------------------------------------------
+
+puts "== workflow configuration (issue #72) =="
+workflow_dir = File.join(TEST_ROOT, ".github/workflows")
+workflow_paths = Dir.glob(File.join(workflow_dir, "*.yml")).sort
+workflow_texts = workflow_paths.to_h { |p| [File.basename(p), File.read(p)] }
+workflow_docs = {}
+workflow_paths.each do |path|
+  name = File.basename(path)
+  begin
+    doc = YAML.safe_load(File.read(path), aliases: true)
+    workflow_docs[name] = doc.is_a?(Hash) ? doc : nil
+  rescue Psych::SyntaxError => e
+    workflow_docs[name] = nil
+    report("workflow #{name} parses as YAML", false, e.message.lines.first&.strip)
+  end
+end
+report("active workflows parse as YAML objects",
+       workflow_paths.size == 3 && workflow_docs.values.all? { |d| d.is_a?(Hash) },
+       workflow_paths.map { |p| File.basename(p) }.join(", "))
+
+report("active workflows contain no Blacksmith runner references",
+       workflow_texts.values.none? { |t| t.downcase.include?("blacksmith") })
+report("active workflows use no self-hosted or larger macOS runner labels",
+       workflow_texts.values.none? { |t| t.match?(/self-hosted|macos-15-large|macos-15-xlarge|macos-15-intel/i) })
+report("untrusted PR triggers avoid pull_request_target",
+       workflow_texts.values.none? { |t| t.include?("pull_request_target") })
+report("workflows require no repository secrets",
+       workflow_texts.values.none? { |t| t.match?(/\$\{\{\s*secrets\./) })
+report("workflows do not continue failed jobs silently",
+       workflow_texts.values.none? { |t| t.include?("continue-on-error") })
+
+runs_on_values = []
+action_refs = []
+workflow_docs.each_value do |doc|
+  next unless doc.is_a?(Hash)
+  jobs = doc["jobs"]
+  next unless jobs.is_a?(Hash)
+  jobs.each_value do |job|
+    next unless job.is_a?(Hash)
+    runs_on_values << job["runs-on"]
+    Array(job["steps"]).each do |step|
+      next unless step.is_a?(Hash)
+      action_refs << step["uses"] if step.key?("uses")
+    end
+  end
+end
+runner_values = workflow_texts.values.flat_map { |t| t.scan(/^\s*(?:runner|os):\s*['"]?([A-Za-z0-9_.-]+)['"]?\s*$/).flatten }
+all_runner_labels = (runs_on_values + runner_values).uniq
+report("all runner labels are standard GitHub-hosted targets for required architectures",
+       all_runner_labels.all? do |label|
+         ALLOWED_RUNNERS.include?(label) || label.to_s.match?(/\A\$\{\{\s*matrix\.(?:runner|os)\s*\}\}\z/)
+       end &&
+       runner_values.uniq.sort == %w[macos-15 ubuntu-24.04] &&
+       runner_values.size >= 4,
+       "runs-on=#{runs_on_values.uniq.inspect} runners=#{runner_values.uniq.inspect}")
+
+report("all workflow actions are pinned to full reviewed commit SHAs",
+       !action_refs.empty? &&
+       action_refs.all? { |ref| ref.is_a?(String) && ref.match?(/\A([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)@[0-9a-f]{40}\z/) } &&
+       action_refs.all? { |ref| ALLOWED_ACTIONS.include?(ref.split("@", 2).first) },
+       action_refs.uniq.join(", "))
+
+workflow_docs.each do |name, doc|
+  next unless doc.is_a?(Hash)
+  top_perms = doc["permissions"]
+  jobs = doc["jobs"]
+  next unless jobs.is_a?(Hash)
+  report("workflow #{name} declares top-level contents: read",
+         top_perms == { "contents" => "read" }, top_perms.inspect)
+  jobs.each do |job_name, job|
+    next unless job.is_a?(Hash)
+    timeout = job["timeout-minutes"]
+    report("workflow #{name} job #{job_name} has bounded timeout-minutes",
+           timeout.is_a?(Integer) && timeout.positive? && timeout <= 180, timeout.inspect)
+    effective = job["permissions"] || top_perms
+    expected = (name == "release.yml" && job_name == "publish-draft") ?
+      { "contents" => "write" } : { "contents" => "read" }
+    report("workflow #{name} job #{job_name} has least-privilege permissions #{expected.inspect}",
+           effective == expected, effective.inspect)
+  end
+end
+
+workflow_docs.each do |name, doc|
+  next unless doc.is_a?(Hash)
+  steps = (doc["jobs"] || {}).values.flat_map { |j| j.is_a?(Hash) ? Array(j["steps"]) : [] }
+  checkout_steps = steps.select { |s| s.is_a?(Hash) && s["uses"].to_s.start_with?("actions/checkout@") }
+  report("workflow #{name} checkout steps disable persisted credentials",
+         !checkout_steps.empty? &&
+         checkout_steps.all? { |s| s.dig("with", "persist-credentials") == false })
+  ruby_steps = steps.select { |s| s.is_a?(Hash) && s["uses"].to_s.start_with?("ruby/setup-ruby@") }
+  report("workflow #{name} ruby setup steps disable bundler cache",
+         !ruby_steps.empty? &&
+         ruby_steps.all? { |s| s.dig("with", "bundler-cache") == false })
+  node_steps = steps.select { |s| s.is_a?(Hash) && s["uses"].to_s.start_with?("actions/setup-node@") }
+  report("workflow #{name} node setup steps configure no dependency cache",
+         node_steps.all? { |s| s.dig("with").nil? || !s.dig("with").key?("cache") })
+end
+
+report("all workflows record actual architecture via uname assertions",
+       workflow_texts.values.all? do |t|
+         t.include?("uname -s") && t.include?("uname -m") &&
+         t.include?("architecture mismatch")
+       end)
+report("workflows configure no dependency cache action",
+       workflow_texts.values.none? { |t| t.include?("actions/cache@") || t.match?(/^\s*cache:/) })
+
+scaffold_doc = workflow_docs["scaffold.yml"] || {}
+scaffold_on = scaffold_doc["on"] || scaffold_doc[true]
+scaffold_jobs = scaffold_doc["jobs"] || {}
+scaffold_matrix = scaffold_jobs.dig("scaffold", "strategy", "matrix", "include") || []
+scaffold_legs = scaffold_matrix.map { |e| [e["os"], e["ruby"]] }.sort
+report("scaffold preserves CRuby 3.4.13/4.0.10 x both standard runner targets",
+       scaffold_legs == [
+         ["macos-15", "3.4.13"], ["macos-15", "4.0.10"],
+         ["ubuntu-24.04", "3.4.13"], ["ubuntu-24.04", "4.0.10"]
+       ],
+       scaffold_legs.inspect)
+report("scaffold preserves push-main/pull_request triggers and head-SHA dedup",
+       scaffold_on.is_a?(Hash) && scaffold_on.key?("pull_request") &&
+       scaffold_on.dig("push", "branches") == ["main"] &&
+       scaffold_doc["concurrency"].to_s.include?("github.event.pull_request.head.sha || github.sha"))
+
+native_doc = workflow_docs["native.yml"] || {}
+native_on = native_doc["on"] || native_doc[true]
+native_jobs = native_doc["jobs"] || {}
+native_matrix = native_jobs.dig("native", "strategy", "matrix", "include") || []
+native_targets = native_matrix.map { |e| [e["target"], e["os"], e["system"], e["machine"]] }.sort
+report("native preserves #21 main/manual spend policy and two required target legs",
+       native_on.is_a?(Hash) &&
+       native_on.key?("workflow_dispatch") &&
+       native_on.dig("push", "branches") == ["main"] &&
+       native_on.dig("push", "paths-ignore") == ["docs/**"] &&
+       native_targets == [
+         ["darwin-arm64", "macos-15", "Darwin", "arm64"],
+         ["linux-x86_64", "ubuntu-24.04", "Linux", "x86_64"]
+       ],
+       native_targets.inspect)
+report("native preserves head-SHA concurrency dedup",
+       native_doc["concurrency"].to_s.include?("github.event.pull_request.head.sha || github.sha"))
+native_text = workflow_texts["native.yml"]
+report("native records architecture, pins, source and candidate digests",
+       native_text.include?("leg-identity.json") &&
+       native_text.include?("spinel_pin.sh --commit") &&
+       native_text.include?("tools/dist_name.sh") &&
+       native_text.include?("\"system\"") && native_text.include?("\"machine\"") &&
+       native_text.include?("\"source_git_commit\"") &&
+       native_text.include?("\"sha256\"") && native_text.include?("\"binary_sha256\""))
+report("native may not run on pull requests and uses no pull_request trigger",
+       native_on.is_a?(Hash) && !native_on.key?("pull_request"))
+report("native m3-readiness joins both new target artifact names",
+       native_text.include?("cross-platform-darwin-arm64") &&
+       native_text.include?("cross-platform-linux-x86_64") &&
+       native_text.scan(/cross-platform-\$\{\{\s*matrix\.target\s*\}\}/).size >= 1)
+
+release_doc = workflow_docs["release.yml"] || {}
+release_on = release_doc["on"] || release_doc[true]
+release_jobs = release_doc["jobs"] || {}
+release_text = workflow_texts["release.yml"]
+report("release workflow is dispatch-only (no push/PR trigger)",
+       release_on.is_a?(Hash) && release_on.keys == ["workflow_dispatch"] &&
+       !release_doc.key?("pull_request") && !release_doc.key?("push"))
+inputs = release_on.is_a?(Hash) ? release_on.dig("workflow_dispatch", "inputs") || {} : {}
+mode_input = inputs["mode"] || {}
+report("release dispatch requires exact version/tag/source commit and dry-run default",
+       %w[version tag source_commit mode].all? { |k| inputs[k].is_a?(Hash) && inputs[k]["required"] == true } &&
+       mode_input["default"] == "dry-run" &&
+       (mode_input["options"] || []) == %w[dry-run release-draft] &&
+       inputs.key?("authorization"))
+report("release separates build/verify/promotion (read) from draft publication (write)",
+       release_jobs.dig("build", "permissions") == { "contents" => "read" } &&
+       release_jobs.dig("verify", "permissions") == { "contents" => "read" } &&
+       release_jobs.dig("readiness", "permissions") == { "contents" => "read" } &&
+       release_jobs.dig("promote", "permissions") == { "contents" => "read" } &&
+       release_jobs.dig("publish-draft", "permissions") == { "contents" => "write" } &&
+       release_jobs.dig("publish-draft", "environment") == "release")
+report("release promotion depends on preflight/build/verify/readiness without always()",
+       (release_jobs.dig("promote", "needs") || []).sort ==
+         %w[preflight build verify readiness].sort &&
+       release_jobs.dig("promote", "if").nil?)
+report("release draft publication is gated by explicit authorization and promoted staging",
+       (release_jobs.dig("publish-draft", "needs") || []).sort == %w[preflight promote].sort &&
+       release_jobs.dig("publish-draft", "if").to_s.include?("inputs.mode == 'release-draft'") &&
+       release_jobs.dig("publish-draft", "if").to_s.include?("inputs.authorization != ''") &&
+       release_text.include?("tools/release_publish.rb") &&
+       release_text.include?("--execute"))
+report("release pipeline implements separated build/verify/promote tools with no registry publish",
+       release_text.include?("tools/release_build.rb") &&
+       release_text.include?("tools/release_promote.rb") &&
+       release_text.include?("m3_readiness_gate.rb") &&
+       release_text.include?("release-staging") &&
+       release_text.include?("--draft") == false &&
+       !release_text.match?(/rubygems|npm publish|gem push|docker push/i))
+
+# ---------------------------------------------------------------------
+# 2. Fixture helpers for release build/promote/publish controls
+# ---------------------------------------------------------------------
+
+def copy_legal_files(repo)
+  %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md README.dist.txt].each do |rel|
+    FileUtils.cp(File.join(TEST_ROOT, rel), File.join(repo, rel))
+  end
+  FileUtils.mkdir_p(File.join(repo, "licenses"))
+  Dir.glob(File.join(TEST_ROOT, "licenses/*.txt")).sort.each do |src|
+    FileUtils.cp(src, File.join(repo, "licenses", File.basename(src)))
+  end
+end
+
+def create_fixture_repo(dir, version: "0.0.0", tag: "v0.0.0")
+  repo = File.join(dir, "repo")
+  FileUtils.mkdir_p(File.join(repo, "lib/ruby_mcp"))
+  FileUtils.mkdir_p(File.join(repo, "examples/stdio_server/tools"))
+  FileUtils.mkdir_p(File.join(repo, "test"))
+  FileUtils.mkdir_p(File.join(repo, "docs/pins"))
+  FileUtils.mkdir_p(File.join(repo, "docs/release-notes"))
+  File.write(File.join(repo, "lib/ruby_mcp/version.rb"),
+             "module RubyMCP\n  VERSION = \"#{version}\"\nend\n")
+  File.write(File.join(repo, "lib/ruby_mcp.rb"), "# fixture library\n")
+  File.write(File.join(repo, "lib/ruby_mcp/helper.rb"), "# fixture helper\n")
+  File.write(File.join(repo, "examples/stdio_server.rb"), "# fixture server\n")
+  File.write(File.join(repo, "examples/stdio_server/tools/echo_tool.rb"), "# fixture tool\n")
+  File.write(File.join(repo, "examples/stdio_server/session.jsonl"), "{\"fixture\":true}\n")
+  File.write(File.join(repo, "test/a_test.rb"), "# fixture test\n")
+  File.write(File.join(repo, "test/b_test.rb"), "# fixture test\n")
+  FileUtils.cp(File.join(TEST_ROOT, "docs/pins/toolchain.json"),
+               File.join(repo, "docs/pins/toolchain.json"))
+  copy_legal_files(repo)
+  File.write(File.join(repo, "docs/release-notes", "#{tag}.md"),
+             "# Release notes #{tag}\n\nFixture release notes.\n")
+  _, e1, s1 = git_run(repo, "init", "-q")
+  raise "fixture git init failed: #{e1}" unless s1.success?
+  _, e2, s2 = git_run(repo, "add", "-A")
+  raise "fixture git add failed: #{e2}" unless s2.success?
+  _, e3, s3 = git_run(repo, "commit", "-q", "-m", "fixture files")
+  raise "fixture first commit failed: #{e3}" unless s3.success?
+  parent, _, sp = git_run(repo, "rev-parse", "HEAD")
+  raise "fixture first rev-parse failed" unless sp.success?
+  _, e4, s4 = git_run(repo, "commit", "--allow-empty", "-q", "-m", "reviewed candidate")
+  raise "fixture reviewed commit failed: #{e4}" unless s4.success?
+  commit, _, sc = git_run(repo, "rev-parse", "HEAD")
+  raise "fixture second rev-parse failed" unless sc.success?
+  commit = commit.strip
+  parent = parent.strip
+  _, e5, s5 = git_run(repo, "tag", tag, commit)
+  raise "fixture tag failed: #{e5}" unless s5.success?
+  {
+    repo: repo, commit: commit, parent_commit: parent,
+    version: version, tag: tag,
+    pins: DistCandidate.expected_pins(File.join(repo, "docs/pins/toolchain.json"))
+  }
+end
+
+def build_fixture_package(info, target_label, out_dir, mutate_package: nil)
+  spec = ReleaseBuild::TARGETS[target_label]
+  version = info[:version]
+  pins = info[:pins]
+  name = "mcp-example-server-#{version}-#{spec['os']}-#{spec['arch']}"
+  parent = File.join(out_dir, "pkg-#{target_label}")
+  staging = File.join(parent, name)
+  FileUtils.mkdir_p(File.join(staging, "bin"))
+  FileUtils.mkdir_p(File.join(staging, "examples/stdio_server/tools"))
+  FileUtils.mkdir_p(File.join(staging, "licenses"))
+  FileUtils.cp_r(File.join(info[:repo], "lib/."), File.join(staging, "lib"))
+  FileUtils.cp(File.join(info[:repo], "examples/stdio_server.rb"),
+               File.join(staging, "examples/stdio_server.rb"))
+  Dir.glob(File.join(info[:repo], "examples/stdio_server/tools/*.rb")).each do |src|
+    FileUtils.cp(src, File.join(staging, "examples/stdio_server/tools", File.basename(src)))
+  end
+  FileUtils.cp(File.join(info[:repo], "examples/stdio_server/session.jsonl"),
+               File.join(staging, "examples/session.jsonl"))
+  binary = File.join(staging, "bin/mcp-example-server")
+  File.write(binary, "fake-#{target_label}-binary\n")
+  File.chmod(0o755, binary)
+  copy_legal_files(staging)
+  FileUtils.cp(File.join(TEST_ROOT, "README.dist.txt"), File.join(staging, "README.txt"))
+  bin_sha = sha256_file(binary)
+  bin_bytes = File.size(binary)
+  tree_sha = ReleaseBuild.source_tree_sha256(staging)
+  pin_commit = pins["spinel_commit"]
+  pin_ref = pins["spinel_ref"]
+  pin_short = pin_commit[0, 8]
+  file_type = target_label == "darwin-arm64" ?
+    "Mach-O 64-bit executable arm64" : "ELF 64-bit LSB executable, x86-64"
+  manifest = {
+    "schema" => "ruby-mcp-dist-manifest/1",
+    "kind" => "build",
+    "recorded_at" => "2026-12-26T00:00:00Z",
+    "artifact" => {
+      "name" => name, "version" => version,
+      "version_source" => "lib/ruby_mcp/version.rb RubyMCP::VERSION"
+    },
+    "source" => {
+      "git_commit" => info[:commit], "tree_clean" => true,
+      "server_source" => "examples/stdio_server.rb",
+      "library_sources" => "lib/**/*.rb",
+      "source_tree_sha256" => tree_sha
+    },
+    "toolchain" => {
+      "pin_ref" => pin_ref, "pin_commit" => pin_commit,
+      "resolved_bin" => "~/.local/spinel-#{pin_ref}/bin/spinel",
+      "resolved_bin_sha256" => "a" * 64,
+      "version_output" => "spinel unreleased (#{pin_short}) [fake cc]",
+      "compile_command" => "spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server"
+    },
+    "target" => { "os" => spec["os"], "arch" => spec["arch"], "file_type" => file_type },
+    "pins" => {
+      "protocol_revision" => pins["protocol_revision"],
+      "cruby_development" => pins["cruby_development"],
+      "cruby_minimum_series" => pins["cruby_minimum_series"],
+      "spinel_commit" => pin_commit
+    },
+    "binary_sha256" => bin_sha
+  }
+  write_json(File.join(staging, "manifest.json"), manifest)
+  mutate_package.call(staging) if mutate_package
+  tarball = File.join(out_dir, "#{name}.tar.gz")
+  _, terr, tst = Open3.capture3("tar", "-czf", tarball, "-C", parent, name)
+  raise "fixture tar failed: #{terr}" unless tst.success?
+  {
+    target: target_label, spec: spec, name: name, archive_name: File.basename(tarball),
+    path: tarball, bytes: File.size(tarball), tar_sha: sha256_file(tarball),
+    binary_sha: bin_sha, binary_bytes: bin_bytes,
+    tree_sha: tree_sha, manifest: manifest,
+    build_command: manifest.dig("toolchain", "compile_command")
+  }
+end
+
+def make_candidate_doc(pkg, info)
+  {
+    "schema" => DistCandidate::SCHEMA,
+    "kind" => "candidate",
+    "recorded_at" => "2026-12-26T00:00:00Z",
+    "platform" => { "system" => pkg[:spec]["system"], "machine" => pkg[:spec]["machine"] },
+    "version" => info[:version],
+    "pins" => info[:pins],
+    "build_command" => pkg[:build_command],
+    "source_git_commit" => info[:commit],
+    "artifact_source_git_commit" => info[:commit],
+    "artifact_source_tree_sha256" => pkg[:tree_sha],
+    "artifact" => {
+      "tarball" => pkg[:archive_name],
+      "tarball_sha256" => pkg[:tar_sha],
+      "tarball_bytes" => pkg[:bytes],
+      "binary_sha256" => pkg[:binary_sha],
+      "binary_bytes" => pkg[:binary_bytes]
+    }
+  }
+end
+
+def check_entries(pkg, info, status: "PASS")
+  ReleasePromote::REQUIRED_VERIFICATION_CHECKS.map do |name|
+    {
+      "name" => name,
+      "status" => status,
+      "verified_tarball_sha256" => pkg[:tar_sha],
+      "verified_binary_sha256" => pkg[:binary_sha],
+      "verified_source_tree_sha256" => pkg[:tree_sha],
+      "verified_source_git_commit" => info[:commit]
+    }
+  end
+end
+
+def make_verification_doc(pkg, info, candidate_sha, checks: check_entries(pkg, info))
+  {
+    "schema" => DistCandidate::SCHEMA,
+    "kind" => "verification",
+    "recorded_at" => "2026-12-26T00:00:00Z",
+    "platform" => { "system" => pkg[:spec]["system"], "machine" => pkg[:spec]["machine"] },
+    "version" => info[:version],
+    "pins" => info[:pins],
+    "build_command" => pkg[:build_command],
+    "source_git_commit" => info[:commit],
+    "artifact_source_git_commit" => info[:commit],
+    "artifact_source_tree_sha256" => pkg[:tree_sha],
+    "artifact" => {
+      "tarball" => pkg[:archive_name],
+      "tarball_sha256" => pkg[:tar_sha],
+      "tarball_bytes" => pkg[:bytes],
+      "binary_sha256" => pkg[:binary_sha],
+      "binary_bytes" => pkg[:binary_bytes]
+    },
+    "integrity" => {
+      "tarball_sha256_before" => pkg[:tar_sha],
+      "tarball_sha256_after" => pkg[:tar_sha],
+      "binary_sha256_before" => pkg[:binary_sha],
+      "binary_sha256_after" => pkg[:binary_sha],
+      "source_tree_sha256_before" => pkg[:tree_sha],
+      "source_tree_sha256_after" => pkg[:tree_sha],
+      "unchanged" => true
+    },
+    "candidate_manifest" => { "path" => "candidate-manifest.json", "sha256" => candidate_sha },
+    "required" => true,
+    "checks" => checks
+  }
+end
+
+def make_aggregate_doc(pkg, info, inventory_sha, cases)
+  {
+    "schema" => "ruby-mcp-evidence-report/1",
+    "kind" => "aggregate",
+    "verdict" => "PASS",
+    "candidate" => {
+      "tarball_sha256" => pkg[:tar_sha],
+      "binary_sha256" => pkg[:binary_sha],
+      "source_tree_sha256" => pkg[:tree_sha],
+      "artifact_source_git_commit" => info[:commit],
+      "version" => info[:version],
+      "platform_system" => pkg[:spec]["system"],
+      "platform_machine" => pkg[:spec]["machine"],
+      "pins" => info[:pins]
+    },
+    "inventory" => {
+      "path" => "inventory.json",
+      "sha256" => inventory_sha,
+      "required" => cases.sort,
+      "optional" => []
+    },
+    "checks" => cases.map do |name|
+      {
+        "name" => name, "gate" => "verification", "status" => "PASS",
+        "report" => "verification-manifest.json",
+        "verified_tarball_sha256" => pkg[:tar_sha],
+        "verified_binary_sha256" => pkg[:binary_sha],
+        "verified_source_tree_sha256" => pkg[:tree_sha],
+        "verified_source_git_commit" => info[:commit]
+      }
+    end
+  }
+end
+
+def make_native_doc(pkg, info, entries)
+  {
+    "schema" => "ruby-mcp-native-test-report/1",
+    "kind" => "gate",
+    "status" => "PASS",
+    "verdict" => "PASS",
+    "platform" => { "system" => pkg[:spec]["system"], "machine" => pkg[:spec]["machine"] },
+    "pins" => info[:pins],
+    "source_git_commit" => info[:commit],
+    "source_tree_sha256" => pkg[:tree_sha],
+    "compiler" => { "version" => "spinel unreleased (#{info[:pins]['spinel_commit'][0, 8]}) [fake cc]" },
+    "entries_discovered" => entries.size,
+    "cases" => entries.to_h { |e| [e, "PASS"] },
+    "failures" => [],
+    "exit_status" => 0
+  }
+end
+
+def prepare_fixture(dir, package_mutator: nil)
+  info = create_fixture_repo(dir)
+  artifacts_dir = File.join(dir, "artifacts")
+  evidence_dir = File.join(dir, "evidence")
+  targets = {}
+  entries = TestDiscovery.entries(info[:repo])
+  cases = ReleasePromote::REQUIRED_VERIFICATION_CHECKS
+  inventory_path = File.join(dir, "inventory.json")
+  write_json(inventory_path, {
+    "schema" => "ruby-mcp-evidence-inventory/1",
+    "cases" => cases.map { |name| { "name" => name, "required" => true } }
+  })
+  inventory_sha = sha256_file(inventory_path)
+  ReleaseBuild::TARGET_ORDER.each do |label|
+    pkg = build_fixture_package(info, label, File.join(artifacts_dir, label),
+                                mutate_package: package_mutator)
+    target_dir = File.join(artifacts_dir, label)
+    FileUtils.mkdir_p(target_dir)
+    candidate_path = write_json(File.join(target_dir, "candidate-manifest.json"),
+                                make_candidate_doc(pkg, info))
+    candidate_sha = sha256_file(candidate_path)
+    target_ev = File.join(evidence_dir, label)
+    FileUtils.mkdir_p(target_ev)
+    write_json(File.join(target_ev, "verification-manifest.json"),
+               make_verification_doc(pkg, info, candidate_sha))
+    write_json(File.join(target_ev, "aggregate.json"),
+               make_aggregate_doc(pkg, info, inventory_sha, cases))
+    write_json(File.join(target_ev, "native-report.json"),
+               make_native_doc(pkg, info, entries))
+    targets[label] = {
+      artifact: pkg[:path],
+      candidate: candidate_path,
+      verification: File.join(target_ev, "verification-manifest.json"),
+      aggregate: File.join(target_ev, "aggregate.json"),
+      native_report: File.join(target_ev, "native-report.json")
+    }
+  end
+  readiness_path = File.join(dir, "readiness", "m3-readiness-report.json")
+  FileUtils.mkdir_p(File.dirname(readiness_path))
+  out, err, st = run_tool(
+    "tools/m3_readiness_gate.rb",
+    "--repo", info[:repo],
+    "--inventory", inventory_path,
+    "--target", "darwin-arm64=#{targets['darwin-arm64'][:aggregate]},#{targets['darwin-arm64'][:native_report]}",
+    "--target", "linux-x86_64=#{targets['linux-x86_64'][:aggregate]},#{targets['linux-x86_64'][:native_report]}",
+    "--out", readiness_path,
+    "--require"
+  )
+  raise "fixture readiness gate failed: #{out}#{err}" unless st.success? && File.file?(readiness_path)
+
+  {
+    info: info, repo: info[:repo], commit: info[:commit], parent_commit: info[:parent_commit],
+    version: info[:version], tag: info[:tag], pins: info[:pins],
+    inventory: inventory_path, readiness: readiness_path,
+    targets: targets, staging: File.join(dir, "staging")
+  }
+end
+
+def clone_fixture(base, dest, base_fx)
+  FileUtils.mkdir_p(dest)
+  Dir.children(base).each do |child|
+    FileUtils.cp_r(File.join(base, child), File.join(dest, child))
+  end
+  targets = ReleaseBuild::TARGET_ORDER.to_h do |label|
+    name = ReleaseBuild.expected_artifact_name(base_fx[:version], label)
+    [label, {
+      artifact: File.join(dest, "artifacts", label, name),
+      candidate: File.join(dest, "artifacts", label, "candidate-manifest.json"),
+      verification: File.join(dest, "evidence", label, "verification-manifest.json"),
+      aggregate: File.join(dest, "evidence", label, "aggregate.json"),
+      native_report: File.join(dest, "evidence", label, "native-report.json")
+    }]
+  end
+  {
+    info: base_fx[:info].merge(repo: File.join(dest, "repo")),
+    repo: File.join(dest, "repo"), commit: base_fx[:commit],
+    parent_commit: base_fx[:parent_commit], version: base_fx[:version],
+    tag: base_fx[:tag], pins: base_fx[:pins],
+    inventory: File.join(dest, "inventory.json"),
+    readiness: File.join(dest, "readiness", "m3-readiness-report.json"),
+    targets: targets, staging: File.join(dest, "staging")
+  }
+end
+
+def promote_args(fx, mode: "dry-run", tag: nil, source_commit: nil, staging: nil,
+                 omit: [], replace: {}, require_tag: false)
+  args = [
+    "--repo", fx[:repo],
+    "--version", fx[:version],
+    "--tag", tag || fx[:tag],
+    "--source-commit", source_commit || fx[:commit],
+    "--mode", mode,
+    "--readiness", fx[:readiness],
+    "--inventory", fx[:inventory],
+    "--staging", staging || fx[:staging]
+  ]
+  args << "--require-tag" if require_tag
+  ReleaseBuild::TARGET_ORDER.each do |label|
+    next if omit.include?("all") || omit.include?(label)
+    paths = fx[:targets][label].merge(replace[label] || {})
+    args += [
+      "--artifact", "#{label}=#{paths[:artifact]}",
+      "--candidate", "#{label}=#{paths[:candidate]}",
+      "--verification", "#{label}=#{paths[:verification]}",
+      "--aggregate", "#{label}=#{paths[:aggregate]}",
+      "--native-report", "#{label}=#{paths[:native_report]}"
+    ]
+  end
+  args
+end
+
+def expect_promote_failure(label, args, expect_text = nil)
+  out, err, st = run_tool("tools/release_promote.rb", *args)
+  text = out + err
+  ok = !st.success? && (expect_text.nil? || text.include?(expect_text))
+  report("promote rejects #{label}", ok, text.lines.first&.strip)
+end
+
+def expect_publish_failure(label, args, env: {}, expect_text: nil)
+  out, err, st = run_tool("tools/release_publish.rb", *args, env: env)
+  text = out + err
+  ok = !st.success? && (expect_text.nil? || text.include?(expect_text))
+  report("publish rejects #{label}", ok, text.lines.first&.strip)
+end
+
+# ---------------------------------------------------------------------
+# 3. Release build candidate manifest and input gates
+# ---------------------------------------------------------------------
+
+puts "== release_build.rb candidate manifest and input gates =="
+Dir.mktmpdir("release-automation-test") do |tmp|
+  base_dir = File.join(tmp, "base")
+  base_fx = prepare_fixture(base_dir)
+  host_target = begin
+    host = ReleaseBuild.host_platform
+    ReleaseBuild.target_for_host(host)
+  rescue ReleaseBuild::Error
+    nil
+  end
+
+  if host_target.nil?
+    report("release_build positive control requires a supported host target", false,
+           "unsupported host #{ReleaseBuild.host_platform.inspect}")
+  else
+    build_dir = File.join(tmp, "build-case")
+    fx = clone_fixture(base_dir, build_dir, base_fx)
+    pkg_path = fx[:targets][host_target][:artifact]
+    out_manifest = File.join(build_dir, "candidate-out.json")
+    checksums = File.join(build_dir, "SHA256SUMS")
+    out, err, st = run_tool(
+      "tools/release_build.rb",
+      "--repo", fx[:repo], "--tarball", pkg_path,
+      "--version", fx[:version], "--tag", fx[:tag],
+      "--source-commit", fx[:commit], "--target", host_target,
+      "--out", out_manifest, "--checksums-out", checksums
+    )
+    doc = (JSON.parse(File.read(out_manifest)) rescue nil)
+    report("release_build positive control emits bound candidate manifest/checksums",
+           st.success? && doc.is_a?(Hash) &&
+           doc["kind"] == "candidate" &&
+           doc["schema"] == "ruby-mcp-dist-manifest/1" &&
+           doc.dig("platform", "system") == ReleaseBuild::TARGETS[host_target]["system"] &&
+           doc.dig("platform", "machine") == ReleaseBuild::TARGETS[host_target]["machine"] &&
+           doc["source_git_commit"] == fx[:commit] &&
+           doc["artifact_source_git_commit"] == fx[:commit] &&
+           doc["pins"] == fx[:pins] &&
+           doc.dig("artifact", "tarball_sha256") == sha256_file(pkg_path) &&
+           File.read(checksums).strip == "#{sha256_file(pkg_path)}  #{File.basename(pkg_path)}",
+           err.lines.first&.strip)
+
+    # Preflight validate-only succeeds and rejects mismatches.
+    out, err, st = run_tool("tools/release_build.rb", "--validate-only",
+                            "--repo", fx[:repo], "--version", fx[:version],
+                            "--tag", fx[:tag], "--source-commit", fx[:commit])
+    report("release_build preflight accepts exact version/tag/commit", st.success?, err.lines.first&.strip)
+
+    expect_build_failure = lambda do |label, args, expect_text|
+      out, err, st = run_tool("tools/release_build.rb", *args)
+      text = out + err
+      ok = !st.success? && text.include?(expect_text)
+      report("release_build rejects #{label}", ok, text.lines.first&.strip)
+    end
+
+    stale = File.join(build_dir, "stale-candidate.json")
+    File.write(stale, "{\"stale\":true}\n")
+    base_build_args = [
+      "--repo", fx[:repo], "--tarball", pkg_path,
+      "--version", fx[:version], "--tag", fx[:tag],
+      "--source-commit", fx[:commit], "--target", host_target,
+      "--out", stale
+    ]
+    expect_build_failure.call(
+      "mismatched tag/version",
+      ["--repo", fx[:repo], "--tarball", pkg_path,
+       "--version", fx[:version], "--tag", "v9.9.9",
+       "--source-commit", fx[:commit], "--target", host_target, "--out", stale],
+      "mismatched tag/version"
+    )
+    report("release_build removes stale output on failure", !File.exist?(stale))
+    expect_build_failure.call(
+      "mismatched source commit",
+      ["--repo", fx[:repo], "--tarball", pkg_path,
+       "--version", fx[:version], "--tag", fx[:tag],
+       "--source-commit", "0" * 40, "--target", host_target, "--out", stale],
+      "mismatched tag/commit"
+    )
+    other_target = ReleaseBuild::TARGET_ORDER.find { |t| t != host_target }
+    expect_build_failure.call(
+      "wrong host platform target",
+      ["--repo", fx[:repo], "--tarball", pkg_path,
+       "--version", fx[:version], "--tag", fx[:tag],
+       "--source-commit", fx[:commit], "--target", other_target, "--out", stale],
+      "does not match actual host architecture"
+    )
+    expect_build_failure.call(
+      "missing archive",
+      ["--repo", fx[:repo], "--tarball", File.join(build_dir, "absent.tar.gz"),
+       "--version", fx[:version], "--tag", fx[:tag],
+       "--source-commit", fx[:commit], "--target", host_target, "--out", stale],
+      "absent"
+    )
+
+    # Existing tag pointing at the wrong commit is refused.
+    tag_repo = File.join(tmp, "tag-wrong-repo")
+    tag_fx = clone_fixture(base_dir, tag_repo, base_fx)
+    _, terr, tst = git_run(tag_fx[:repo], "tag", "-f", tag_fx[:tag], tag_fx[:parent_commit])
+    raise "fixture tag move failed: #{terr}" unless tst.success?
+    expect_build_failure.call(
+      "existing tag pointing to another commit",
+      ["--repo", tag_fx[:repo], "--tarball", tag_fx[:targets][host_target][:artifact],
+       "--version", tag_fx[:version], "--tag", tag_fx[:tag],
+       "--source-commit", tag_fx[:commit], "--target", host_target, "--out", stale],
+      "existing tag"
+    )
+  end
+
+  # Package missing an approved notice must be rejected by the candidate
+  # build gate (archive notice inventory), even with updated hashes.
+  missing_notice_dir = File.join(tmp, "missing-notice")
+  missing_fx = prepare_fixture(missing_notice_dir, package_mutator: lambda do |staging|
+    FileUtils.rm_f(File.join(staging, "LICENSE-MIT"))
+  end)
+  if host_target
+    out, err, st = run_tool(
+      "tools/release_build.rb",
+      "--repo", missing_fx[:repo],
+      "--tarball", missing_fx[:targets][host_target][:artifact],
+      "--version", missing_fx[:version], "--tag", missing_fx[:tag],
+      "--source-commit", missing_fx[:commit], "--target", host_target,
+      "--out", File.join(missing_notice_dir, "out.json")
+    )
+    report("release_build rejects archive missing approved notice",
+           !st.success? && (out + err).include?("LICENSE-MIT"),
+           (out + err).lines.first&.strip)
+  end
+
+  # Source notice drift is caught directly by the approved-notice check.
+  notice_drift_dir = File.join(tmp, "notice-drift-repo")
+  notice_fx = clone_fixture(base_dir, notice_drift_dir, base_fx)
+  File.write(File.join(notice_fx[:repo], "NOTICE"),
+             File.read(File.join(notice_fx[:repo], "NOTICE")) + "\nMarker-preserving drift.\n")
+  check_raised = false
+  check_msg = nil
+  begin
+    ReleasePromote.check_approved_source_notices(notice_fx[:repo])
+  rescue ReleasePromote::Error => e
+    check_raised = true
+    check_msg = e.message
+  end
+  report("approved source notice drift rejected",
+         check_raised && check_msg.to_s.include?("approved source notice"),
+         check_msg.to_s.lines.first&.strip)
+
+  # -------------------------------------------------------------------
+  # 4. Fail-closed promotion positive + negative controls
+  # -------------------------------------------------------------------
+
+  puts "== release_promote.rb positive dry run and negative controls =="
+  promo_fx = clone_fixture(base_dir, File.join(tmp, "promote-positive"), base_fx)
+  out, err, st = run_tool("tools/release_promote.rb", *promote_args(promo_fx, mode: "dry-run"))
+  staged_files = Dir.glob(File.join(promo_fx[:staging], "**", "*"))
+                    .select { |p| (File.lstat(p).file? rescue false) }
+                    .map { |p| p.delete_prefix("#{promo_fx[:staging]}/") }.sort
+  manifest = File.file?(File.join(promo_fx[:staging], "release-manifest.json")) ?
+    (JSON.parse(File.read(File.join(promo_fx[:staging], "release-manifest.json"))) rescue nil) : nil
+  expected_archives = ReleaseBuild::TARGET_ORDER.map do |label|
+    ReleaseBuild.expected_artifact_name(promo_fx[:version], label)
+  end
+  staged_ok = manifest.is_a?(Hash) &&
+    manifest["schema"] == ReleasePromote::MANIFEST_SCHEMA &&
+    manifest["mode"] == "dry-run" &&
+    manifest["version"] == promo_fx[:version] &&
+    manifest["tag"] == promo_fx[:tag] &&
+    manifest["source_git_commit"] == promo_fx[:commit] &&
+    manifest["targets"].keys.sort == ReleaseBuild::TARGET_ORDER.sort &&
+    expected_archives.all? do |name|
+      src = ReleaseBuild::TARGET_ORDER.find { |l| ReleaseBuild.expected_artifact_name(promo_fx[:version], l) == name }
+      staged = File.join(promo_fx[:staging], name)
+      File.file?(staged) && sha256_file(staged) == sha256_file(promo_fx[:targets][src][:artifact])
+    end &&
+    File.file?(File.join(promo_fx[:staging], "SHA256SUMS")) &&
+    File.file?(File.join(promo_fx[:staging], "RELEASE_NOTES.md")) &&
+    %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md].all? { |n| staged_files.include?(n) } &&
+    staged_files.include?("release-manifest.json") &&
+    File.read(File.join(promo_fx[:staging], "SHA256SUMS")).lines.all? do |line|
+      sha, name = line.strip.split(/\s+/, 2)
+      path = File.join(promo_fx[:staging], name.to_s)
+      File.file?(path) && sha256_file(path) == sha
+    end
+  report("promote positive dry run stages exact verified bytes, SHA256SUMS, manifest and notices",
+         st.success? && staged_ok, err.lines.first&.strip)
+  report("staging manifest contains no host-absolute paths",
+         manifest.is_a?(Hash) &&
+         !JSON.generate(manifest).match?(%r{/Users/|/home/|/tmp/|/var/}))
+
+  # Release-draft staging includes notes and can feed publish dry-run.
+  draft_fx = clone_fixture(base_dir, File.join(tmp, "promote-draft"), base_fx)
+  out, err, st = run_tool("tools/release_promote.rb", *promote_args(draft_fx, mode: "release-draft"))
+  draft_manifest = File.file?(File.join(draft_fx[:staging], "release-manifest.json")) ?
+    JSON.parse(File.read(File.join(draft_fx[:staging], "release-manifest.json"))) : nil
+  report("promote release-draft mode stages approved release notes",
+         st.success? && draft_manifest.is_a?(Hash) &&
+         draft_manifest["mode"] == "release-draft" &&
+         draft_manifest.dig("release_notes", "name") == "RELEASE_NOTES.md" &&
+         File.file?(File.join(draft_fx[:staging], "RELEASE_NOTES.md")),
+         err.lines.first&.strip)
+
+  # Missing platform.
+  miss = clone_fixture(base_dir, File.join(tmp, "missing-platform"), base_fx)
+  FileUtils.mkdir_p(miss[:staging])
+  File.write(File.join(miss[:staging], "stale"), "stale")
+  expect_promote_failure("missing platform", promote_args(miss, omit: ["linux-x86_64"]),
+                         "missing required target linux-x86_64")
+  report("promote removes stale staging on missing-platform failure",
+         !File.exist?(miss[:staging]))
+
+  # Wrong platform (swapped target manifests/artifacts).
+  wrong = clone_fixture(base_dir, File.join(tmp, "wrong-platform"), base_fx)
+  expect_promote_failure(
+    "wrong platform artifact/manifest binding",
+    promote_args(wrong, replace: {
+      "darwin-arm64" => {
+        artifact: wrong[:targets]["linux-x86_64"][:artifact],
+        candidate: wrong[:targets]["linux-x86_64"][:candidate]
+      }
+    }),
+    "artifact name"
+  )
+
+  # Mismatched tag/version and commit.
+  mismatch = clone_fixture(base_dir, File.join(tmp, "tag-commit-mismatch"), base_fx)
+  expect_promote_failure("mismatched tag/version", promote_args(mismatch, tag: "v9.9.9"),
+                         "mismatched tag/version")
+  expect_promote_failure("mismatched source commit", promote_args(mismatch, source_commit: "0" * 40),
+                         "mismatched tag/commit")
+  _, terr, tst = git_run(mismatch[:repo], "tag", "-f", mismatch[:tag], mismatch[:parent_commit])
+  raise "fixture tag move failed: #{terr}" unless tst.success?
+  expect_promote_failure("existing tag on wrong commit", promote_args(mismatch),
+                         "existing tag")
+
+  # Manifest/hash substitution: tampered archive bytes.
+  hash_fx = clone_fixture(base_dir, File.join(tmp, "hash-substitution"), base_fx)
+  tampered_artifact = hash_fx[:targets]["darwin-arm64"][:artifact]
+  File.open(tampered_artifact, "ab") { |f| f.write("tamper\n") }
+  expect_promote_failure("tampered archive hash substitution", promote_args(hash_fx),
+                         "tarball")
+
+  # Manifest substitution: verification candidate_manifest sha differs.
+  manifest_fx = clone_fixture(base_dir, File.join(tmp, "manifest-substitution"), base_fx)
+  candidate_path = manifest_fx[:targets]["darwin-arm64"][:candidate]
+  candidate_doc = JSON.parse(File.read(candidate_path))
+  candidate_doc["recorded_at"] = "2026-12-27T00:00:00Z"
+  File.write(candidate_path, JSON.pretty_generate(candidate_doc) + "\n")
+  expect_promote_failure("substituted candidate manifest", promote_args(manifest_fx),
+                         "manifest substitution")
+
+  # Absent results: missing readiness / aggregate / native report.
+  absent = clone_fixture(base_dir, File.join(tmp, "absent-results"), base_fx)
+  absent_args = promote_args(absent)
+  idx = absent_args.index("--readiness")
+  absent_args[idx + 1] = File.join(tmp, "no-readiness.json")
+  expect_promote_failure("absent M3 readiness result", absent_args, "absent")
+  absent2 = clone_fixture(base_dir, File.join(tmp, "absent-aggregate"), base_fx)
+  expect_promote_failure(
+    "absent aggregate evidence",
+    promote_args(absent2, replace: {
+      "linux-x86_64" => { aggregate: File.join(tmp, "no-aggregate.json") }
+    }),
+    "absent"
+  )
+
+  # Timeout / failed job evidence blocks promotion.
+  timeout_fx = clone_fixture(base_dir, File.join(tmp, "timeout-evidence"), base_fx)
+  ver_path = timeout_fx[:targets]["darwin-arm64"][:verification]
+  ver_doc = JSON.parse(File.read(ver_path))
+  ver_doc["checks"][0]["status"] = "TIMEOUT"
+  write_json(ver_path, ver_doc)
+  expect_promote_failure("TIMEOUT verification check", promote_args(timeout_fx), "TIMEOUT")
+
+  failed_fx = clone_fixture(base_dir, File.join(tmp, "failed-job-evidence"), base_fx)
+  ver_path = failed_fx[:targets]["linux-x86_64"][:verification]
+  ver_doc = JSON.parse(File.read(ver_path))
+  ver_doc["checks"][1]["status"] = "FAIL"
+  write_json(ver_path, ver_doc)
+  expect_promote_failure("failed verification check", promote_args(failed_fx), "FAIL")
+
+  # Missing required check in verification manifest.
+  missing_check_fx = clone_fixture(base_dir, File.join(tmp, "missing-check"), base_fx)
+  ver_path = missing_check_fx[:targets]["darwin-arm64"][:verification]
+  ver_doc = JSON.parse(File.read(ver_path))
+  ver_doc["checks"].pop
+  write_json(ver_path, ver_doc)
+  expect_promote_failure("missing required verification check", promote_args(missing_check_fx),
+                         "missing required check")
+
+  # Readiness report status FAIL (failed join/job).
+  readiness_fx = clone_fixture(base_dir, File.join(tmp, "readiness-fail"), base_fx)
+  readiness_doc = JSON.parse(File.read(readiness_fx[:readiness]))
+  readiness_doc["status"] = "FAIL"
+  readiness_doc["verdict"] = "FAIL"
+  write_json(readiness_fx[:readiness], readiness_doc)
+  expect_promote_failure("non-PASS readiness report", promote_args(readiness_fx), "M3 readiness")
+
+  # Native report non-PASS case / timeout.
+  native_fx = clone_fixture(base_dir, File.join(tmp, "native-timeout"), base_fx)
+  native_path = native_fx[:targets]["darwin-arm64"][:native_report]
+  native_doc = JSON.parse(File.read(native_path))
+  key = native_doc["cases"].keys.first
+  native_doc["cases"][key] = "COMPILE-TIMEOUT"
+  native_doc["failures"] = [key]
+  native_doc["status"] = "FAIL"
+  native_doc["verdict"] = "FAIL"
+  native_doc["exit_status"] = 1
+  write_json(native_path, native_doc)
+  expect_promote_failure("native COMPILE-TIMEOUT/failed report", promote_args(native_fx),
+                         "M3 readiness")
+
+  # Archive missing approved notice with fully rebound evidence.
+  missing_notice_promo = prepare_fixture(
+    File.join(tmp, "promote-missing-notice"),
+    package_mutator: lambda { |staging| FileUtils.rm_f(File.join(staging, "LICENSE-MIT")) }
+  )
+  expect_promote_failure("archive missing approved notice", promote_args(missing_notice_promo),
+                         "approved notice")
+
+  # -------------------------------------------------------------------
+  # 5. Release publish authorization and staging integrity controls
+  # -------------------------------------------------------------------
+
+  puts "== release_publish.rb authorization/staging gates and fake gh =="
+  fake_gh_dir = File.join(tmp, "fake-gh")
+  FileUtils.mkdir_p(fake_gh_dir)
+  gh_log = File.join(fake_gh_dir, "calls.log")
+  fake_gh = File.join(fake_gh_dir, "gh")
+  File.write(fake_gh, <<~SH)
+    #!/bin/sh
+    printf '%s\\n' "$*" >> #{gh_log.inspect}
+    exit 0
+  SH
+  File.chmod(0o755, fake_gh)
+  auth = ReleasePublish.expected_authorization(draft_fx[:tag], draft_fx[:commit])
+
+  base_publish = [
+    "--staging", draft_fx[:staging], "--repo", draft_fx[:repo],
+    "--version", draft_fx[:version], "--tag", draft_fx[:tag],
+    "--source-commit", draft_fx[:commit],
+    "--repository", "ttbc-dev/fixture",
+    "--gh", fake_gh
+  ]
+  out, err, st = run_tool("tools/release_publish.rb", *base_publish,
+                          "--authorization", auth, env: { "GH_TOKEN" => "fixture" })
+  report("publish dry-run validates staged draft and invokes no gh",
+         st.success? && !File.exist?(gh_log), err.lines.first&.strip)
+
+  expect_publish_failure(
+    "wrong authorization text",
+    base_publish + ["--authorization", "authorize-release v9.9.9 #{draft_fx[:commit]}", "--execute"],
+    env: { "GH_TOKEN" => "fixture" },
+    expect_text: "authorization does not match"
+  )
+  report("failed authorization invokes no gh", !File.exist?(gh_log))
+
+  dry_staging_fx = clone_fixture(base_dir, File.join(tmp, "publish-dry-staging"), base_fx)
+  run_tool("tools/release_promote.rb", *promote_args(dry_staging_fx, mode: "dry-run"))
+  expect_publish_failure(
+    "dry-run staging for publication",
+    ["--staging", dry_staging_fx[:staging], "--repo", dry_staging_fx[:repo],
+     "--version", dry_staging_fx[:version], "--tag", dry_staging_fx[:tag],
+     "--source-commit", dry_staging_fx[:commit],
+     "--authorization", ReleasePublish.expected_authorization(dry_staging_fx[:tag], dry_staging_fx[:commit]),
+     "--repository", "ttbc-dev/fixture", "--gh", fake_gh, "--execute"],
+    env: { "GH_TOKEN" => "fixture" },
+    expect_text: "dry-run staging cannot be published"
+  )
+
+  tampered_pub_fx = clone_fixture(base_dir, File.join(tmp, "publish-tampered"), base_fx)
+  run_tool("tools/release_promote.rb", *promote_args(tampered_pub_fx, mode: "release-draft"))
+  tampered_archive = File.join(tampered_pub_fx[:staging],
+                               ReleaseBuild.expected_artifact_name(tampered_pub_fx[:version], "darwin-arm64"))
+  File.open(tampered_archive, "ab") { |f| f.write("tamper\n") }
+  expect_publish_failure(
+    "tampered staged archive",
+    ["--staging", tampered_pub_fx[:staging], "--repo", tampered_pub_fx[:repo],
+     "--version", tampered_pub_fx[:version], "--tag", tampered_pub_fx[:tag],
+     "--source-commit", tampered_pub_fx[:commit],
+     "--authorization", ReleasePublish.expected_authorization(tampered_pub_fx[:tag], tampered_pub_fx[:commit]),
+     "--repository", "ttbc-dev/fixture", "--gh", fake_gh, "--execute"],
+    env: { "GH_TOKEN" => "fixture" },
+    expect_text: "mismatch"
+  )
+
+  missing_tag_fx = clone_fixture(base_dir, File.join(tmp, "publish-missing-tag"), base_fx)
+  run_tool("tools/release_promote.rb", *promote_args(missing_tag_fx, mode: "release-draft"))
+  git_run(missing_tag_fx[:repo], "tag", "-d", missing_tag_fx[:tag])
+  expect_publish_failure(
+    "missing operator-approved tag",
+    ["--staging", missing_tag_fx[:staging], "--repo", missing_tag_fx[:repo],
+     "--version", missing_tag_fx[:version], "--tag", missing_tag_fx[:tag],
+     "--source-commit", missing_tag_fx[:commit],
+     "--authorization", ReleasePublish.expected_authorization(missing_tag_fx[:tag], missing_tag_fx[:commit]),
+     "--repository", "ttbc-dev/fixture", "--gh", fake_gh, "--execute"],
+    env: { "GH_TOKEN" => "fixture" },
+    expect_text: "absent"
+  )
+  report("failed publish negative controls invoke no gh", !File.exist?(gh_log))
+
+  out, err, st = run_tool(
+    "tools/release_publish.rb", *base_publish, "--authorization", auth, "--execute",
+    env: { "GH_TOKEN" => "fixture" }
+  )
+  gh_calls = File.file?(gh_log) ? File.readlines(gh_log, chomp: true) : []
+  report("publish --execute creates only a non-publishing draft from exact staged assets",
+         st.success? && gh_calls.size == 1 &&
+         gh_calls[0].include?("release create #{draft_fx[:tag]}") &&
+         gh_calls[0].include?("--draft") && gh_calls[0].include?("--verify-tag") &&
+         gh_calls[0].include?("--repo ttbc-dev/fixture") &&
+         gh_calls[0].include?("--notes-file") &&
+         expected_archives.all? { |name| gh_calls[0].include?(File.join(draft_fx[:staging], name)) } &&
+         !gh_calls[0].match?(/--latest|--prerelease|gh release edit/i),
+         (err + out + (gh_calls.first || "")).lines.first&.strip)
+end
+
+puts
+if FAILED.empty?
+  puts "release_automation_test: PASS"
+else
+  puts "release_automation_test: FAIL (#{FAILED.length})"
+  exit 1
+end

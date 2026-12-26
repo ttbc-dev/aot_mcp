@@ -308,7 +308,12 @@ def check_tool_selftests
     # M4-E public documentation/example command controls (issue #71):
     # fresh-copy quickstart/reference/archive-source commands and public
     # doc content/hygiene checks.
-    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/docs_commands_test.rb"]
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/docs_commands_test.rb"],
+    # M4-F public runner policy and release automation controls (issue
+    # #72): workflow least-privilege/pinned-action/standard-runner
+    # checks, candidate manifest build gates, fail-closed promotion
+    # negative controls and publish authorization/staging gates.
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/release_automation_test.rb"]
   ]
   tools.each do |entry|
     env, cmd, script, *args = entry

@@ -220,13 +220,22 @@ limits/security responsibilities/troubleshooting, contributor guide,
 security route, CHANGELOG/release notes and API/attribution links are
 recorded with fresh-checkout/extracted-package command verification
 ([results/2026-12-26-m4-e-public-docs.md](results/2026-12-26-m4-e-public-docs.md));
-the repository remains private and #70 remediation and #72–#73 stay open.
+evidence status (2026-12-26, #72 M4-F): active workflows now use
+standard GitHub-hosted runners for the actual target architectures
+(ubuntu-24.04 x86-64 and macos-15 arm64) with least-privilege
+permissions, pinned actions, bounded timeouts, no secrets for public
+test gates and untrusted-PR isolation; the dispatch-only release
+pipeline builds a reviewed candidate manifest, verifies the exact
+archive with the M3 suite on both native targets, and fails closed when
+promoting exact verified bytes to release staging/publication gates
+([results/2026-12-26-m4-f-public-ci-release.md](results/2026-12-26-m4-f-public-ci-release.md));
+the repository remains private and #70 remediation and #73 stay open.
 Release scope/claims map to issues with prerequisites and hard blockers (missing license/rights, unsafe history, unverified
 asset/platform or unresolved required M3 condition prevents release).
 The repository remains private; M4 preparation does not authorize
 publication.
 
 Done when: the repository is public with a tagged release and a
-consumable package/entry point, **and** CI has been switched from
-Blacksmith runners to standard GitHub-hosted runners per the runner
-policy in [../CONTRIBUTING.md](../CONTRIBUTING.md).
+consumable package/entry point, **and** CI runs on standard
+GitHub-hosted runners per the runner policy in
+[../CONTRIBUTING.md](../CONTRIBUTING.md).

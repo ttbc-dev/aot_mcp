@@ -121,11 +121,34 @@ follow [SECURITY.md](SECURITY.md).
   preserve honest statuses (`PASS` / `FAIL` / `COMPILE-FAIL` / `TIMEOUT`
   / `NOT RUN`).
 
-## CI
+## CI and runner policy
 
-GitHub Actions runs the CRuby scaffold matrix on CRuby 3.4.13 and 4.0.10
-(`ruby tools/check.rb`). The pinned-Spinel native and package verification
-legs run on the two supported native targets (macOS arm64 and Linux
-x86-64) in the native workflow on main merges and manual dispatch. CI
-does not require repository secrets for test gates; do not add secrets
-to public test jobs.
+GitHub Actions runs on standard GitHub-hosted runners for the actual
+required target architectures: `ubuntu-24.04` (Linux x86-64) and
+`macos-15` (macOS 15 arm64). Every leg asserts `uname -s`/`uname -m`
+against its expected architecture instead of assuming a label. The
+CRuby scaffold matrix runs CRuby 3.4.13 and 4.0.10 (`ruby tools/check.rb`)
+on both targets; the pinned-Spinel native and package verification legs
+run on both native targets in the native workflow on main merges and
+manual dispatch (issue #21 dedup and heavy-leg spend policy preserved).
+
+Workflow security policy:
+
+- least-privilege top-level and job permissions (`contents: read` for
+  test/build gates); untrusted pull requests get no write token and no
+  persisted checkout credentials;
+- all actions are pinned to reviewed full commit SHAs, with bounded
+  job timeouts and no dependency caches (no cache identity can drift
+  across PRs);
+- public test gates require no repository secrets; do not add secrets
+  to public test jobs;
+- release preparation is dispatch-only and separated from publication
+  authority: `preflight`, `build`, `verify`, `readiness` and `promote`
+  receive read-only tokens and promote exact verified archive bytes to
+  release staging (`SHA256SUMS`, release manifest, approved notices and
+  release notes). The separate `publish-draft` job is the only job with
+  `contents: write`, requires the protected `release` environment plus
+  explicit authorization text for the exact tag/commit, and only creates
+  a draft release from those staged bytes. Default dispatch mode is
+  `dry-run`; no tag, release, package-registry publication or visibility
+  change happens without the maintainer approval required by #73.

@@ -1,0 +1,96 @@
+== workflow configuration (issue #72) ==
+  ok   active workflows parse as YAML objects
+  ok   active workflows contain no Blacksmith runner references
+  ok   active workflows use no self-hosted or larger macOS runner labels
+  ok   untrusted PR triggers avoid pull_request_target
+  ok   workflows require no repository secrets
+  ok   workflows do not continue failed jobs silently
+  ok   all runner labels are standard GitHub-hosted targets for required architectures
+  ok   all workflow actions are pinned to full reviewed commit SHAs
+  ok   workflow native.yml declares top-level contents: read
+  ok   workflow native.yml job native has bounded timeout-minutes
+  ok   workflow native.yml job native has least-privilege permissions {"contents" => "read"}
+  ok   workflow native.yml job m3-readiness has bounded timeout-minutes
+  ok   workflow native.yml job m3-readiness has least-privilege permissions {"contents" => "read"}
+  ok   workflow release.yml declares top-level contents: read
+  ok   workflow release.yml job preflight has bounded timeout-minutes
+  ok   workflow release.yml job preflight has least-privilege permissions {"contents" => "read"}
+  ok   workflow release.yml job build has bounded timeout-minutes
+  ok   workflow release.yml job build has least-privilege permissions {"contents" => "read"}
+  ok   workflow release.yml job verify has bounded timeout-minutes
+  ok   workflow release.yml job verify has least-privilege permissions {"contents" => "read"}
+  ok   workflow release.yml job readiness has bounded timeout-minutes
+  ok   workflow release.yml job readiness has least-privilege permissions {"contents" => "read"}
+  ok   workflow release.yml job promote has bounded timeout-minutes
+  ok   workflow release.yml job promote has least-privilege permissions {"contents" => "read"}
+  ok   workflow release.yml job publish-draft has bounded timeout-minutes
+  ok   workflow release.yml job publish-draft has least-privilege permissions {"contents" => "write"}
+  ok   workflow scaffold.yml declares top-level contents: read
+  ok   workflow scaffold.yml job scaffold has bounded timeout-minutes
+  ok   workflow scaffold.yml job scaffold has least-privilege permissions {"contents" => "read"}
+  ok   workflow native.yml checkout steps disable persisted credentials
+  ok   workflow native.yml ruby setup steps disable bundler cache
+  ok   workflow native.yml node setup steps configure no dependency cache
+  ok   workflow release.yml checkout steps disable persisted credentials
+  ok   workflow release.yml ruby setup steps disable bundler cache
+  ok   workflow release.yml node setup steps configure no dependency cache
+  ok   workflow scaffold.yml checkout steps disable persisted credentials
+  ok   workflow scaffold.yml ruby setup steps disable bundler cache
+  ok   workflow scaffold.yml node setup steps configure no dependency cache
+  ok   all workflows record actual architecture via uname assertions
+  ok   workflows configure no dependency cache action
+  ok   scaffold preserves CRuby 3.4.13/4.0.10 x both standard runner targets
+  ok   scaffold preserves push-main/pull_request triggers and head-SHA dedup
+  ok   native preserves #21 main/manual spend policy and two required target legs
+  ok   native preserves head-SHA concurrency dedup
+  ok   native records architecture, pins, source and candidate digests
+  ok   native may not run on pull requests and uses no pull_request trigger
+  ok   native m3-readiness joins both new target artifact names
+  ok   release workflow is dispatch-only (no push/PR trigger)
+  ok   release dispatch requires exact version/tag/source commit and dry-run default
+  ok   release separates build/verify/promotion (read) from draft publication (write)
+  ok   release promotion depends on preflight/build/verify/readiness without always()
+  ok   release draft publication is gated by explicit authorization and promoted staging
+  ok   release pipeline implements separated build/verify/promote tools with no registry publish
+== release_build.rb candidate manifest and input gates ==
+  ok   release_build positive control emits bound candidate manifest/checksums
+  ok   release_build preflight accepts exact version/tag/commit
+  ok   release_build rejects mismatched tag/version
+  ok   release_build removes stale output on failure
+  ok   release_build rejects mismatched source commit
+  ok   release_build rejects wrong host platform target
+  ok   release_build rejects missing archive
+  ok   release_build rejects existing tag pointing to another commit
+  ok   release_build rejects archive missing approved notice
+  ok   approved source notice drift rejected
+== release_promote.rb positive dry run and negative controls ==
+  ok   promote positive dry run stages exact verified bytes, SHA256SUMS, manifest and notices
+  ok   staging manifest contains no host-absolute paths
+  ok   promote release-draft mode stages approved release notes
+  ok   promote rejects missing platform
+  ok   promote removes stale staging on missing-platform failure
+  ok   promote rejects wrong platform artifact/manifest binding
+  ok   promote rejects mismatched tag/version
+  ok   promote rejects mismatched source commit
+  ok   promote rejects existing tag on wrong commit
+  ok   promote rejects tampered archive hash substitution
+  ok   promote rejects substituted candidate manifest
+  ok   promote rejects absent M3 readiness result
+  ok   promote rejects absent aggregate evidence
+  ok   promote rejects TIMEOUT verification check
+  ok   promote rejects failed verification check
+  ok   promote rejects missing required verification check
+  ok   promote rejects non-PASS readiness report
+  ok   promote rejects native COMPILE-TIMEOUT/failed report
+  ok   promote rejects archive missing approved notice
+== release_publish.rb authorization/staging gates and fake gh ==
+  ok   publish dry-run validates staged draft and invokes no gh
+  ok   publish rejects wrong authorization text
+  ok   failed authorization invokes no gh
+  ok   publish rejects dry-run staging for publication
+  ok   publish rejects tampered staged archive
+  ok   publish rejects missing operator-approved tag
+  ok   failed publish negative controls invoke no gh
+  ok   publish --execute creates only a non-publishing draft from exact staged assets
+
+release_automation_test: PASS
