@@ -86,7 +86,7 @@ source (`lib/**`, `examples/**`) or product behavior changed.
     `--execute` only creates a non-publishing draft release from the
     staged assets;
   - [test/cruby_only/release_automation_test.rb](../../test/cruby_only/release_automation_test.rb)
-    — 125 workflow-policy/build/promotion/publish controls;
+    — 126 workflow-policy/build/promotion/publish controls;
   - [CONTRIBUTING.md](../../CONTRIBUTING.md), [README.md](../../README.md),
     [docs/roadmap.md](../roadmap.md), [AGENTS.md](../../AGENTS.md) and
     [docs/m4-release-checklist.md](../m4-release-checklist.md) updated
@@ -115,10 +115,10 @@ gh api repos/ttbc-dev/ruby-mcp/releases --paginate
 | Least privilege, pinned actions, bounded timeouts, cache identity, untrusted PR isolation, no public-gate secrets | top-level `contents: read`; all jobs explicit timeout and read permission except draft publish `contents: write`; actions full-SHA pinned; `bundler-cache: false`, no node cache; no `secrets.*`, no `pull_request_target`, no persisted credentials | all workflow assertions pass; publish-draft is the only write job with `environment: release` and explicit `release-draft` + authorization condition | PASS | [release-automation-test.log](2026-12-26-m4-f-public-ci-release/release-automation-test.log), [release.yml](../../.github/workflows/release.yml) |
 | Release build/verify/promote separation and exact-commit candidate build | read-only preflight/build/verify/readiness/promote; exact commit/version/tag; approved notices + SHA256SUMS + candidate manifest; `make dist` then M3 suite both targets | release workflow wires `release_build.rb` → `dist_verify.sh --manifest --require` + M3 gates/native tests/evidence join → `m3_readiness_gate.rb` → `release_promote.rb`; dry-run staging contains exact archive bytes, SHA256SUMS, manifest, notices and release notes | PASS | [release-automation-test.log](2026-12-26-m4-f-public-ci-release/release-automation-test.log), [.github/workflows/release.yml](../../.github/workflows/release.yml), [tools/release_promote.rb](../../tools/release_promote.rb) |
 | Release build input gates | wrong version/tag/commit, wrong/missing platform, dirty/missing archive, tag ref on another commit and archive missing approved notice rejected; stale output removed | all controls rejected with named reasons; positive candidate manifest/checksum emitted and bound to pins/commit/archive | PASS | [release-automation-test.log](2026-12-26-m4-f-public-ci-release/release-automation-test.log) |
-| Fail-closed promotion negative controls | wrong/missing platform, mismatched tag/commit, existing tag on wrong commit, manifest/hash substitution (rejected before archive extraction), absent results/checks, TIMEOUT, FAIL, native COMPILE-TIMEOUT, non-PASS readiness, missing archive notice and unsafe arbitrary staging paths all block promotion and remove stale staging; staging has no host paths even from a realistic host-absolute package `compile_command`, while host-absolute paths outside the compiler prefix are refused | all controls behaved as contracted on macOS arm64 local; positive dry-run and release-draft staging passed byte/SHA256SUMS/manifest/flat-asset verification and normalized the `/Users/runner` compiler path to a portable basename; manifest binding before extraction avoids GNU/BSD tar differences | PASS | [release-automation-test.log](2026-12-26-m4-f-public-ci-release/release-automation-test.log) |
+| Fail-closed promotion negative controls | wrong/missing platform, mismatched tag/commit, existing tag on wrong commit, manifest/hash substitution (rejected before archive extraction), absent results/checks, TIMEOUT, FAIL, native COMPILE-TIMEOUT, non-PASS readiness, missing archive notice and unsafe arbitrary staging paths all block promotion and remove stale staging; staging manifest and staged evidence metadata have no host paths even from a realistic host-absolute package `compile_command`, while host-absolute paths outside the compiler prefix are refused | all controls behaved as contracted on macOS arm64 local; positive dry-run and release-draft staging passed byte/SHA256SUMS/manifest/flat-asset verification and normalized the `/Users/runner` compiler path to a portable basename in both release manifest and staged verification evidence, with readiness display paths normalized host-free; manifest binding before extraction avoids GNU/BSD tar differences | PASS | [release-automation-test.log](2026-12-26-m4-f-public-ci-release/release-automation-test.log) |
 | Publish authority separation | untrusted PR cannot reach publish (dispatch-only workflow, separate write job, protected environment, explicit exact tag/commit authorization); dry-run invokes no `gh`; tampered staging/dry-run staging/missing tag/wrong auth rejected; `--execute` creates only a draft from exact staged bytes | all negative controls invoked no fake `gh`; positive dry-run invoked none; valid `--execute` invoked exactly one `gh release create ... --draft --verify-tag` with flat staged asset names matching SHA256SUMS/manifest | PASS | [release-automation-test.log](2026-12-26-m4-f-public-ci-release/release-automation-test.log), [tools/release_publish.rb](../../tools/release_publish.rb) |
-| `make check` @ CRuby 4.0.10 (macOS arm64 local) | all legs green including new release automation controls, docs and notice inventory | all green on macOS arm64 local; 125 release automation controls PASS; Linux x86-64 local NOT RUN | PASS (macOS arm64) / NOT RUN (Linux local) | [check-cruby-4.0.10.txt](2026-12-26-m4-f-public-ci-release/check-cruby-4.0.10.txt) |
-| `make check` @ CRuby 3.4.13 (macOS arm64 local) | all legs green | all green on macOS arm64 local; 125 release automation controls PASS; Linux x86-64 local NOT RUN | PASS (macOS arm64) / NOT RUN (Linux local) | [check-cruby-3.4.13.txt](2026-12-26-m4-f-public-ci-release/check-cruby-3.4.13.txt) |
+| `make check` @ CRuby 4.0.10 (macOS arm64 local) | all legs green including new release automation controls, docs and notice inventory | all green on macOS arm64 local; 126 release automation controls PASS; Linux x86-64 local NOT RUN | PASS (macOS arm64) / NOT RUN (Linux local) | [check-cruby-4.0.10.txt](2026-12-26-m4-f-public-ci-release/check-cruby-4.0.10.txt) |
+| `make check` @ CRuby 3.4.13 (macOS arm64 local) | all legs green | all green on macOS arm64 local; 126 release automation controls PASS; Linux x86-64 local NOT RUN | PASS (macOS arm64) / NOT RUN (Linux local) | [check-cruby-3.4.13.txt](2026-12-26-m4-f-public-ci-release/check-cruby-3.4.13.txt) |
 | CRuby 4.0.10 frozen-string-literal oracle (macOS arm64 local) | product tests unchanged and passing | unchanged product source; 21/21 PASS on macOS arm64 local; Linux local NOT RUN | PASS (macOS arm64) / NOT RUN (Linux local) | [check-cruby-4.0.10-frozen-string-literal.txt](2026-12-26-m4-f-public-ci-release/check-cruby-4.0.10-frozen-string-literal.txt) |
 | Actual standard GitHub-hosted native runner execution of updated workflows | run workflows on GitHub-hosted `ubuntu-24.04` and `macos-15` legs | NOT RUN for #72 — no workflow dispatch/PR checks executed here; configuration and uname/architecture policy validated offline, full native M3 suite wiring preserved from existing workflow; M4-G revalidates public CI after approved visibility switch | NOT RUN | [.github/workflows/native.yml](../../.github/workflows/native.yml), [.github/workflows/release.yml](../../.github/workflows/release.yml) |
 | No externally published release/tag/visibility change | repository remains private; zero tags, zero releases, no asset/package publication | GitHub API snapshot: `isPrivate: true`, `visibility: PRIVATE`, `tags: []`, `releases: []`; local worktree has no new tags | PASS | [repo-publication-state.json](2026-12-26-m4-f-public-ci-release/repo-publication-state.json) |
@@ -215,8 +215,24 @@ must contain `exit 1`, with negative fixtures rejecting warning-only,
 `ReleaseBuild::Error` and emits the formatted `release-promote: FAIL`
 line with exit 1 (no unhandled backtrace), matching release_publish, with
 a negative control asserting exit 1, formatted failure text and no
-backtrace. The release automation controls now cover these regressions
+backtrace. The release automation controls then covered these regressions
 (125 controls total, recorded in the updated log).
+
+**Revision note (2026-12-27, shadow-review round 8 fixes):**
+Staged evidence metadata is now host-path-free: `release_promote.rb`
+normalizes each staged `verification-manifest.json`
+`build_command` via `ReleaseBuild.portable_build_command`, requiring it
+to match the normalized package/candidate build command (otherwise
+fail-closed), and normalizes readiness report inventory/artifact display
+paths to repo-relative or basename values before staging. The release
+manifest records the staged normalized evidence digests, and the
+regression control scans every staged `release-manifest.json`/`evidence/`
+JSON file for host-absolute path patterns plus asserts staged verification
+build commands equal the portable command, and a negative control rejects
+both a promotion verification `build_command` normalizing to a different
+compiler and a publish-stage verification manifest rewritten back to the
+raw host command with matching manifest/SHA256SUMS metadata (126 controls
+total, recorded in the updated log).
 
 ## Compatibility and maintenance cost
 

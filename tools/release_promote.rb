@@ -103,6 +103,68 @@ module ReleasePromote
     fail!("cannot read #{label} #{path}: #{e.message}")
   end
 
+  def portable_evidence_path(path, root)
+    return path unless path.is_a?(String) && !path.empty?
+    return path unless path.start_with?("/") || path.match?(/\A[A-Za-z]:[\\\/]/)
+
+    root_abs = File.expand_path(root)
+    expanded = File.expand_path(path)
+    if expanded == root_abs
+      "."
+    elsif expanded.start_with?("#{root_abs}/")
+      expanded.delete_prefix("#{root_abs}/")
+    else
+      File.basename(expanded)
+    end
+  end
+
+  def stage_readiness_evidence(src, dest, root)
+    doc = parse_json(src, "M3 readiness report")
+    normalized = JSON.parse(JSON.generate(doc))
+    inventory = normalized["inventory"]
+    if inventory.is_a?(Hash) && inventory.key?("path")
+      inventory["path"] = portable_evidence_path(inventory["path"], root)
+    end
+    artifacts = normalized["artifacts"]
+    if artifacts.is_a?(Hash)
+      artifacts.each_value do |block|
+        next unless block.is_a?(Hash)
+        %w[aggregate native_report].each do |kind|
+          entry = block[kind]
+          next unless entry.is_a?(Hash) && entry.key?("path")
+          entry["path"] = portable_evidence_path(entry["path"], root)
+        end
+      end
+    end
+    changed = normalized != doc
+    if changed
+      File.write(dest, JSON.pretty_generate(normalized) + "\n")
+    else
+      FileUtils.cp(src, dest)
+    end
+    File.chmod(0o644, dest)
+    changed
+  end
+
+  def stage_verification_evidence(src, dest, expected_build_command, label)
+    doc = parse_json(src, "verification manifest #{label}")
+    raw = doc["build_command"]
+    fail!("target #{label} verification manifest build_command missing") unless raw.is_a?(String) && !raw.empty?
+    portable = ReleaseBuild.portable_build_command(raw)
+    unless portable == expected_build_command
+      fail!("target #{label} verification manifest build_command #{raw.inspect} normalizes to #{portable.inspect}, not expected #{expected_build_command.inspect}")
+    end
+    changed = raw != portable
+    if changed
+      doc["build_command"] = portable
+      File.write(dest, JSON.pretty_generate(doc) + "\n")
+    else
+      FileUtils.cp(src, dest)
+    end
+    File.chmod(0o644, dest)
+    changed
+  end
+
   def approved_notice_paths
     %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md] + ::EXPECTED_LICENSE_FILES.keys.sort
   end
@@ -328,6 +390,18 @@ module ReleasePromote
     end
     unless candidate["build_command"] == info["build_command"]
       fail!("target #{label} candidate manifest build_command does not match packaged manifest")
+    end
+    verification_command = verification["build_command"]
+    unless verification_command.is_a?(String) && !verification_command.empty?
+      fail!("target #{label} verification manifest build_command missing")
+    end
+    portable_verification_command = begin
+      ReleaseBuild.portable_build_command(verification_command)
+    rescue ReleaseBuild::Error => e
+      fail!("target #{label} verification manifest build_command invalid: #{e.message}")
+    end
+    unless portable_verification_command == info["build_command"]
+      fail!("target #{label} verification manifest build_command #{verification_command.inspect} does not normalize to packaged build_command #{info['build_command'].inspect}")
     end
 
     fail!("target #{label} aggregate #{aggregate_path} absent") unless File.file?(aggregate_path)
@@ -695,9 +769,8 @@ module ReleasePromote
       FileUtils.mkdir_p(File.join(tmp, "evidence"))
       readiness_sha = sha256_file(readiness_path)
       readiness_dest = File.join(tmp, READINESS_EVIDENCE)
-      FileUtils.cp(readiness_path, readiness_dest)
-      File.chmod(0o644, readiness_dest)
-      unless sha256_file(readiness_dest) == readiness_sha
+      readiness_changed = stage_readiness_evidence(readiness_path, readiness_dest, root)
+      if !readiness_changed && sha256_file(readiness_dest) != readiness_sha
         fail!("copied readiness report digest mismatch")
       end
       readiness_asset = {
@@ -719,8 +792,10 @@ module ReleasePromote
         "bytes" => File.size(inventory_dest)
       }
 
+      staged_evidence_hashes = {}
       TARGET_ORDER.each do |label|
         info = targets_info[label]
+        staged_evidence_hashes[label] = {}
         label_rel = "evidence/#{label}"
         FileUtils.mkdir_p(File.join(tmp, label_rel))
         TARGET_EVIDENCE_FILES.each do |field, filename|
@@ -734,12 +809,18 @@ module ReleasePromote
           want = info.fetch("#{source_key}_sha256")
           rel = "#{label_rel}/#{filename}"
           dest = File.join(tmp, rel)
-          FileUtils.cp(src, dest)
-          File.chmod(0o644, dest)
+          changed = if source_key == :verification
+            stage_verification_evidence(src, dest, info["build_command"], label)
+          else
+            FileUtils.cp(src, dest)
+            File.chmod(0o644, dest)
+            false
+          end
           actual = sha256_file(dest)
-          unless actual == want
+          if !changed && actual != want
             fail!("copied evidence #{rel} digest mismatch")
           end
+          staged_evidence_hashes[label][field] = actual
         end
       end
 
@@ -757,10 +838,10 @@ module ReleasePromote
             "binary_bytes" => info["binary_bytes"]
           },
           "build_command" => info["build_command"],
-          "candidate_manifest_sha256" => info["candidate_sha256"],
-          "verification_manifest_sha256" => info["verification_sha256"],
-          "aggregate_sha256" => info["aggregate_sha256"],
-          "native_report_sha256" => info["native_report_sha256"]
+          "candidate_manifest_sha256" => staged_evidence_hashes[label]["candidate_manifest_sha256"],
+          "verification_manifest_sha256" => staged_evidence_hashes[label]["verification_manifest_sha256"],
+          "aggregate_sha256" => staged_evidence_hashes[label]["aggregate_sha256"],
+          "native_report_sha256" => staged_evidence_hashes[label]["native_report_sha256"]
         }
       end
       manifest_doc = {

@@ -1058,11 +1058,25 @@ Dir.mktmpdir("release-automation-test") do |tmp|
     end
   report("promote positive dry run stages exact verified bytes, SHA256SUMS, manifest and notices",
          st.success? && staged_ok, err.lines.first&.strip)
-  report("staging manifest contains no host-absolute paths",
+  staged_metadata_files = staged_files.select do |rel|
+    rel == "release-manifest.json" || (rel.start_with?("evidence/") && rel.end_with?(".json"))
+  end
+  staged_host_path_hits = staged_metadata_files.select do |rel|
+    File.read(File.join(promo_fx[:staging], rel)).match?(%r{/Users/|/home/|/tmp/|/var/})
+  end
+  staged_verification_commands_ok = ReleaseBuild::TARGET_ORDER.all? do |label|
+    path = File.join(promo_fx[:staging], "evidence", label, "verification-manifest.json")
+    doc = JSON.parse(File.read(path))
+    doc["build_command"] == PORTABLE_COMPILE_COMMAND
+  end
+  report("staging manifest and evidence contain no host-absolute paths",
          manifest.is_a?(Hash) &&
          manifest["targets"].is_a?(Hash) &&
          manifest["targets"].values.all? { |t| t["build_command"] == PORTABLE_COMPILE_COMMAND } &&
-         !JSON.generate(manifest).match?(%r{/Users/|/home/|/tmp/|/var/}))
+         !JSON.generate(manifest).match?(%r{/Users/|/home/|/tmp/|/var/}) &&
+         staged_verification_commands_ok &&
+         staged_host_path_hits.empty?,
+         "host path in #{staged_host_path_hits.join(', ')}")
 
   rejected_host_arg = begin
     ReleaseBuild.portable_build_command(
@@ -1631,6 +1645,48 @@ Dir.mktmpdir("release-automation-test") do |tmp|
   end
   report("publish rejects tampered or unlisted staging manifest",
          rejected_manifest_auth && !File.exist?(gh_log))
+
+  # Verification build_command must normalize to the package/candidate
+  # command during promotion, and staged publish evidence must already be
+  # the host-path-free portable form.
+  cmd_mismatch_fx = clone_fixture(base_dir, File.join(tmp, "promote-verification-command-mismatch"), base_fx)
+  cmd_ver_path = cmd_mismatch_fx[:targets]["linux-x86_64"][:verification]
+  cmd_ver_doc = JSON.parse(File.read(cmd_ver_path))
+  cmd_ver_doc["build_command"] = "other-spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server"
+  write_json(cmd_ver_path, cmd_ver_doc)
+  out, err, cmd_promote_st = run_tool("tools/release_promote.rb", *promote_args(cmd_mismatch_fx))
+  promote_cmd_rejected = !cmd_promote_st.success? &&
+                         (out + err).include?("verification manifest build_command")
+
+  cmd_drift_fx = clone_fixture(base_dir, File.join(tmp, "publish-verification-command-drift"), base_fx)
+  _o, _e, cmd_drift_promote_st = run_tool("tools/release_promote.rb",
+                                          *promote_args(cmd_drift_fx, mode: "release-draft"))
+  raise "fixture promote failed for verification command drift case" unless cmd_drift_promote_st.success?
+  cmd_drift_path = File.join(cmd_drift_fx[:staging], "evidence", "linux-x86_64", "verification-manifest.json")
+  cmd_drift_doc = JSON.parse(File.read(cmd_drift_path))
+  cmd_drift_doc["build_command"] = HOST_COMPILE_COMMAND
+  write_json(cmd_drift_path, cmd_drift_doc)
+  cmd_drift_manifest_path = File.join(cmd_drift_fx[:staging], "release-manifest.json")
+  cmd_drift_manifest = JSON.parse(File.read(cmd_drift_manifest_path))
+  cmd_drift_manifest.dig("targets", "linux-x86_64")["verification_manifest_sha256"] =
+    sha256_file(cmd_drift_path)
+  refresh_staging_manifest.call(cmd_drift_fx[:staging], cmd_drift_manifest)
+  out, err, cmd_drift_pub_st = run_tool(
+    "tools/release_publish.rb",
+    "--staging", cmd_drift_fx[:staging], "--repo", cmd_drift_fx[:repo],
+    "--version", cmd_drift_fx[:version], "--tag", cmd_drift_fx[:tag],
+    "--source-commit", cmd_drift_fx[:commit],
+    "--authorization", ReleasePublish.expected_authorization(cmd_drift_fx[:tag], cmd_drift_fx[:commit]),
+    "--repository", "ttbc-dev/fixture", "--gh", fake_gh, "--execute",
+    env: { "GH_TOKEN" => "fixture" }
+  )
+  publish_cmd_drift_rejected = !cmd_drift_pub_st.success? &&
+                               (out + err).include?("verification manifest") &&
+                               (out + err).include?("build_command") &&
+                               !File.exist?(gh_log)
+  report("promote and publish reject verification build_command mismatch or staged drift",
+         promote_cmd_rejected && publish_cmd_drift_rejected,
+         (out + err).lines.first&.strip)
 
   # Staged RELEASE_NOTES.md must bind to approved repository release notes,
   # not merely to mutable staging manifest metadata and SHA256SUMS.

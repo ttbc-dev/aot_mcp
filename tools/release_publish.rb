@@ -243,6 +243,10 @@ module ReleasePublish
              info["native_report_sha256"] == target["native_report_sha256"]
         fail!("staged archive/evidence identity for #{label} differs from staged release manifest")
       end
+      staged_verification = ReleasePromote.parse_json(paths[:verification], "staged verification manifest #{label}")
+      unless staged_verification["build_command"] == info["build_command"]
+        fail!("staged verification manifest #{label} build_command #{staged_verification['build_command'].inspect} is not the portable expected #{info['build_command'].inspect}")
+      end
       targets_info[label] = info
     end
 

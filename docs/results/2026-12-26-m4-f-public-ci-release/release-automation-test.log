@@ -71,7 +71,7 @@
   ok   approved source notice drift rejected
 == release_promote.rb positive dry run and negative controls ==
   ok   promote positive dry run stages exact verified bytes, SHA256SUMS, manifest and notices
-  ok   staging manifest contains no host-absolute paths
+  ok   staging manifest and evidence contain no host-absolute paths
   ok   release build_command rejects host-absolute paths outside compiler prefix
   ok   release build_command normalizes whitespace-containing compiler prefix
   ok   release build_command rejects standalone $HOME/~ arguments
@@ -120,6 +120,7 @@
   ok   publish rejects extra staging assets outside expected release set
   ok   rejected extra publish assets invoke no gh
   ok   publish rejects tampered or unlisted staging manifest
+  ok   promote and publish reject verification build_command mismatch or staged drift
   ok   publish rejects substituted release notes not matching repository source
   ok   publish rejects coordinated archive/manifest/checksum substitution
   ok   publish rejects manifest evidence hash mismatch
