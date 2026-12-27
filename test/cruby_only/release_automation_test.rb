@@ -1067,7 +1067,6 @@ Dir.mktmpdir("release-automation-test") do |tmp|
   flat_notice_names = %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md] +
                       ::EXPECTED_LICENSE_FILES.keys.map { |rel| File.basename(rel) }.sort
   flat_ok = manifest.is_a?(Hash) &&
-    staged_files.none? { |name| name.include?("/") } &&
     flat_notice_names.all? { |name| staged_files.include?(name) } &&
     manifest["approved_notices"].is_a?(Array) &&
     manifest["approved_notices"].sort == flat_notice_names.sort &&
@@ -1075,9 +1074,20 @@ Dir.mktmpdir("release-automation-test") do |tmp|
     manifest["assets"].select { |a| a["kind"] == "notice" }.all? do |a|
       a["source_path"].is_a?(String) && a["name"] == File.basename(a["source_path"])
     end &&
+    manifest.dig("readiness", "name") == "evidence/m3-readiness-report.json" &&
+    manifest.dig("inventory", "name") == "evidence/evidence-inventory.json" &&
+    ReleaseBuild::TARGET_ORDER.all? do |label|
+      %w[candidate-manifest.json verification-manifest.json aggregate.json native-report.json].all? do |file|
+        staged_files.include?("evidence/#{label}/#{file}")
+      end
+    end &&
     File.readlines(File.join(promo_fx[:staging], "SHA256SUMS"), chomp: true).all? do |line|
-      _sha, name = line.split(/\s+/, 2)
-      !name.to_s.include?("/")
+      sha, name = line.split(/\s+/, 2)
+      sha.to_s.match?(/\A[0-9a-f]{64}\z/) && name.is_a?(String) &&
+        !name.include?("/") && !name.include?("\\")
+    end &&
+    File.readlines(File.join(promo_fx[:staging], "SHA256SUMS"), chomp: true).any? do |line|
+      line.end_with?("  release-manifest.json")
     end
   report("staging uses flat release asset names matching SHA256SUMS/manifest/GitHub uploads",
          flat_ok)
@@ -1091,8 +1101,18 @@ Dir.mktmpdir("release-automation-test") do |tmp|
          st.success? && draft_manifest.is_a?(Hash) &&
          draft_manifest["mode"] == "release-draft" &&
          draft_manifest.dig("release_notes", "name") == "RELEASE_NOTES.md" &&
+         draft_manifest.dig("release_notes", "source_path") == "docs/release-notes/#{draft_fx[:tag]}.md" &&
          File.file?(File.join(draft_fx[:staging], "RELEASE_NOTES.md")),
          err.lines.first&.strip)
+
+  notes_mismatch_fx = clone_fixture(base_dir, File.join(tmp, "promote-notes-mismatch"), base_fx)
+  alternate_notes = File.join(tmp, "alternate-release-notes.md")
+  File.write(alternate_notes, "# Unapproved notes\n")
+  expect_promote_failure(
+    "release-draft notes differing from repository source",
+    promote_args(notes_mismatch_fx, mode: "release-draft") + ["--release-notes", alternate_notes],
+    "differ from approved repository release notes"
+  )
 
   # Missing platform.
   miss = clone_fixture(base_dir, File.join(tmp, "missing-platform"), base_fx)
@@ -1391,6 +1411,17 @@ Dir.mktmpdir("release-automation-test") do |tmp|
     expect_text: "mismatch"
   )
 
+  refresh_staging_manifest = lambda do |staging, doc|
+    manifest_path = File.join(staging, "release-manifest.json")
+    File.write(manifest_path, JSON.pretty_generate(doc) + "\n")
+    entries = doc["assets"].map { |a| [a["name"], a["sha256"]] }
+    entries << ["release-manifest.json", sha256_file(manifest_path)]
+    File.write(
+      File.join(staging, "SHA256SUMS"),
+      entries.sort_by { |name, _sha| name }.map { |name, sha| "#{sha}  #{name}\n" }.join
+    )
+  end
+
   # Crafted staging manifests may not smuggle arbitrary extra upload files
   # under unsupported, missing or release-notes asset kinds.
   craft_extra_asset = lambda do |label, kind|
@@ -1410,12 +1441,7 @@ Dir.mktmpdir("release-automation-test") do |tmp|
     asset["kind"] = kind unless kind.nil?
     doc["assets"] << asset
     doc["assets"].sort_by! { |a| a["name"] }
-    checksums_path = File.join(extra_fx[:staging], "SHA256SUMS")
-    File.write(checksums_path,
-               doc["assets"].map { |a| "#{a['sha256']}  #{a['name']}\n" }.join)
-    doc["checksums"]["sha256"] = sha256_file(checksums_path)
-    doc["checksums"]["bytes"] = File.size(checksums_path)
-    File.write(manifest_path, JSON.pretty_generate(doc) + "\n")
+    refresh_staging_manifest.call(extra_fx[:staging], doc)
     extra_fx
   end
   rejected_extra_assets = [
@@ -1439,19 +1465,26 @@ Dir.mktmpdir("release-automation-test") do |tmp|
          rejected_extra_assets)
   report("rejected extra publish assets invoke no gh", !File.exist?(gh_log))
 
-  # The release manifest checksums block must agree with staged SHA256SUMS.
-  checksums_cases = [
-    ["tampered-digest", lambda { |doc| doc["checksums"]["sha256"] = "0" * 64 }],
-    ["missing-block", lambda { |doc| doc.delete("checksums") }]
+  # release-manifest.json must be authenticated by SHA256SUMS and its
+  # evidence hashes must match staged evidence files.
+  manifest_auth_cases = [
+    ["tampered-manifest", lambda do |staging, doc, _manifest_path|
+      doc.dig("targets", "darwin-arm64")["build_command"] = "tampered command"
+      File.write(File.join(staging, "release-manifest.json"), JSON.pretty_generate(doc) + "\n")
+    end],
+    ["unlisted-manifest", lambda do |staging, _doc, _manifest_path|
+      sums = File.join(staging, "SHA256SUMS")
+      lines = File.readlines(sums, chomp: true).reject { |line| line.end_with?("  release-manifest.json") }
+      File.write(sums, lines.join("\n") + "\n")
+    end]
   ]
-  rejected_checksums = checksums_cases.all? do |label, mutate|
-    cs_fx = clone_fixture(base_dir, File.join(tmp, "publish-checksums-#{label}"), base_fx)
+  rejected_manifest_auth = manifest_auth_cases.all? do |label, mutate|
+    cs_fx = clone_fixture(base_dir, File.join(tmp, "publish-manifest-auth-#{label}"), base_fx)
     _o, _e, pst = run_tool("tools/release_promote.rb", *promote_args(cs_fx, mode: "release-draft"))
-    raise "fixture promote failed for checksums case #{label}" unless pst.success?
+    raise "fixture promote failed for manifest auth case #{label}" unless pst.success?
     manifest_path = File.join(cs_fx[:staging], "release-manifest.json")
     doc = JSON.parse(File.read(manifest_path))
-    mutate.call(doc)
-    File.write(manifest_path, JSON.pretty_generate(doc) + "\n")
+    mutate.call(cs_fx[:staging], doc, manifest_path)
     out, err, st = run_tool(
       "tools/release_publish.rb",
       "--staging", cs_fx[:staging], "--repo", cs_fx[:repo],
@@ -1461,10 +1494,172 @@ Dir.mktmpdir("release-automation-test") do |tmp|
       "--repository", "ttbc-dev/fixture", "--gh", fake_gh, "--execute",
       env: { "GH_TOKEN" => "fixture" }
     )
-    !st.success? && (out + err).include?("checksums")
+    !st.success? && (out + err).match?(/SHA256SUMS|release-manifest/)
   end
-  report("publish rejects tampered staging checksums manifest block",
-         rejected_checksums && !File.exist?(gh_log))
+  report("publish rejects tampered or unlisted staging manifest",
+         rejected_manifest_auth && !File.exist?(gh_log))
+
+  # Staged RELEASE_NOTES.md must bind to approved repository release notes,
+  # not merely to mutable staging manifest metadata and SHA256SUMS.
+  notes_pub_fx = clone_fixture(base_dir, File.join(tmp, "publish-substituted-notes"), base_fx)
+  _o, _e, notes_promote_st = run_tool("tools/release_promote.rb",
+                                      *promote_args(notes_pub_fx, mode: "release-draft"))
+  raise "fixture promote failed for publish notes case" unless notes_promote_st.success?
+  unapproved_notes_path = File.join(notes_pub_fx[:staging], "RELEASE_NOTES.md")
+  File.write(unapproved_notes_path, "# Unapproved release notes\n")
+  notes_manifest_path = File.join(notes_pub_fx[:staging], "release-manifest.json")
+  notes_doc = JSON.parse(File.read(notes_manifest_path))
+  notes_sha = sha256_file(unapproved_notes_path)
+  notes_bytes = File.size(unapproved_notes_path)
+  notes_doc["release_notes"]["sha256"] = notes_sha
+  notes_doc["release_notes"]["bytes"] = notes_bytes
+  notes_doc["release_notes"]["source_path"] = "docs/release-notes/#{notes_pub_fx[:tag]}.md"
+  notes_asset = notes_doc["assets"].find { |a| a["kind"] == "release-notes" }
+  notes_asset["sha256"] = notes_sha
+  notes_asset["bytes"] = notes_bytes
+  notes_asset["source_path"] = "docs/release-notes/#{notes_pub_fx[:tag]}.md"
+  refresh_staging_manifest.call(notes_pub_fx[:staging], notes_doc)
+  out, err, notes_pub_st = run_tool(
+    "tools/release_publish.rb",
+    "--staging", notes_pub_fx[:staging], "--repo", notes_pub_fx[:repo],
+    "--version", notes_pub_fx[:version], "--tag", notes_pub_fx[:tag],
+    "--source-commit", notes_pub_fx[:commit],
+    "--authorization", ReleasePublish.expected_authorization(notes_pub_fx[:tag], notes_pub_fx[:commit]),
+    "--repository", "ttbc-dev/fixture", "--gh", fake_gh, "--execute",
+    env: { "GH_TOKEN" => "fixture" }
+  )
+  report("publish rejects substituted release notes not matching repository source",
+         !notes_pub_st.success? &&
+         (out + err).include?("approved repository release notes") &&
+         !File.exist?(gh_log))
+
+  # Coordinated replacement of archive, package manifest, release manifest
+  # and SHA256SUMS must still fail against unchanged candidate/verification
+  # evidence and manifest-recorded evidence hashes.
+  coord_fx = clone_fixture(base_dir, File.join(tmp, "publish-coordinated-substitution"), base_fx)
+  _o, _e, coord_promote_st = run_tool("tools/release_promote.rb",
+                                      *promote_args(coord_fx, mode: "release-draft"))
+  raise "fixture promote failed for coordinated substitution case" unless coord_promote_st.success?
+  coord_label = "darwin-arm64"
+  coord_archive_name = ReleaseBuild.expected_artifact_name(coord_fx[:version], coord_label)
+  coord_archive = File.join(coord_fx[:staging], coord_archive_name)
+  coord_work = File.join(tmp, "publish-coordinated-substitution-work")
+  FileUtils.mkdir_p(coord_work)
+  _to, _te, coord_extract_st = Open3.capture3("tar", "-xzf", coord_archive, "-C", coord_work)
+  raise "fixture coordinated archive extract failed" unless coord_extract_st.success?
+  coord_top_name = Dir.children(coord_work).first
+  coord_top = File.join(coord_work, coord_top_name)
+  coord_bin = File.join(coord_top, "bin", "mcp-example-server")
+  File.write(coord_bin, "tampered coordinated binary\n")
+  File.chmod(0o755, coord_bin)
+  coord_pkg_manifest_path = File.join(coord_top, "manifest.json")
+  coord_pkg = JSON.parse(File.read(coord_pkg_manifest_path))
+  coord_pkg["binary_sha256"] = sha256_file(coord_bin)
+  File.write(coord_pkg_manifest_path, JSON.pretty_generate(coord_pkg) + "\n")
+  coord_new_tar = File.join(coord_work, "replacement.tar.gz")
+  _to, _te, coord_tar_st = Open3.capture3("tar", "-czf", coord_new_tar, "-C", coord_work, coord_top_name)
+  raise "fixture coordinated archive rebuild failed" unless coord_tar_st.success?
+  FileUtils.cp(coord_new_tar, coord_archive)
+  coord_manifest_path = File.join(coord_fx[:staging], "release-manifest.json")
+  coord_doc = JSON.parse(File.read(coord_manifest_path))
+  coord_target = coord_doc.dig("targets", coord_label)
+  coord_new_archive_sha = sha256_file(coord_archive)
+  coord_new_archive_bytes = File.size(coord_archive)
+  coord_new_bin_sha = sha256_file(coord_bin)
+  coord_new_bin_bytes = File.size(coord_bin)
+  coord_target["artifact"]["sha256"] = coord_new_archive_sha
+  coord_target["artifact"]["bytes"] = coord_new_archive_bytes
+  coord_target["artifact"]["binary_sha256"] = coord_new_bin_sha
+  coord_target["artifact"]["binary_bytes"] = coord_new_bin_bytes
+  coord_asset = coord_doc["assets"].find { |a| a["name"] == coord_archive_name }
+  coord_asset["sha256"] = coord_new_archive_sha
+  coord_asset["bytes"] = coord_new_archive_bytes
+  refresh_staging_manifest.call(coord_fx[:staging], coord_doc)
+  out, err, coord_pub_st = run_tool(
+    "tools/release_publish.rb",
+    "--staging", coord_fx[:staging], "--repo", coord_fx[:repo],
+    "--version", coord_fx[:version], "--tag", coord_fx[:tag],
+    "--source-commit", coord_fx[:commit],
+    "--authorization", ReleasePublish.expected_authorization(coord_fx[:tag], coord_fx[:commit]),
+    "--repository", "ttbc-dev/fixture", "--gh", fake_gh, "--execute",
+    env: { "GH_TOKEN" => "fixture" }
+  )
+  report("publish rejects coordinated archive/manifest/checksum substitution",
+         !coord_pub_st.success? &&
+         (out + err).match?(/binding|tarball|mismatch/) &&
+         !File.exist?(gh_log),
+         (out + err).lines.first&.strip)
+
+  evidence_hash_fx = clone_fixture(base_dir, File.join(tmp, "publish-stale-evidence-hash"), base_fx)
+  _o, _e, evidence_promote_st = run_tool("tools/release_promote.rb",
+                                         *promote_args(evidence_hash_fx, mode: "release-draft"))
+  raise "fixture promote failed for evidence hash case" unless evidence_promote_st.success?
+  evidence_manifest_path = File.join(evidence_hash_fx[:staging], "release-manifest.json")
+  evidence_doc = JSON.parse(File.read(evidence_manifest_path))
+  evidence_doc.dig("targets", "linux-x86_64")["candidate_manifest_sha256"] = "0" * 64
+  refresh_staging_manifest.call(evidence_hash_fx[:staging], evidence_doc)
+  out, err, evidence_pub_st = run_tool(
+    "tools/release_publish.rb",
+    "--staging", evidence_hash_fx[:staging], "--repo", evidence_hash_fx[:repo],
+    "--version", evidence_hash_fx[:version], "--tag", evidence_hash_fx[:tag],
+    "--source-commit", evidence_hash_fx[:commit],
+    "--authorization", ReleasePublish.expected_authorization(evidence_hash_fx[:tag], evidence_hash_fx[:commit]),
+    "--repository", "ttbc-dev/fixture", "--gh", fake_gh, "--execute",
+    env: { "GH_TOKEN" => "fixture" }
+  )
+  report("publish rejects manifest evidence hash mismatch",
+         !evidence_pub_st.success? &&
+         (out + err).match?(/evidence|hash mismatch/) &&
+         !File.exist?(gh_log),
+         (out + err).lines.first&.strip)
+
+  # Staged readiness and aggregate evidence must be revalidated by the M3
+  # readiness join/readiness-report binding, not only pass SHA256SUMS and
+  # validate_pair! archive binding.
+  readiness_evidence_cases = [
+    ["readiness-report", lambda do |staging, doc|
+      readiness_path = File.join(staging, "evidence", "m3-readiness-report.json")
+      readiness_doc = JSON.parse(File.read(readiness_path))
+      readiness_doc["repo_git_commit"] = "0" * 40
+      write_json(readiness_path, readiness_doc)
+      doc["readiness"]["sha256"] = sha256_file(readiness_path)
+      doc["readiness"]["bytes"] = File.size(readiness_path)
+      doc
+    end],
+    ["aggregate-verdict", lambda do |staging, doc|
+      aggregate_path = File.join(staging, "evidence", "linux-x86_64", "aggregate.json")
+      aggregate_doc = JSON.parse(File.read(aggregate_path))
+      aggregate_doc["verdict"] = "FAIL"
+      write_json(aggregate_path, aggregate_doc)
+      aggregate_sha = sha256_file(aggregate_path)
+      doc.dig("targets", "linux-x86_64")["aggregate_sha256"] = aggregate_sha
+      # Aggregate is staged evidence, not a published release asset; the
+      # manifest target hash and SHA256SUMS manifest line are sufficient.
+      doc
+    end]
+  ]
+  rejected_readiness_evidence = readiness_evidence_cases.all? do |label, mutate|
+    re_fx = clone_fixture(base_dir, File.join(tmp, "publish-readiness-evidence-#{label}"), base_fx)
+    _o, _e, re_promote_st = run_tool("tools/release_promote.rb",
+                                     *promote_args(re_fx, mode: "release-draft"))
+    raise "fixture promote failed for readiness evidence case #{label}" unless re_promote_st.success?
+    manifest_path = File.join(re_fx[:staging], "release-manifest.json")
+    doc = JSON.parse(File.read(manifest_path))
+    doc = mutate.call(re_fx[:staging], doc)
+    refresh_staging_manifest.call(re_fx[:staging], doc)
+    out, err, st = run_tool(
+      "tools/release_publish.rb",
+      "--staging", re_fx[:staging], "--repo", re_fx[:repo],
+      "--version", re_fx[:version], "--tag", re_fx[:tag],
+      "--source-commit", re_fx[:commit],
+      "--authorization", ReleasePublish.expected_authorization(re_fx[:tag], re_fx[:commit]),
+      "--repository", "ttbc-dev/fixture", "--gh", fake_gh, "--execute",
+      env: { "GH_TOKEN" => "fixture" }
+    )
+    !st.success? && (out + err).include?("M3 readiness") && !File.exist?(gh_log)
+  end
+  report("publish rejects tampered staged readiness and aggregate evidence",
+         rejected_readiness_evidence && !File.exist?(gh_log))
 
   missing_tag_fx = clone_fixture(base_dir, File.join(tmp, "publish-missing-tag"), base_fx)
   run_tool("tools/release_promote.rb", *promote_args(missing_tag_fx, mode: "release-draft"))

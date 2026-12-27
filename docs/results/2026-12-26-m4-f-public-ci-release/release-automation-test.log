@@ -84,6 +84,7 @@
   ok   release build_command accepts relative rpath and segment names
   ok   staging uses flat release asset names matching SHA256SUMS/manifest/GitHub uploads
   ok   promote release-draft mode stages approved release notes
+  ok   promote rejects release-draft notes differing from repository source
   ok   promote rejects missing platform
   ok   promote removes stale staging on missing-platform failure
   ok   promote clears stale staging before early CLI validation failures
@@ -117,7 +118,11 @@
   ok   publish rejects tampered staged archive
   ok   publish rejects extra staging assets outside expected release set
   ok   rejected extra publish assets invoke no gh
-  ok   publish rejects tampered staging checksums manifest block
+  ok   publish rejects tampered or unlisted staging manifest
+  ok   publish rejects substituted release notes not matching repository source
+  ok   publish rejects coordinated archive/manifest/checksum substitution
+  ok   publish rejects manifest evidence hash mismatch
+  ok   publish rejects tampered staged readiness and aggregate evidence
   ok   publish rejects missing operator-approved tag
   ok   failed publish negative controls invoke no gh
   ok   publish --execute creates only a non-publishing draft from exact staged assets

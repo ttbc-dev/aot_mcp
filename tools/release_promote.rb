@@ -31,6 +31,9 @@
 # The promoted tarballs are byte-for-byte copies of the verified inputs;
 # their SHA256/bytes are rechecked after copying and against the final
 # staging SHA256SUMS before the staging directory is moved into place.
+# The verified candidate/verification/aggregate/native/readiness/inventory
+# evidence is also staged (unpublished) with recorded hashes, and
+# SHA256SUMS authenticates every release asset plus release-manifest.json.
 
 require "digest"
 require "fileutils"
@@ -45,6 +48,17 @@ require_relative "notice_inventory"
 
 module ReleasePromote
   MANIFEST_SCHEMA = "ruby-mcp-release-manifest/1"
+  RELEASE_MANIFEST_NAME = "release-manifest.json"
+  CHECKSUMS_NAME = "SHA256SUMS"
+  RELEASE_NOTES_NAME = "RELEASE_NOTES.md"
+  READINESS_EVIDENCE = "evidence/m3-readiness-report.json"
+  INVENTORY_EVIDENCE = "evidence/evidence-inventory.json"
+  TARGET_EVIDENCE_FILES = {
+    "candidate_manifest_sha256" => "candidate-manifest.json",
+    "verification_manifest_sha256" => "verification-manifest.json",
+    "aggregate_sha256" => "aggregate.json",
+    "native_report_sha256" => "native-report.json"
+  }.freeze
   REQUIRED_VERIFICATION_CHECKS = %w[
     build-manifest inspect clean-smoke cruby-source
     clean-runtime wire-parity measurement
@@ -155,13 +169,23 @@ module ReleasePromote
     approved_notice_paths
   end
 
+  def notes_source_rel(tag)
+    "docs/release-notes/#{tag}.md"
+  end
+
   def resolve_release_notes(repo, tag, mode, explicit)
+    default = File.join(repo, notes_source_rel(tag))
     if explicit
       path = File.expand_path(explicit)
       fail!("release notes #{path} absent") unless File.file?(path)
+      if mode == "release-draft"
+        fail!("approved repository release notes absent (#{default})") unless File.file?(default)
+        unless sha256_file(path) == sha256_file(default) && File.size(path) == File.size(default)
+          fail!("release notes #{path} differ from approved repository release notes #{default}")
+        end
+      end
       return path
     end
-    default = File.join(repo, "docs", "release-notes", "#{tag}.md")
     return default if File.file?(default)
     return nil if mode == "dry-run"
 
@@ -408,28 +432,24 @@ module ReleasePromote
   end
 
   def verify_staged_staging(staging, manifest_doc)
-    manifest_path = File.join(staging, "release-manifest.json")
+    manifest_path = File.join(staging, RELEASE_MANIFEST_NAME)
     fail!("staged release manifest absent: #{manifest_path}") unless File.file?(manifest_path)
     parsed = parse_json(manifest_path, "release manifest")
     unless parsed == manifest_doc
       fail!("staged release manifest does not match generated manifest")
     end
-    checksums_path = File.join(staging, "SHA256SUMS")
+    checksums_path = File.join(staging, CHECKSUMS_NAME)
     fail!("staged SHA256SUMS absent") unless File.file?(checksums_path)
-    checksums_doc = manifest_doc["checksums"]
-    unless checksums_doc.is_a?(Hash) && checksums_doc["name"] == "SHA256SUMS"
-      fail!("release manifest checksums block must name SHA256SUMS")
-    end
-    unless sha256_file(checksums_path) == checksums_doc["sha256"] &&
-           File.size(checksums_path) == checksums_doc["bytes"]
-      fail!("release manifest checksums digest/bytes mismatch for SHA256SUMS")
-    end
     listed = {}
     File.readlines(checksums_path, chomp: true).each do |line|
       next if line.empty?
       match = line.match(/\A([0-9a-f]{64})  (.+)\z/)
       fail!("malformed SHA256SUMS line: #{line.inspect}") unless match
       name = match[2]
+      unless name == File.basename(name) && !name.empty? &&
+             name != "." && name != ".." && !name.include?("\\")
+        fail!("non-flat/invalid SHA256SUMS entry name: #{name.inspect}")
+      end
       fail!("duplicate SHA256SUMS entry #{name}") if listed.key?(name)
       path = File.join(staging, name)
       fail!("SHA256SUMS entry #{name} absent from staging") unless File.file?(path)
@@ -444,8 +464,13 @@ module ReleasePromote
       fail!("release manifest assets must be an array")
     end
     expected_names = manifest_assets.map { |a| a["name"] }.sort
-    unless listed.keys.sort == expected_names
-      fail!("SHA256SUMS entries #{listed.keys.sort.inspect} != manifest assets #{expected_names.inspect}")
+    expected_checksum_names = (expected_names + [RELEASE_MANIFEST_NAME]).sort
+    unless listed.keys.sort == expected_checksum_names
+      fail!("SHA256SUMS entries #{listed.keys.sort.inspect} != release assets + #{RELEASE_MANIFEST_NAME} #{expected_checksum_names.inspect}")
+    end
+    actual_manifest_sha = sha256_file(manifest_path)
+    unless listed[RELEASE_MANIFEST_NAME] == actual_manifest_sha
+      fail!("SHA256SUMS does not authenticate #{RELEASE_MANIFEST_NAME}: expected #{listed[RELEASE_MANIFEST_NAME]} actual #{actual_manifest_sha}")
     end
     manifest_assets.each do |asset|
       name = asset["name"]
@@ -455,7 +480,43 @@ module ReleasePromote
         fail!("manifest asset #{name} digest/bytes mismatch in staging")
       end
     end
-    expected_files = (expected_names + ["SHA256SUMS", "release-manifest.json"]).sort
+
+    evidence_files = []
+    {
+      "readiness" => READINESS_EVIDENCE,
+      "inventory" => INVENTORY_EVIDENCE
+    }.each do |key, rel|
+      block = manifest_doc[key]
+      unless block.is_a?(Hash) && block["name"] == rel &&
+             block["sha256"].is_a?(String) && block["bytes"].is_a?(Integer)
+        fail!("release manifest #{key} evidence block must name #{rel} with sha256/bytes")
+      end
+      path = File.join(staging, rel)
+      fail!("staged #{key} evidence #{rel} absent") unless File.file?(path)
+      unless sha256_file(path) == block["sha256"] && File.size(path) == block["bytes"]
+        fail!("staged #{key} evidence #{rel} digest/bytes mismatch")
+      end
+      evidence_files << rel
+    end
+    TARGET_ORDER.each do |label|
+      target = manifest_doc.dig("targets", label)
+      fail!("release manifest target #{label} missing for evidence verification") unless target.is_a?(Hash)
+      TARGET_EVIDENCE_FILES.each do |field, filename|
+        want = target[field]
+        unless want.is_a?(String) && want.match?(/\A[0-9a-f]{64}\z/)
+          fail!("release manifest target #{label} #{field} missing/malformed")
+        end
+        rel = "evidence/#{label}/#{filename}"
+        path = File.join(staging, rel)
+        fail!("staged evidence #{rel} absent") unless File.file?(path)
+        actual = sha256_file(path)
+        unless actual == want
+          fail!("staged evidence #{rel} hash mismatch: manifest #{want} actual #{actual}")
+        end
+        evidence_files << rel
+      end
+    end
+    expected_files = (expected_checksum_names + [CHECKSUMS_NAME] + evidence_files).sort
     actual_files = Dir.glob(File.join(staging, "**", "*"), File::FNM_DOTMATCH)
                     .select { |p| (File.lstat(p).file? rescue false) }
                     .map { |p| p.delete_prefix("#{staging}/") }
@@ -593,19 +654,31 @@ module ReleasePromote
       end
 
       release_notes_asset = nil
+      notes_source = nil
       if release_notes_path
-        dest = File.join(tmp, "RELEASE_NOTES.md")
+        canonical_rel = notes_source_rel(tag)
+        canonical_path = File.join(root, canonical_rel)
+        if File.file?(canonical_path) &&
+           sha256_file(canonical_path) == sha256_file(release_notes_path) &&
+           File.size(canonical_path) == File.size(release_notes_path)
+          notes_source = canonical_rel
+        elsif mode == "release-draft"
+          fail!("release notes #{release_notes_path} differ from approved repository release notes #{canonical_path}")
+        end
+        dest = File.join(tmp, RELEASE_NOTES_NAME)
         FileUtils.cp(release_notes_path, dest)
         File.chmod(0o644, dest)
         sha = sha256_file(dest)
         assets << {
-          "name" => "RELEASE_NOTES.md",
+          "name" => RELEASE_NOTES_NAME,
+          "source_path" => notes_source,
           "sha256" => sha,
           "bytes" => File.size(dest),
           "kind" => "release-notes"
         }
         release_notes_asset = {
-          "name" => "RELEASE_NOTES.md",
+          "name" => RELEASE_NOTES_NAME,
+          "source_path" => notes_source,
           "sha256" => sha,
           "bytes" => File.size(dest)
         }
@@ -618,15 +691,57 @@ module ReleasePromote
       unless assets.all? { |a| !a["name"].include?("/") }
         fail!("staged asset names must be flat (GitHub release assets upload by basename)")
       end
-      checksums_text = assets.map { |a| "#{a['sha256']}  #{a['name']}\n" }.join
-      checksums_path = File.join(tmp, "SHA256SUMS")
-      File.write(checksums_path, checksums_text)
-      File.chmod(0o644, checksums_path)
-      checksums_asset = {
-        "name" => "SHA256SUMS",
-        "sha256" => sha256_file(checksums_path),
-        "bytes" => File.size(checksums_path)
+
+      FileUtils.mkdir_p(File.join(tmp, "evidence"))
+      readiness_sha = sha256_file(readiness_path)
+      readiness_dest = File.join(tmp, READINESS_EVIDENCE)
+      FileUtils.cp(readiness_path, readiness_dest)
+      File.chmod(0o644, readiness_dest)
+      unless sha256_file(readiness_dest) == readiness_sha
+        fail!("copied readiness report digest mismatch")
+      end
+      readiness_asset = {
+        "name" => READINESS_EVIDENCE,
+        "sha256" => sha256_file(readiness_dest),
+        "bytes" => File.size(readiness_dest)
       }
+
+      inventory_sha = sha256_file(inventory_path)
+      inventory_dest = File.join(tmp, INVENTORY_EVIDENCE)
+      FileUtils.cp(inventory_path, inventory_dest)
+      File.chmod(0o644, inventory_dest)
+      unless sha256_file(inventory_dest) == inventory_sha
+        fail!("copied inventory digest mismatch")
+      end
+      inventory_asset = {
+        "name" => INVENTORY_EVIDENCE,
+        "sha256" => sha256_file(inventory_dest),
+        "bytes" => File.size(inventory_dest)
+      }
+
+      TARGET_ORDER.each do |label|
+        info = targets_info[label]
+        label_rel = "evidence/#{label}"
+        FileUtils.mkdir_p(File.join(tmp, label_rel))
+        TARGET_EVIDENCE_FILES.each do |field, filename|
+          source_key = {
+            "candidate_manifest_sha256" => :candidate,
+            "verification_manifest_sha256" => :verification,
+            "aggregate_sha256" => :aggregate,
+            "native_report_sha256" => :native_report
+          }.fetch(field)
+          src = info.fetch("#{source_key}_path")
+          want = info.fetch("#{source_key}_sha256")
+          rel = "#{label_rel}/#{filename}"
+          dest = File.join(tmp, rel)
+          FileUtils.cp(src, dest)
+          File.chmod(0o644, dest)
+          actual = sha256_file(dest)
+          unless actual == want
+            fail!("copied evidence #{rel} digest mismatch")
+          end
+        end
+      end
 
       target_manifest = {}
       TARGET_ORDER.each do |label|
@@ -659,16 +774,22 @@ module ReleasePromote
         "pins" => pins,
         "required_targets" => TARGET_ORDER,
         "targets" => target_manifest,
-        "readiness" => { "sha256" => sha256_file(readiness_path) },
-        "inventory" => { "sha256" => sha256_file(inventory_path) },
+        "readiness" => readiness_asset,
+        "inventory" => inventory_asset,
         "assets" => assets,
-        "checksums" => checksums_asset,
         "release_notes" => release_notes_asset,
         "approved_notices" => assets.select { |a| a["kind"] == "notice" }.map { |a| a["name"] }.sort
       }
-      manifest_path = File.join(tmp, "release-manifest.json")
+      manifest_path = File.join(tmp, RELEASE_MANIFEST_NAME)
       File.write(manifest_path, JSON.pretty_generate(manifest_doc) + "\n")
       File.chmod(0o644, manifest_path)
+      checksum_entries = assets.map { |a| [a["name"], a["sha256"]] }
+      checksum_entries << [RELEASE_MANIFEST_NAME, sha256_file(manifest_path)]
+      checksums_text = checksum_entries.sort_by { |name, _sha| name }
+                                       .map { |name, sha| "#{sha}  #{name}\n" }.join
+      checksums_path = File.join(tmp, CHECKSUMS_NAME)
+      File.write(checksums_path, checksums_text)
+      File.chmod(0o644, checksums_path)
       verify_staged_staging(tmp, manifest_doc)
 
       fail!("staging path #{staging_abs} unexpectedly exists") if File.exist?(staging_abs)

@@ -11,7 +11,12 @@
 #   - exact explicit authorization text
 #     "authorize-release <tag> <source_commit>";
 #   - unchanged staged assets/SHA256SUMS/manifests and approved notice
-#     inventories inside both archives.
+#     inventories inside both archives;
+#   - release-manifest.json authenticated by SHA256SUMS, staged release
+#     notes bound to the approved repository docs/release-notes/<tag>.md,
+#     and the staged candidate/verification/aggregate/native/readiness
+#     evidence bundle revalidated against the archive, checkout source
+#     tree, pins and commit.
 #
 #   ruby tools/release_publish.rb --staging DIR --repo DIR \
 #     --version V --tag TAG --source-commit SHA \
@@ -158,21 +163,32 @@ module ReleasePublish
       end
     end
     notes = manifest["release_notes"]
-    unless notes.is_a?(Hash) && notes["name"] == "RELEASE_NOTES.md"
+    expected_notes_rel = ReleasePromote.notes_source_rel(tag)
+    expected_notes_path = File.join(root, expected_notes_rel)
+    unless notes.is_a?(Hash) && notes["name"] == ReleasePromote::RELEASE_NOTES_NAME
       fail!("release-draft staging is missing approved release notes")
     end
-    notes_path = File.join(staging, "RELEASE_NOTES.md")
+    unless notes["source_path"] == expected_notes_rel
+      fail!("staging manifest release_notes source_path #{notes['source_path'].inspect} != approved #{expected_notes_rel.inspect}")
+    end
+    notes_path = File.join(staging, ReleasePromote::RELEASE_NOTES_NAME)
     fail!("staged RELEASE_NOTES.md absent") unless File.file?(notes_path)
+    fail!("approved repository release notes absent: #{expected_notes_path}") unless File.file?(expected_notes_path)
     unless sha256_file(notes_path) == notes["sha256"] && File.size(notes_path) == notes["bytes"]
       fail!("staged RELEASE_NOTES.md digest/bytes mismatch")
+    end
+    unless sha256_file(notes_path) == sha256_file(expected_notes_path) &&
+           File.size(notes_path) == File.size(expected_notes_path)
+      fail!("staged RELEASE_NOTES.md differs from approved repository release notes #{expected_notes_rel}")
     end
     release_notes_assets = assets.select { |a| a["kind"] == "release-notes" }
     unless release_notes_assets.size == 1 && release_notes_assets[0]["name"] == notes["name"]
       fail!("staging manifest release-notes asset must be exactly #{notes['name'].inspect}")
     end
-    unless release_notes_assets[0]["sha256"] == notes["sha256"] &&
+    unless release_notes_assets[0]["source_path"] == expected_notes_rel &&
+           release_notes_assets[0]["sha256"] == notes["sha256"] &&
            release_notes_assets[0]["bytes"] == notes["bytes"]
-      fail!("staging manifest release-notes asset digest/bytes disagree with release_notes block")
+      fail!("staging manifest release-notes asset source/digest/bytes disagree with release_notes block")
     end
 
     archive_assets = assets.select { |a| a["kind"] == "archive" }.map { |a| a["name"] }.sort
@@ -184,6 +200,9 @@ module ReleasePublish
     unless asset_names == expected_asset_names
       fail!("staging manifest asset set #{asset_names.inspect} != expected release assets #{expected_asset_names.inspect} — unexpected or missing asset")
     end
+    pins_path = File.join(root, "docs", "pins", "toolchain.json")
+    evidence_dir = File.join(staging, "evidence")
+    targets_info = {}
     TARGET_ORDER.each do |label|
       spec = TARGETS[label]
       target = targets[label]
@@ -199,24 +218,58 @@ module ReleasePublish
       end
       staged = File.join(staging, expected_name)
       fail!("staged archive #{expected_name} absent") unless File.file?(staged)
-      unless sha256_file(staged) == artifact["sha256"] && File.size(staged) == artifact["bytes"]
-        fail!("staged archive #{expected_name} digest/bytes mismatch — asset substitution")
-      end
-      sha_before = sha256_file(staged)
-      info = ReleaseBuild.inspect_package_archive(
-        tarball: staged, name: expected_name, version: version,
-        target: label, repo: root, expected_commit: source_commit
+      label_evidence = File.join(evidence_dir, label)
+      paths = {
+        artifact: staged,
+        candidate: File.join(label_evidence, "candidate-manifest.json"),
+        verification: File.join(label_evidence, "verification-manifest.json"),
+        aggregate: File.join(label_evidence, "aggregate.json"),
+        native_report: File.join(label_evidence, "native-report.json")
+      }
+      info = ReleasePromote.validate_pair!(
+        label, spec, paths,
+        repo: root, version: version, source_commit: source_commit,
+        pins: pins, pins_path: pins_path, repo_tree: repo_tree
       )
-      unless sha256_file(staged) == sha_before
-        fail!("staged archive #{expected_name} changed while validating")
-      end
-      unless info["binary_sha256"] == artifact["binary_sha256"] &&
+      unless info["tarball_sha256"] == artifact["sha256"] &&
+             info["tarball_bytes"] == artifact["bytes"] &&
+             info["binary_sha256"] == artifact["binary_sha256"] &&
              info["binary_bytes"] == artifact["binary_bytes"] &&
              info["source_tree_sha256"] == manifest["source_tree_sha256"] &&
-             info["build_command"] == target["build_command"]
-        fail!("staged archive #{expected_name} extracted identity differs from staged manifest")
+             info["build_command"] == target["build_command"] &&
+             info["candidate_sha256"] == target["candidate_manifest_sha256"] &&
+             info["verification_sha256"] == target["verification_manifest_sha256"] &&
+             info["aggregate_sha256"] == target["aggregate_sha256"] &&
+             info["native_report_sha256"] == target["native_report_sha256"]
+        fail!("staged archive/evidence identity for #{label} differs from staged release manifest")
       end
+      targets_info[label] = info
     end
+
+    gate_targets = TARGET_ORDER.to_h do |label|
+      label_evidence = File.join(evidence_dir, label)
+      [label, {
+        aggregate: File.join(label_evidence, "aggregate.json"),
+        native_report: File.join(label_evidence, "native-report.json")
+      }]
+    end
+    readiness_path = File.join(staging, ReleasePromote::READINESS_EVIDENCE)
+    inventory_path = File.join(staging, ReleasePromote::INVENTORY_EVIDENCE)
+    begin
+      joined = M3Readiness.validate(
+        { repo: root, inventory: inventory_path, targets: gate_targets },
+        require_mode: true
+      )
+    rescue M3Readiness::Error, DistEvidence::Error, DistCandidate::Error => e
+      fail!("staged M3 readiness revalidation failed: #{e.message}")
+    end
+    unless joined[:status] == "PASS" && joined[:report].is_a?(Hash)
+      fail!("staged M3 readiness revalidation did not PASS (status #{joined[:status].inspect})")
+    end
+    ReleasePromote.validate_readiness!(
+      readiness_path, joined[:report], targets_info,
+      inventory_path, repo_tree, source_commit
+    )
     { "staging" => staging, "manifest" => manifest, "assets" => asset_names }
   end
 
