@@ -39,6 +39,7 @@ require "fileutils"
 require "json"
 require "open3"
 require "rbconfig"
+require "shellwords"
 require "time"
 require_relative "dist_candidate_check"
 require_relative "notice_inventory"
@@ -57,7 +58,6 @@ module ReleaseBuild
   TARGET_ORDER = %w[darwin-arm64 linux-x86_64].freeze
   COMMIT_PATTERN = /\A[0-9a-f]{40}\z/
   SHA256_PATTERN = /\A[0-9a-f]{64}\z/
-
   class Error < StandardError; end
 
   module_function
@@ -273,6 +273,128 @@ module ReleaseBuild
     Digest::SHA256.hexdigest(listing)
   end
 
+  PACKAGE_SERVER_ARGUMENT_MARKER = " examples/stdio_server.rb"
+  SINGLE_LETTER_PATH_OPTIONS = %w[I L B F D U o l x M T J].freeze
+  HOST_ABSOLUTE_EMBEDDED_PATTERN = %r@
+    (?:\A|[^A-Za-z0-9._-])
+    (?:
+      /(?!/)
+      | [A-Za-z]:[\\/]
+      | \$(?:\{HOME\}|HOME)(?:[\\/]|\z)
+      | ~[A-Za-z0-9._-]*(?:[\\/]|\z)
+      | %USERPROFILE%(?:[\\/]|\z)
+    )
+  @xi
+
+  def host_path_prefix?(value)
+    return false unless value.is_a?(String)
+    value.start_with?("/") ||
+      value.start_with?("\\\\") ||
+      value.match?(/\A[A-Za-z]:[\\\/]/) ||
+      value.match?(/\A(?:\$(?:\{HOME\}|HOME)|~[A-Za-z0-9._-]*|%USERPROFILE%)(?:[\\\/]|\z)/i)
+  end
+
+  def unquote_token(value)
+    text = value.to_s
+    if text.length >= 2
+      if (text.start_with?('"') && text.end_with?('"')) ||
+         (text.start_with?("'") && text.end_with?("'"))
+        return text[1...-1]
+      end
+    end
+    text
+  end
+
+  def host_absolute_segments?(value)
+    text = unquote_token(value.to_s)
+    return true if host_path_prefix?(text)
+    return true if text.match?(HOST_ABSOLUTE_EMBEDDED_PATTERN)
+    i = 0
+    while i < text.length
+      if "=,;:".include?(text[i])
+        rest = text[(i + 1)..].to_s
+        return true if host_absolute_segments?(rest)
+      end
+      i += 1
+    end
+    false
+  end
+
+  def host_absolute_token?(token)
+    text = unquote_token(token)
+    return true if host_absolute_segments?(text)
+    if text.start_with?("--")
+      remainder = text.sub(/\A--[A-Za-z0-9-]+/, "")
+      return true if remainder != text && host_absolute_segments?(remainder)
+    elsif text.start_with?("-")
+      rest = text[1..].to_s
+      if SINGLE_LETTER_PATH_OPTIONS.include?(rest[0].to_s)
+        remainder = rest[1..].to_s
+        return true if host_absolute_segments?(remainder)
+      else
+        remainder = rest.sub(/\A[A-Za-z0-9-]+/, "")
+        return true if remainder != rest && host_absolute_segments?(remainder)
+      end
+    end
+    false
+  end
+
+  def host_absolute_path?(text)
+    text.is_a?(String) && text.split(/\s+/).any? { |token| host_absolute_token?(token) }
+  end
+
+  def shell_arguments(arguments)
+    Shellwords.shellsplit(arguments)
+  rescue ArgumentError => e
+    fail!("packaged manifest build_command has invalid shell quoting: #{e.message}")
+  end
+
+  # Package manifests may record the compiler's absolute path (e.g. a CI
+  # HOME or toolchain prefix, possibly containing spaces). Release
+  # manifests are published assets, so normalize only the compiler
+  # prefix to its portable basename and fail closed if any
+  # absolute/home path remains in the fixed server arguments.
+  def portable_build_command(command)
+    text = command.to_s.strip
+    fail!("packaged manifest build_command is empty") if text.empty?
+    marker_index = text.rindex(PACKAGE_SERVER_ARGUMENT_MARKER)
+    if marker_index.nil? || marker_index <= 0
+      fail!("packaged manifest build_command has unrecognized argument shape: #{text.inspect}")
+    end
+    raw_prefix = text[0...marker_index].strip
+    arguments = text[(marker_index + 1)..].to_s.strip
+    if raw_prefix.empty? || arguments.empty? ||
+       !arguments.start_with?("examples/stdio_server.rb")
+      fail!("packaged manifest build_command has unrecognized argument shape: #{text.inspect}")
+    end
+    argument_tokens = shell_arguments(arguments)
+    prefix = raw_prefix
+    if prefix.length >= 2
+      if (prefix.start_with?('"') && prefix.end_with?('"')) ||
+         (prefix.start_with?("'") && prefix.end_with?("'"))
+        prefix = prefix[1...-1]
+      end
+    end
+    if prefix.include?('"') || prefix.include?("'")
+      fail!("packaged manifest build_command compiler prefix has unbalanced quote: #{raw_prefix.inspect}")
+    end
+    portable_bin = prefix
+    if host_absolute_path?(prefix)
+      name = prefix.split(%r{[\\/]}).reject(&:empty?).last
+      if name.nil? || name.empty? || name == "~" ||
+         name.start_with?("$") || name.start_with?("%")
+        fail!("packaged manifest build_command compiler token #{raw_prefix.inspect} has no portable basename")
+      end
+      portable_bin = name
+    elsif prefix.match?(/\s/)
+      fail!("packaged manifest build_command compiler prefix contains whitespace but is not host-absolute: #{raw_prefix.inspect}")
+    end
+    if argument_tokens.any? { |token| host_absolute_token?(token) }
+      fail!("packaged manifest build_command contains a host-absolute path outside the compiler prefix: #{text.inspect}")
+    end
+    "#{portable_bin} #{arguments}"
+  end
+
   # Inspect one extracted candidate archive through the same package
   # manifest and approved-notice gates used by distribution verification.
   # Returns the extracted identity needed to emit/bind a candidate
@@ -337,7 +459,7 @@ module ReleaseBuild
         "binary_bytes" => bin_bytes,
         "source_tree_sha256" => tree_sha,
         "source_git_commit" => manifest.dig("source", "git_commit").to_s,
-        "build_command" => manifest.dig("toolchain", "compile_command").to_s
+        "build_command" => portable_build_command(manifest.dig("toolchain", "compile_command"))
       }
     end
   end

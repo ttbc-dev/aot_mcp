@@ -67,6 +67,16 @@
 == release_promote.rb positive dry run and negative controls ==
   ok   promote positive dry run stages exact verified bytes, SHA256SUMS, manifest and notices
   ok   staging manifest contains no host-absolute paths
+  ok   release build_command rejects host-absolute paths outside compiler prefix
+  ok   release build_command normalizes whitespace-containing compiler prefix
+  ok   release build_command rejects standalone $HOME/~ arguments
+  ok   release build_command accepts relative paths with hyphenated segments
+  ok   release build_command rejects attached-option host-absolute paths
+  ok   release build_command rejects unrecognized compile argument shape
+  ok   release build_command rejects quoted host-absolute arguments
+  ok   release build_command accepts quoted relative library path
+  ok   release build_command rejects host-absolute paths embedded in option values
+  ok   release build_command accepts relative rpath and segment names
   ok   staging uses flat release asset names matching SHA256SUMS/manifest/GitHub uploads
   ok   promote release-draft mode stages approved release notes
   ok   promote rejects missing platform

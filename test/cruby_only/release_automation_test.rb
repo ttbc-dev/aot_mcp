@@ -34,6 +34,8 @@ TEST_ROOT = File.expand_path("../..", __dir__)
 RUBY_BIN = RbConfig.ruby
 FAILED = []
 ALLOWED_RUNNERS = %w[ubuntu-24.04 macos-15].freeze
+HOST_COMPILE_COMMAND = "/Users/runner/.local/spinel-master-22e95820/bin/spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server"
+PORTABLE_COMPILE_COMMAND = "spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server"
 ALLOWED_ACTIONS = %w[
   actions/checkout actions/setup-node actions/upload-artifact
   actions/download-artifact ruby/setup-ruby
@@ -331,7 +333,8 @@ def create_fixture_repo(dir, version: "0.0.0", tag: "v0.0.0")
   }
 end
 
-def build_fixture_package(info, target_label, out_dir, mutate_package: nil)
+def build_fixture_package(info, target_label, out_dir, mutate_package: nil,
+                          compile_command: HOST_COMPILE_COMMAND)
   spec = ReleaseBuild::TARGETS[target_label]
   version = info[:version]
   pins = info[:pins]
@@ -381,7 +384,7 @@ def build_fixture_package(info, target_label, out_dir, mutate_package: nil)
       "resolved_bin" => "~/.local/spinel-#{pin_ref}/bin/spinel",
       "resolved_bin_sha256" => "a" * 64,
       "version_output" => "spinel unreleased (#{pin_short}) [fake cc]",
-      "compile_command" => "spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server"
+      "compile_command" => compile_command
     },
     "target" => { "os" => spec["os"], "arch" => spec["arch"], "file_type" => file_type },
     "pins" => {
@@ -414,7 +417,7 @@ def make_candidate_doc(pkg, info)
     "platform" => { "system" => pkg[:spec]["system"], "machine" => pkg[:spec]["machine"] },
     "version" => info[:version],
     "pins" => info[:pins],
-    "build_command" => pkg[:build_command],
+    "build_command" => ReleaseBuild.portable_build_command(pkg[:build_command]),
     "source_git_commit" => info[:commit],
     "artifact_source_git_commit" => info[:commit],
     "artifact_source_tree_sha256" => pkg[:tree_sha],
@@ -527,7 +530,7 @@ def make_native_doc(pkg, info, entries)
   }
 end
 
-def prepare_fixture(dir, package_mutator: nil)
+def prepare_fixture(dir, package_mutator: nil, compile_command: HOST_COMPILE_COMMAND)
   info = create_fixture_repo(dir)
   artifacts_dir = File.join(dir, "artifacts")
   evidence_dir = File.join(dir, "evidence")
@@ -542,7 +545,8 @@ def prepare_fixture(dir, package_mutator: nil)
   inventory_sha = sha256_file(inventory_path)
   ReleaseBuild::TARGET_ORDER.each do |label|
     pkg = build_fixture_package(info, label, File.join(artifacts_dir, label),
-                                mutate_package: package_mutator)
+                                mutate_package: package_mutator,
+                                compile_command: compile_command)
     target_dir = File.join(artifacts_dir, label)
     FileUtils.mkdir_p(target_dir)
     candidate_path = write_json(File.join(target_dir, "candidate-manifest.json"),
@@ -693,6 +697,7 @@ Dir.mktmpdir("release-automation-test") do |tmp|
            doc["source_git_commit"] == fx[:commit] &&
            doc["artifact_source_git_commit"] == fx[:commit] &&
            doc["pins"] == fx[:pins] &&
+           doc["build_command"] == PORTABLE_COMPILE_COMMAND &&
            doc.dig("artifact", "tarball_sha256") == sha256_file(pkg_path) &&
            File.read(checksums).strip == "#{sha256_file(pkg_path)}  #{File.basename(pkg_path)}",
            err.lines.first&.strip)
@@ -840,7 +845,129 @@ Dir.mktmpdir("release-automation-test") do |tmp|
          st.success? && staged_ok, err.lines.first&.strip)
   report("staging manifest contains no host-absolute paths",
          manifest.is_a?(Hash) &&
+         manifest["targets"].is_a?(Hash) &&
+         manifest["targets"].values.all? { |t| t["build_command"] == PORTABLE_COMPILE_COMMAND } &&
          !JSON.generate(manifest).match?(%r{/Users/|/home/|/tmp/|/var/}))
+
+  rejected_host_arg = begin
+    ReleaseBuild.portable_build_command(
+      "spinel examples/stdio_server.rb -I /Users/runner/lib -o build/bin/mcp-example-server"
+    )
+    false
+  rescue ReleaseBuild::Error => e
+    e.message.include?("host-absolute path")
+  end
+  report("release build_command rejects host-absolute paths outside compiler prefix", rejected_host_arg)
+
+  spaced_prefix = begin
+    ReleaseBuild.portable_build_command(
+      "/Users/runner name/.local/spinel-master-22e95820/bin/spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server"
+    )
+  rescue ReleaseBuild::Error => e
+    "ERROR: #{e.message}"
+  end
+  report("release build_command normalizes whitespace-containing compiler prefix",
+         spaced_prefix == PORTABLE_COMPILE_COMMAND, spaced_prefix.inspect)
+
+  standalone_home_rejected = [
+    "spinel examples/stdio_server.rb -I $HOME -o build/bin/mcp-example-server",
+    "spinel examples/stdio_server.rb -I ~ -o build/bin/mcp-example-server"
+  ].all? do |command|
+    begin
+      ReleaseBuild.portable_build_command(command)
+      false
+    rescue ReleaseBuild::Error => e
+      e.message.include?("host-absolute path")
+    end
+  end
+  report("release build_command rejects standalone $HOME/~ arguments", standalone_home_rejected)
+
+  relative_hyphen_command =
+    "spinel examples/stdio_server.rb -I lib/ruby-mcp/src -o build/bin/mcp-example-server"
+  relative_hyphen_ok = begin
+    ReleaseBuild.portable_build_command(relative_hyphen_command) == relative_hyphen_command
+  rescue ReleaseBuild::Error
+    false
+  end
+  report("release build_command accepts relative paths with hyphenated segments", relative_hyphen_ok)
+
+  attached_host_rejected = [
+    "spinel examples/stdio_server.rb -I/Users/runner/lib -o build/bin/mcp-example-server",
+    "spinel examples/stdio_server.rb -I$HOME/lib -o build/bin/mcp-example-server",
+    "spinel examples/stdio_server.rb -I~/lib -o build/bin/mcp-example-server",
+    "spinel examples/stdio_server.rb --include=/Users/runner/lib -o build/bin/mcp-example-server"
+  ].all? do |command|
+    begin
+      ReleaseBuild.portable_build_command(command)
+      false
+    rescue ReleaseBuild::Error => e
+      e.message.include?("host-absolute path")
+    end
+  end
+  report("release build_command rejects attached-option host-absolute paths", attached_host_rejected)
+
+  unrecognized_shape_rejected = begin
+    ReleaseBuild.portable_build_command("spinel examples/other_server.rb -I lib")
+    false
+  rescue ReleaseBuild::Error => e
+    e.message.include?("unrecognized")
+  end
+  report("release build_command rejects unrecognized compile argument shape", unrecognized_shape_rejected)
+
+  quoted_host_commands = [
+    "spinel examples/stdio_server.rb --include=\"/Users/runner/lib\" -o build/bin/mcp-example-server",
+    "spinel examples/stdio_server.rb -I\"/Users/runner/lib\" -o build/bin/mcp-example-server",
+    "spinel examples/stdio_server.rb -I \"/Users/me/my lib\" -o build/bin/mcp-example-server",
+    "spinel examples/stdio_server.rb -I \"/Users/runner/lib -o build/bin/mcp-example-server",
+    "\"spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server"
+  ]
+  quoted_host_rejected = quoted_host_commands.all? do |command|
+    begin
+      ReleaseBuild.portable_build_command(command)
+      false
+    rescue ReleaseBuild::Error => e
+      e.message.include?("host-absolute") || e.message.include?("quot")
+    end
+  end
+  report("release build_command rejects quoted host-absolute arguments", quoted_host_rejected)
+
+  quoted_relative_command =
+    "spinel examples/stdio_server.rb -I\"lib/ruby-mcp/src\" -o build/bin/mcp-example-server"
+  quoted_relative_ok = begin
+    ReleaseBuild.portable_build_command(quoted_relative_command) == quoted_relative_command
+  rescue ReleaseBuild::Error
+    false
+  end
+  report("release build_command accepts quoted relative library path", quoted_relative_ok)
+
+  embedded_host_rejected = [
+    "spinel examples/stdio_server.rb -Wl,-rpath,/Users/runner/lib -o build/bin/mcp-example-server",
+    "spinel examples/stdio_server.rb -isystem/Users/runner/include -o build/bin/mcp-example-server",
+    "spinel examples/stdio_server.rb -rpath,/Users/runner/lib -o build/bin/mcp-example-server",
+    "spinel examples/stdio_server.rb -Wl,-rpath,@/Users/runner/lib -o build/bin/mcp-example-server"
+  ].all? do |command|
+    begin
+      ReleaseBuild.portable_build_command(command)
+      false
+    rescue ReleaseBuild::Error => e
+      e.message.include?("host-absolute")
+    end
+  end
+  report("release build_command rejects host-absolute paths embedded in option values",
+         embedded_host_rejected)
+
+  relative_rpath_commands = [
+    "spinel examples/stdio_server.rb -Wl,-rpath,$ORIGIN -o build/bin/mcp-example-server",
+    "spinel examples/stdio_server.rb -I lib/home/example -o build/bin/mcp-example-server"
+  ]
+  relative_rpath_ok = relative_rpath_commands.all? do |command|
+    begin
+      ReleaseBuild.portable_build_command(command) == command
+    rescue ReleaseBuild::Error
+      false
+    end
+  end
+  report("release build_command accepts relative rpath and segment names", relative_rpath_ok)
 
   flat_notice_names = %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md] +
                       ::EXPECTED_LICENSE_FILES.keys.map { |rel| File.basename(rel) }.sort
