@@ -1,15 +1,17 @@
 # Experiment result: official `mcp` gem compatibility with Spinel's Psych node/event API
 
-Status: mixed — standalone Psych node/event API **PASS**; actual
+Status: FAIL (macOS arm64); Linux x86-64: NOT RUN
+
+Case-level results: standalone Psych node/event API **PASS**; actual
 `mcp` gem frontmatter parser **PASS** for 44/45 cases on Spinel AOT
 with one **FAIL** (`nesting_30000`: `SystemStackError`); unmodified
-`require "mcp"` is **COMPILE-FAIL** (AOT, blocked at `regexp_parser`)
-and the minimal server is **BLOCKED** by that compile failure;
-unmodified `MCP::Server.new` under `spinel run` is **FAIL**
+`require "mcp"` is **COMPILE-FAIL** (AOT, stopped at `regexp_parser`)
+and the minimal server exchange is not reached because of that compile
+failure; unmodified `MCP::Server.new` under `spinel run` is **FAIL**
 (`Psych::TreeBuilder` bundled part not loaded in the interpreter),
 while explicit loading of Spinel's bundled Psych parts makes the
 server exchange **PASS**; ruby-mcp native tests: smoke/probes **PASS**,
-product tests 13 **PASS** / 8 **COMPILE-FAIL**; Linux x86-64 **NOT RUN**.
+product tests 13 **PASS** / 8 **COMPILE-FAIL**.
 
 Issue: #96 — Verify whether the unmodified official `mcp` gem 1.10.0
 and 1.13.1 now compile and run on Spinel after upstream implemented the
@@ -103,7 +105,7 @@ make fluxpinel
   and Spinel sources were unmodified. `frontmatter_public_probe.rb`
   requires the unmodified gem's `mcp/skill` file directly and enters the
   SDK through public `MCP::Skill.from_directory`, because top-level
-  `require "mcp"` is blocked earlier by the compiler refusal; this keeps
+  `require "mcp"` fails compilation earlier; this keeps
   actual-gem frontmatter results distinct from the standalone Psych API
   check.
 - Representative exact commands (paths abbreviated as in prior result
@@ -191,10 +193,11 @@ ruby tools/native_test.rb --spinel "$SPINEL"
 
 ## Observations
 
-Statuses use **PASS / FAIL / COMPILE-FAIL / BLOCKED / NOT RUN**:
-`COMPILE-FAIL` is a compiler failure; `BLOCKED` means a case could not
-execute because an earlier prerequisite failed. Every cited path is a
-tracked file in this repository.
+Statuses use the template vocabulary **PASS / FAIL / COMPILE-FAIL /
+TIMEOUT / NOT RUN**: `COMPILE-FAIL` is a compiler failure; when a
+downstream step could not execute because of an earlier compile
+failure, the row records `COMPILE-FAIL` and states the unexecuted step
+in Actual. Every cited path is a tracked file in this repository.
 
 | Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
@@ -207,13 +210,13 @@ tracked file in this repository.
 | Spinel AOT `require "mcp"` (1.10.0 / 1.13.1) | compile succeeds | both exit 1: `spinel: .../regexp_parser-2.14.0/lib/regexp_parser/expression/methods/construct.rb:23: a constant path through a run-time value (<value>::Type) ... not supported when classes or modules in more than one scope are named Type` | COMPILE-FAIL (both versions) | [require_mcp_110.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/require_mcp_110.aot.compile.log), [require_mcp_113.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/require_mcp_113.aot.compile.log) |
 | Spinel interpreter `require "mcp"` (1.10.0 / 1.13.1) | load succeeds | `mcp_version=1.10.0` / `mcp_version=1.13.1`, exit 0 | PASS (both versions) | [master-fp-require-110.log](2026-12-27-mcp-gem-spinel-compat/logs/regression/master-fp-require-110.log), [master-fp-require-113.log](2026-12-27-mcp-gem-spinel-compat/logs/regression/master-fp-require-113.log) |
 | CRuby `MCP::Server.new` | server created | `server_name=probe server_version=1.0.0` for both versions | PASS | [server_new_cruby-110.log](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/server_new_cruby-110.log), [server_new_cruby-113.log](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/server_new_cruby-113.log) |
-| Spinel AOT `MCP::Server.new` (1.10.0 / 1.13.1) | compile and create | same `regexp_parser` compile refusal as `require "mcp"` | COMPILE-FAIL (BLOCKED downstream) | [server_new_110.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/server_new_110.aot.compile.log), [server_new_113.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/server_new_113.aot.compile.log) |
+| Spinel AOT `MCP::Server.new` (1.10.0 / 1.13.1) | compile and create | same `regexp_parser` compile refusal as `require "mcp"`; server creation not reached | COMPILE-FAIL | [server_new_110.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/server_new_110.aot.compile.log), [server_new_113.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/server_new_113.aot.compile.log) |
 | Spinel interpreter unmodified `MCP::Server.new` (1.10.0 / 1.13.1) | server created with new Psych API | exit 1: `uninitialized constant Psych::TreeBuilder` at `mcp/skill/frontmatter.rb:84`; interpreter does not apply compiler's bundled-part selection | FAIL (both versions; minimal interpreter gap) | [master-fp-server_new-110.log](2026-12-27-mcp-gem-spinel-compat/logs/regression/master-fp-server_new-110.log), [master-fp-server_new-113.log](2026-12-27-mcp-gem-spinel-compat/logs/regression/master-fp-server_new-113.log) |
 | Spinel interpreter `MCP::Server.new` with explicit Spinel bundled Psych files preloaded | server created (diagnostic only, not unmodified-program pass) | `server_name=probe server_version=1.0.0`, exit 0 | PASS (workaround-labeled diagnostic) | [master-fp-server_new-110-preloaded.log](2026-12-27-mcp-gem-spinel-compat/logs/regression/master-fp-server_new-110-preloaded.log) |
 | CRuby minimal stdio exchange initialize / tools/list / tools/call (both versions) | 3 JSON-RPC responses; `sum=5` call result | identical 3 frames, exit 0 | PASS (both versions) | [minimal_server_cruby-110.log](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/minimal_server_cruby-110.log), [minimal_server_cruby-113.log](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/minimal_server_cruby-113.log) |
-| Spinel AOT minimal stdio server exchange (both versions) | compile, then 3 frames | compile fails at same `regexp_parser` refusal; binary not produced | COMPILE-FAIL / BLOCKED (both versions) | [minimal_server_110.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/minimal_server_110.aot.compile.log), [minimal_server_113.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/minimal_server_113.aot.compile.log) |
+| Spinel AOT minimal stdio server exchange (both versions) | compile, then 3 frames | compile fails at same `regexp_parser` refusal; binary not produced and exchange not reached | COMPILE-FAIL (both versions) | [minimal_server_110.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/minimal_server_110.aot.compile.log), [minimal_server_113.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/minimal_server_113.aot.compile.log) |
 | Spinel interpreter minimal stdio server exchange with bundled Psych preload (both versions) | same 3 frames as CRuby | identical 3 frames, exit 0 | PASS (workaround-labeled diagnostic) | [master-fp-minimal-server-110-preloaded.log](2026-12-27-mcp-gem-spinel-compat/logs/regression/master-fp-minimal-server-110-preloaded.log), [master-fp-minimal-server-113-preloaded.log](2026-12-27-mcp-gem-spinel-compat/logs/regression/master-fp-minimal-server-113-preloaded.log) |
-| Spinel interpreter unmodified minimal stdio server exchange (both versions) | 3 frames | does not reach transport: same `Psych::TreeBuilder` `NameError` at `MCP::Server.new` | FAIL / BLOCKED (both versions) | [master-fp-server_new-110.log](2026-12-27-mcp-gem-spinel-compat/logs/regression/master-fp-server_new-110.log), [master-fp-server_new-113.log](2026-12-27-mcp-gem-spinel-compat/logs/regression/master-fp-server_new-113.log) |
+| Spinel interpreter unmodified minimal stdio server exchange (both versions) | 3 frames | does not reach transport: same `Psych::TreeBuilder` `NameError` at `MCP::Server.new` | FAIL (both versions) | [master-fp-server_new-110.log](2026-12-27-mcp-gem-spinel-compat/logs/regression/master-fp-server_new-110.log), [master-fp-server_new-113.log](2026-12-27-mcp-gem-spinel-compat/logs/regression/master-fp-server_new-113.log) |
 | CRuby actual SDK frontmatter parser, 45 cases (1.10.0 / 1.13.1) | deterministic reference; both gem versions agree | exit 0; both logs identical (45 case lines plus the final `frontmatter_public_probe: DONE` sentinel); covers valid scalar/mapping/sequence, malformed YAML, extraction failures, tags/aliases/merge/duplicates/keys, 64 KiB boundary, 62/63/64 nesting boundary, 30,000 nesting, divergent plain scalars, non-finite, safe-integer boundary | PASS (both versions) | [frontmatter_public_cruby-110.log](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/frontmatter_public_cruby-110.log), [frontmatter_public_cruby-113.log](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/frontmatter_public_cruby-113.log) |
 | Spinel AOT actual SDK frontmatter parser, 44/45 cases (1.10.0 / 1.13.1) | line-for-line with CRuby | compiled and ran; all 45 case lines identical except `nesting_30000`; valid/invalid/limit behavior matches CRuby for the other 44 cases | PASS (44 matching cases; 1 FAIL below, both versions) | [frontmatter_public_110.aot.run.log](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/frontmatter_public_110.aot.run.log), [frontmatter_public_113.aot.run.log](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/frontmatter_public_113.aot.run.log), [frontmatter_public_110.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/frontmatter_public_110.aot.compile.log) |
 | Spinel AOT frontmatter parser, 30,000-level flow nesting (`nesting_30000`) | `refused parse` like CRuby | `error SystemStackError`; Spinel Psych reads the whole document into nodes before replaying events, so `BoundedTreeBuilder`'s depth guard never runs before the parser overflows | FAIL (both versions; minimal reproducer) | [frontmatter_public_110.aot.run.log](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/frontmatter_public_110.aot.run.log), [psych_deep.spinel.run.log](2026-12-27-mcp-gem-spinel-compat/logs/reproducers/psych_deep.spinel.run.log), [psych_deep.cruby.run.log](2026-12-27-mcp-gem-spinel-compat/logs/reproducers/psych_deep.cruby.run.log) |
@@ -316,7 +319,7 @@ tracked file in this repository.
   identically to CRuby (`sum=5`).
 - **Remaining gaps:**
   1. AOT `require "mcp"` / `MCP::Server.new` / minimal server are still
-     blocked by the compiler refusal at `regexp_parser`
+     prevented by the compiler refusal at `regexp_parser`
      `construct.rb:23` (`token_class::Type`) when `json_schemer` defines
      multiple `Type` classes — a compiler limitation, not Psych; minimal
      reproducer above.
@@ -364,8 +367,8 @@ tracked file in this repository.
   through its public `Skill.from_directory` path on Spinel AOT for 44/45
   cases, failing only on 30,000-level flow nesting (`SystemStackError`).
   Actual unmodified `require "mcp"`/`MCP::Server.new`/minimal server AOT
-  remains blocked by the independent `regexp_parser` compiler refusal;
-  unmodified interpreter execution remains blocked by the
+  remains prevented by the independent `regexp_parser` compiler refusal;
+  unmodified interpreter execution remains prevented by the
   `Psych::TreeBuilder` bundled-part gap, while explicit loading of
   Spinel's bundled Psych files produces CRuby-identical server frames.
   Previous revision `b34073c14e` reproduces the original
