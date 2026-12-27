@@ -99,6 +99,7 @@
   ok   promote rejects wrong platform artifact/manifest binding
   ok   promote rejects mismatched tag/version
   ok   promote rejects mismatched source commit
+  ok   promote formats ReleaseBuild validation failures without backtrace
   ok   promote rejects existing tag on wrong commit
   ok   promote rejects tampered archive hash substitution
   ok   promote rejects substituted candidate manifest

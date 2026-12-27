@@ -34,6 +34,10 @@ TEST_ROOT = File.expand_path("../..", __dir__)
 RUBY_BIN = RbConfig.ruby
 FAILED = []
 ALLOWED_RUNNERS = %w[ubuntu-24.04 macos-15].freeze
+RUNNER_ARCHITECTURE = {
+  "ubuntu-24.04" => { "system" => "Linux", "machine" => "x86_64" },
+  "macos-15" => { "system" => "Darwin", "machine" => "arm64" }
+}.freeze
 HOST_COMPILE_COMMAND = "/Users/runner/.local/spinel-master-22e95820/bin/spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server"
 PORTABLE_COMPILE_COMMAND = "spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server"
 ALLOWED_ACTIONS = %w[
@@ -68,6 +72,47 @@ end
 def git_run(repo, *args)
   Open3.capture3("git", "-C", repo, "-c", "user.email=t@example.com",
                  "-c", "user.name=t", "-c", "commit.gpgsign=false", *args)
+end
+
+def failing_architecture_test?(lines, variable, token, diagnostic)
+  prefix = Regexp.new('\Atest "\$' + variable + '" = "' + Regexp.escape(token) + '" \|\|')
+  idx = lines.index { |line| line.match?(prefix) }
+  return false unless idx
+  line = lines[idx]
+  return line.include?(diagnostic) && line.match?(/\|\|.*\bexit\s+1\b/) if line.match?(/\|\|.*\{.*\}/)
+  return false unless line.match?(/\|\|\s*\{\s*\z/)
+  block = []
+  (idx + 1...lines.length).each do |i|
+    candidate = lines[i].strip
+    break if candidate == "}" || candidate.start_with?("}")
+    block << candidate
+  end
+  block.any? { |l| l.include?(diagnostic) } && block.any? { |l| l.match?(/\Aexit\s+1\b/) }
+end
+
+def architecture_assertion_errors(job, system_token:, machine_token:)
+  candidate_errors = nil
+  Array(job["steps"]).each do |step|
+    next unless step.is_a?(Hash) && step["run"].is_a?(String)
+    lines = step["run"].lines.map(&:strip).reject { |line| line.empty? || line.start_with?("#") }
+    next unless lines.any? { |l| l.include?("uname -s") || l.include?("uname -m") || l.include?("architecture mismatch") }
+    errors = []
+    errors << "architecture step must not set continue-on-error" if step.key?("continue-on-error") && step["continue-on-error"] != false
+    errors << "architecture step must be unconditional (if: present)" if step.key?("if")
+    errors << "missing actual_system=$(uname -s)" unless lines.any? { |l| l == "actual_system=$(uname -s)" }
+    errors << "missing actual_machine=$(uname -m)" unless lines.any? { |l| l == "actual_machine=$(uname -m)" }
+    unless failing_architecture_test?(lines, "actual_system", system_token,
+                                      'echo "runner architecture mismatch: system')
+      errors << "system assertion #{system_token.inspect} must fail (exit 1) with mismatch diagnostic"
+    end
+    unless failing_architecture_test?(lines, "actual_machine", machine_token,
+                                      'echo "runner architecture mismatch: machine')
+      errors << "machine assertion #{machine_token.inspect} must fail (exit 1) with mismatch diagnostic"
+    end
+    return [] if errors.empty?
+    candidate_errors ||= errors
+  end
+  candidate_errors || ["missing architecture assertion step with uname -s/-m and fail-closed mismatch diagnostics"]
 end
 
 # ---------------------------------------------------------------------
@@ -171,11 +216,86 @@ workflow_docs.each do |name, doc|
          node_steps.all? { |s| s.dig("with").nil? || !s.dig("with").key?("cache") })
 end
 
+workflow_arch_failures = []
+workflow_docs.each do |name, doc|
+  next unless doc.is_a?(Hash)
+  jobs = doc["jobs"]
+  next unless jobs.is_a?(Hash)
+  jobs.each do |job_name, job|
+    next unless job.is_a?(Hash)
+    matrix = job.dig("strategy", "matrix")
+    if matrix.is_a?(Hash)
+      entries = matrix["include"]
+      unless entries.is_a?(Array) && !entries.empty?
+        workflow_arch_failures << "#{name}:#{job_name} matrix missing include entries"
+        next
+      end
+      entries.each_with_index do |entry, idx|
+        label = entry.is_a?(Hash) ? (entry["os"] || entry["runner"]) : nil
+        expected = RUNNER_ARCHITECTURE[label]
+        if expected.nil?
+          workflow_arch_failures << "#{name}:#{job_name}[#{idx}] unknown matrix runner #{label.inspect}"
+          next
+        end
+        unless entry["system"] == expected["system"] && entry["machine"] == expected["machine"]
+          workflow_arch_failures << "#{name}:#{job_name}[#{idx}] expected #{expected['system']}/#{expected['machine']} for #{label}, got #{entry['system'].inspect}/#{entry['machine'].inspect}"
+        end
+        errors = architecture_assertion_errors(
+          job, system_token: "${{ matrix.system }}", machine_token: "${{ matrix.machine }}"
+        )
+        workflow_arch_failures << "#{name}:#{job_name}[#{idx}] #{errors.join('; ')}" unless errors.empty?
+      end
+    else
+      label = job["runs-on"]
+      expected = RUNNER_ARCHITECTURE[label]
+      if expected.nil?
+        workflow_arch_failures << "#{name}:#{job_name} unknown literal runner #{label.inspect}"
+        next
+      end
+      errors = architecture_assertion_errors(
+        job, system_token: expected["system"], machine_token: expected["machine"]
+      )
+      workflow_arch_failures << "#{name}:#{job_name} #{errors.join('; ')}" unless errors.empty?
+    end
+  end
+end
+valid_arch_script = <<~'SH'
+  actual_system=$(uname -s)
+  actual_machine=$(uname -m)
+  test "$actual_system" = "Linux" || {
+    echo "runner architecture mismatch: system $actual_system != Linux" >&2
+    exit 1
+  }
+  test "$actual_machine" = "x86_64" || {
+    echo "runner architecture mismatch: machine $actual_machine != x86_64" >&2
+    exit 1
+  }
+  echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
+SH
+warning_only_arch_script = <<~'SH'
+  actual_system=$(uname -s)
+  actual_machine=$(uname -m)
+  test "$actual_system" = "Linux" || echo "runner architecture mismatch: system $actual_system != Linux" >&2
+  test "$actual_machine" = "x86_64" || {
+    echo "runner architecture mismatch: machine $actual_machine != x86_64" >&2
+    exit 1
+  }
+  echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
+SH
+valid_arch_job = { "steps" => [{ "run" => valid_arch_script }] }
+fail_open_arch_jobs = {
+  "warning-only" => { "steps" => [{ "run" => warning_only_arch_script }] },
+  "continue-on-error" => { "steps" => [{ "run" => valid_arch_script, "continue-on-error" => true }] },
+  "skipped-if" => { "steps" => [{ "run" => valid_arch_script, "if" => false }] }
+}
+arch_policy_selftest =
+  architecture_assertion_errors(valid_arch_job, system_token: "Linux", machine_token: "x86_64").empty? &&
+  fail_open_arch_jobs.all? do |_label, job|
+    !architecture_assertion_errors(job, system_token: "Linux", machine_token: "x86_64").empty?
+  end
 report("all workflows record actual architecture via uname assertions",
-       workflow_texts.values.all? do |t|
-         t.include?("uname -s") && t.include?("uname -m") &&
-         t.include?("architecture mismatch")
-       end)
+       workflow_docs.size == 3 && workflow_arch_failures.empty? && arch_policy_selftest,
+       (workflow_arch_failures.first(3) + (arch_policy_selftest ? [] : ["fail-open fixture accepted"])).join(" | "))
 report("workflows configure no dependency cache action",
        workflow_texts.values.none? { |t| t.include?("actions/cache@") || t.match?(/^\s*cache:/) })
 
@@ -1255,6 +1375,19 @@ Dir.mktmpdir("release-automation-test") do |tmp|
                          "mismatched tag/version")
   expect_promote_failure("mismatched source commit", promote_args(mismatch, source_commit: "0" * 40),
                          "mismatched tag/commit")
+  promote_error_cases = [
+    [promote_args(mismatch, tag: "v9.9.9"), "mismatched tag/version"],
+    [promote_args(mismatch, source_commit: "0" * 40), "mismatched tag/commit"]
+  ]
+  formatted_promote_errors = promote_error_cases.all? do |args, want|
+    out, err, st = run_tool("tools/release_promote.rb", *args)
+    text = out + err
+    !st.success? && st.exitstatus == 1 &&
+      text.lines.any? { |line| line.start_with?("release-promote: FAIL - ") && line.include?(want) } &&
+      !text.match?(/\.rb:\d+:in/)
+  end
+  report("promote formats ReleaseBuild validation failures without backtrace",
+         formatted_promote_errors)
   _, terr, tst = git_run(mismatch[:repo], "tag", "-f", mismatch[:tag], mismatch[:parent_commit])
   raise "fixture tag move failed: #{terr}" unless tst.success?
   expect_promote_failure("existing tag on wrong commit", promote_args(mismatch),

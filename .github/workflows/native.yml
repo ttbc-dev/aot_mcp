@@ -274,6 +274,19 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Verify runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "Linux" || {
+            echo "runner architecture mismatch: system $actual_system != Linux" >&2
+            exit 1
+          }
+          test "$actual_machine" = "x86_64" || {
+            echo "runner architecture mismatch: machine $actual_machine != x86_64" >&2
+            exit 1
+          }
+          echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
       - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
         with:
           ruby-version: '4.0.10'

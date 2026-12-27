@@ -920,7 +920,7 @@ module ReleasePromote
   rescue ArgumentError => e
     warn "release-promote: FAIL - #{e.message}"
     2
-  rescue Error, DistCandidate::Error, DistEvidence::Error, M3Readiness::Error => e
+  rescue Error, ReleaseBuild::Error, DistCandidate::Error, DistEvidence::Error, M3Readiness::Error => e
     warn "release-promote: FAIL - #{e.message}"
     1
   end
