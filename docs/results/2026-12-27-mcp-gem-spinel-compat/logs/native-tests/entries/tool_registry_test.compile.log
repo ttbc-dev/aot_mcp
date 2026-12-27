@@ -1,0 +1,2 @@
+spinel: unsupported call: node 42656 (CallNode `load`) recv=-/ty-1 argc=1 arg0ty49
+spinel: 1 refusal, nothing written

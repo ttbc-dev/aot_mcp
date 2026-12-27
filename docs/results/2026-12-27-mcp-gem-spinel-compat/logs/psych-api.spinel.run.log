@@ -1,0 +1,8 @@
+parse_root_class: Psych::Nodes::Mapping
+parse_root_value: 1
+parse_stream_documents: 2
+parser_tree_builder: Psych::Nodes::Mapping maps=1 seqs=1 depth=2
+scalar_scanner: yes=true,True=true,010=8,1.5=1.5,plain="plain"
+handler_events: start_mapping,scalar:a,scalar:b,end_mapping
+syntax_error: Psych::SyntaxError
+psych_api: PASS

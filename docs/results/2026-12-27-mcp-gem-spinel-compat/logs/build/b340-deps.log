@@ -1,0 +1,8 @@
+Fetching rbs v4.3.0 from https://rubygems.org...
+Fetching prism v1.9.0 from https://rubygems.org...
+prism v1.9.0 ready at vendor/prism
+rbs v4.3.0 ready at vendor/rbs
+
+real	0m3.932s
+user	0m0.505s
+sys	0m0.589s

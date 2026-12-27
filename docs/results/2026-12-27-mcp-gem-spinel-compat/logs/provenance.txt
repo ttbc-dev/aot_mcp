@@ -1,0 +1,33 @@
+date: 2026-12-27T10:19:27Z
+host: Darwin 25.6.0 arm64
+sw_vers:
+ProductName:		macOS
+ProductVersion:		26.7.1
+BuildVersion:		25G241
+compiler:
+Apple clang version 21.0.0 (clang-2100.1.1.101)
+Target: arm64-apple-darwin25.6.0
+cruby:
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+spinel master tarball sha256: 86cd053304c77ae4a9f90c762cdfca347e15811593c9042725c3dcfcb73e5663
+spinel master tarball url: https://github.com/matz/spinel/archive/4fd85c5954447840e54e51688662b6d05c1c4091.tar.gz
+spinel master commit: 4fd85c5954447840e54e51688662b6d05c1c4091
+spinel b340 tarball sha256: 4dc337d2caa855c54adfc1f4c18eb09216e5f0f0875c238ddbccfce3269f7749
+spinel b340 tarball url: https://github.com/matz/spinel/archive/b34073c14ecde455ac0dde70a96cba3749e42b07.tar.gz
+spinel b340 commit: b34073c14ecde455ac0dde70a96cba3749e42b07
+upstream Psych reference commit: c757a4833f6d3172c71b5079ad9683be1d266e83 (ancestor of tested master 4fd85c5954; compare 7799405b...4fd85c5954 ahead 39 behind 0 and c757 is ancestor of 7799405b)
+primary master compiler path used for verification: /Users/shin/.local/src/spinel-master-4fd85c/bin/spinel
+source-tree master spinel --version: spinel unreleased (4fd85c59) [apple clang 21.0.0 (cc)]
+source-tree master fluxpinel --version: fluxpinel 1 (spinel 4fd85c595, ruby 4.0.10) [aarch64-darwin]
+source-tree master spinel sha256: 73bc37d02b6d1df8f9c063f86a8fae65a3b0dba0656b713391c91b2271f0fe06
+source-tree master libspinel_rt.a sha256: 314b40a59ce0d94168e9eef8077c05fb6978fd97cbc4038ded80e20cc30fd699
+installed-prefix master spinel --version: spinel unreleased (unknown) [apple clang 21.0.0 (cc)] (tarball build without .git revision metadata)
+installed-prefix master spinel sha256: 64d8d3f1d094197db82a2eca9b0b52f8c1bd4033bbe1d7fa11ad9a4e2a36a327
+source-tree b340 spinel --version: spinel unreleased (b34073c1) [apple clang 21.0.0 (cc)]
+source-tree b340 fluxpinel --version: fluxpinel 1 (spinel b34073c14, ruby 4.0.10) [aarch64-darwin]
+source-tree b340 spinel sha256: 2f36cd282a382fd81eb86412f1bba91abca77ff37d0ff708b79f74a10487b346
+installed-prefix b340 spinel --version: spinel unreleased (unknown) [apple clang 21.0.0 (cc)]
+vendor prism version: 1.9.0 (make deps, recorded in master-deps.log)
+vendor rbs version: 4.3.0 (make deps, recorded in master-deps.log)
+master packages/json version: 81:  VERSION = "2.18.0"
+master packages/psych version: 32:  VERSION = "5.3.1"
