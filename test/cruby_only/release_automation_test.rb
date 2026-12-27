@@ -1120,6 +1120,23 @@ Dir.mktmpdir("release-automation-test") do |tmp|
   end
   report("release build_command accepts relative paths with hyphenated segments", relative_hyphen_ok)
 
+  misplaced_prefix_commands = [
+    "/Users/runner/bin/spinel -L/Users/runner/lib examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin/spinel --verbose examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin/spinel /Users/runner/lib examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "spinel -L/Users/runner/lib examples/stdio_server.rb -I lib -o build/bin/mcp-example-server"
+  ]
+  misplaced_prefix_rejected = misplaced_prefix_commands.all? do |command|
+    begin
+      ReleaseBuild.portable_build_command(command)
+      false
+    rescue ReleaseBuild::Error => e
+      e.message.include?("compiler prefix")
+    end
+  end
+  report("release build_command rejects extra/unsafe tokens folded into compiler prefix",
+         misplaced_prefix_rejected)
+
   attached_host_rejected = [
     "spinel examples/stdio_server.rb -I/Users/runner/lib -o build/bin/mcp-example-server",
     "spinel examples/stdio_server.rb -I$HOME/lib -o build/bin/mcp-example-server",
@@ -1687,6 +1704,52 @@ Dir.mktmpdir("release-automation-test") do |tmp|
   report("promote and publish reject verification build_command mismatch or staged drift",
          promote_cmd_rejected && publish_cmd_drift_rejected,
          (out + err).lines.first&.strip)
+
+  # Verification manifests carry their own source_git_commit (the
+  # checkout where verification ran), which must bind to the reviewed
+  # source commit just like the candidate manifest.
+  commit_promote_rejected = ["mismatch", "missing"].all? do |mode|
+    commit_fx = clone_fixture(base_dir, File.join(tmp, "promote-verification-commit-#{mode}"), base_fx)
+    commit_ver_path = commit_fx[:targets]["darwin-arm64"][:verification]
+    commit_ver_doc = JSON.parse(File.read(commit_ver_path))
+    if mode == "mismatch"
+      commit_ver_doc["source_git_commit"] = commit_fx[:parent_commit]
+    else
+      commit_ver_doc.delete("source_git_commit")
+    end
+    write_json(commit_ver_path, commit_ver_doc)
+    c_out, c_err, c_st = run_tool("tools/release_promote.rb", *promote_args(commit_fx))
+    !c_st.success? && (c_out + c_err).include?("verification manifest source_git_commit")
+  end
+
+  commit_pub_fx = clone_fixture(base_dir, File.join(tmp, "publish-verification-commit-drift"), base_fx)
+  _o, _e, commit_pub_promote_st = run_tool("tools/release_promote.rb",
+                                           *promote_args(commit_pub_fx, mode: "release-draft"))
+  raise "fixture promote failed for verification commit drift case" unless commit_pub_promote_st.success?
+  commit_drift_path = File.join(commit_pub_fx[:staging], "evidence", "linux-x86_64", "verification-manifest.json")
+  commit_drift_doc = JSON.parse(File.read(commit_drift_path))
+  commit_drift_doc["source_git_commit"] = commit_pub_fx[:parent_commit]
+  write_json(commit_drift_path, commit_drift_doc)
+  commit_drift_manifest_path = File.join(commit_pub_fx[:staging], "release-manifest.json")
+  commit_drift_manifest = JSON.parse(File.read(commit_drift_manifest_path))
+  commit_drift_manifest.dig("targets", "linux-x86_64")["verification_manifest_sha256"] =
+    sha256_file(commit_drift_path)
+  refresh_staging_manifest.call(commit_pub_fx[:staging], commit_drift_manifest)
+  c_out, c_err, c_pub_st = run_tool(
+    "tools/release_publish.rb",
+    "--staging", commit_pub_fx[:staging], "--repo", commit_pub_fx[:repo],
+    "--version", commit_pub_fx[:version], "--tag", commit_pub_fx[:tag],
+    "--source-commit", commit_pub_fx[:commit],
+    "--authorization", ReleasePublish.expected_authorization(commit_pub_fx[:tag], commit_pub_fx[:commit]),
+    "--repository", "ttbc-dev/fixture", "--gh", fake_gh, "--execute",
+    env: { "GH_TOKEN" => "fixture" }
+  )
+  publish_commit_drift_rejected = !c_pub_st.success? &&
+                                  (c_out + c_err).include?("verification manifest source_git_commit") &&
+                                  !File.exist?(gh_log)
+  report("promote and publish reject verification manifest source_git_commit mismatch or drift",
+         commit_promote_rejected && publish_commit_drift_rejected,
+         (c_out + c_err).lines.first&.strip)
 
   # Staged RELEASE_NOTES.md must bind to approved repository release notes,
   # not merely to mutable staging manifest metadata and SHA256SUMS.

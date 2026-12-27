@@ -364,6 +364,36 @@ module ReleaseBuild
   # manifests are published assets, so normalize only the compiler
   # prefix to its portable basename and fail closed if any
   # absolute/home path remains in the fixed server arguments.
+  def normalize_compiler_prefix(prefix, raw_prefix)
+    if prefix.start_with?("-")
+      fail!("packaged manifest build_command compiler prefix starts with an option: #{raw_prefix.inspect}")
+    end
+    if prefix.match?(/\s/)
+      unless host_path_prefix?(prefix)
+        fail!("packaged manifest build_command compiler prefix contains whitespace but is not a host-absolute path: #{raw_prefix.inspect}")
+      end
+      tokens = prefix.split(/\s+/)
+      tokens[1..].to_a.each do |token|
+        if token.start_with?("-") || host_path_prefix?(token) ||
+           host_absolute_token?(token) || !token.match?(%r{[\\/]})
+          fail!("packaged manifest build_command compiler prefix contains extra/unsafe token #{token.inspect}: #{raw_prefix.inspect}")
+        end
+      end
+    elsif host_absolute_path?(prefix) && !host_path_prefix?(prefix)
+      fail!("packaged manifest build_command compiler prefix is not a single compiler path: #{raw_prefix.inspect}")
+    end
+    if host_absolute_path?(prefix)
+      name = prefix.split(%r{[\\/]}).reject(&:empty?).last
+      if name.nil? || name.empty? || name == "~" || name.start_with?("-") ||
+         name.start_with?("$") || name.start_with?("%")
+        fail!("packaged manifest build_command compiler token #{raw_prefix.inspect} has no portable basename")
+      end
+      name
+    else
+      prefix
+    end
+  end
+
   def portable_build_command(command)
     text = command.to_s.strip
     fail!("packaged manifest build_command is empty") if text.empty?
@@ -388,17 +418,7 @@ module ReleaseBuild
     if prefix.include?('"') || prefix.include?("'")
       fail!("packaged manifest build_command compiler prefix has unbalanced quote: #{raw_prefix.inspect}")
     end
-    portable_bin = prefix
-    if host_absolute_path?(prefix)
-      name = prefix.split(%r{[\\/]}).reject(&:empty?).last
-      if name.nil? || name.empty? || name == "~" ||
-         name.start_with?("$") || name.start_with?("%")
-        fail!("packaged manifest build_command compiler token #{raw_prefix.inspect} has no portable basename")
-      end
-      portable_bin = name
-    elsif prefix.match?(/\s/)
-      fail!("packaged manifest build_command compiler prefix contains whitespace but is not host-absolute: #{raw_prefix.inspect}")
-    end
+    portable_bin = normalize_compiler_prefix(prefix, raw_prefix)
     if argument_tokens.any? { |token| host_absolute_token?(token) }
       fail!("packaged manifest build_command contains a host-absolute path outside the compiler prefix: #{text.inspect}")
     end

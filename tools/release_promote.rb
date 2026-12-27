@@ -312,6 +312,9 @@ module ReleasePromote
     rescue DistCandidate::Error => e
       fail!("target #{label} verification manifest binding failed: #{e.message}")
     end
+    unless verification["source_git_commit"] == source_commit
+      fail!("target #{label} verification manifest source_git_commit #{verification['source_git_commit'].inspect} != #{source_commit}")
+    end
     unless verification["required"] == true
       fail!("target #{label} verification manifest is not required-mode (required must be true)")
     end

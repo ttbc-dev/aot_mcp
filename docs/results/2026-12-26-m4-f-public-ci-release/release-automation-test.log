@@ -76,6 +76,7 @@
   ok   release build_command normalizes whitespace-containing compiler prefix
   ok   release build_command rejects standalone $HOME/~ arguments
   ok   release build_command accepts relative paths with hyphenated segments
+  ok   release build_command rejects extra/unsafe tokens folded into compiler prefix
   ok   release build_command rejects attached-option host-absolute paths
   ok   release build_command rejects unrecognized compile argument shape
   ok   release build_command rejects quoted host-absolute arguments
@@ -121,6 +122,7 @@
   ok   rejected extra publish assets invoke no gh
   ok   publish rejects tampered or unlisted staging manifest
   ok   promote and publish reject verification build_command mismatch or staged drift
+  ok   promote and publish reject verification manifest source_git_commit mismatch or drift
   ok   publish rejects substituted release notes not matching repository source
   ok   publish rejects coordinated archive/manifest/checksum substitution
   ok   publish rejects manifest evidence hash mismatch
