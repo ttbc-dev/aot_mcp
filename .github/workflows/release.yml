@@ -39,6 +39,13 @@ on:
 
 permissions:
   contents: read
+defaults:
+  run:
+    # Pin the documented GitHub default (`bash --noprofile --norc -eo
+    # pipefail` on Linux/macOS) explicitly rather than relying on it
+    # silently — failures inside tee'd pipelines must keep propagating
+    # to the step instead of being masked by tee's exit 0 (PR #20).
+    shell: bash
 
 concurrency:
   group: release-${{ inputs.source_commit }}-${{ inputs.version }}

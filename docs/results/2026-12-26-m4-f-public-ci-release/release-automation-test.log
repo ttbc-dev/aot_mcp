@@ -52,6 +52,7 @@
   ok   release promotion depends on preflight/build/verify/readiness without always()
   ok   release draft publication is gated by explicit authorization and promoted staging
   ok   release pipeline implements separated build/verify/promote tools with no registry publish
+  ok   workflows with tee'd required gates pin shell: bash (pipefail)
 == release_build.rb candidate manifest and input gates ==
   ok   release_build positive control emits bound candidate manifest/checksums
   ok   release_build preflight accepts exact version/tag/commit
@@ -72,6 +73,10 @@
   ok   promote removes stale staging on missing-platform failure
   ok   promote rejects unsafe arbitrary staging path
   ok   unsafe staging refusal leaves root intact
+  ok   promote rejects symlinked .tmp staging root
+  ok   symlinked .tmp staging root refusal leaves outside files intact
+  ok   promote rejects symlinked temp root
+  ok   symlinked temp root refusal leaves outside files intact
   ok   promote rejects wrong platform artifact/manifest binding
   ok   promote rejects mismatched tag/version
   ok   promote rejects mismatched source commit

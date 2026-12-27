@@ -107,6 +107,12 @@ module ReleasePromote
     roots = roots.compact.map { |r| r.sub(%r{/+\z}, "") }.reject { |r| r.empty? || r == "/" }.uniq
     roots.each do |root|
       next unless staging_abs.start_with?("#{root}/")
+      if File.symlink?(root)
+        fail!("refusing unsafe --staging path #{staging_abs.inspect}: symlink component #{root}")
+      end
+      if File.exist?(root) && !File.directory?(root)
+        fail!("refusing unsafe --staging path #{staging_abs.inspect}: allowed root #{root} is not a directory")
+      end
       rel = staging_abs.delete_prefix("#{root}/")
       fail!("unsafe --staging path #{staging_abs.inspect}: must be a non-empty child of #{root}/") if rel.empty?
       current = root

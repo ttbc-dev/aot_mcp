@@ -263,6 +263,15 @@ report("release pipeline implements separated build/verify/promote tools with no
        release_text.include?("release-staging") &&
        release_text.include?("--draft") == false &&
        !release_text.match?(/rubygems|npm publish|gem push|docker push/i))
+report("workflows with tee'd required gates pin shell: bash (pipefail)",
+       workflow_texts.all? do |name, text|
+         next true unless text.include?("| tee")
+         doc = workflow_docs[name]
+         doc.is_a?(Hash) && doc.dig("defaults", "run", "shell") == "bash"
+       end,
+       workflow_texts.select { |_, text| text.include?("| tee") }
+                      .reject { |name, _| workflow_docs.dig(name, "defaults", "run", "shell") == "bash" }
+                      .keys.join(", "))
 
 # ---------------------------------------------------------------------
 # 2. Fixture helpers for release build/promote/publish controls
@@ -877,6 +886,40 @@ Dir.mktmpdir("release-automation-test") do |tmp|
   expect_promote_failure("unsafe arbitrary staging path", promote_args(unsafe, staging: "/"),
                          "unsafe --staging")
   report("unsafe staging refusal leaves root intact", File.directory?("/"))
+
+  # Symlinked allowed roots are refused before any deletion can follow them.
+  root_link_fx = clone_fixture(base_dir, File.join(tmp, "staging-root-symlink"), base_fx)
+  root_link_outside = File.join(tmp, "staging-root-symlink-outside")
+  FileUtils.mkdir_p(File.join(root_link_outside, "staging"))
+  root_link_victim = File.join(root_link_outside, "staging", "victim.txt")
+  File.write(root_link_victim, "keep\n")
+  File.open(File.join(root_link_fx[:repo], ".git", "info", "exclude"), "a") do |f|
+    f.puts ".tmp"
+  end
+  File.symlink(root_link_outside, File.join(root_link_fx[:repo], ".tmp"))
+  root_link_staging = File.join(root_link_fx[:repo], ".tmp", "staging")
+  expect_promote_failure("symlinked .tmp staging root",
+                         promote_args(root_link_fx, staging: root_link_staging), "symlink component")
+  report("symlinked .tmp staging root refusal leaves outside files intact",
+         File.file?(root_link_victim))
+
+  tmp_root_link_fx = clone_fixture(base_dir, File.join(tmp, "staging-tmp-root-symlink"), base_fx)
+  tmp_root_real = File.join(tmp, "staging-tmp-root-real")
+  tmp_root_link = File.join(tmp, "staging-tmp-root-link")
+  FileUtils.mkdir_p(File.join(tmp_root_real, "staging"))
+  tmp_root_victim = File.join(tmp_root_real, "staging", "victim.txt")
+  File.write(tmp_root_victim, "keep\n")
+  File.symlink(tmp_root_real, tmp_root_link)
+  tmp_root_staging = File.join(tmp_root_link, "staging")
+  out, err, st = run_tool("tools/release_promote.rb",
+                          *promote_args(tmp_root_link_fx, staging: tmp_root_staging),
+                          env: { "TMPDIR" => tmp_root_link })
+  tmp_root_text = out + err
+  report("promote rejects symlinked temp root",
+         !st.success? && tmp_root_text.include?("symlink component"),
+         tmp_root_text.lines.first&.strip)
+  report("symlinked temp root refusal leaves outside files intact",
+         File.file?(tmp_root_victim))
 
   # Wrong platform (swapped target manifests/artifacts).
   wrong = clone_fixture(base_dir, File.join(tmp, "wrong-platform"), base_fx)

@@ -60,8 +60,8 @@ source (`lib/**`, `examples/**`) or product behavior changed.
     → `readiness` → `promote`, then a separate `publish-draft` job with
     `contents: write`, protected `release` environment and explicit
     authorization; default `dry-run`, read-only build/verify/promote,
-    pinned actions, bounded timeouts, no PR trigger, no registry
-    publication);
+    pinned actions, bounded timeouts, explicit `bash`/`pipefail` shell
+    for tee'd required gates, no PR trigger, no registry publication);
   - [tools/release_build.rb](../../tools/release_build.rb) — exact
     reviewed commit/version/tag validation, actual host architecture
     check, clean/archive/manifest/notice binding and candidate manifest +
@@ -71,7 +71,8 @@ source (`lib/**`, `examples/**`) or product behavior changed.
     release staging with `SHA256SUMS`, `release-manifest.json`, approved
     notices and release notes; validates candidate/verification manifests
     before any archive extraction, refuses unsafe arbitrary staging paths
-    (only `<repo>/.tmp/` or the system temp root, no symlinks), rejects
+    (only `<repo>/.tmp/` or the system temp root, no symlinked root or
+    descendant components), rejects
     missing/wrong platform, mismatched tag/commit, manifest/hash
     substitution, absent/non-PASS/TIMEOUT/failed evidence and notice
     drift; stages notices with flat unique asset names matching GitHub
@@ -83,7 +84,7 @@ source (`lib/**`, `examples/**`) or product behavior changed.
     `--execute` only creates a non-publishing draft release from the
     staged assets;
   - [test/cruby_only/release_automation_test.rb](../../test/cruby_only/release_automation_test.rb)
-    — 93 workflow-policy/build/promotion/publish controls;
+    — 98 workflow-policy/build/promotion/publish controls;
   - [CONTRIBUTING.md](../../CONTRIBUTING.md), [README.md](../../README.md),
     [docs/roadmap.md](../roadmap.md), [AGENTS.md](../../AGENTS.md) and
     [docs/m4-release-checklist.md](../m4-release-checklist.md) updated
@@ -114,7 +115,7 @@ gh api repos/ttbc-dev/ruby-mcp/releases --paginate
 | Release build input gates | wrong version/tag/commit, wrong/missing platform, dirty/missing archive, tag ref on another commit and archive missing approved notice rejected; stale output removed | all controls rejected with named reasons; positive candidate manifest/checksum emitted and bound to pins/commit/archive | PASS | [release-automation-test.log](2026-12-26-m4-f-public-ci-release/release-automation-test.log) |
 | Fail-closed promotion negative controls | wrong/missing platform, mismatched tag/commit, existing tag on wrong commit, manifest/hash substitution (rejected before archive extraction), absent results/checks, TIMEOUT, FAIL, native COMPILE-TIMEOUT, non-PASS readiness, missing archive notice and unsafe arbitrary staging paths all block promotion and remove stale staging; staging has no host paths | all controls behaved as contracted on macOS arm64 local; positive dry-run and release-draft staging passed byte/SHA256SUMS/manifest/flat-asset verification; manifest binding before extraction avoids GNU/BSD tar differences | PASS | [release-automation-test.log](2026-12-26-m4-f-public-ci-release/release-automation-test.log) |
 | Publish authority separation | untrusted PR cannot reach publish (dispatch-only workflow, separate write job, protected environment, explicit exact tag/commit authorization); dry-run invokes no `gh`; tampered staging/dry-run staging/missing tag/wrong auth rejected; `--execute` creates only a draft from exact staged bytes | all negative controls invoked no fake `gh`; positive dry-run invoked none; valid `--execute` invoked exactly one `gh release create ... --draft --verify-tag` with flat staged asset names matching SHA256SUMS/manifest | PASS | [release-automation-test.log](2026-12-26-m4-f-public-ci-release/release-automation-test.log), [tools/release_publish.rb](../../tools/release_publish.rb) |
-| `make check` @ CRuby 4.0.10 (macOS arm64 local) | all legs green including new release automation controls, docs and notice inventory | all green on macOS arm64 local; 93 release automation controls PASS; Linux x86-64 local NOT RUN | PASS (macOS arm64) / NOT RUN (Linux local) | [check-cruby-4.0.10.txt](2026-12-26-m4-f-public-ci-release/check-cruby-4.0.10.txt) |
+| `make check` @ CRuby 4.0.10 (macOS arm64 local) | all legs green including new release automation controls, docs and notice inventory | all green on macOS arm64 local; 98 release automation controls PASS; Linux x86-64 local NOT RUN | PASS (macOS arm64) / NOT RUN (Linux local) | [check-cruby-4.0.10.txt](2026-12-26-m4-f-public-ci-release/check-cruby-4.0.10.txt) |
 | `make check` @ CRuby 3.4.13 (macOS arm64 local) | all legs green | all green on macOS arm64 local; Linux x86-64 local NOT RUN | PASS (macOS arm64) / NOT RUN (Linux local) | [check-cruby-3.4.13.txt](2026-12-26-m4-f-public-ci-release/check-cruby-3.4.13.txt) |
 | CRuby 4.0.10 frozen-string-literal oracle (macOS arm64 local) | product tests unchanged and passing | unchanged product source; 21/21 PASS on macOS arm64 local; Linux local NOT RUN | PASS (macOS arm64) / NOT RUN (Linux local) | [check-cruby-4.0.10-frozen-string-literal.txt](2026-12-26-m4-f-public-ci-release/check-cruby-4.0.10-frozen-string-literal.txt) |
 | Actual standard GitHub-hosted native runner execution of updated workflows | run workflows on GitHub-hosted `ubuntu-24.04` and `macos-15` legs | NOT RUN for #72 — no workflow dispatch/PR checks executed here; configuration and uname/architecture policy validated offline, full native M3 suite wiring preserved from existing workflow; M4-G revalidates public CI after approved visibility switch | NOT RUN | [.github/workflows/native.yml](../../.github/workflows/native.yml), [.github/workflows/release.yml](../../.github/workflows/release.yml) |
@@ -130,10 +131,12 @@ verification manifest hash/platform/check bindings now run before any
 archive extraction (a tampered archive fails by tarball digest even when
 GNU tar would reject trailing bytes differently from BSD tar); promotion
 refuses arbitrary/unsafe `--staging` paths before deletion and restricts
-staging to `<repo>/.tmp/` or the system temp root with no symlink
-components; and release notices are staged with flat unique asset names
-so `SHA256SUMS`/release-manifest asset names match GitHub's basename
-upload behavior. Local verification evidence above is explicitly
+staging to `<repo>/.tmp/` or the system temp root with no symlinked root
+or descendant components; release notices are staged with flat unique
+asset names so `SHA256SUMS`/release-manifest asset names match GitHub's
+basename upload behavior; and `release.yml` pins `defaults.run.shell:
+bash` so tee'd required gates propagate failures (matching `native.yml`)
+instead of reaching promotion/publication after a masked failure. Local verification evidence above is explicitly
 qualified to the macOS arm64 host; Linux x86-64 execution remains a
 separate CI/host result.
 
