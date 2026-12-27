@@ -1,0 +1,65 @@
+cc -O2 -Wno-all -Wno-unknown-warning-option -Wno-alloc-size-larger-than -Wno-format-truncation -ffp-contract=off  -MMD -MP -MF build/csrc/main.d -Werror=return-type -Werror=implicit-function-declaration -Isrc -Ibuild/csrc -Ivendor/prism/include -c src/main.c -o build/csrc/main.o
+cc -O2 -Wno-all -Wno-unknown-warning-option -Wno-alloc-size-larger-than -Wno-format-truncation -ffp-contract=off  build/csrc/node_table.o build/csrc/types.o build/csrc/compiler.o build/csrc/analyze_narrow_int.o build/csrc/ffi_spec.o build/csrc/ct_value.o build/csrc/ct_eval.o build/csrc/analyze_ct.o build/csrc/analyze_supermaker.o build/csrc/analyze_unused_block.o build/csrc/analyze_narrow.o build/csrc/analyze.o build/csrc/analyze_util.o build/csrc/analyze_infer.o build/csrc/analyze_infer_recv.o build/csrc/analyze_desugar_sce.o build/csrc/analyze_capture.o build/csrc/analyze_ie.o build/csrc/analyze_desugar_masgn.o build/csrc/analyze_core_extend.o build/csrc/analyze_cext.o build/csrc/analyze_scope.o build/csrc/analyze_pass.o build/csrc/analyze_desugar.o build/csrc/analyze_nil.o build/csrc/analyze_presence.o build/csrc/refine.o build/csrc/analyze_raise.o build/csrc/analyze_cls.o build/csrc/analyze_arm.o build/csrc/analyze_const.o build/csrc/analyze_program.o build/csrc/analyze_elab.o build/csrc/analyze_lower.o build/csrc/analyze_rbs.o build/csrc/repr.o build/csrc/holder.o build/csrc/codegen.o build/csrc/codegen_util.o build/csrc/ty_traits_check.o build/csrc/analyze_unset.o build/csrc/codegen_fold.o build/csrc/codegen_call.o build/csrc/codegen_call_ctor.o build/csrc/codegen_call_lazy.o build/csrc/codegen_call_nil.o build/csrc/codegen_call_poly.o build/csrc/codegen_call_method.o build/csrc/codegen_call_io.o build/csrc/codegen_call_kernel.o build/csrc/codegen_call_exception.o build/csrc/codegen_call_module.o build/csrc/codegen_call_string.o build/csrc/codegen_call_class.o build/csrc/codegen_dsend.o build/csrc/codegen_call_operator.o build/csrc/codegen_call_object.o build/csrc/codegen_ops.o build/csrc/codegen_call_concurrency.o build/csrc/codegen_call_numeric.o build/csrc/codegen_call_hash.o build/csrc/codegen_call_array.o build/csrc/codegen_view.o build/csrc/builtin_ops.o build/csrc/builtin_names.o build/csrc/codegen_call_recv.o build/csrc/codegen_iter.o build/csrc/call_plan.o build/csrc/value_pos.o build/csrc/value_origin.o build/csrc/implied_calls.o build/csrc/implicit_calls.o build/csrc/codegen_poly_plan.o build/csrc/codegen_str.o build/csrc/analyze_array_or_nil.o build/csrc/codegen_expr.o build/csrc/codegen_stmt.o build/csrc/csplit.o build/csrc/main.o build/csrc/codegen_call_refl.o build/csrc/decide.o build/csrc/analyze_strict.o build/csrc/method_table_check.o build/csrc/analyze_desugar_respond_to.o build/csrc/order_plan.o build/csrc/codegen_call_ffi.o build/csrc/sha256.o build/csrc/unit_cache.o build/csrc/pre_const.o build/csrc/spinel_parse.o build/csrc/prism_eval.o build/csrc/sp_snippet.o build/csrc/parse_errors.o build/csrc/inline_rbs.o build/csrc/re_lit_check.o build/regexp/re_compile.o build/regexp/re_exec.o build/regexp/re_utf8.o build/regexp/unicase.o build/regexp/re_spinel.o build/libprism.a build/csrc/rbs_map.o build/librbs.a   -lm   -o bin/spinel
+SPINEL_CACHE_DIR=build/tool-cache bin/spinel --incremental --unit-bytes=1M tools/doctor.rb -o bin/spinel-doctor
+SPINEL_CACHE_DIR=build/tool-cache bin/spinel --incremental --unit-bytes=1M tools/reduce.rb -o bin/spinel-reduce
+SPINEL_CACHE_DIR=build/tool-cache bin/spinel --incremental --unit-bytes=1M tools/flatten.rb -o bin/spinel-flatten
+SPINEL_CACHE_DIR=build/tool-cache bin/spinel --incremental --unit-bytes=1M tools/diff.rb -o bin/spinel-diff
+SPINEL_CACHE_DIR=build/tool-cache bin/spinel --incremental --unit-bytes=1M tools/bisect.rb -o bin/spinel-bisect
+SPINEL_CACHE_DIR=build/tool-cache bin/spinel --incremental --unit-bytes=1M tools/cext-build.rb -o bin/spinel-cext-build
+tools/flatten.rb -> bin/spinel-flatten
+tools/reduce.rb -> bin/spinel-reduce
+SPINEL_CACHE_DIR=build/tool-cache bin/spinel --incremental --unit-bytes=1M -I build tools/spin.rb -o bin/spin
+tools/doctor.rb -> bin/spinel-doctor
+tools/bisect.rb -> bin/spinel-bisect
+tools/diff.rb -> bin/spinel-diff
+tools/cext-build.rb -> bin/spinel-cext-build
+bin/spinel-cext-build --bundle packages/racc packages/racc/build/cext "cc"
+bin/spinel-cext-build --bundle packages/sqlite3 packages/sqlite3/build/cext "cc"
+tools/spin.rb -> bin/spin
+build/spinel_rbs_extract -> bin/spinel_rbs_extract
+/Library/Developer/CommandLineTools/usr/bin/make -C fluxpinel libs
+ruby tools/fetch_libs.rb IRB_LIBS /Users/shin/.local/src/spinel-b34073c14e/fluxpinel/deps/libs /Users/shin/.local/src/spinel-b34073c14e patches/prism_ffi.patch
+fetch_libs: irb 1.19.0 from rubygems.org
+fetch_libs: reline 0.7.0 from rubygems.org
+fetch_libs: rdoc 8.1.0 from rubygems.org
+fetch_libs: did_you_mean 2.0.0 from rubygems.org
+fetch_libs: prism 1.9.0 from /Users/shin/.local/src/spinel-b34073c14e/vendor/prism
+/Library/Developer/CommandLineTools/usr/bin/make -C fluxpinel all
+mkdir -p build
+mkdir -p build
+ruby tools/prelude_gen.rb src/prelude.rb > build/prelude.inc
+ruby --disable-gems tools/responds_gen.rb src/fx_tu.c > build/responds.inc
+mkdir -p build
+ruby tools/native_link.rb /Users/shin/.local/src/spinel-b34073c14e 1 1 > build/native.flags
+rm -rf build/prism build/libprism.a
+mkdir -p build/prism
+mkdir -p build
+for f in /Users/shin/.local/src/spinel-b34073c14e/vendor/prism/src/*.c /Users/shin/.local/src/spinel-b34073c14e/vendor/prism/src/util/*.c; do \
+	  cc -c -O2 -I/Users/shin/.local/src/spinel-b34073c14e/vendor/prism/include -I/Users/shin/.local/src/spinel-b34073c14e/vendor/prism/src -o build/prism/$(basename $f .c).o $f || exit 1; \
+	done
+cc -std=gnu11 -include stdarg.h -include builtin_names.h -include tools/bop_gen_decls.h \
+	  -I/Users/shin/.local/src/spinel-b34073c14e/src -o build/bop_gen tools/bop_gen.c \
+	  /Users/shin/.local/src/spinel-b34073c14e/src/types.c /Users/shin/.local/src/spinel-b34073c14e/src/builtin_names.c
+build/bop_gen build/bop_gen_out.c build/manifest.tsv
+SPINEL=/Users/shin/.local/src/spinel-b34073c14e RT_ARCHIVE=/Users/shin/.local/src/spinel-b34073c14e/lib/libspinel_rt_mt.a RT_CFLAGS="-DSP_THREADS -ftls-model=initial-exec" RT_LIBS="-lpthread" \
+	  ruby tools/bop_report.rb build > build/bop_report.txt
+ar rcs build/libprism.a build/prism/*.o
+cc -O2 -g -std=gnu11 -ffp-contract=off -DSP_ONE_STRING -DSP_THREADS -ftls-model=initial-exec -DFX_PACKAGES_DIR='"/Users/shin/.local/src/spinel-b34073c14e/packages"' -DFX_BUILTINS_DIR='"/Users/shin/.local/src/spinel-b34073c14e/builtins"' -DFX_LIB_DIR='"/Users/shin/.local/src/spinel-b34073c14e/fluxpinel/lib"' -DFX_KIT_CONF='"/Users/shin/.local/src/spinel-b34073c14e/fluxpinel/build/kit.conf"' -DFX_FFI=1 -DFX_VERSION='"1"' -DFX_SPINEL_REV='"b34073c14"' -DFX_RUBY_VERSION='"4.0.10"' -DFX_RUBY_RELEASE_DATE='"2026-11-19"' -DFX_RUBY_REVISION='"a704b7cd95a42cc0cf5f307137bf3aac0285b915"' -DFX_RUBY_COPYRIGHT='"ruby - Copyright (C) 1993-2026 Yukihiro Matsumoto"' -DFX_HOOK_LIB -DFX_EXT_KW -DFX_EXT_RECORD -Isrc -Ibuild -I/Users/shin/.local/src/spinel-b34073c14e/lib -I/Users/shin/.local/src/spinel-b34073c14e/lib/regexp -I/Users/shin/.local/src/spinel-b34073c14e/vendor/prism/include -DSP_INT_OVERFLOW_MODE_PROMOTE $(cat build/off.flags) -o build/fluxpinel src/main.c $(cat build/native.flags) \
+	  /Users/shin/.local/src/spinel-b34073c14e/lib/libspinel_rt_mt.a build/libprism.a -lm  -lpthread -lffi -ldl -rdynamic
+In file included from src/main.c:58:
+In file included from src/fx_tu.c:19:
+In file included from src/fx_tu.h:9:
+/Users/shin/.local/src/spinel-b34073c14e/lib/spinel_rt.h:20:92: warning: '/*' within block comment [-Wcomment]
+   20 | #include "sp_re.h"      /* regexp wrappers + MatchData (lib/sp_re.c); engine = build/regexp/*.o */
+      |                                                                                            ^
+1 warning generated.
+ld: warning: ignoring duplicate libraries: '-lffi'
+git -C /Users/shin/.local/src/spinel-b34073c14e rev-parse HEAD > build/spinel.rev
+ln -sf fluxpinel build/ruby
+ln -sf fluxpinel build/irb
+ln -sf fluxpinel build/xpin
+ln -sf ../fluxpinel/build/fluxpinel bin/fluxpinel
+
+real	0m42.574s
+user	0m31.261s
+sys	0m11.452s

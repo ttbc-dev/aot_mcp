@@ -1,0 +1,2 @@
+spinel: /Users/shin/.herdr/worktrees/ruby-mcp/issue-96-agent/docs/results/2026-12-27-mcp-gem-spinel-compat/inputs/psych_api_probe.rb:16: undefined method 'parse' for a Class: no class in the program defines a class method 'parse' (NoMethodError)
+spinel: 1 refusal, nothing written
