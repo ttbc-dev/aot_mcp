@@ -124,6 +124,10 @@ module ReleasePublish
     unless assets.all? { |a| a.is_a?(Hash) && a["name"].is_a?(String) && !a["name"].empty? && !a["name"].include?("/") }
       fail!("staging manifest contains non-flat asset name(s); GitHub release assets upload by basename")
     end
+    allowed_asset_kinds = %w[archive notice release-notes]
+    unless assets.all? { |a| allowed_asset_kinds.include?(a["kind"]) }
+      fail!("staging manifest contains asset(s) with missing/unsupported kind; expected #{allowed_asset_kinds.join(', ')}")
+    end
     asset_names = assets.map { |a| a["name"] }.sort
     expected_notices = notice_paths.map { |rel| ReleasePromote.staged_notice_name(rel) }.sort
     notice_assets = assets.select { |a| a["kind"] == "notice" }
@@ -162,11 +166,23 @@ module ReleasePublish
     unless sha256_file(notes_path) == notes["sha256"] && File.size(notes_path) == notes["bytes"]
       fail!("staged RELEASE_NOTES.md digest/bytes mismatch")
     end
+    release_notes_assets = assets.select { |a| a["kind"] == "release-notes" }
+    unless release_notes_assets.size == 1 && release_notes_assets[0]["name"] == notes["name"]
+      fail!("staging manifest release-notes asset must be exactly #{notes['name'].inspect}")
+    end
+    unless release_notes_assets[0]["sha256"] == notes["sha256"] &&
+           release_notes_assets[0]["bytes"] == notes["bytes"]
+      fail!("staging manifest release-notes asset digest/bytes disagree with release_notes block")
+    end
 
     archive_assets = assets.select { |a| a["kind"] == "archive" }.map { |a| a["name"] }.sort
     expected_archives = TARGET_ORDER.map { |label| ReleaseBuild.expected_artifact_name(version, label) }.sort
     unless archive_assets == expected_archives
       fail!("staging manifest archive assets #{archive_assets.inspect} != #{expected_archives.inspect}")
+    end
+    expected_asset_names = (expected_archives + expected_notices + [notes["name"]]).sort
+    unless asset_names == expected_asset_names
+      fail!("staging manifest asset set #{asset_names.inspect} != expected release assets #{expected_asset_names.inspect} — unexpected or missing asset")
     end
     TARGET_ORDER.each do |label|
       spec = TARGETS[label]

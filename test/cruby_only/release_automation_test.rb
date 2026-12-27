@@ -766,6 +766,74 @@ Dir.mktmpdir("release-automation-test") do |tmp|
        "--source-commit", tag_fx[:commit], "--target", host_target, "--out", stale],
       "existing tag"
     )
+
+    # Argument parsing errors must still clear pre-existing outputs.
+    stale_out = File.join(build_dir, "parse-stale-candidate.json")
+    stale_sums = File.join(build_dir, "parse-stale-SHA256SUMS")
+    parse_error_cleared = [
+      ["unknown argument", ["--unknown-option"]],
+      ["missing option value", ["--source-commit"]]
+    ].all? do |_label, tail|
+      File.write(stale_out, "{\"stale\":true}\n")
+      File.write(stale_sums, "stale\n")
+      _out, _err, status = run_tool(
+        "tools/release_build.rb",
+        "--out", stale_out, "--checksums-out", stale_sums, *tail
+      )
+      !status.success? && !File.exist?(stale_out) && !File.exist?(stale_sums)
+    end
+    report("release_build clears stale outputs when argument parsing fails",
+           parse_error_cleared)
+
+    # A literal "~" in --out must resolve like the later output/cleanup
+    # code (cwd-relative), not expand into HOME during pre-parse cleanup.
+    tilde_dir = File.join(tmp, "tilde-out-case")
+    tilde_home = File.join(tilde_dir, "home")
+    tilde_cwd = File.join(tilde_dir, "cwd")
+    literal_tilde_out = File.join(tilde_cwd, "~", ".ssh", "authorized_keys")
+    expanded_home_out = File.join(tilde_home, ".ssh", "authorized_keys")
+    [literal_tilde_out, expanded_home_out].each do |path|
+      FileUtils.mkdir_p(File.dirname(path))
+      File.write(path, "stale\n")
+    end
+    _out, _err, tilde_status = run_tool(
+      "tools/release_build.rb",
+      "--out", "~/.ssh/authorized_keys", "--unknown-option",
+      env: { "HOME" => tilde_home }, chdir: tilde_cwd
+    )
+    report("release_build pre-parse cleanup resolves --out consistently without tilde expansion",
+           !tilde_status.success? && !File.exist?(literal_tilde_out) && File.exist?(expanded_home_out))
+
+    # A removal failure must be reported instead of being swallowed by
+    # FileUtils force semantics; a directory path cannot be unlinked.
+    unremovable_out_dir = File.join(build_dir, "stale-output-directory")
+    unremovable_checksums = File.join(build_dir, "stale-output-checksums")
+    FileUtils.mkdir_p(unremovable_out_dir)
+    File.write(unremovable_checksums, "stale\n")
+    out, err, unremovable_status = run_tool(
+      "tools/release_build.rb",
+      "--out", unremovable_out_dir, "--checksums-out", unremovable_checksums,
+      "--unknown-option"
+    )
+    report("release_build fails closed when stale output cannot be removed",
+           !unremovable_status.success? &&
+           (out + err).include?("cannot remove stale output") &&
+           File.directory?(unremovable_out_dir) && !File.exist?(unremovable_checksums),
+           (out + err).lines.first&.strip)
+
+    # A malformed option before --out must not make the raw scanner treat
+    # the following flag token as a real --out cleanup target.
+    malformed_victim = File.join(build_dir, "malformed-flag-victim.txt")
+    malformed_cleared = [
+      [["--repo", "--out", malformed_victim], "--repo requires a value"],
+      [["--unknown-option", "--out", malformed_victim], "unknown argument --unknown-option"]
+    ].all? do |args, want|
+      File.write(malformed_victim, "keep\n")
+      out, err, status = run_tool("tools/release_build.rb", *args)
+      !status.success? && File.file?(malformed_victim) && (out + err).include?(want)
+    end
+    report("release_build pre-parse cleanup ignores tokens after malformed option",
+           malformed_cleared)
   end
 
   # Package missing an approved notice must be rejected by the candidate
@@ -785,6 +853,33 @@ Dir.mktmpdir("release-automation-test") do |tmp|
     )
     report("release_build rejects archive missing approved notice",
            !st.success? && (out + err).include?("LICENSE-MIT"),
+           (out + err).lines.first&.strip)
+  end
+
+  # A fabricated archive whose modified source is rebound only inside its
+  # own manifest.json must still fail against the clean checkout tree.
+  tampered_tree_dir = File.join(tmp, "tampered-source-tree")
+  tampered_tree_fx = prepare_fixture(
+    tampered_tree_dir,
+    package_mutator: lambda do |staging|
+      File.write(File.join(staging, "lib/ruby_mcp/helper.rb"), "# tampered source\n")
+      manifest_path = File.join(staging, "manifest.json")
+      doc = JSON.parse(File.read(manifest_path))
+      doc["source"]["source_tree_sha256"] = ReleaseBuild.source_tree_sha256(staging)
+      write_json(manifest_path, doc)
+    end
+  )
+  if host_target
+    out, err, st = run_tool(
+      "tools/release_build.rb",
+      "--repo", tampered_tree_fx[:repo],
+      "--tarball", tampered_tree_fx[:targets][host_target][:artifact],
+      "--version", tampered_tree_fx[:version], "--tag", tampered_tree_fx[:tag],
+      "--source-commit", tampered_tree_fx[:commit], "--target", host_target,
+      "--out", File.join(tampered_tree_dir, "out.json")
+    )
+    report("release_build rejects archive whose source tree differs from checkout",
+           !st.success? && (out + err).include?("checkout source tree"),
            (out + err).lines.first&.strip)
   end
 
@@ -1008,6 +1103,79 @@ Dir.mktmpdir("release-automation-test") do |tmp|
   report("promote removes stale staging on missing-platform failure",
          !File.exist?(miss[:staging]))
 
+  # Early CLI validation/argument failures must also clear stale staging,
+  # still respecting the safe staging path boundary.
+  early_fx = clone_fixture(base_dir, File.join(tmp, "promote-stale-early-cli"), base_fx)
+  early_base_args = promote_args(early_fx, mode: "release-draft")
+  early_failures = [
+    lambda do |args|
+      idx = args.index("--readiness")
+      args.dup.tap { |copy| copy.slice!(idx, 2) }
+    end,
+    ->(args) { args + ["--unknown-option"] },
+    ->(args) { args + ["--readiness"] }
+  ]
+  early_cleared = early_failures.all? do |mutate|
+    FileUtils.mkdir_p(early_fx[:staging])
+    File.write(File.join(early_fx[:staging], "release-manifest.json"), "{\"stale\":true}\n")
+    _out, _err, status = run_tool("tools/release_promote.rb", *mutate.call(early_base_args))
+    !status.success? && !File.exist?(early_fx[:staging])
+  end
+  second_early_staging = File.join(tmp, "promote-stale-early-cli-second")
+  FileUtils.mkdir_p(early_fx[:staging])
+  File.write(File.join(early_fx[:staging], "release-manifest.json"), "{\"stale\":true}\n")
+  FileUtils.mkdir_p(second_early_staging)
+  File.write(File.join(second_early_staging, "release-manifest.json"), "{\"stale\":true}\n")
+  _out, _err, duplicate_status = run_tool(
+    "tools/release_promote.rb",
+    *(early_base_args + ["--staging", second_early_staging, "--unknown-option"])
+  )
+  duplicate_cleared = !duplicate_status.success? &&
+                       !File.exist?(early_fx[:staging]) && !File.exist?(second_early_staging)
+  FileUtils.mkdir_p(early_fx[:staging])
+  File.write(File.join(early_fx[:staging], "release-manifest.json"), "{\"stale\":true}\n")
+  _out, _err, unsafe_order_status = run_tool(
+    "tools/release_promote.rb",
+    *(["--staging", "/"] + early_base_args + ["--unknown-option"])
+  )
+  unsafe_then_safe_cleared = !unsafe_order_status.success? && !File.exist?(early_fx[:staging])
+  report("promote clears stale staging before early CLI validation failures",
+         early_cleared && duplicate_cleared && unsafe_then_safe_cleared)
+
+  # Removal failure must be reported instead of silently proceeding.
+  unremovable_staging = File.join(tmp, "promote-stale-unremovable")
+  FileUtils.mkdir_p(unremovable_staging)
+  File.write(File.join(unremovable_staging, "stale"), "stale\n")
+  File.chmod(0o555, unremovable_staging)
+  begin
+    out, err, unremovable_status = run_tool(
+      "tools/release_promote.rb", "--staging", unremovable_staging, "--unknown-option"
+    )
+    report("promote fails closed when stale staging cannot be removed",
+           !unremovable_status.success? &&
+           (out + err).include?("cannot remove stale staging") &&
+           File.directory?(unremovable_staging),
+           (out + err).lines.first&.strip)
+  ensure
+    File.chmod(0o755, unremovable_staging)
+  end
+
+  # A malformed target option must not let the raw scanner consume the
+  # following --staging token as a cleanup target.
+  malformed_staging_victim = File.join(tmp, "malformed-staging-victim")
+  FileUtils.mkdir_p(malformed_staging_victim)
+  promote_malformed_cleared = [
+    [["--artifact", "--staging", malformed_staging_victim], "--artifact requires TARGET=PATH"],
+    [["--unknown-option", "--staging", malformed_staging_victim], "unknown argument --unknown-option"]
+  ].all? do |args, want|
+    File.write(File.join(malformed_staging_victim, "keep"), "keep\n")
+    out, err, status = run_tool("tools/release_promote.rb", *args)
+    !status.success? && File.directory?(malformed_staging_victim) &&
+      (out + err).include?(want)
+  end
+  report("promote pre-parse cleanup ignores tokens after malformed option",
+         promote_malformed_cleared)
+
   # Unsafe arbitrary staging paths are refused before any deletion.
   unsafe = clone_fixture(base_dir, File.join(tmp, "unsafe-staging"), base_fx)
   expect_promote_failure("unsafe arbitrary staging path", promote_args(unsafe, staging: "/"),
@@ -1222,6 +1390,81 @@ Dir.mktmpdir("release-automation-test") do |tmp|
     env: { "GH_TOKEN" => "fixture" },
     expect_text: "mismatch"
   )
+
+  # Crafted staging manifests may not smuggle arbitrary extra upload files
+  # under unsupported, missing or release-notes asset kinds.
+  craft_extra_asset = lambda do |label, kind|
+    extra_fx = clone_fixture(base_dir, File.join(tmp, "publish-extra-#{label}"), base_fx)
+    _o, _e, pst = run_tool("tools/release_promote.rb", *promote_args(extra_fx, mode: "release-draft"))
+    raise "fixture promote failed for extra asset #{label}" unless pst.success?
+    extra_name = "extra-#{label}.txt"
+    extra_path = File.join(extra_fx[:staging], extra_name)
+    File.write(extra_path, "unexpected release asset\n")
+    manifest_path = File.join(extra_fx[:staging], "release-manifest.json")
+    doc = JSON.parse(File.read(manifest_path))
+    asset = {
+      "name" => extra_name,
+      "sha256" => sha256_file(extra_path),
+      "bytes" => File.size(extra_path)
+    }
+    asset["kind"] = kind unless kind.nil?
+    doc["assets"] << asset
+    doc["assets"].sort_by! { |a| a["name"] }
+    checksums_path = File.join(extra_fx[:staging], "SHA256SUMS")
+    File.write(checksums_path,
+               doc["assets"].map { |a| "#{a['sha256']}  #{a['name']}\n" }.join)
+    doc["checksums"]["sha256"] = sha256_file(checksums_path)
+    doc["checksums"]["bytes"] = File.size(checksums_path)
+    File.write(manifest_path, JSON.pretty_generate(doc) + "\n")
+    extra_fx
+  end
+  rejected_extra_assets = [
+    ["unsupported", "debug"],
+    ["missing", nil],
+    ["release-notes", "release-notes"]
+  ].all? do |label, kind|
+    extra_fx = craft_extra_asset.call(label, kind)
+    out, err, st = run_tool(
+      "tools/release_publish.rb",
+      "--staging", extra_fx[:staging], "--repo", extra_fx[:repo],
+      "--version", extra_fx[:version], "--tag", extra_fx[:tag],
+      "--source-commit", extra_fx[:commit],
+      "--authorization", ReleasePublish.expected_authorization(extra_fx[:tag], extra_fx[:commit]),
+      "--repository", "ttbc-dev/fixture", "--gh", fake_gh, "--execute",
+      env: { "GH_TOKEN" => "fixture" }
+    )
+    !st.success? && (out + err).include?("asset")
+  end
+  report("publish rejects extra staging assets outside expected release set",
+         rejected_extra_assets)
+  report("rejected extra publish assets invoke no gh", !File.exist?(gh_log))
+
+  # The release manifest checksums block must agree with staged SHA256SUMS.
+  checksums_cases = [
+    ["tampered-digest", lambda { |doc| doc["checksums"]["sha256"] = "0" * 64 }],
+    ["missing-block", lambda { |doc| doc.delete("checksums") }]
+  ]
+  rejected_checksums = checksums_cases.all? do |label, mutate|
+    cs_fx = clone_fixture(base_dir, File.join(tmp, "publish-checksums-#{label}"), base_fx)
+    _o, _e, pst = run_tool("tools/release_promote.rb", *promote_args(cs_fx, mode: "release-draft"))
+    raise "fixture promote failed for checksums case #{label}" unless pst.success?
+    manifest_path = File.join(cs_fx[:staging], "release-manifest.json")
+    doc = JSON.parse(File.read(manifest_path))
+    mutate.call(doc)
+    File.write(manifest_path, JSON.pretty_generate(doc) + "\n")
+    out, err, st = run_tool(
+      "tools/release_publish.rb",
+      "--staging", cs_fx[:staging], "--repo", cs_fx[:repo],
+      "--version", cs_fx[:version], "--tag", cs_fx[:tag],
+      "--source-commit", cs_fx[:commit],
+      "--authorization", ReleasePublish.expected_authorization(cs_fx[:tag], cs_fx[:commit]),
+      "--repository", "ttbc-dev/fixture", "--gh", fake_gh, "--execute",
+      env: { "GH_TOKEN" => "fixture" }
+    )
+    !st.success? && (out + err).include?("checksums")
+  end
+  report("publish rejects tampered staging checksums manifest block",
+         rejected_checksums && !File.exist?(gh_log))
 
   missing_tag_fx = clone_fixture(base_dir, File.join(tmp, "publish-missing-tag"), base_fx)
   run_tool("tools/release_promote.rb", *promote_args(missing_tag_fx, mode: "release-draft"))

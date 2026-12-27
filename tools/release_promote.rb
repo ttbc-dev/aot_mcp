@@ -52,6 +52,19 @@ module ReleasePromote
   MODES = %w[dry-run release-draft].freeze
   TARGETS = ReleaseBuild::TARGETS
   TARGET_ORDER = ReleaseBuild::TARGET_ORDER
+  CLI_FLAG_ONLY = { "--require-tag" => :require_tag }.freeze
+  CLI_VALUE_FLAGS = {
+    "--repo" => :repo, "--version" => :version, "--tag" => :tag,
+    "--source-commit" => :source_commit, "--mode" => :mode,
+    "--readiness" => :readiness, "--inventory" => :inventory,
+    "--release-notes" => :release_notes, "--staging" => :staging
+  }.freeze
+  CLI_TARGET_FLAGS = {
+    "--artifact" => :artifact, "--candidate" => :candidate,
+    "--verification" => :verification, "--aggregate" => :aggregate,
+    "--native-report" => :native_report
+  }.freeze
+  TARGET_FLAG_KEYS = CLI_TARGET_FLAGS.values.freeze
 
   class Error < StandardError; end
 
@@ -403,6 +416,14 @@ module ReleasePromote
     end
     checksums_path = File.join(staging, "SHA256SUMS")
     fail!("staged SHA256SUMS absent") unless File.file?(checksums_path)
+    checksums_doc = manifest_doc["checksums"]
+    unless checksums_doc.is_a?(Hash) && checksums_doc["name"] == "SHA256SUMS"
+      fail!("release manifest checksums block must name SHA256SUMS")
+    end
+    unless sha256_file(checksums_path) == checksums_doc["sha256"] &&
+           File.size(checksums_path) == checksums_doc["bytes"]
+      fail!("release manifest checksums digest/bytes mismatch for SHA256SUMS")
+    end
     listed = {}
     File.readlines(checksums_path, chomp: true).each do |line|
       next if line.empty?
@@ -450,9 +471,7 @@ module ReleasePromote
     staging_abs = safe_staging_path!(File.expand_path(opts.fetch(:staging)), root)
     # Safe staging only: clear stale staging output before any validation
     # can fail so a previous PASS staging directory never survives.
-    if File.exist?(staging_abs) || File.symlink?(staging_abs)
-      FileUtils.rm_rf(staging_abs)
-    end
+    remove_stale_tree!(staging_abs, "stale staging")
     version = opts.fetch(:version)
     tag = opts.fetch(:tag)
     source_commit = opts.fetch(:source_commit)
@@ -666,6 +685,60 @@ module ReleasePromote
     end
   end
 
+  def remove_stale_tree!(path, label)
+    return unless File.exist?(path) || File.symlink?(path)
+    FileUtils.rm_r(path, force: false)
+  rescue Errno::ENOENT
+    nil
+  rescue SystemCallError => e
+    fail!("cannot remove #{label} #{path}: #{e.message}")
+  end
+
+  def clear_stale_staging_from_argv(argv)
+    repo = File.expand_path("..", __dir__)
+    staging_values = []
+    seen_targets = Hash.new { |h, k| h[k] = {} }
+    i = 0
+    while i < argv.length
+      arg = argv[i]
+      if CLI_FLAG_ONLY.key?(arg)
+        i += 1
+      elsif CLI_VALUE_FLAGS.key?(arg)
+        value = argv[i + 1]
+        break if value.nil? || value.empty? || value.start_with?("--")
+        if arg == "--repo"
+          repo = File.expand_path(value)
+        elsif arg == "--staging"
+          staging_values << value
+        end
+        i += 2
+      elsif CLI_TARGET_FLAGS.key?(arg)
+        spec = argv[i + 1]
+        break if spec.nil? || spec.empty? || spec.start_with?("--")
+        label, path = spec.split("=", 2)
+        break if label.to_s.empty? || path.to_s.empty?
+        break if seen_targets[arg].key?(label)
+        seen_targets[arg][label] = true
+        i += 2
+      else
+        break
+      end
+    end
+    first_error = nil
+    staging_values.each do |staging|
+      staging_abs = nil
+      begin
+        staging_abs = safe_staging_path!(File.expand_path(staging), repo)
+        remove_stale_tree!(staging_abs, "stale staging")
+      rescue Error => e
+        first_error ||= e
+      rescue SystemCallError => e
+        first_error ||= Error.new("cannot remove stale staging #{staging_abs || staging}: #{e.message}")
+      end
+    end
+    raise first_error if first_error
+  end
+
   def parse_args(argv)
     opts = {
       repo: File.expand_path("..", __dir__),
@@ -675,32 +748,20 @@ module ReleasePromote
       artifact: {}, candidate: {}, verification: {},
       aggregate: {}, native_report: {}
     }
-    repeated = %i[artifact candidate verification aggregate native_report]
-    value_flags = {
-      "--repo" => :repo, "--version" => :version, "--tag" => :tag,
-      "--source-commit" => :source_commit, "--mode" => :mode,
-      "--readiness" => :readiness, "--inventory" => :inventory,
-      "--release-notes" => :release_notes, "--staging" => :staging
-    }
-    target_flags = {
-      "--artifact" => :artifact, "--candidate" => :candidate,
-      "--verification" => :verification, "--aggregate" => :aggregate,
-      "--native-report" => :native_report
-    }
     i = 0
     while i < argv.length
       arg = argv[i]
-      if arg == "--require-tag"
-        opts[:require_tag] = true
+      if CLI_FLAG_ONLY.key?(arg)
+        opts[CLI_FLAG_ONLY[arg]] = true
         i += 1
-      elsif value_flags.key?(arg)
+      elsif CLI_VALUE_FLAGS.key?(arg)
         value = argv[i + 1]
         if value.nil? || value.empty? || value.start_with?("--")
           raise ArgumentError, "#{arg} requires a value"
         end
-        opts[value_flags[arg]] = value
+        opts[CLI_VALUE_FLAGS[arg]] = value
         i += 2
-      elsif target_flags.key?(arg)
+      elsif CLI_TARGET_FLAGS.key?(arg)
         spec = argv[i + 1]
         if spec.nil? || spec.empty? || spec.start_with?("--")
           raise ArgumentError, "#{arg} requires TARGET=PATH"
@@ -709,8 +770,8 @@ module ReleasePromote
         if label.to_s.empty? || path.to_s.empty?
           raise ArgumentError, "#{arg} expects TARGET=PATH: #{spec}"
         end
-        key = target_flags[arg]
-        if repeated.include?(key) && opts[key].key?(label)
+        key = CLI_TARGET_FLAGS[arg]
+        if TARGET_FLAG_KEYS.include?(key) && opts[key].key?(label)
           raise ArgumentError, "duplicate #{arg} for target #{label}"
         end
         opts[key][label] = path
@@ -723,6 +784,7 @@ module ReleasePromote
   end
 
   def run_cli(argv)
+    clear_stale_staging_from_argv(argv)
     opts = parse_args(argv)
     %i[version tag source_commit staging].each do |key|
       raise ArgumentError, "--#{key.to_s.tr('_', '-')} is required" if opts[key].nil?

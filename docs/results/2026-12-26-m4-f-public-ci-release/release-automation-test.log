@@ -62,7 +62,12 @@
   ok   release_build rejects wrong host platform target
   ok   release_build rejects missing archive
   ok   release_build rejects existing tag pointing to another commit
+  ok   release_build clears stale outputs when argument parsing fails
+  ok   release_build pre-parse cleanup resolves --out consistently without tilde expansion
+  ok   release_build fails closed when stale output cannot be removed
+  ok   release_build pre-parse cleanup ignores tokens after malformed option
   ok   release_build rejects archive missing approved notice
+  ok   release_build rejects archive whose source tree differs from checkout
   ok   approved source notice drift rejected
 == release_promote.rb positive dry run and negative controls ==
   ok   promote positive dry run stages exact verified bytes, SHA256SUMS, manifest and notices
@@ -81,6 +86,9 @@
   ok   promote release-draft mode stages approved release notes
   ok   promote rejects missing platform
   ok   promote removes stale staging on missing-platform failure
+  ok   promote clears stale staging before early CLI validation failures
+  ok   promote fails closed when stale staging cannot be removed
+  ok   promote pre-parse cleanup ignores tokens after malformed option
   ok   promote rejects unsafe arbitrary staging path
   ok   unsafe staging refusal leaves root intact
   ok   promote rejects symlinked .tmp staging root
@@ -107,6 +115,9 @@
   ok   failed authorization invokes no gh
   ok   publish rejects dry-run staging for publication
   ok   publish rejects tampered staged archive
+  ok   publish rejects extra staging assets outside expected release set
+  ok   rejected extra publish assets invoke no gh
+  ok   publish rejects tampered staging checksums manifest block
   ok   publish rejects missing operator-approved tag
   ok   failed publish negative controls invoke no gh
   ok   publish --execute creates only a non-publishing draft from exact staged assets

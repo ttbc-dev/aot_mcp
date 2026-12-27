@@ -42,6 +42,7 @@ require "rbconfig"
 require "shellwords"
 require "time"
 require_relative "dist_candidate_check"
+require_relative "m3_readiness_gate"
 require_relative "notice_inventory"
 
 module ReleaseBuild
@@ -58,6 +59,15 @@ module ReleaseBuild
   TARGET_ORDER = %w[darwin-arm64 linux-x86_64].freeze
   COMMIT_PATTERN = /\A[0-9a-f]{40}\z/
   SHA256_PATTERN = /\A[0-9a-f]{64}\z/
+  CLI_FLAG_ONLY = {
+    "--validate-only" => :validate_only, "--require-tag" => :require_tag
+  }.freeze
+  CLI_VALUE_FLAGS = {
+    "--repo" => :repo, "--version" => :version, "--tag" => :tag,
+    "--source-commit" => :source_commit, "--target" => :target,
+    "--tarball" => :tarball, "--out" => :out,
+    "--checksums-out" => :checksums_out
+  }.freeze
   class Error < StandardError; end
 
   module_function
@@ -504,6 +514,10 @@ module ReleaseBuild
     unless info["source_git_commit"] == source_commit
       fail!("package source commit #{info['source_git_commit']} != reviewed commit #{source_commit}")
     end
+    repo_tree = M3Readiness.source_tree_digest(root)
+    unless info["source_tree_sha256"] == repo_tree
+      fail!("package source tree #{info['source_tree_sha256']} != checkout source tree #{repo_tree} — stale or substituted source")
+    end
 
     spec = TARGETS[target]
     doc = {
@@ -552,21 +566,15 @@ module ReleaseBuild
     i = 0
     while i < argv.length
       arg = argv[i]
-      case arg
-      when "--validate-only"
-        opts[:validate_only] = true
+      if CLI_FLAG_ONLY.key?(arg)
+        opts[CLI_FLAG_ONLY[arg]] = true
         i += 1
-      when "--require-tag"
-        opts[:require_tag] = true
-        i += 1
-      when "--repo", "--version", "--tag", "--source-commit", "--target",
-           "--tarball", "--out", "--checksums-out"
+      elsif CLI_VALUE_FLAGS.key?(arg)
         value = argv[i + 1]
         if value.nil? || value.empty? || value.start_with?("--")
           raise ArgumentError, "#{arg} requires a value"
         end
-        key = arg.delete_prefix("--").tr("-", "_").to_sym
-        opts[key] = value
+        opts[CLI_VALUE_FLAGS[arg]] = value
         i += 2
       else
         raise ArgumentError, "unknown argument #{arg}"
@@ -575,14 +583,57 @@ module ReleaseBuild
     opts
   end
 
+  def remove_stale_file!(path)
+    return if path.nil? || path.empty?
+    File.unlink(path)
+  rescue Errno::ENOENT
+    nil
+  rescue SystemCallError => e
+    fail!("cannot remove stale output #{path}: #{e.message}")
+  end
+
+  def cleanup_outputs!(opts)
+    first_error = nil
+    return unless opts
+    [opts[:out], opts[:checksums_out]].compact.each do |path|
+      begin
+        remove_stale_file!(path)
+      rescue Error => e
+        first_error ||= e
+      end
+    end
+    raise first_error if first_error
+  end
+
+  def clear_stale_outputs_from_argv(argv)
+    first_error = nil
+    i = 0
+    while i < argv.length
+      arg = argv[i]
+      if CLI_FLAG_ONLY.key?(arg)
+        i += 1
+      elsif CLI_VALUE_FLAGS.key?(arg)
+        value = argv[i + 1]
+        break if value.nil? || value.empty? || value.start_with?("--")
+        if arg == "--out" || arg == "--checksums-out"
+          begin
+            remove_stale_file!(value)
+          rescue Error => e
+            first_error ||= e
+          end
+        end
+        i += 2
+      else
+        break
+      end
+    end
+    raise first_error if first_error
+  end
+
   def run_cli(argv)
+    clear_stale_outputs_from_argv(argv)
     opts = parse_args(argv)
-    if opts[:out]
-      FileUtils.rm_f(opts[:out])
-    end
-    if opts[:checksums_out]
-      FileUtils.rm_f(opts[:checksums_out])
-    end
+    cleanup_outputs!(opts)
     %i[version tag source_commit].each do |key|
       raise ArgumentError, "--#{key.to_s.tr('_', '-')} is required" if opts[key].nil?
     end
@@ -604,12 +655,32 @@ module ReleaseBuild
     puts "release-build: PASS (#{result['artifact']} tarball #{result['tarball_sha256'][0, 12]}…; candidate manifest #{opts[:out]})"
     0
   rescue ArgumentError => e
-    warn "release-build: FAIL - #{e.message}"
+    cleanup_error = begin
+      cleanup_outputs!(opts) if defined?(opts) && opts
+      nil
+    rescue Error => ce
+      ce
+    end
+    message = if cleanup_error && cleanup_error.message != e.message
+                "#{e.message}; cleanup failed: #{cleanup_error.message}"
+              else
+                e.message
+              end
+    warn "release-build: FAIL - #{message}"
     2
   rescue Error, DistCandidate::Error => e
-    FileUtils.rm_f(opts[:out]) if defined?(opts) && opts && opts[:out]
-    FileUtils.rm_f(opts[:checksums_out]) if defined?(opts) && opts && opts[:checksums_out]
-    warn "release-build: FAIL - #{e.message}"
+    cleanup_error = begin
+      cleanup_outputs!(opts) if defined?(opts) && opts
+      nil
+    rescue Error => ce
+      ce
+    end
+    message = if cleanup_error && cleanup_error.message != e.message
+                "#{e.message}; cleanup failed: #{cleanup_error.message}"
+              else
+                e.message
+              end
+    warn "release-build: FAIL - #{message}"
     1
   end
 end
