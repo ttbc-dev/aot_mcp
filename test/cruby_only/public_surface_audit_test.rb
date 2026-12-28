@@ -180,14 +180,30 @@ if File.exist?(CI_SCAN_REPORT)
   ci = JSON.parse(File.read(CI_SCAN_REPORT))
   secret_categories = (ci.dig("artifacts", "categories") || {}).keys +
                       (ci.dig("run_logs", "categories") || {}).keys
-  report("retained CI log/artifact scan is recorded with coverage and no secret-material categories",
+  complete_scan = lambda do |section, expected_total|
+    cov = section["coverage"] || {}
+    statuses = section["statuses"] || {}
+    expected_total.to_i.positive? &&
+      section["scanned_items"].to_i == expected_total.to_i &&
+      statuses == { "OK" => expected_total.to_i } &&
+      cov["items"].to_i == expected_total.to_i &&
+      cov["bytes_scanned"].to_i.positive? &&
+      cov["files_scanned"].to_i.positive? &&
+      cov["top_entries"].to_i.positive? &&
+      cov["files_scanned"].to_i >= cov["top_entries"].to_i &&
+      cov["capped_entries"].to_i.zero? &&
+      cov["depth_limited_archives"].to_i.zero? &&
+      cov["nested_archive_errors"].to_i.zero? &&
+      cov["read_errors"].to_i.zero? &&
+      cov["items_with_archive_error"].to_i.zero?
+  end
+  artifacts_total = ci.dig("inventory", "artifacts_total").to_i
+  run_logs_total = ci.dig("inventory", "run_logs_total").to_i
+  report("retained CI log/artifact scan covers all inventory items with complete status and no secret-material categories",
          ci["schema"] == "ruby-mcp-ci-retained-scan/1" &&
-         ci.dig("inventory", "artifacts_total").to_i.positive? &&
-         ci.dig("inventory", "run_logs_total").to_i.positive? &&
-         ci.dig("artifacts", "scanned_items").to_i.positive? &&
-         ci.dig("run_logs", "scanned_items").to_i.positive? &&
-         ci.dig("artifacts", "coverage", "bytes_scanned").to_i.positive? &&
-         ci.dig("run_logs", "coverage", "bytes_scanned").to_i.positive? &&
+         artifacts_total.positive? && run_logs_total.positive? &&
+         complete_scan.call(ci["artifacts"] || {}, artifacts_total) &&
+         complete_scan.call(ci["run_logs"] || {}, run_logs_total) &&
          secret_categories.none? { |cat| cat.start_with?("secret_") } &&
          ci.dig("artifacts", "unknown_non_public_host_classes").to_i.zero? &&
          ci.dig("run_logs", "unknown_non_public_host_classes").to_i.zero? &&

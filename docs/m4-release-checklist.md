@@ -69,10 +69,13 @@ independent review, not assertion alone.
   active/uncertain integration with required security measures; detailed
   evidence is held in a local restricted store outside the repository;
   and the public-visibility gate is **PASS** on the updated tracked tree,
-  reachable history and GitHub surfaces. This box remains unchecked only
-  for the final-candidate rebuild/re-audit owned by #73 preflight (same
-  product source; final candidate does not exist yet); #73 candidate
-  freeze follows #98 closure and the explicit release approvals.
+  reachable history and GitHub surfaces. Webhook receiver security
+  confirmation and release environment protection remain carried
+  pre-visibility conditions; this box remains unchecked only for those
+  maintainer confirmations and the final-candidate rebuild/re-audit owned
+  by #73 preflight (same product source; final candidate does not exist
+  yet); #73 candidate freeze follows #98 closure and the explicit release
+  approvals.
 - [ ] **#71 M4-E** — public documentation and examples complete: README
   quickstart on actual public API, static registration/schema/result/
   error/stdio/CRuby + pinned Spinel compile, independent multi-tool

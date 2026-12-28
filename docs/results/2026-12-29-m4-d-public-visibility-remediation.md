@@ -3,10 +3,12 @@
 Status: **PASS** for the updated tracked tree, reachable Git history and
 GitHub surfaces under the recorded #98 accepted-metadata policy and
 licensing grant; the final release candidate is still **NOT RUN**
-(belongs to #73 candidate freeze/rebuild). Repository remains
-**PRIVATE**; no tag, release, visibility change, history rewrite,
-Actions log/artifact deletion, credential rotation or settings change
-was performed. No sensitive values, private webhook endpoints or
+(belongs to #73 candidate freeze/rebuild). Repository visibility change
+remains **BLOCKED** on carried maintainer confirmations (webhook receiver
+security measures and release environment protection) and #73 final
+candidate/approval. Repository remains **PRIVATE**; no tag, release,
+visibility change, history rewrite, Actions log/artifact deletion,
+credential rotation or settings change was performed. No sensitive values, private webhook endpoints or
 credential excerpts are recorded in this document or its tracked
 evidence; detailed evidence is held in the local restricted store
 reported directly to the maintainer.
@@ -63,7 +65,7 @@ mise exec ruby@3.4.13 -- ruby tools/check.rb
 | B3 Issues/PRs/comments/reviews | Preserve non-sensitive discussion/decision records; re-audit for genuinely sensitive content. | Re-scanned 100 issues+PRs / 1,773 text items across GitHub surfaces; secret categories zero except 2 prose regex matches in one PR #93 review comment reviewed as exact-body-hash false positive; accepted historical metadata only; no confidential values found. | PASS |
 | B4 Actions logs/artifacts | Conditionally accept retention after additional confidential-information scan; no deletion; report coverage/limitations. | Full accessible inventory fetched and scanned recursively: 269/269 retained artifact archives and 470/470 run log archives downloaded and scanned (including 4 nested archive members); 0 inaccessible, 0 capped/truncated, 0 archive/read errors. No secret/credential/private-key/auth material or unknown non-public URLs found; only accepted local-path/vendor/internal-reference metadata. No logs/artifacts deleted. | PASS |
 | B5 outbound links / CI dependency | Keep public GitHub-hosted CI/dependencies; preserve non-sensitive historical references/provenance. | Active workflows use standard GitHub-hosted `ubuntu-24.04`/`macos-15` runners, pinned actions, read-only defaults, no repository secrets, no private-runner dependency; current Scaffold/Native runs recorded below; residual historical references classified accepted metadata. | PASS |
-| B6 internal webhook / security settings | Identify purpose/ownership/dependencies; disable only if confirmed unnecessary; other security settings remain approval-gated. | One active internal webhook receives `pull_request` events and returned recent deliveries (37×200, 10×500, 1×502); receiver ownership/consumers could not be proven unnecessary, so it was **preserved** with required security measures documented below; no endpoint/secret recorded; release environment protection proposal awaits explicit maintainer approval. | ACCEPTED |
+| B6 internal webhook / security settings | Identify purpose/ownership/dependencies; disable only if confirmed unnecessary; other security settings remain approval-gated. | One active internal webhook receives `pull_request` events and returned recent deliveries (37×200, 10×500, 1×502); receiver ownership/consumers could not be proven unnecessary, so it was **preserved**. Required receiver security measures are **not yet confirmed complete** and are carried as mandatory pre-visibility conditions (see below); no endpoint/secret recorded; release environment protection proposal awaits explicit maintainer approval. | ACCEPTED (carried pre-visibility condition) |
 | B7 embedded build-host path metadata | Accept non-sensitive static build-host path metadata; recheck final candidate. | Accepted as non-sensitive static compile-path metadata (not runtime private access); final v0.1.0 candidate rebuild and metadata recheck remain **NOT RUN** and belong to #73. | ACCEPTED |
 | B8 restricted evidence storage | Use a local private directory outside the repository; never commit/post sensitive contents. | Created a local access-restricted directory outside the repository (mode 0700, files 0600) and stored detailed audit inputs/findings there; only redacted summaries/decisions are tracked in this record; location reported directly to the maintainer only. | PASS |
 
@@ -144,7 +146,10 @@ Coverage and limitations:
   or gate untrusted authors; protect the receiver from public fork-PR
   event abuse/rate limits; monitor failures (recent 500/502) and rotate
   the secret through the approved process if compromise is suspected.
-  No endpoint, secret or setting was changed here.
+  No endpoint, secret or setting was changed here. These security
+  confirmations are carried as mandatory pre-visibility conditions; the
+  public-visibility gate does not authorize visibility change until the
+  maintainer/owner confirms and enforces them.
 
 ## Release verification and settings
 
@@ -160,6 +165,12 @@ Coverage and limitations:
 
 ## Remaining maintainer decisions
 
+- Confirm and enforce the preserved webhook receiver security measures
+  before any repository visibility change (ownership/dependency
+  confirmation, HMAC `X-Hub-Signature-256` verification, event/action
+  restriction, untrusted fork-PR safeguards/rate limits and failure
+  monitoring); until then the webhook must not receive public untrusted
+  PR events.
 - Release environment protection for `release`: proposed (see above)
   but not applied because repository/security settings remain subject
   to explicit maintainer approval.
@@ -191,12 +202,15 @@ Coverage and limitations:
 ## Verdict for #73
 
 GO/BLOCKED verdict: **GO** for proceeding to #73
-preflight/candidate-freeze preparation:
+preflight/candidate-freeze preparation, with carried pre-visibility
+conditions:
 the #98 public-visibility remediation decisions are applied, re-audited
 and evidenced; no B1–B8 unresolved confidentiality blocker remains, and
 actual standard-hosted CI plus the read-only real-artifact release
-workflow rehearsal passed. This GO does not authorize publication, tag
-creation, visibility change or candidate freeze approval; those remain
-subject to #73 explicit maintainer approvals and release environment
-protection confirmation, and the final version update/rebuild/re-audit
-remains #73 work.
+workflow rehearsal passed. Repository visibility change remains
+**BLOCKED** until the maintainer confirms/enforces the preserved webhook
+receiver security measures, approves/configures release environment
+protection, and completes #73 exact candidate approval; this GO does not
+authorize publication, tag creation, visibility change or candidate
+freeze approval, and the final version update/rebuild/re-audit remains
+#73 work.

@@ -237,8 +237,9 @@ pipeline builds a reviewed candidate manifest, verifies the exact
 archive with the M3 suite on both native targets, and fails closed when
 promoting exact verified bytes to release staging/publication gates
 ([results/2026-12-26-m4-f-public-ci-release.md](results/2026-12-26-m4-f-public-ci-release.md));
-the repository remains private and #70 remediation and #73 stay open.
-Evidence status (2026-12-28, M4-D reconciliation): the baseline audit was
+at that 2026-12-26 checkpoint the repository remained private and #70
+remediation and #73 were open (superseded by the 2026-12-29 remediation
+record below). Evidence status (2026-12-28, M4-D reconciliation): the baseline audit was
 re-evaluated against `0c379f7` after #71/#72 in
 [results/2026-12-28-m4-d-visibility-reconciliation.md](results/2026-12-28-m4-d-visibility-reconciliation.md);
 repository content/history secret scanning was clean (one GitHub prose
@@ -255,10 +256,12 @@ explicitly accepted while actual secret/confidential findings remain
 fail-closed; retained Actions logs/artifacts were scanned and accepted as
 non-confidential with recorded coverage/limitations; the active internal
 webhook was preserved as an active/uncertain integration with required
-security measures documented; detailed evidence is held in a local
-restricted store outside the repository; and the public-visibility gate is
-**PASS** on the updated tracked tree, reachable history and GitHub
-surfaces, with final-candidate rebuild/recheck carried to #73. The
+security measures documented and carried as a pre-visibility confirmation;
+detailed evidence is held in a local restricted store outside the
+repository; and the public-visibility gate is **PASS** on the updated
+tracked tree, reachable history and GitHub surfaces, with final-candidate
+rebuild/recheck plus webhook/release-environment confirmations carried to
+#73 before visibility change. The
 repository remains private; #73 candidate freeze follows this issue's
 closure and explicit maintainer release approvals.
 Release scope/claims map to issues with prerequisites and hard blockers (missing license/rights, unsafe history, unverified

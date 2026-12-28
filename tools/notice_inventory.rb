@@ -156,8 +156,8 @@ EXPECTED_NOTICE_SHA256 = {
   "docs/provenance-audit.md" => "8d6c1779acec6cc47100e49036dfef8514020c1395feb2ba744166df06719ef6",
   "docs/embedded-component-inventory.md" => "6d02387bbd3424b0fd23f32e2f64d0d64dc6abe1aaea5bb08de2dcf3b411c18a",
   "docs/decisions/0007-project-license-and-redistribution.md" => "8fe7ae3f62fe966190fbcdff3d9b0e93e1a5c597f603d2cf630f8a350d90a206",
-  "docs/m4-release-contract.md" => "881bf17b1e5b1d7f2d29d36dad7822a2ac471d5f6679ae5b4f2949f698cf026c",
-  "docs/roadmap.md" => "4b950a9fb2d6049b4debe339385960a8c2afa9bc2d9d5b6af4c866136e383946",
+  "docs/m4-release-contract.md" => "f456f4570c92ea6acd74300540e7d128db8c9307ca92d543f5dcdb30497ddd6f",
+  "docs/roadmap.md" => "53325380fd385ddde2f47425ea7304741d766f3a22b9943e11fcc8a821f7fa5d",
   "README.txt" => "9600edd5bf1b7ceb5bd8c435f9db3e7b29e220dadf972f2a4a874b855d4550c2"
 }.freeze
 
@@ -167,7 +167,7 @@ ROADMAP_MARKERS = [
   "#69 resolved",
   "not a license blocker",
   "M4-C",
-  "public-visibility gate is\n**PASS**"
+  "public-visibility gate is **PASS**"
 ].freeze
 
 AGENTS_MARKERS = [

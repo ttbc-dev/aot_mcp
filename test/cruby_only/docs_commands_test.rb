@@ -163,7 +163,7 @@ roadmap = read("docs/roadmap.md")
 agents = read("AGENTS.md")
 report("roadmap and working agreement record #98 remediation completion consistently",
        roadmap.include?("#98/M4-D") &&
-       roadmap.include?("public-visibility gate is\n**PASS**") &&
+       roadmap.include?("public-visibility gate is **PASS**") &&
        agents.include?("#98 completed the") &&
        agents.include?("restricted evidence storage outside the repository"))
 
