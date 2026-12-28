@@ -109,7 +109,7 @@ Consistency updates:
 
 ## Retained CI logs and artifacts scan
 
-Inventory (read-only GitHub API snapshot at completion): 269 artifacts totaling 2,793,098,115 bytes (0 expired), 470 workflow runs (all completed), 0 caches, 90-day retention. Baseline snapshot before this remediation's verification runs was 259 artifacts/467 runs; the 10 artifact and 3 run-log deltas were scanned in the same pass.
+Inventory (read-only GitHub API snapshot captured after the implementation CI and release rehearsal, 2026-12-29T08:12 JST): 269 artifacts totaling 2,793,098,115 bytes (0 expired), 470 workflow runs (all completed), 0 caches, 90-day retention. Baseline snapshot before this remediation's verification runs was 259 artifacts/467 runs; the 10 artifact and 3 run-log deltas were scanned in the same pass. Subsequent docs/evidence-only follow-up pushes trigger only Scaffold logs for the same check invocation and are outside this bounded snapshot.
 
 Coverage and limitations:
 
