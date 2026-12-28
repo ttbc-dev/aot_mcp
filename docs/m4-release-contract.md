@@ -8,7 +8,8 @@ does **not** authorize a tag, GitHub release, asset upload, package
 publication, history rewrite or repository visibility change.
 
 Authority: maintainer policy decisions recorded in issue #67 (comment
-2026-12-23) and issue #69 (comments 2026-12-23 and 2026-12-24), plus the
+2026-12-23), issue #69 (comments 2026-12-23 and 2026-12-24) and issue
+#98 (decision comment 2026-12-28), plus the
 frozen M3 distribution contract ([m3-distribution-contract.md](m3-distribution-contract.md)),
 the actual M3-G hand-off ([results/2026-12-23-m3-readiness.md](results/2026-12-23-m3-readiness.md)),
 and the repository working agreement ([AGENTS.md](../AGENTS.md)).
@@ -41,6 +42,21 @@ remain unchanged and a fresh candidate must be rebuilt/reverified
 (#73) before release. Repository remains private and release still
 requires all §6 gates and explicit #73 approval.
 
+**State update (issue #98 public-visibility remediation):** the maintainer
+decisions recorded in issue #98 were applied: the 13 TTBC-owned historical
+spike files are licensed under MIT OR Apache-2.0 with provenance
+preserved; non-secret historical metadata is explicitly accepted while
+actual secrets/confidential material remain fail-closed; retained Actions
+logs/artifacts were scanned with recorded coverage/limitations and accepted
+as non-confidential; the active internal webhook was preserved after
+ownership/dependency review with required security measures documented;
+detailed evidence is held in a local restricted store outside the
+repository; and the redacted public-surface re-audit passes on the updated
+tracked tree, reachable history and GitHub surfaces. The final candidate
+rebuild/re-audit remains #73 preflight, and release environment protection
+remains a proposal pending explicit maintainer approval. This update does
+not authorize publication, tags, history rewrite, or visibility change.
+
 ## 2. M3-G hand-off reconciliation
 
 The M3-G gate ([results/2026-12-23-m3-readiness.md](results/2026-12-23-m3-readiness.md),
@@ -56,7 +72,7 @@ merged via PR #84 at `8217312`) PASSed on both required CI targets:
 | Accepted M3 limitation carried forward | Synchronous single-reader/single-writer stdio execution: delayed ping during handler work, no concurrent cancellation/EOF processing during handler execution, no library-enforced handler deadline; maintainer-accepted for v0.1.0 and must be disclosed as a support limitation (not full prompt-ping/cancellation conformance) |
 | Completed-ID policy carried forward | Bounded outstanding-request accounting only (#79): client MUST NOT reuse an ID in a session; no lifetime duplicate detection, history cap or replay protection; reuse is a sender violation, not compliance or idempotence |
 | Other named limits carried forward | Only MCP 2025-11-25 stdio tools subset; no HTTP/SSE, OAuth, client features, Resources/Prompts/sampling/tasks, modern 2026-07-28 discovery; only pinned ruby-sdk legacy mode and MCP Inspector CLI legacy mode exercised; no macOS 14 or earlier claim, no glibc < 2.38, musl or other architectures; fixed three-tool reference server (not generic tool discovery); consumer owns access control, rate limits and result sizing |
-| Open distribution blockers | #69 license/notice implementation resolves the product license/notice and embedded mruby/json notice gaps; build-host absolute path metadata in binary strings remains a #70/#73 public-surface item, and fresh candidate rebuild/reverification remains required for release |
+| Open distribution blockers | #69 license/notice implementation resolves the product license/notice and embedded mruby/json notice gaps; #98 grants the 13 TTBC-owned historical spike files MIT OR Apache-2.0 and accepts non-sensitive static build-host path metadata (rechecked for the final candidate); fresh candidate rebuild/reverification and release environment protection approval remain required for release |
 
 **Important:** M3-G candidate artifacts are evidence for M3 only. Any
 change in M4 to product source (`lib/**`, `examples/**`), version,

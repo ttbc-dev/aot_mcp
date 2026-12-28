@@ -56,13 +56,23 @@ independent review, not assertion alone.
   completed before #73 preflight; candidate rechecked after remediation.
   Re-evaluated after #71/#72 in
   [results/2026-12-28-m4-d-visibility-reconciliation.md](results/2026-12-28-m4-d-visibility-reconciliation.md)
-  (follow-up #98): repository content/history scanning has no secret
-  material (one GitHub prose false positive reviewed), active CI
-  dependency is resolved, and this box remains unchecked while the
-  public-visibility gate stays **FAIL** pending maintainer decisions and
-  restricted remediation (including private-source licensing rights,
-  history/metadata, GitHub text, Actions retention, settings/webhook and
-  restricted evidence-store decisions; #73 candidate freeze blocked).
+  (follow-up #98), then reconciled with the recorded maintainer decisions
+  and remediation evidence in
+  [results/2026-12-29-m4-d-public-visibility-remediation.md](results/2026-12-29-m4-d-public-visibility-remediation.md):
+  B1–B8 each have a recorded disposition; the 13 TTBC-owned historical
+  spike files are licensed under MIT OR Apache-2.0 with provenance
+  preserved; non-secret historical metadata (history, personal commit
+  email, non-sensitive internal references, static build-host paths) is
+  explicitly accepted while actual secrets/confidential material remain
+  fail-closed; retained Actions logs/artifacts were scanned with recorded
+  coverage/limitations; the active internal webhook is preserved as an
+  active/uncertain integration with required security measures; detailed
+  evidence is held in a local restricted store outside the repository;
+  and the public-visibility gate is **PASS** on the updated tracked tree,
+  reachable history and GitHub surfaces. This box remains unchecked only
+  for the final-candidate rebuild/re-audit owned by #73 preflight (same
+  product source; final candidate does not exist yet); #73 candidate
+  freeze follows #98 closure and the explicit release approvals.
 - [ ] **#71 M4-E** — public documentation and examples complete: README
   quickstart on actual public API, static registration/schema/result/
   error/stdio/CRuby + pinned Spinel compile, independent multi-tool
@@ -85,11 +95,14 @@ independent review, not assertion alone.
   quickstart command flows. #71 implementation merged (PR #94);
   standard-hosted Scaffold CI run 52282196091 at `0c379f7` later ran
   `tools/check.rb` (including `docs_commands_test`) on `ubuntu-24.04`
-  for CRuby 3.4.13/4.0.10 and passed. The fresh-checkout pinned-Spinel
-  quickstart compile/run command flow on Linux x86-64 and maintainer
-  confirmation/enabling of GitHub private vulnerability reporting (a #73
-  visibility check) remain open for #73 preflight before this box is
-  checked.
+  for CRuby 3.4.13/4.0.10 and passed. #98 added the fresh-checkout
+  pinned-Spinel quickstart compile/run check
+  (`tools/native_quickstart_check.rb`) on both Native CI target legs;
+  the current run evidence is recorded in
+  [results/2026-12-29-m4-d-public-visibility-remediation.md](results/2026-12-29-m4-d-public-visibility-remediation.md).
+  Maintainer confirmation/enabling of GitHub private vulnerability
+  reporting (a #73 visibility check) remains open for #73 preflight
+  before this box is checked.
 - [ ] **#72 M4-F** — public GitHub Actions CI and artifact-bound release
   automation complete: no active Blacksmith runner (standard
   GitHub-hosted runners for actual target architectures), CRuby matrix/
@@ -107,13 +120,16 @@ independent review, not assertion alone.
   #72 implementation merged in PR #95. Actual standard GitHub-hosted
   Scaffold CI run 52282196091 and Native run 52282196239 at `0c379f7`
   completed success on the required targets; the final frozen-candidate
-  rebuild/Native run and actual release-workflow dispatch/dry-run remain
-  NOT RUN and belong to #73 (see
-  [results/2026-12-28-m4-d-visibility-reconciliation.md](results/2026-12-28-m4-d-visibility-reconciliation.md)).
+  rebuild/Native run remains NOT RUN and belongs to #73. #98 dispatched
+  the actual read-only release workflow rehearsal on real native
+  artifacts (dry-run mode, no publication) and current standard-hosted
+  Scaffold/Native runs; results and exact run IDs are recorded in
+  [results/2026-12-29-m4-d-public-visibility-remediation.md](results/2026-12-29-m4-d-public-visibility-remediation.md).
   Independent review, configured `release` environment protection/
-  reviewers, the maintainer runner-switch/release authorization
-  checkpoints and the post-visibility M4-G recheck remain required before
-  this box is checked.
+  reviewers (proposal prepared in the #98 record; settings change awaits
+  explicit maintainer approval), the maintainer runner-switch/release
+  authorization checkpoints and the post-visibility M4-G recheck remain
+  required before this box is checked.
 
 ## B. Release freeze and preflight (#73)
 

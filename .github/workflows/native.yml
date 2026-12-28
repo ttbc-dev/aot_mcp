@@ -124,6 +124,12 @@ jobs:
       - name: Record built Spinel version
         run: |
           "$(./tools/spinel_pin.sh --bin)" --version
+      - name: Fresh-checkout native quickstart commands (README, #71/#98)
+        run: |
+          mkdir -p .tmp/evidence
+          ruby tools/native_quickstart_check.rb --require \
+            --spinel "$(./tools/spinel_pin.sh --bin)" \
+            2>&1 | tee .tmp/evidence/native-quickstart.log
       - name: Fetch pinned ruby-sdk (interop client, docs/pins/toolchain.json)
         # Same pins-file contract as the Spinel leg: the commit is
         # resolved by tools/sdk_pin.sh, never hardcoded — a pins bump

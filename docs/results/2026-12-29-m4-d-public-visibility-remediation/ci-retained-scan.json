@@ -1,0 +1,80 @@
+{
+  "artifacts": {
+    "categories": {
+      "local_home_path": {
+        "entries": 8684,
+        "hits": 226492,
+        "items": 231
+      },
+      "private_ci_vendor_ref": {
+        "entries": 40,
+        "hits": 40,
+        "items": 40
+      }
+    },
+    "coverage": {
+      "bytes_scanned": 6123151040,
+      "capped_entries": 0,
+      "depth_limited_archives": 0,
+      "files_scanned": 22688,
+      "items": 259,
+      "items_with_archive_error": 0,
+      "nested_archive_errors": 0,
+      "nested_archives_scanned": 0,
+      "read_errors": 0,
+      "top_entries": 22688
+    },
+    "reviewed_non_sensitive_host_classes": 12,
+    "scanned_items": 259,
+    "statuses": {
+      "OK": 259
+    },
+    "unknown_non_public_host_classes": 0
+  },
+  "inventory": {
+    "artifacts_expired": 0,
+    "artifacts_total": 259,
+    "artifacts_total_bytes": 2671538338,
+    "caches_total": 0,
+    "retention_days": 90,
+    "run_logs_total": 467
+  },
+  "run_logs": {
+    "categories": {
+      "local_home_path": {
+        "entries": 1454,
+        "hits": 51550,
+        "items": 450
+      },
+      "private_ci_vendor_ref": {
+        "entries": 2616,
+        "hits": 47676,
+        "items": 432
+      },
+      "private_org_repo_ref": {
+        "entries": 1307,
+        "hits": 1307,
+        "items": 431
+      }
+    },
+    "coverage": {
+      "bytes_scanned": 79564379,
+      "capped_entries": 0,
+      "depth_limited_archives": 0,
+      "files_scanned": 2883,
+      "items": 467,
+      "items_with_archive_error": 0,
+      "nested_archive_errors": 0,
+      "nested_archives_scanned": 0,
+      "read_errors": 0,
+      "top_entries": 2883
+    },
+    "reviewed_non_sensitive_host_classes": 12,
+    "scanned_items": 467,
+    "statuses": {
+      "OK": 467
+    },
+    "unknown_non_public_host_classes": 0
+  },
+  "schema": "ruby-mcp-ci-retained-scan/1"
+}

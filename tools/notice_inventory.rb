@@ -118,10 +118,9 @@ NOTICE_MARKERS = [
   "ruby/json",
   "Ruby License",
   "2-clause BSDL",
-  "except private TTBC",
+  "including TTBC-owned spike-derived files",
+  "covered by the same project dual license",
   "repository-only provenance notes",
-  "by the project's MIT OR Apache-2.0 grant",
-  "internal-reuse-only assets",
   "Spinel-authored regexp adaptation layer"
 ].freeze
 
@@ -135,8 +134,9 @@ THIRD_PARTY_MARKERS = [
   "licenses/ruby-json-COPYING.txt",
   "licenses/mruby-MIT.txt",
   "repository-only provenance",
-  "MIT OR Apache-2.0 grant",
-  "not distributed in product archives",
+  "TTBC-owned spike-derived files",
+  "MIT OR Apache-2.0",
+  "issue #98",
   "Spinel regexp adaptation shim",
   "research-only references and embedded runtime",
   "Embedded per-file provenance",
@@ -146,34 +146,36 @@ THIRD_PARTY_MARKERS = [
 ].freeze
 
 EXPECTED_NOTICE_SHA256 = {
-  "NOTICE" => "a1db07f0863c619ad4edcedd19a2151b5c0fc436b951a58e2282439af89a8f53",
-  "THIRD_PARTY.md" => "9eff41aa75581947fa7bfca6a3b807cb1e3e74cd1f9f535f995ff340532e4c4d",
+  "NOTICE" => "886274febc96ff218025dfdd3167d9d4b40275f9884a7c2443d9a162bec3138e",
+  "THIRD_PARTY.md" => "d056a37d39de85be83693a1ddeb9fb9ec0bf1e94eee9367da89de6e4ca6b59b1",
   "README.md" => "2406b10dd488c8c63646d13666361bf0a938d88b3c9b526dcc72c5b10b044939",
   "README.dist.txt" => "9600edd5bf1b7ceb5bd8c435f9db3e7b29e220dadf972f2a4a874b855d4550c2",
   "CONTRIBUTING.md" => "8e02a960f8ad809d1a070050dac741fad08e5c03a46183ce01535124f8347197",
-  "AGENTS.md" => "d81535143ca5fd4a423acad0c462dfa71022c74ddc9bc7bad753904caad09f4b",
-  "docs/licensing.md" => "48ba7b30357398a2ecaef9ef14c169c7f518d0db28ed51201e1c2954ee9a108d",
-  "docs/provenance-audit.md" => "edee1dc26d55c08409b4bd5809163ffe4ca2ce58c473d03e2bfdb8c05e23d96f",
+  "AGENTS.md" => "d2f16faf8dca04074470030c814276cd0dc5841b4f7dfa4bf70401879b5f3b6e",
+  "docs/licensing.md" => "d41a75fc3d7f446dd777c35c0fa8c36ee7ded851efbcba0d59e0a954a6434471",
+  "docs/provenance-audit.md" => "8d6c1779acec6cc47100e49036dfef8514020c1395feb2ba744166df06719ef6",
   "docs/embedded-component-inventory.md" => "6d02387bbd3424b0fd23f32e2f64d0d64dc6abe1aaea5bb08de2dcf3b411c18a",
-  "docs/decisions/0007-project-license-and-redistribution.md" => "75df2c59fc4c3cf34c02a5bda2a1fb69ce9f97316bbdb726c49c7c0df00f75f0",
-  "docs/m4-release-contract.md" => "54f18db44c84978e6d8db53b824b91ff7124cc988dd2ddc330b9fadbd87729c6",
-  "docs/roadmap.md" => "8e2c45662b4a09725bc7ddd78d09d27ac04adc6d807388278d0c013205039eb9",
+  "docs/decisions/0007-project-license-and-redistribution.md" => "8fe7ae3f62fe966190fbcdff3d9b0e93e1a5c597f603d2cf630f8a350d90a206",
+  "docs/m4-release-contract.md" => "881bf17b1e5b1d7f2d29d36dad7822a2ac471d5f6679ae5b4f2949f698cf026c",
+  "docs/roadmap.md" => "4b950a9fb2d6049b4debe339385960a8c2afa9bc2d9d5b6af4c866136e383946",
   "README.txt" => "9600edd5bf1b7ceb5bd8c435f9db3e7b29e220dadf972f2a4a874b855d4550c2"
 }.freeze
 
 ROADMAP_MARKERS = [
-  "#70 remediation and #73 stay open",
+  "#98/M4-D",
   "#71 M4-E",
   "#69 resolved",
   "not a license blocker",
-  "M4-C"
+  "M4-C",
+  "public-visibility gate is\n**PASS**"
 ].freeze
 
 AGENTS_MARKERS = [
   "#71 public docs",
   "Working agreement",
   "resolved by #69",
-  "not a license blocker"
+  "not a license blocker",
+  "#98 completed the"
 ].freeze
 
 PRIVATE_REFERENCE_MARKERS = [
@@ -196,8 +198,10 @@ PROVENANCE_MARKERS = [
   "91c180eb5f21a4274b2eddb2725abe5947d8c2e8",
   "1cdd2122d537d93b32d554dd013f607148291ba4",
   "22e9582018369e9156ac36a2ccf599dede7916c3",
-  "excluded from the project MIT OR Apache-2.0 grant",
-  "not distributed in product archives",
+  "13 tracked files",
+  "licensed under the project",
+  "issue #98",
+  "not third-party material",
   "repository-only audit",
   "reviewed `README.dist.txt` staged as `README.txt`",
   "adopted project license texts",
@@ -252,7 +256,8 @@ LICENSING_MARKERS = [
   "ruby/json",
   "v2.18.0",
   "resolved",
-  "excluded from the project MIT OR Apache-2.0 grant",
+  "TTBC-owned spike-derived files",
+  "issue #98",
   "pinned research/reference sources",
   "not product dependencies",
   "re-verified at its exact version before reuse"
@@ -273,7 +278,8 @@ ADR_MARKERS = [
   "licenses/spinel-MIT.txt",
   "licenses/mruby-MIT.txt",
   "licenses/ruby-json-COPYING.txt",
-  "excluded from the project MIT OR Apache-2.0 grant"
+  "13 TTBC-owned spike-derived files",
+  "issue #98"
 ].freeze
 
 CONTRACT_MARKERS = [
@@ -289,7 +295,12 @@ FORBIDDEN_LIVING_TEXT = [
   "#69 work and still open",
   "implementation still via #68/",
   "when CONTRIBUTING is revised in #71",
-  "embedded license/notice obligations and build-path metadata remain"
+  "embedded license/notice obligations and build-path metadata remain",
+  "internal reuse only",
+  "internal-reuse-only",
+  "excluded from the project MIT OR Apache-2.0 grant",
+  "not distributed in product archives",
+  "sanitization/re-derivation/removal or explicit licensing"
 ].freeze
 
 class Checker
@@ -656,7 +667,7 @@ def self_test
       },
       "NOTICE overclaims spike-derived license scope" => ->(r) {
         p = File.join(r, "NOTICE")
-        File.write(p, File.read(p).gsub("except private TTBC", "including private TTBC"))
+        File.write(p, File.read(p).gsub("including TTBC-owned spike-derived files", "excluding TTBC-owned spike-derived files"))
       },
       "release contract stale implementation wording" => ->(r) {
         p = File.join(r, "docs/m4-release-contract.md")
@@ -684,7 +695,7 @@ def self_test
       },
       "stale roadmap license blocker wording" => ->(r) {
         p = File.join(r, "docs/roadmap.md")
-        File.write(p, File.read(p).gsub("#69 resolved\nthe embedded license/notice obligations (see M4 evidence status below);\nbuild-host path metadata in compiled binary strings remains a carried\n#70/#73 public-surface item, not a license blocker.",
+        File.write(p, File.read(p).gsub("#69 resolved\nthe embedded license/notice obligations (see M4 evidence status below);\nbuild-host path metadata in compiled binary strings is accepted as\nnon-sensitive static metadata under #98 and rechecked for the final\ncandidate under #73, not a license blocker.",
                                         "unresolved\nembedded license/notice obligations and build-path metadata remain\nexplicit M4 release blockers."))
       }
     }

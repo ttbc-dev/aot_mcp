@@ -111,6 +111,14 @@ corresponds to the #71 candidate, not the #69 package row above; no
 license/notice conclusion changed (`status` PASS, 0 release blockers,
 candidate notice digests current).
 
+**Evidence refresh note (2026-12-29, #98 M4-D remediation):** the
+embedded-inventory evidence was regenerated again after #98 updated the
+living `NOTICE` and `THIRD_PARTY.md` digests for the TTBC-owned spike-file
+dual-license grant (the notice gate pins them), using a local native
+candidate binary built from the unchanged product source. `status` remains
+PASS with 0 release blockers and only the pinned notice/binary digests
+changed; the historical #69/#71 candidate rows above remain preserved.
+
 ## Compatibility and maintenance cost
 
 - Adds two project license files (`LICENSE-MIT`, `LICENSE-APACHE`), five

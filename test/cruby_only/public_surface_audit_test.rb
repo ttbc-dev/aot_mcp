@@ -118,6 +118,107 @@ else
   report("result doc exists", false, DOC_PATH)
 end
 
+# --- 2026-12-29 remediation re-audit and accepted-metadata policy ---
+
+RECON_DIR = "docs/results/2026-12-29-m4-d-public-visibility-remediation"
+TRACKED_REPORT = File.join(ROOT, RECON_DIR, "tracked-audit.json")
+GITHUB_REPORT = File.join(ROOT, RECON_DIR, "github-audit.json")
+CI_SCAN_REPORT = File.join(ROOT, RECON_DIR, "ci-retained-scan.json")
+RECON_DOC = File.join(ROOT, "docs/results/2026-12-29-m4-d-public-visibility-remediation.md")
+
+out, err, status = Open3.capture3(RbConfig.ruby, TOOL, "--root", ROOT, chdir: ROOT)
+report("current tracked tree and reachable history audit passes with accepted metadata",
+       status.success? &&
+       out.include?("security_findings: NONE") &&
+       out.include?("unresolved=0") &&
+       !out.include?("UNRESOLVED"),
+       status.success? ? nil : (err.lines.first || out.lines.first)&.strip)
+
+if File.exist?(TRACKED_REPORT)
+  tracked = JSON.parse(File.read(TRACKED_REPORT))
+  secret_zero = PublicSurfaceAudit::SECRET_CATEGORIES.all? do |cat|
+    %w[working_tree history].all? do |section|
+      tracked.dig(section, "categories", cat, "hits").to_i.zero?
+    end
+  end
+  dispositions = tracked["metadata_dispositions"] || {}
+  report("remediation tracked/history report is public-surface-audit/2 with no secret findings",
+         tracked["schema"] == "public-surface-audit/2" &&
+         tracked["security_findings"] == [] &&
+         secret_zero &&
+         tracked.dig("paths_and_refs", "sensitive_path_findings") == [] &&
+         tracked.dig("paths_and_refs", "tag_refs") == [])
+  report("tracked/history metadata dispositions are explicit accepted metadata without unresolved entries",
+         dispositions.values.all? { |entry| entry["status"] == "ACCEPTED" } &&
+         dispositions.key?("working_tree:local_home_path") &&
+         dispositions.key?("history:private_ci_vendor_ref") &&
+         dispositions.dig("git_metadata:personal_email_commits", "status") == "ACCEPTED" &&
+         tracked.dig("working_tree", "categories", "secret_token", "hits").to_i.zero?)
+else
+  report("remediation tracked audit report exists", false, TRACKED_REPORT)
+end
+
+if File.exist?(GITHUB_REPORT)
+  github = JSON.parse(File.read(GITHUB_REPORT))
+  gh_dispositions = github["metadata_dispositions"] || {}
+  reviewed_keys = gh_dispositions.select { |_, entry| entry["status"] == "REVIEWED_FALSE_POSITIVE" }.keys
+  report("remediation GitHub report is public-surface-audit/2 with reviewed prose false positive and no unresolved findings",
+         github["schema"] == "public-surface-audit/2" &&
+         github["security_findings"] == [] &&
+         github.dig("github", "unresolved_secret_hits").to_h.values.all? { |v| v.to_i.zero? } &&
+         github.dig("github", "reviewed_false_positive_hits", "secret_auth_header").to_i == 2 &&
+         reviewed_keys.any? { |key| key.start_with?("github:secret_auth_header:") } &&
+         gh_dispositions.values.none? { |entry| entry["status"] == "UNRESOLVED" } &&
+         github.dig("github", "non_public_url", "hits").to_i.zero? &&
+         github.dig("github", "releases").to_i.zero? &&
+         github.dig("github", "tags").to_i.zero?)
+else
+  report("remediation GitHub audit report exists", false, GITHUB_REPORT)
+end
+
+if File.exist?(CI_SCAN_REPORT)
+  ci = JSON.parse(File.read(CI_SCAN_REPORT))
+  secret_categories = (ci.dig("artifacts", "categories") || {}).keys +
+                      (ci.dig("run_logs", "categories") || {}).keys
+  report("retained CI log/artifact scan is recorded with coverage and no secret-material categories",
+         ci["schema"] == "ruby-mcp-ci-retained-scan/1" &&
+         ci.dig("inventory", "artifacts_total").to_i.positive? &&
+         ci.dig("inventory", "run_logs_total").to_i.positive? &&
+         ci.dig("artifacts", "scanned_items").to_i.positive? &&
+         ci.dig("run_logs", "scanned_items").to_i.positive? &&
+         ci.dig("artifacts", "coverage", "bytes_scanned").to_i.positive? &&
+         ci.dig("run_logs", "coverage", "bytes_scanned").to_i.positive? &&
+         secret_categories.none? { |cat| cat.start_with?("secret_") } &&
+         ci.dig("artifacts", "unknown_non_public_host_classes").to_i.zero? &&
+         ci.dig("run_logs", "unknown_non_public_host_classes").to_i.zero? &&
+         ci.dig("inventory", "caches_total").to_i.zero? &&
+         ci.dig("inventory", "retention_days") == 90)
+else
+  report("retained CI scan summary exists", false, CI_SCAN_REPORT)
+end
+
+if File.exist?(RECON_DOC)
+  doc = File.read(RECON_DOC)
+  report("remediation record covers B1-B8 dispositions, licensing, CI scan, webhook, restricted store and release verification",
+         %w[B1 B2 B3 B4 B5 B6 B7 B8].all? { |id| doc.include?("| #{id} ") || doc.include?("**#{id}") } &&
+         doc.include?("MIT OR Apache-2.0") &&
+         doc.include?("13 TTBC-owned") &&
+         doc.include?("ACCEPTED") &&
+         doc.include?("retained") &&
+         doc.include?("webhook") &&
+         doc.include?("restricted") &&
+         doc.include?("NOT RUN") &&
+         doc.include?("GO/BLOCKED"))
+  recon_evidence = ([RECON_DOC] + Dir.glob(File.join(ROOT, RECON_DIR, "**/*"))
+                       .select { |path| File.file?(path) }.sort).uniq
+  leaked = recon_evidence.select { |path| PublicSurfaceAudit.scan_text(File.read(path)).any? }
+  report("remediation record and evidence contain no unredacted matched metadata/secret values",
+         leaked.empty?,
+         leaked.empty? ? nil : leaked.map { |p| p.sub("#{ROOT}/", "") }.join(","))
+else
+  report("remediation result doc exists", false, RECON_DOC)
+end
+
 if FAILED.empty?
   puts "public_surface_audit_test: PASS"
 else

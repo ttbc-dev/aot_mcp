@@ -4,11 +4,12 @@ Upstream sources inspected for research live outside this repository;
 their exact revisions are recorded in repository pin records and
 summarized in the reference implementation notes. Material copied into
 this repository, or embedded in distributed native binaries, is recorded
-below. Repository-only provenance notes for non-distributed internal
-assets are kept outside product archives. The project license is MIT OR
-Apache-2.0 for original ruby-mcp code only; the license texts and
-attribution are included in product archives (`LICENSE-MIT`,
-`LICENSE-APACHE`, `NOTICE`).
+below. Repository-only provenance notes for TTBC-owned spike-derived
+files are kept outside product archives. The project license is MIT OR
+Apache-2.0 for original ruby-mcp code and the 13 TTBC-owned
+spike-derived files listed in repository-only provenance; third-party
+material keeps its own terms. The license texts and attribution are
+included in product archives (`LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`).
 
 Before any third-party material is copied in, record for each item:
 
@@ -101,14 +102,13 @@ Inspector 2.13.0, and build/verification tools.
 
 ## Copied material (repository-only provenance)
 
-TTBC-internal spike-derived assets are private TTBC work with no license
-file. Internal reuse is permitted only in this private repository per the
-maintainer's recorded #69 decision; they are excluded from the project
-MIT OR Apache-2.0 grant and are not distributed in product archives.
-Repository-only per-file source repositories, commits, local paths, and
-modifications are recorded in repository-only provenance documentation
-outside product archives; sanitization/re-derivation/removal or explicit
-licensing before public visibility remains #70/#73.
+The 13 TTBC-owned spike-derived files listed in repository-only
+provenance are licensed under the project **MIT OR Apache-2.0** dual
+license (Copyright (c) 2026 TTBC), per the maintainer decision recorded
+in issue #98. Original authorship, source provenance and modification
+history are preserved in repository-only provenance documentation
+outside product archives. They are TTBC-owned project material, not
+third-party material.
 
 No third-party code, tests or fixtures beyond the embedded components
 above were copied into this repository.

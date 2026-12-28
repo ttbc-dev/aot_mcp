@@ -1,5 +1,12 @@
 # Result: M4-D public-visibility audit reconciliation
 
+> **Post-remediation update (2026-12-29, issue #98):** the maintainer
+> decisions recorded in #98 were applied and re-audited in
+> [2026-12-29-m4-d-public-visibility-remediation.md](2026-12-29-m4-d-public-visibility-remediation.md).
+> This file preserves the 2026-12-28 baseline observations and FAIL
+> status as historical evidence; the current reconciliation status is
+> recorded in the 2026-12-29 record.
+
 Status: **reconciliation complete; public-visibility gate remains
 FAIL/BLOCKED** pending maintainer decisions and restricted remediation,
 2026-12-28. Product implementation readiness, public visibility,
