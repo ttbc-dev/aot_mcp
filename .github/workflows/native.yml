@@ -28,26 +28,54 @@ jobs:
     # Outer bound for every spawned-binary wait in the harness — a hung
     # toolchain build or packaged server fails the job, never stalls it.
     timeout-minutes: 45
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
-        # Runner policy: CONTRIBUTING.md — private repo prefers
-        # Blacksmith; ubuntu-2404 gives the Linux x86-64 leg, macos-15
-        # the arm64 leg. Building the pinned toolchain takes ~8–10 min
-        # per leg at -j1 (serialized, matching docs/pins/toolchain.json).
-        os: [blacksmith-2vcpu-ubuntu-2404, blacksmith-6vcpu-macos-15]
+        # Public repository runner policy: standard GitHub-hosted
+        # runners whose actual architecture matches each required
+        # target. ubuntu-24.04 is Linux x86-64 and macos-15 is macOS 15
+        # arm64; the explicit uname check below asserts both instead of
+        # trusting the label. Building the pinned toolchain takes ~8–10
+        # min per leg at -j1 (serialized, matching docs/pins/toolchain.json).
+        include:
+          - target: linux-x86_64
+            os: ubuntu-24.04
+            system: Linux
+            machine: x86_64
+          - target: darwin-arm64
+            os: macos-15
+            system: Darwin
+            machine: arm64
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: ruby/setup-ruby@v1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Verify and record runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "${{ matrix.system }}" || {
+            echo "runner architecture mismatch: system $actual_system != ${{ matrix.system }}" >&2
+            exit 1
+          }
+          test "$actual_machine" = "${{ matrix.machine }}" || {
+            echo "runner architecture mismatch: machine $actual_machine != ${{ matrix.machine }}" >&2
+            exit 1
+          }
+          echo "runner=${{ matrix.os }} target=${{ matrix.target }} system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
         # Compatibility series used by the M3-D wire parity gate (#63).
         # Installed first and recorded by absolute path; the development
         # pin below becomes the default interpreter afterward.
         with:
           ruby-version: '3.4.13'
+          bundler-cache: false
       - name: Record CRuby 3.4.13 path
         run: echo "RUBY_34=$(which ruby)" >> "$GITHUB_ENV"
-      - uses: ruby/setup-ruby@v1
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
         # Exact development pin per the M1 runtime policy (#23/#31).
         # Two roles in this job: the CRuby harness that runs the repo's
         # shell/ruby tooling, AND the build host for the pinned Spinel
@@ -59,15 +87,16 @@ jobs:
         # scaffold.yml (docs/pins/toolchain.json cruby.ci_divergence).
         with:
           ruby-version: '4.0.10'
+          bundler-cache: false
       - name: Record resolved ruby
         run: |
           ruby -v
           echo "RUBY_40=$(which ruby)" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         # Harness-only Node/npm runtime for the pinned MCP Inspector
         # 2.13.0 CLI (issue #63); never a product dependency. The gate
         # itself verifies the npm package version/integrity against
-        # docs/pins/toolchain.json.
+        # docs/pins/toolchain.json. No setup-node cache is configured.
         with:
           node-version: '24'
       - name: Fetch pinned Spinel toolchain (docs/pins/toolchain.json)
@@ -125,6 +154,41 @@ jobs:
             echo "node: $(node --version)"
             echo "npm: $(npm --version)"
           } | tee .tmp/evidence/node-versions.txt
+      - name: Record architecture, pins, source and candidate digests
+        env:
+          CI_RUNNER_LABEL: ${{ matrix.os }}
+          CI_TARGET: ${{ matrix.target }}
+        run: |
+          ruby -rjson -rdigest -e '
+            tarball = `./tools/dist_name.sh`.strip
+            pins = JSON.parse(File.read("docs/pins/toolchain.json"))
+            series = pins.dig("cruby", "supported_series").map { |s| s["latest_patch"].to_s }
+            min = series.min_by { |v| v.split(".").map(&:to_i) }.to_s
+            binary = "build/bin/mcp-example-server"
+            doc = {
+              "schema" => "ruby-mcp-ci-leg-identity/1",
+              "runner" => ENV["CI_RUNNER_LABEL"],
+              "target" => ENV["CI_TARGET"],
+              "system" => `uname -s`.strip,
+              "machine" => `uname -m`.strip,
+              "source_git_commit" => `git rev-parse HEAD`.strip,
+              "pins" => {
+                "spinel_ref" => pins.dig("spinel", "ref"),
+                "spinel_commit" => pins.dig("spinel", "commit"),
+                "cruby_development" => pins.dig("cruby", "development", "version"),
+                "cruby_minimum_series" => min,
+                "protocol_revision" => pins["protocol_revision"]
+              },
+              "artifact" => {
+                "name" => File.basename(tarball),
+                "sha256" => Digest::SHA256.file(tarball).hexdigest,
+                "bytes" => File.size(tarball),
+                "binary_sha256" => Digest::SHA256.file(binary).hexdigest,
+                "binary_bytes" => File.size(binary)
+              }
+            }
+            File.write(".tmp/evidence/leg-identity.json", JSON.pretty_generate(doc) + "\n")
+          '
       - name: Verify the one artifact (inspect + clean smoke + manifest binding + CRuby source layout + M3-D wire parity/interop + M3-E clean runtime + M3-F measurement)
         run: |
           mkdir -p .tmp/evidence
@@ -189,44 +253,67 @@ jobs:
             --out .tmp/evidence/evidence-aggregate.json --require \
             2>&1 | tee .tmp/evidence/dist-evidence.log
       - name: Upload per-platform evidence
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: cross-platform-${{ matrix.os }}
+          name: cross-platform-${{ matrix.target }}
           path: .tmp/evidence/
+          if-no-files-found: error
+          retention-days: 7
   m3-readiness:
     # M3-G readiness gate (issue #66): join both required target
     # platforms' evidence into one readiness report with the same source
     # tree/commit/pins and all required checks PASS. Cheap job (no
     # rebuild) after both matrix legs; uploads the report/log.
     needs: native
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: ruby/setup-ruby@v1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Verify runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "Linux" || {
+            echo "runner architecture mismatch: system $actual_system != Linux" >&2
+            exit 1
+          }
+          test "$actual_machine" = "x86_64" || {
+            echo "runner architecture mismatch: machine $actual_machine != x86_64" >&2
+            exit 1
+          }
+          echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
         with:
           ruby-version: '4.0.10'
+          bundler-cache: false
       - run: ruby -v
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: cross-platform-blacksmith-6vcpu-macos-15
-          path: .tmp/m3-artifacts/macos15
-      - uses: actions/download-artifact@v4
+          name: cross-platform-darwin-arm64
+          path: .tmp/m3-artifacts/darwin-arm64
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: cross-platform-blacksmith-2vcpu-ubuntu-2404
-          path: .tmp/m3-artifacts/linux
+          name: cross-platform-linux-x86_64
+          path: .tmp/m3-artifacts/linux-x86_64
       - name: Gate M3 readiness across both targets (required)
         run: |
           mkdir -p .tmp/m3-readiness
           ruby tools/m3_readiness_gate.rb \
             --inventory docs/results/2026-12-23-m3-readiness/evidence-inventory.json \
-            --target darwin-arm64=.tmp/m3-artifacts/macos15/evidence-aggregate.json,.tmp/m3-artifacts/macos15/native-test-report.json \
-            --target linux-x86_64=.tmp/m3-artifacts/linux/evidence-aggregate.json,.tmp/m3-artifacts/linux/native-test-report.json \
+            --target darwin-arm64=.tmp/m3-artifacts/darwin-arm64/evidence-aggregate.json,.tmp/m3-artifacts/darwin-arm64/native-test-report.json \
+            --target linux-x86_64=.tmp/m3-artifacts/linux-x86_64/evidence-aggregate.json,.tmp/m3-artifacts/linux-x86_64/native-test-report.json \
             --out .tmp/m3-readiness/m3-readiness-report.json --require \
             2>&1 | tee .tmp/m3-readiness/m3-readiness-run.log
       - name: Upload M3-G readiness report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: m3-readiness
           path: .tmp/m3-readiness/
+          if-no-files-found: error
+          retention-days: 7

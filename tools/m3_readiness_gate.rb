@@ -31,7 +31,7 @@ require_relative "dist_evidence"
 require_relative "native_test"
 require_relative "test_discovery"
 
-ROOT = File.expand_path("..", __dir__)
+ROOT = File.expand_path("..", __dir__) unless defined?(ROOT)
 
 module M3Readiness
   SCHEMA = "ruby-mcp-m3-readiness-report/1"

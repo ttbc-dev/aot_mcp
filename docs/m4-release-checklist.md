@@ -88,7 +88,12 @@ independent review, not assertion alone.
   exact verified byte promotion without rebuild; private-safe dry run +
   negative controls (wrong/missing platform, mismatched tag/commit,
   manifest/hash substitution, absent results, timeout, failed job) pass;
-  no published release/tag/visibility change before approval.
+  no published release/tag/visibility change before approval. Workflow
+  policy, release tools and dry-run/negative-control evidence are
+  recorded in [results/2026-12-26-m4-f-public-ci-release.md](results/2026-12-26-m4-f-public-ci-release.md);
+  independent review, the maintainer runner-switch/release authorization
+  checkpoints and the post-visibility M4-G recheck remain required before
+  this box is checked.
 
 ## B. Release freeze and preflight (#73)
 

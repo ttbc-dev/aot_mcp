@@ -283,8 +283,13 @@ make dist-clean-runtime REQUIRE=1 # isolated runtime/embedded provenance gate
 
 CI runs the CRuby scaffold matrix on 3.4.13 and 4.0.10. The pinned-Spinel
 native and package verification legs run on the two supported native
-targets in the native workflow; see [CONTRIBUTING.md](CONTRIBUTING.md) for
-the contributor workflow.
+targets in the native workflow. All workflows use standard GitHub-hosted
+runners for the actual target architectures (`ubuntu-24.04` x86-64 and
+`macos-15` arm64), least-privilege read tokens, pinned actions and no
+repository secrets for test gates; the dispatch-only release workflow
+stages exact verified bytes and requires explicit maintainer
+authorization before any draft release. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for the contributor workflow.
 
 ## Execution, resource bounds and security responsibilities
 
