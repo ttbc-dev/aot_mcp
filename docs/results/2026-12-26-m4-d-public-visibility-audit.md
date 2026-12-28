@@ -2,7 +2,15 @@
 
 Status: **FAIL** (audit executed; unresolved public-visibility
 blockers remain pending maintainer-approved restricted remediation) on
-macOS arm64 local. Final release-candidate/native recheck: **NOT RUN**
+macOS arm64 local.
+
+Post-audit reconciliation (2026-12-28): this document is preserved as
+the historical baseline at `3a50ffd`. Re-evaluation after #71/#72 is
+recorded in
+[2026-12-28-m4-d-visibility-reconciliation.md](2026-12-28-m4-d-visibility-reconciliation.md)
+with maintainer decision/remediation tracked in follow-up #98; the
+public-visibility gate remains FAIL/BLOCKED pending those decisions and
+restricted remediation. Final release-candidate/native recheck: **NOT RUN**
 (the release candidate is rebuilt in #73; this audit covers the tracked
 tree, all reachable history/refs, GitHub surfaces and recorded M3/M4-C
 artifacts). Repository visibility remains **private**; no deletion,

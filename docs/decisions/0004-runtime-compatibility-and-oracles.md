@@ -1,8 +1,8 @@
 # ADR 0004 — Runtime compatibility and comparison oracles
 
 Status: accepted 2026-12-14; amended 2026-12-17 for the M1 runtime
-policy (issues #23/#31, implemented in #24, aligned with
-[ttbc-dev/dan#1](https://github.com/ttbc-dev/dan/issues/1)). Resolves
+policy (issues #23/#31, implemented in #24, aligned with the private
+internal reference `ttbc-dev/dan#1`). Resolves
 [D01 / issue #15](https://github.com/ttbc-dev/ruby-mcp/issues/15).
 The "CRuby support" row below — originally Ruby 3.3 candidate minimum,
 CRuby 3.3.6 development/check pin — is **superseded for M1** by the

@@ -10,8 +10,11 @@ of 2026-12-21 (issues #23–#31); the M2 hand-off contract is
 (M2-H gate evidence 2026-12-21; M3-G readiness gate PASS 2026-12-23).
 **M4 is the active milestone** and starts from the reviewed M4-A release
 contract ([m4-release-contract.md](m4-release-contract.md), issue #67);
-#68 frozen the v0.x public consumer API; implementation/audit gates
-#70–#73 remain open and the repository stays private while preparing.
+#68 froze the v0.x public consumer API; #69 resolved licensing/notices;
+#70 recorded the M4-D audit with re-evaluated remediation tracked in
+follow-up #98; #71 and #72 are implemented/closed; #73 remains open for
+pre-release verification and explicit approval, and the repository stays
+private while preparing.
 Issue #30, required to close with reconciled evidence or an explicit
 maintainer-approved hand-off before M2 activation, closed on
 2026-12-21.
@@ -179,7 +182,8 @@ M4 execution graph:
 - #69 M4-C: resolve project licensing and complete redistribution notices
   (depends on #67).
 - #70 M4-D: audit repository history and artifacts for safe public
-  visibility (depends on #67, #69).
+  visibility (audit recorded; re-evaluated remediation in follow-up #98;
+  depends on #67, #69).
 - #71 M4-E: complete public documentation, examples and contributor
   onboarding (depends on #68, #69).
 - #72 M4-F: prepare public GitHub Actions CI and artifact-bound release
@@ -230,6 +234,14 @@ archive with the M3 suite on both native targets, and fails closed when
 promoting exact verified bytes to release staging/publication gates
 ([results/2026-12-26-m4-f-public-ci-release.md](results/2026-12-26-m4-f-public-ci-release.md));
 the repository remains private and #70 remediation and #73 stay open.
+Evidence status (2026-12-28, M4-D reconciliation): the baseline audit was
+re-evaluated against `0c379f7` after #71/#72 in
+[results/2026-12-28-m4-d-visibility-reconciliation.md](results/2026-12-28-m4-d-visibility-reconciliation.md);
+repository content/history secret scanning is clean (one GitHub prose
+false positive reviewed), the active CI runner dependency is resolved,
+and the public-visibility gate remains **FAIL** pending the maintainer
+decisions/remediation tracked in follow-up #98 (follow-up to #70, which
+is not reopened; #73 candidate freeze stays blocked until it closes).
 Release scope/claims map to issues with prerequisites and hard blockers (missing license/rights, unsafe history, unverified
 asset/platform or unresolved required M3 condition prevents release).
 The repository remains private; M4 preparation does not authorize
