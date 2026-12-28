@@ -2,9 +2,9 @@
   "artifacts": {
     "categories": {
       "local_home_path": {
-        "entries": 8684,
-        "hits": 226492,
-        "items": 231
+        "entries": 9036,
+        "hits": 242700,
+        "items": 239
       },
       "private_ci_vendor_ref": {
         "entries": 40,
@@ -13,38 +13,38 @@
       }
     },
     "coverage": {
-      "bytes_scanned": 6123151040,
+      "bytes_scanned": 6414723473,
       "capped_entries": 0,
       "depth_limited_archives": 0,
-      "files_scanned": 22688,
-      "items": 259,
+      "files_scanned": 23544,
+      "items": 269,
       "items_with_archive_error": 0,
       "nested_archive_errors": 0,
-      "nested_archives_scanned": 0,
+      "nested_archives_scanned": 4,
       "read_errors": 0,
-      "top_entries": 22688
+      "top_entries": 23404
     },
-    "reviewed_non_sensitive_host_classes": 12,
-    "scanned_items": 259,
+    "reviewed_non_sensitive_host_classes": 13,
+    "scanned_items": 269,
     "statuses": {
-      "OK": 259
+      "OK": 269
     },
     "unknown_non_public_host_classes": 0
   },
   "inventory": {
     "artifacts_expired": 0,
-    "artifacts_total": 259,
-    "artifacts_total_bytes": 2671538338,
+    "artifacts_total": 269,
+    "artifacts_total_bytes": 2793098115,
     "caches_total": 0,
     "retention_days": 90,
-    "run_logs_total": 467
+    "run_logs_total": 470
   },
   "run_logs": {
     "categories": {
       "local_home_path": {
-        "entries": 1454,
-        "hits": 51550,
-        "items": 450
+        "entries": 1596,
+        "hits": 53576,
+        "items": 453
       },
       "private_ci_vendor_ref": {
         "entries": 2616,
@@ -58,21 +58,21 @@
       }
     },
     "coverage": {
-      "bytes_scanned": 79564379,
+      "bytes_scanned": 82313196,
       "capped_entries": 0,
       "depth_limited_archives": 0,
-      "files_scanned": 2883,
-      "items": 467,
+      "files_scanned": 3110,
+      "items": 470,
       "items_with_archive_error": 0,
       "nested_archive_errors": 0,
       "nested_archives_scanned": 0,
       "read_errors": 0,
-      "top_entries": 2883
+      "top_entries": 3110
     },
-    "reviewed_non_sensitive_host_classes": 12,
-    "scanned_items": 467,
+    "reviewed_non_sensitive_host_classes": 13,
+    "scanned_items": 470,
     "statuses": {
-      "OK": 467
+      "OK": 470
     },
     "unknown_non_public_host_classes": 0
   },

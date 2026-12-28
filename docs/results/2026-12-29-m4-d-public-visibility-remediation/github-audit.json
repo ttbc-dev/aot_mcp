@@ -184,12 +184,12 @@
   },
   "github": {
     "repository": "ttbc-dev/ruby-mcp",
-    "issues_and_pulls": 100,
-    "pull_requests": 50,
-    "issue_comments": 116,
-    "review_comments": 930,
-    "reviews": 627,
-    "text_items_scanned": 1773,
+    "issues_and_pulls": 101,
+    "pull_requests": 51,
+    "issue_comments": 119,
+    "review_comments": 936,
+    "reviews": 628,
+    "text_items_scanned": 1784,
     "categories": {
       "secret_token": {
         "files": 0,
@@ -242,8 +242,8 @@
         }
       },
       "private_org_repo_ref": {
-        "files": 36,
-        "hits": 49,
+        "files": 37,
+        "hits": 50,
         "paths": {
           "issue_comment:92:8069221863": 9,
           "issue_comment:81:7981047296": 3,
@@ -254,6 +254,7 @@
           "issue:31": 1,
           "pull:10": 1,
           "pull:100": 1,
+          "pull:101": 1,
           "pull:11": 1,
           "pull:13": 1,
           "pull:16": 1,
@@ -284,14 +285,15 @@
         }
       },
       "private_ci_vendor_ref": {
-        "files": 39,
-        "hits": 82,
+        "files": 40,
+        "hits": 87,
         "paths": {
           "issue_comment:92:8069221863": 14,
           "issue_comment:81:7981047296": 8,
           "issue_comment:56:7905818217": 7,
           "issue_comment:80:7973062637": 7,
           "issue_comment:84:8014063149": 7,
+          "pull:101": 5,
           "pull:20": 3,
           "issue:21": 2,
           "issue:72": 2,
@@ -330,14 +332,15 @@
       }
     },
     "accepted_historical_vendor_url": {
-      "files": 34,
-      "hits": 62,
+      "files": 35,
+      "hits": 67,
       "paths": {
         "issue_comment:92:8069221863": 12,
         "issue_comment:81:7981047296": 6,
         "issue_comment:56:7905818217": 5,
         "issue_comment:80:7973062637": 5,
         "issue_comment:84:8014063149": 5,
+        "pull:101": 5,
         "pull:10": 1,
         "pull:100": 1,
         "pull:11": 1,
@@ -391,24 +394,25 @@
     "releases": 0,
     "tags": 0,
     "actions": {
-      "runs": 467,
+      "runs": 470,
       "run_events": {
-        "pull_request": 251,
+        "pull_request": 252,
         "push": 153,
-        "workflow_dispatch": 63
+        "workflow_dispatch": 65
       },
       "run_conclusions": {
         "cancelled": 22,
         "failure": 10,
-        "success": 435
+        "success": 438
       },
-      "artifacts": 260,
+      "artifacts": 269,
       "expired_artifacts": 0,
-      "artifact_bytes": 2696871230,
+      "artifact_bytes": 2793098115,
       "artifact_kinds": {
-        "cross_platform_linux": 122,
-        "cross_platform_macos": 122,
-        "m3_readiness": 16
+        "cross_platform_linux": 125,
+        "cross_platform_macos": 125,
+        "m3_readiness": 18,
+        "other": 1
       },
       "caches": 0
     },
@@ -457,8 +461,8 @@
   "metadata_dispositions": {
     "github:accepted_historical_vendor_url": {
       "status": "ACCEPTED",
-      "files": 34,
-      "hits": 62,
+      "files": 35,
+      "hits": 67,
       "rationale": "issue #98 B1/B3/B5: non-sensitive historical vendor/runner dashboard references accepted"
     },
     "github:internal_spike_repo_ref": {
@@ -475,14 +479,14 @@
     },
     "github:private_ci_vendor_ref": {
       "status": "ACCEPTED",
-      "files": 39,
-      "hits": 82,
+      "files": 40,
+      "hits": 87,
       "rationale": "issue #98 B1/B3/B5: historical vendor/runner references accepted; active workflows use standard GitHub-hosted runners"
     },
     "github:private_org_repo_ref": {
       "status": "ACCEPTED",
-      "files": 36,
-      "hits": 49,
+      "files": 37,
+      "hits": 50,
       "rationale": "issue #98 B1/B3/B5: non-sensitive historical internal repository references accepted; provenance preserved"
     },
     "github:secret_auth_header:review_comment:93:5058261337": {

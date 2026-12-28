@@ -23,7 +23,7 @@ history: commits=1 reachable_blobs=0 unreachable_blobs=0 oversized_skipped=0
   private_ci_vendor_ref          files=0 hits=0
 git metadata: commits=1 personal_email_commits=0 noreply_email_commits=0
 paths/refs: tracked=0 paths_ever=0 branches=1 remote_tracking=0 tags=0 sensitive_paths=0 tracked_archives=0 submodules=0 lfs=false
-github ttbc-dev/ruby-mcp: issues_and_pulls=100 pulls=50 issue_comments=116 review_comments=930 reviews=627 text_items=1773 releases=0 tags=0
+github ttbc-dev/ruby-mcp: issues_and_pulls=101 pulls=51 issue_comments=119 review_comments=936 reviews=628 text_items=1784 releases=0 tags=0
   secret_token                   items=0 hits=0
   secret_auth_header             items=1 hits=2
   secret_private_key             items=0 hits=0
@@ -31,17 +31,17 @@ github ttbc-dev/ruby-mcp: issues_and_pulls=100 pulls=50 issue_comments=116 revie
   local_home_path                items=5 hits=15
   personal_email                 items=0 hits=0
   internal_spike_repo_ref        items=2 hits=2
-  private_org_repo_ref           items=36 hits=49
-  private_ci_vendor_ref          items=39 hits=82
-  accepted_historical_vendor_url items=34 hits=62
+  private_org_repo_ref           items=37 hits=50
+  private_ci_vendor_ref          items=40 hits=87
+  accepted_historical_vendor_url items=35 hits=67
   non_public_url                 items=0 hits=0
-  actions runs=467 artifacts=260 expired=0 bytes=2696871230 caches=0
+  actions runs=470 artifacts=269 expired=0 bytes=2793098115 caches=0
 metadata dispositions: accepted=5 reviewed_false_positive=1 unresolved=0
-  github:accepted_historical_vendor_url         ACCEPTED files=34 hits=62
+  github:accepted_historical_vendor_url         ACCEPTED files=35 hits=67
   github:internal_spike_repo_ref                ACCEPTED files=2 hits=2
   github:local_home_path                        ACCEPTED files=5 hits=15
-  github:private_ci_vendor_ref                  ACCEPTED files=39 hits=82
-  github:private_org_repo_ref                   ACCEPTED files=36 hits=49
+  github:private_ci_vendor_ref                  ACCEPTED files=40 hits=87
+  github:private_org_repo_ref                   ACCEPTED files=37 hits=50
   github:secret_auth_header:review_comment:93:5058261337 REVIEWED_FALSE_POSITIVE files=1 hits=2
 security_findings: NONE
-wrote redacted report: /tmp/github-final.json
+wrote redacted report: docs/results/2026-12-29-m4-d-public-visibility-remediation/github-audit.json
