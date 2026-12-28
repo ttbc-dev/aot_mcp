@@ -1,0 +1,5 @@
+docs/results/2026-12-27-mcp-gem-spinel-compat/inputs/repro_const_path_type_once.rb -> /tmp/verify19976_once_promote
+compile_exit=0
+M::A::Type
+calls=1
+run_exit=0

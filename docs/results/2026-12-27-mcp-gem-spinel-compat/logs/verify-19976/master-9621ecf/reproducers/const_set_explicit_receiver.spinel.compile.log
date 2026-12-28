@@ -1,0 +1,6 @@
+$ /Users/shin/.local/src/spinel-verify-9621ecf/bin/spinel docs/results/2026-12-27-mcp-gem-spinel-compat/inputs/repro_const_set_explicit_receiver.rb -o /tmp/verify19976_const_set_explicit_receiver
+docs/results/2026-12-27-mcp-gem-spinel-compat/inputs/repro_const_set_explicit_receiver.rb -> /tmp/verify19976_const_set_explicit_receiver
+compile_exit=0
+$ /tmp/verify19976_const_set_explicit_receiver
+spinel: const_set of a name known only at run time (X) is not supported; see docs/limitations.md (NotImplementedError)
+run_exit=1

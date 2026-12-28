@@ -1,0 +1,4 @@
+docs/results/2026-12-27-mcp-gem-spinel-compat/inputs/repro_const_path_type.rb -> /tmp/verify19976_repro_promote
+compile_exit=0
+M::A::Type
+run_exit=0

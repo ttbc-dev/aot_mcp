@@ -1,0 +1,19 @@
+spinel-timing: phase=frontend ms=304.7
+warning: /private/tmp/mcp-gemhome110/gems/mcp-1.10.0/lib/mcp/client/http.rb:242: cannot load such file -- event_stream_parser (the LoadError is raised where MCP::Client is first used)
+warning: /private/tmp/mcp-gemhome110/gems/mcp-1.10.0/lib/mcp/client/http.rb:1125: cannot load such file -- faraday (the LoadError is raised where MCP::Client is first used)
+warning: /private/tmp/mcp-gemhome110/gems/mcp-1.10.0/lib/mcp/client/oauth/flow.rb:204: cannot load such file -- faraday (the LoadError is raised where MCP::Client is first used)
+warning: /private/tmp/mcp-gemhome110/gems/mcp-1.10.0/lib/mcp/client/oauth/id_jag_token_exchange.rb:102: cannot load such file -- faraday (the LoadError is raised where MCP::Client is first used)
+warning: /private/tmp/mcp-gemhome110/gems/mcp-1.10.0/lib/mcp/server/oauth/jwt_verifier.rb:11: cannot load such file -- jwt (the LoadError is raised where MCP::Server is first used)
+warning: /private/tmp/mcp-gemhome110/gems/mcp-1.10.0/lib/mcp/server/transports/streamable_http_transport.rb:12: cannot load such file -- rack (the LoadError is raised where MCP::Server is first used)
+warning: /private/tmp/mcp-gemhome110/gems/bigdecimal-4.1.4/lib/bigdecimal.rb:10: cannot load such file -- bigdecimal.so (the LoadError is raised where MCP::Tool is first used)
+spinel-timing: phase=an_elab_record ms=283.8
+spinel-timing: phase=an_desugar_register ms=2540.9
+spinel-timing: phase=an_class_structure ms=1634.8
+spinel-timing: phase=an_block_inline ms=99.1
+spinel-timing: phase=an_pre_fixpoint ms=8197.4
+spinel-timing: phase=an_cls_facts ms=6436.8
+time: command terminated abnormally
+real 794.30
+user 441.33
+sys 255.18
+compile_exit=143 elapsed=1261s
