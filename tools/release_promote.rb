@@ -540,6 +540,9 @@ module ReleasePromote
     unless manifest_assets.is_a?(Array)
       fail!("release manifest assets must be an array")
     end
+    unless manifest_assets.all? { |a| a.is_a?(Hash) && a["name"].is_a?(String) && !a["name"].empty? }
+      fail!("release manifest contains malformed asset entry")
+    end
     expected_names = manifest_assets.map { |a| a["name"] }.sort
     expected_checksum_names = (expected_names + [RELEASE_MANIFEST_NAME]).sort
     unless listed.keys.sort == expected_checksum_names

@@ -118,17 +118,17 @@ module ReleasePublish
     unless targets.is_a?(Hash) && targets.keys.sort == TARGET_ORDER.sort
       fail!("staging manifest targets must cover both required native targets")
     end
-
-    ReleasePromote.verify_staged_staging(staging, manifest)
-
-    notice_paths = ReleasePromote.check_approved_source_notices(root)
     assets = manifest["assets"]
     unless assets.is_a?(Array) && !assets.empty?
       fail!("staging manifest has no assets")
     end
     unless assets.all? { |a| a.is_a?(Hash) && a["name"].is_a?(String) && !a["name"].empty? && !a["name"].include?("/") }
-      fail!("staging manifest contains non-flat asset name(s); GitHub release assets upload by basename")
+      fail!("staging manifest contains malformed/non-flat asset entry; GitHub release assets upload by basename")
     end
+
+    ReleasePromote.verify_staged_staging(staging, manifest)
+
+    notice_paths = ReleasePromote.check_approved_source_notices(root)
     allowed_asset_kinds = %w[archive notice release-notes]
     unless assets.all? { |a| allowed_asset_kinds.include?(a["kind"]) }
       fail!("staging manifest contains asset(s) with missing/unsupported kind; expected #{allowed_asset_kinds.join(', ')}")

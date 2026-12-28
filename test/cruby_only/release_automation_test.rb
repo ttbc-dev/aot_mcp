@@ -476,6 +476,9 @@ def build_fixture_package(info, target_label, out_dir, mutate_package: nil,
   File.write(binary, "fake-#{target_label}-binary\n")
   File.chmod(0o755, binary)
   copy_legal_files(staging)
+  # README.dist.txt is staged as README.txt, not as an extra package file
+  # (matches the canonical product layout enforced by inspect_package.sh).
+  FileUtils.rm_f(File.join(staging, "README.dist.txt"))
   FileUtils.cp(File.join(TEST_ROOT, "README.dist.txt"), File.join(staging, "README.txt"))
   bin_sha = sha256_file(binary)
   bin_bytes = File.size(binary)
@@ -1003,6 +1006,54 @@ Dir.mktmpdir("release-automation-test") do |tmp|
            (out + err).lines.first&.strip)
   end
 
+  # Candidate build and promotion/publication revalidation must enforce
+  # the canonical product contents whitelist, rejecting archives with
+  # unexpected extra top-level or bin files.
+  unexpected_archive_cases = [
+    ["top-level", lambda { |staging| File.write(File.join(staging, "README-extra.txt"), "extra\n") }],
+    ["bin", lambda { |staging| File.write(File.join(staging, "bin/extra-tool"), "extra\n") }]
+  ]
+  unexpected_rejected = unexpected_archive_cases.all? do |label, add_extra|
+    extra_dir = File.join(tmp, "unexpected-package-#{label}")
+    extra_fx = prepare_fixture(extra_dir, package_mutator: lambda do |staging|
+      add_extra.call(staging)
+    end)
+    promote_out, promote_err, promote_st = run_tool(
+      "tools/release_promote.rb", *promote_args(extra_fx)
+    )
+    promote_rejected = !promote_st.success? &&
+                       (promote_out + promote_err).include?("canonical package contents whitelist")
+    build_rejected = true
+    if host_target
+      build_out, build_err, build_st = run_tool(
+        "tools/release_build.rb",
+        "--repo", extra_fx[:repo],
+        "--tarball", extra_fx[:targets][host_target][:artifact],
+        "--version", extra_fx[:version], "--tag", extra_fx[:tag],
+        "--source-commit", extra_fx[:commit], "--target", host_target,
+        "--out", File.join(extra_dir, "candidate-out.json")
+      )
+      build_rejected = !build_st.success? &&
+                       (build_out + build_err).include?("canonical package contents whitelist")
+    end
+    publish_rejected = begin
+      pins_path = File.join(extra_fx[:repo], "docs", "pins", "toolchain.json")
+      repo_tree = M3Readiness.source_tree_digest(extra_fx[:repo])
+      ReleasePromote.validate_pair!(
+        "linux-x86_64", ReleaseBuild::TARGETS["linux-x86_64"], extra_fx[:targets]["linux-x86_64"],
+        repo: extra_fx[:repo], version: extra_fx[:version],
+        source_commit: extra_fx[:commit], pins: extra_fx[:pins],
+        pins_path: pins_path, repo_tree: repo_tree
+      )
+      false
+    rescue ReleasePromote::Error, ReleaseBuild::Error => e
+      e.message.include?("canonical package contents whitelist")
+    end
+    promote_rejected && build_rejected && publish_rejected
+  end
+  report("release build, promotion and publication validation reject unexpected package archive entries",
+         unexpected_rejected)
+
   # Source notice drift is caught directly by the approved-notice check.
   notice_drift_dir = File.join(tmp, "notice-drift-repo")
   notice_fx = clone_fixture(base_dir, notice_drift_dir, base_fx)
@@ -1124,6 +1175,11 @@ Dir.mktmpdir("release-automation-test") do |tmp|
     "/Users/runner/bin/spinel -L/Users/runner/lib examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
     "/Users/runner/bin/spinel --verbose examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
     "/Users/runner/bin/spinel /Users/runner/lib examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin/spinel=/Users/runner/lib examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin=spinel:/Users/runner/lib examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin/spinel@/Users/runner/lib examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin/../lib/spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin/spinel:../../x examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
     "spinel -L/Users/runner/lib examples/stdio_server.rb -I lib -o build/bin/mcp-example-server"
   ]
   misplaced_prefix_rejected = misplaced_prefix_commands.all? do |command|
@@ -1136,6 +1192,46 @@ Dir.mktmpdir("release-automation-test") do |tmp|
   end
   report("release build_command rejects extra/unsafe tokens folded into compiler prefix",
          misplaced_prefix_rejected)
+
+  delimiter_prefix_commands = [
+    "/Users/runner/bin/spinel=\\\\server\\share\\spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin/spinel:../x examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin/spinel=./x examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin/spinel@../x examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin/spinel=../x examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin/spinel:./x examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin/spinel:/home examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin/spinel=\\Users\\runner\\bin\\evil examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin/spinel=/usr/local/bin/evil examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin/spinel=/run/x/bin/spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin/spinel=/lib/x/spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin/spinel=/nix/store/x/bin/spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin/spinel=/build/toolchain/bin/spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin/spinel=/github/workspace/bin/spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/bin/spinel=C:\\Users\\runner\\bin\\spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server"
+  ]
+  delimiter_prefix_rejected = delimiter_prefix_commands.all? do |command|
+    begin
+      ReleaseBuild.portable_build_command(command)
+      false
+    rescue ReleaseBuild::Error => e
+      e.message.include?("compiler prefix")
+    end
+  end
+  delimiter_named_prefixes_ok = [
+    "/Users/runner/my=tools/runner@v1/bin/spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/foo:bar/bin/spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/@scope/bin/spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+    "/Users/runner/tools=/bin/spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server"
+  ].all? do |command|
+    begin
+      ReleaseBuild.portable_build_command(command) == PORTABLE_COMPILE_COMMAND
+    rescue ReleaseBuild::Error
+      false
+    end
+  end
+  report("release build_command rejects embedded UNC or delimiter-relative traversal in single-token compiler prefix",
+         delimiter_prefix_rejected && delimiter_named_prefixes_ok)
 
   attached_host_rejected = [
     "spinel examples/stdio_server.rb -I/Users/runner/lib -o build/bin/mcp-example-server",
@@ -1585,6 +1681,47 @@ Dir.mktmpdir("release-automation-test") do |tmp|
       entries.sort_by { |name, _sha| name }.map { |name, sha| "#{sha}  #{name}\n" }.join
     )
   end
+
+  # Malformed staged release-manifest assets entries must fail closed with a
+  # named diagnostic instead of an unhandled NoMethodError/TypeError in
+  # verify_staged_staging or an accidental gh invocation.
+  malformed_asset_variants = [
+    ["non-hash", lambda { |assets| assets << 1 }],
+    ["missing-name", lambda { |assets| assets << { "sha256" => "0" * 64, "bytes" => 0, "kind" => "notice" } }],
+    ["invalid-name", lambda { |assets| assets << { "name" => nil, "sha256" => "0" * 64, "bytes" => 0, "kind" => "notice" } }]
+  ]
+  malformed_assets_rejected = malformed_asset_variants.all? do |label, mutate_assets|
+    mal_fx = clone_fixture(base_dir, File.join(tmp, "publish-malformed-assets-#{label}"), base_fx)
+    _o, _e, mal_promote_st = run_tool(
+      "tools/release_promote.rb", *promote_args(mal_fx, mode: "release-draft")
+    )
+    raise "fixture promote failed for malformed assets #{label}" unless mal_promote_st.success?
+    manifest_path = File.join(mal_fx[:staging], "release-manifest.json")
+    doc = JSON.parse(File.read(manifest_path))
+    mutate_assets.call(doc["assets"])
+    File.write(manifest_path, JSON.pretty_generate(doc) + "\n")
+    sums_path = File.join(mal_fx[:staging], "SHA256SUMS")
+    sums_lines = File.readlines(sums_path, chomp: true).map do |line|
+      line.end_with?("  release-manifest.json") ? "#{sha256_file(manifest_path)}  release-manifest.json" : line
+    end
+    File.write(sums_path, sums_lines.join("\n") + "\n")
+    out, err, st = run_tool(
+      "tools/release_publish.rb",
+      "--staging", mal_fx[:staging], "--repo", mal_fx[:repo],
+      "--version", mal_fx[:version], "--tag", mal_fx[:tag],
+      "--source-commit", mal_fx[:commit],
+      "--authorization", ReleasePublish.expected_authorization(mal_fx[:tag], mal_fx[:commit]),
+      "--repository", "ttbc-dev/fixture", "--gh", fake_gh, "--execute",
+      env: { "GH_TOKEN" => "fixture" }
+    )
+    text = out + err
+    !st.success? && st.exitstatus == 1 &&
+      text.match?(/release-publish: FAIL - .*asset/i) &&
+      !text.match?(/NoMethodError|TypeError|undefined method|\.rb:\d+:in/) &&
+      !File.exist?(gh_log)
+  end
+  report("publish rejects malformed staged manifest assets with fail-closed diagnostic",
+         malformed_assets_rejected)
 
   # Crafted staging manifests may not smuggle arbitrary extra upload files
   # under unsupported, missing or release-notes asset kinds.

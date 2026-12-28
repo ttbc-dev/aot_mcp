@@ -57,6 +57,18 @@ module ReleaseBuild
     }
   }.freeze
   TARGET_ORDER = %w[darwin-arm64 linux-x86_64].freeze
+  CANONICAL_PACKAGE_DIRS = %w[
+    bin/ lib/ examples/ examples/stdio_server/
+    examples/stdio_server/tools/ licenses/
+  ].freeze
+  CANONICAL_PACKAGE_REQUIRED_FILES = %w[
+    bin/mcp-example-server lib/ruby_mcp.rb lib/ruby_mcp/version.rb
+    examples/stdio_server.rb examples/session.jsonl
+    README.txt manifest.json LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md
+    licenses/spinel-MIT.txt licenses/mruby-MIT.txt
+    licenses/ruby-json-COPYING.txt licenses/ruby-json-BSDL.txt
+    licenses/ruby-json-LEGAL.txt
+  ].freeze
   COMMIT_PATTERN = /\A[0-9a-f]{40}\z/
   SHA256_PATTERN = /\A[0-9a-f]{64}\z/
   CLI_FLAG_ONLY = {
@@ -243,6 +255,7 @@ module ReleaseBuild
         fail!("archive member outside expected top-level #{expected_name}: #{entry.inspect}")
       end
     end
+    validate_package_listing!(entries, expected_name)
     verbose_out, verbose_err, verbose_status = Open3.capture3("tar", "-tvzf", tarball)
     fail!("cannot inspect archive member types: #{verbose_err.strip}") unless verbose_status.success?
     verbose_out.each_line do |line|
@@ -255,6 +268,37 @@ module ReleaseBuild
     end
   rescue SystemCallError => e
     fail!("cannot extract archive: #{e.message}")
+  end
+
+  # Mirror the canonical product contents whitelist in
+  # tools/inspect_package.sh: anchored at the expected top-level
+  # directory, only canonical directories/files plus lib/** and
+  # examples/stdio_server/tools/** are allowed, and every required
+  # product member must be present. Unexpected members fail closed
+  # before extraction.
+  def validate_package_listing!(entries, top)
+    allowed_dirs = ["#{top}/"] + CANONICAL_PACKAGE_DIRS.map { |rel| "#{top}/#{rel}" }
+    required = CANONICAL_PACKAGE_REQUIRED_FILES
+    allowed_files = required.map { |rel| "#{top}/#{rel}" }
+    allowed_prefixes = ["#{top}/lib/", "#{top}/examples/stdio_server/tools/"]
+    seen = {}
+    entries.each do |entry|
+      if allowed_dirs.include?(entry) || allowed_files.include?(entry)
+        seen[entry] = true
+      elsif allowed_prefixes.any? { |prefix| entry.start_with?(prefix) && entry.length > prefix.length }
+        next
+      else
+        fail!("canonical package contents whitelist failed: unexpected package entry #{entry.inspect}")
+      end
+    end
+    required.each do |rel|
+      next if seen["#{top}/#{rel}"]
+      if rel.start_with?("licenses/") || %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md].include?(rel)
+        fail!("approved notice inventory failed: canonical package contents whitelist missing required member #{rel}")
+      else
+        fail!("canonical package contents whitelist failed: missing required package member #{rel}")
+      end
+    end
   end
 
   def plain_entries!(top)
@@ -293,6 +337,25 @@ module ReleaseBuild
       | \$(?:\{HOME\}|HOME)(?:[\\/]|\z)
       | ~[A-Za-z0-9._-]*(?:[\\/]|\z)
       | %USERPROFILE%(?:[\\/]|\z)
+    )
+  @xi
+
+  # Inside a single pre-marker compiler path token, a delimiter character
+  # (=, :, @) immediately followed by a path separator starts another
+  # absolute path and fails closed, except the narrow documented
+  # directory-name allowance for the tools=/bin/<compiler> positive case.
+  # Legitimate @scope/ and similar delimiter-named segments without an
+  # immediately following path separator remain accepted.
+  COMPILER_DELIMITER_SEPARATOR_PATTERN = %r{[=:@]([\\/])}
+  ALLOWED_DELIMITER_COMPILER_PATH_PATTERN = %r{\Abin/(?!\.+\z)[A-Za-z0-9._-]+\z}
+  PREFIX_EMBEDDED_ABSOLUTE_PATTERN = %r@
+    (?<![A-Za-z0-9._-])
+    (?:
+      [A-Za-z]:[\\/]
+      | \$(?:\{HOME\}|HOME)(?:[\\/]|\z)
+      | ~[A-Za-z0-9._-]*(?:[\\/]|\z)
+      | %USERPROFILE%(?:[\\/]|\z)
+      | \\\\
     )
   @xi
 
@@ -364,6 +427,46 @@ module ReleaseBuild
   # manifests are published assets, so normalize only the compiler
   # prefix to its portable basename and fail closed if any
   # absolute/home path remains in the fixed server arguments.
+  def embedded_host_prefix_in_compiler_token?(prefix)
+    prefix.enum_for(:scan, PREFIX_EMBEDDED_ABSOLUTE_PATTERN)
+          .map { Regexp.last_match.begin(0) }
+          .any? { |offset| offset > 0 }
+  end
+
+  def delimiter_prefixed_path_in_compiler_token?(prefix)
+    prefix.enum_for(:scan, COMPILER_DELIMITER_SEPARATOR_PATTERN).any? do
+      match = Regexp.last_match
+      separator = match[1]
+      suffix = prefix[match.end(0)..].to_s
+      !(separator == "/" && suffix.match?(ALLOWED_DELIMITER_COMPILER_PATH_PATTERN))
+    end
+  end
+
+  def multiple_host_path_starts?(prefix)
+    embedded_host_prefix_in_compiler_token?(prefix) ||
+      delimiter_prefixed_path_in_compiler_token?(prefix)
+  end
+
+  def unsafe_compiler_prefix_segments?(prefix)
+    body = prefix
+    # Preserve a Windows drive designator while examining the rest of
+    # the path for empty/dot/dot-dot segments, including segments after
+    # embedded separators (=, :, @) and delimiter-adjacent path starts.
+    body = body[2..].to_s if body.match?(/\A[A-Za-z]:[\\\/]/)
+    if body.start_with?("\\\\") || body.start_with?("//")
+      body = body[2..].to_s
+    elsif body.start_with?("/", "\\")
+      body = body[1..].to_s
+    end
+    if body.split(%r{[\\/]}, -1).any? { |segment| segment.empty? || segment == "." || segment == ".." }
+      return true
+    end
+    # Delimiter characters are valid inside directory names (for example
+    # @scope or tools=); only reject them when they are immediately
+    # followed by a . or .. traversal segment.
+    body.match?(%r{(?:[:@=])(?:\.|\.\.)(?=[\\/]|\z)})
+  end
+
   def normalize_compiler_prefix(prefix, raw_prefix)
     if prefix.start_with?("-")
       fail!("packaged manifest build_command compiler prefix starts with an option: #{raw_prefix.inspect}")
@@ -383,9 +486,16 @@ module ReleaseBuild
       fail!("packaged manifest build_command compiler prefix is not a single compiler path: #{raw_prefix.inspect}")
     end
     if host_absolute_path?(prefix)
+      if multiple_host_path_starts?(prefix)
+        fail!("packaged manifest build_command compiler prefix contains multiple host-absolute paths: #{raw_prefix.inspect}")
+      end
+      if unsafe_compiler_prefix_segments?(prefix)
+        fail!("packaged manifest build_command compiler prefix contains unsafe path segment: #{raw_prefix.inspect}")
+      end
       name = prefix.split(%r{[\\/]}).reject(&:empty?).last
-      if name.nil? || name.empty? || name == "~" || name.start_with?("-") ||
-         name.start_with?("$") || name.start_with?("%")
+      if name.nil? || name.empty? || name == "~" || name == "." || name == ".." ||
+         name.start_with?("-") || name.start_with?("$") || name.start_with?("%") ||
+         !name.match?(/\A[A-Za-z0-9._-]+\z/)
         fail!("packaged manifest build_command compiler token #{raw_prefix.inspect} has no portable basename")
       end
       name

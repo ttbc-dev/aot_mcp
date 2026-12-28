@@ -68,6 +68,7 @@
   ok   release_build pre-parse cleanup ignores tokens after malformed option
   ok   release_build rejects archive missing approved notice
   ok   release_build rejects archive whose source tree differs from checkout
+  ok   release build, promotion and publication validation reject unexpected package archive entries
   ok   approved source notice drift rejected
 == release_promote.rb positive dry run and negative controls ==
   ok   promote positive dry run stages exact verified bytes, SHA256SUMS, manifest and notices
@@ -77,6 +78,7 @@
   ok   release build_command rejects standalone $HOME/~ arguments
   ok   release build_command accepts relative paths with hyphenated segments
   ok   release build_command rejects extra/unsafe tokens folded into compiler prefix
+  ok   release build_command rejects embedded UNC or delimiter-relative traversal in single-token compiler prefix
   ok   release build_command rejects attached-option host-absolute paths
   ok   release build_command rejects unrecognized compile argument shape
   ok   release build_command rejects quoted host-absolute arguments
@@ -118,6 +120,7 @@
   ok   failed authorization invokes no gh
   ok   publish rejects dry-run staging for publication
   ok   publish rejects tampered staged archive
+  ok   publish rejects malformed staged manifest assets with fail-closed diagnostic
   ok   publish rejects extra staging assets outside expected release set
   ok   rejected extra publish assets invoke no gh
   ok   publish rejects tampered or unlisted staging manifest
