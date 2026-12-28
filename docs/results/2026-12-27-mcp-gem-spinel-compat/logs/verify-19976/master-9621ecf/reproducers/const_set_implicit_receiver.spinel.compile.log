@@ -1,0 +1,4 @@
+$ /Users/shin/.local/src/spinel-verify-9621ecf/bin/spinel docs/results/2026-12-27-mcp-gem-spinel-compat/inputs/repro_const_set_implicit_receiver.rb -o /tmp/verify19976_const_set_implicit_receiver
+spinel: docs/results/2026-12-27-mcp-gem-spinel-compat/inputs/repro_const_set_implicit_receiver.rb:11: unsupported call: node 9 (CallNode `const_set`) recv=-/ty-1 argc=2 arg0ty6
+spinel: 1 refusal, nothing written
+exit=1

@@ -384,3 +384,168 @@ in Actual. Every cited path is a tracked file in this repository.
   compiler refusal and the `spinel run` bundled-part selection, bound
   Psych node parsing before recursion, and restore the JSON reflection
   compilation path on master.
+
+## Follow-up verification (2026-12-28): Spinel #19976 fix
+
+This follow-up re-verifies the unmodified official `mcp` gem against
+Spinel after matz/spinel#19976
+(`ff1b1aff414e8a8f526113bbb9c2688405e9bd5d`, the merge containing the
+constant-path fix). The baseline 4fd85c5954 observations above are kept
+unchanged. The tested upstream master revision is
+`9621ecf72959849d6ebaf7a9301a97bcb9829512` (origin/master observed
+2026-12-28, 410 commits after ff1b1aff, so it includes the #19976 fix).
+No `mcp` gem patch, require workaround, or monkey patch was used.
+
+Status: **FAIL** for end-to-end unmodified `mcp` AOT verification on
+macOS arm64 (all six stage compiles TIMEOUT at the chosen 1200 s budget;
+run stages NOT RUN). The #19976 fix itself is **PASS** (normal and
+`--int-overflow=promote`, parent evaluated once). Linux x86-64: NOT RUN.
+
+### Environment, builds, and provenance
+
+- Date/host: 2026-12-28, macOS 26.7.1 (Darwin 25.6.0), arm64; Apple
+  clang 21.0.0 (clang-2100.1.1.101); CRuby 4.0.10
+  (`ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM
+  [arm64-darwin25]`). The shared host carried high external load during
+  part of the run; all AOT timeout runs used `--timing` so phase
+  timestamps are recorded in their logs.
+- Spinel build worktrees: exact fix merge
+  `/Users/shin/.local/src/spinel-verify-ff1b1aff` (`spinel
+  2026.12.22+6497 (ff1b1aff41)`, fluxpinel `1 (spinel ff1b1aff4, ruby
+  4.0.10)`) and upstream master
+  `/Users/shin/.local/src/spinel-verify-9621ecf` (`spinel
+  2026.12.22+6907 (9621ecf729)`, fluxpinel `1 (spinel 9621ecf72, ruby
+  4.0.10)`). The existing local Spinel checkout and its uncommitted
+  files were left untouched (separate git worktrees).
+- Build commands in both worktrees, with CRuby 4.0.10 on `PATH`:
+  `make deps` (prism 1.9.0, rbs 4.3.0), `make -j1`, `make fluxpinel`.
+  Complete versions, hashes, and gem inputs are in
+  [provenance.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/provenance.txt),
+  [ff1b1aff build logs](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/ff1b1aff/build/),
+  and [master build logs](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/master-9621ecf/build/).
+- Same unmodified gems and install dirs as #96: `mcp` 1.10.0 / 1.13.1
+  in `/tmp/mcp-gemhome110` / `/tmp/mcp-gemhome113`, with `json_schemer`
+  2.5.0, `hana` 1.3.7, `regexp_parser` 2.14.0, `simpleidn` 0.3.0,
+  `bigdecimal` 4.1.4.
+- Compile timeout budget: **1200 s (20 min)** per AOT compile invocation.
+- New fixtures (plain Ruby, authored for this follow-up) are under
+  [inputs/](2026-12-27-mcp-gem-spinel-compat/inputs/):
+  `repro_const_path_type_once.rb` (single evaluation),
+  `repro_require_regexp_parser.rb`, `repro_require_json_schemer.rb`,
+  `repro_const_set_implicit_receiver.rb`, and
+  `repro_const_set_explicit_receiver.rb`.
+
+### Reproduction
+
+```sh
+SPINEL=$HOME/.local/src/spinel-verify-9621ecf/bin/spinel
+FIXSPINEL=$HOME/.local/src/spinel-verify-ff1b1aff/bin/spinel
+INPUTS=docs/results/2026-12-27-mcp-gem-spinel-compat/inputs
+LOGS=docs/results/2026-12-27-mcp-gem-spinel-compat/logs/verify-19976
+GEM_HOME_110=/tmp/mcp-gemhome110
+GEM_HOME_113=/tmp/mcp-gemhome113
+INC_110="-I $GEM_HOME_110/gems/mcp-1.10.0/lib -I $GEM_HOME_110/gems/json_schemer-2.5.0/lib -I $GEM_HOME_110/gems/hana-1.3.7/lib -I $GEM_HOME_110/gems/regexp_parser-2.14.0/lib -I $GEM_HOME_110/gems/simpleidn-0.3.0/lib -I $GEM_HOME_110/gems/bigdecimal-4.1.4/lib"
+INC_113="-I $GEM_HOME_113/gems/mcp-1.13.1/lib -I $GEM_HOME_113/gems/json_schemer-2.5.0/lib -I $GEM_HOME_113/gems/hana-1.3.7/lib -I $GEM_HOME_113/gems/regexp_parser-2.14.0/lib -I $GEM_HOME_113/gems/simpleidn-0.3.0/lib -I $GEM_HOME_113/gems/bigdecimal-4.1.4/lib"
+
+# #19976 minimal reproducer (normal and --int-overflow=promote)
+$SPINEL "$INPUTS/repro_const_path_type.rb" -o /tmp/repro_default
+/tmp/repro_default
+$SPINEL --int-overflow=promote "$INPUTS/repro_const_path_type.rb" -o /tmp/repro_promote
+/tmp/repro_promote
+$SPINEL "$INPUTS/repro_const_path_type_once.rb" -o /tmp/repro_once
+/tmp/repro_once
+$SPINEL --int-overflow=promote "$INPUTS/repro_const_path_type_once.rb" -o /tmp/repro_once_promote
+/tmp/repro_once_promote
+# The same minimal reproducer was run with FIXSPINEL at ff1b1aff.
+
+# Unmodified mcp gem stage compiles (1.10.0 / 1.13.1); each invocation was
+# bounded to 1200 s and used --timing for phase attribution.
+$SPINEL --timing "$INPUTS/require_mcp.rb" $INC_110 -o /tmp/require_mcp_110
+$SPINEL --timing "$INPUTS/require_mcp.rb" $INC_113 -o /tmp/require_mcp_113
+$SPINEL --timing "$INPUTS/server_new.rb" $INC_110 -o /tmp/server_new_110
+$SPINEL --timing "$INPUTS/server_new.rb" $INC_113 -o /tmp/server_new_113
+$SPINEL --timing "$INPUTS/minimal_server.rb" $INC_110 -o /tmp/minimal_server_110
+$SPINEL --timing "$INPUTS/minimal_server.rb" $INC_113 -o /tmp/minimal_server_113
+
+# Reduced dependency and minimal reproducers
+$SPINEL "$INPUTS/repro_require_regexp_parser.rb" -I $GEM_HOME_110/gems/regexp_parser-2.14.0/lib -o /tmp/req_rp
+$SPINEL --timing "$INPUTS/repro_require_json_schemer.rb" $INC_110 -c -o /tmp/req_js.c
+$SPINEL "$INPUTS/repro_const_set_implicit_receiver.rb" -o /tmp/cs_implicit
+$SPINEL "$INPUTS/repro_const_set_explicit_receiver.rb" -o /tmp/cs_explicit
+/tmp/cs_explicit
+```
+
+### Observations
+
+| Check | Expected | Actual | Result | Evidence path |
+| --- | --- | --- | --- | --- |
+| Build Spinel at fix merge `ff1b1aff` | build + install-free source-tree compiler and interpreter | `make deps` + `make -j1` + `make fluxpinel` PASS; `spinel 2026.12.22+6497 (ff1b1aff41)` | PASS | [ff1b1aff build](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/ff1b1aff/build/) |
+| Build upstream master `9621ecf729` (contains ff1b1aff) | build + interpreter | `make deps` + `make -j1` + `make fluxpinel` PASS; `spinel 2026.12.22+6907 (9621ecf729)` | PASS | [master build](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/master-9621ecf/build/), [provenance.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/provenance.txt) |
+| CRuby #19976 minimal repro / single-evaluation variant | `M::A::Type`; `M::A::Type` + `calls=1`; exit 0 | matched, exit 0 | PASS | [cruby_const_path.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/ff1b1aff/repro/cruby_const_path.log), [cruby_const_path_once.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/ff1b1aff/repro/cruby_const_path_once.log) |
+| Spinel `ff1b1aff` #19976 minimal repro, default / promote / single evaluation | `M::A::Type`, `calls=1`, exit 0 | all four compile+run combinations exit 0 with expected output | PASS | [ff1b1aff repro logs](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/ff1b1aff/repro/) |
+| Spinel `9621ecf729` #19976 minimal repro, default / promote / single evaluation | same as CRuby | all four combinations exit 0 with expected output | PASS | [master repro logs](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/master-9621ecf/repro/) |
+| CRuby unmodified `require "mcp"` / `MCP::Server.new` / minimal stdio exchange (1.10.0, 1.13.1) | version, server name, three JSON-RPC frames with `sum=5` | all exit 0; minimal exchange output identical between both versions | PASS | [master mcp-gem CRuby logs](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/master-9621ecf/mcp-gem/) |
+| Spinel AOT `require "mcp"` 1.10.0 | compile to binary | TIMEOUT: terminated after exceeding 1200 s budget (1261 s elapsed); last phase `an_cls_facts`, stayed in analysis fixpoint; no binary produced | TIMEOUT | [require_mcp_110.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/master-9621ecf/mcp-gem/require_mcp_110.aot.compile.log) |
+| Spinel AOT `require "mcp"` 1.13.1 | compile to binary | TIMEOUT at 1200 s; last phase `an_cls_facts`; no binary | TIMEOUT | [require_mcp_113.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/master-9621ecf/mcp-gem/require_mcp_113.aot.compile.log) |
+| Spinel AOT `MCP::Server.new` 1.10.0 / 1.13.1 | compile then create | both TIMEOUT at 1200 s in analysis fixpoint; no binary | TIMEOUT | [server_new_110.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/master-9621ecf/mcp-gem/server_new_110.aot.compile.log), [server_new_113.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/master-9621ecf/mcp-gem/server_new_113.aot.compile.log) |
+| Spinel AOT minimal stdio server 1.10.0 / 1.13.1 | compile then exchange | both TIMEOUT at 1200 s; exchange not reached (no binary) | TIMEOUT | [minimal_server_110.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/master-9621ecf/mcp-gem/minimal_server_110.aot.compile.log), [minimal_server_113.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/master-9621ecf/mcp-gem/minimal_server_113.aot.compile.log) |
+| Spinel AOT run stages after compile timeout (all six) | execute compiled binary | not reached; no binary was written | NOT RUN | same AOT compile logs above |
+| CRuby reduced `require "regexp_parser"` 2.14.0 | `2.14.0`, exit 0 | matched, exit 0 | PASS | [require_regexp_parser.cruby.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/master-9621ecf/reproducers/require_regexp_parser.cruby.log) |
+| Spinel AOT reduced `require "regexp_parser"` 2.14.0 | compile | exit 1 with **14 refusals**, nothing written; #19976 `token_class::Type` refusal is gone; first refusal is `unsupported call: node ... (CallNode const_set) recv=-/ty-1 argc=2 arg0ty7` at `regexp_parser/syntax/version_lookup.rb:64` | COMPILE-FAIL | [require_regexp_parser.spinel.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/master-9621ecf/reproducers/require_regexp_parser.spinel.compile.log) |
+| CRuby / Spinel minimal bare `const_set` with runtime name | CRuby `true` exit 0; Spinel compile or documented runtime error | CRuby `true` exit 0; Spinel compile exits 1 `unsupported call ... const_set recv=-/ty-1`; explicit `self.const_set` compiles and raises documented `NotImplementedError` at run time | COMPILE-FAIL (implicit receiver) vs PASS (explicit self diagnostic) | [implicit CRuby](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/master-9621ecf/reproducers/const_set_implicit_receiver.cruby.log), [implicit Spinel](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/master-9621ecf/reproducers/const_set_implicit_receiver.spinel.compile.log), [explicit Spinel](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/master-9621ecf/reproducers/const_set_explicit_receiver.spinel.compile.log) |
+| CRuby reduced `require "json_schemer"` 2.5.0 | `JSONSchemer`, exit 0 | matched, exit 0 | PASS | [require_json_schemer.cruby.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/master-9621ecf/reproducers/require_json_schemer.cruby.log) |
+| Spinel AOT reduced `require "json_schemer"` 2.5.0 | compile | TIMEOUT: terminated at 125 s (budget 120 s); last phase `an_cls_facts`, analysis fixpoint did not finish; no C output | TIMEOUT | [require_json_schemer.spinel.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-19976/master-9621ecf/reproducers/require_json_schemer.spinel.compile.log) |
+| Linux x86-64 | compile/run parity | not executed in this task | NOT RUN | — |
+
+### Remaining blockers and classification
+
+1. **First blocker for unmodified `mcp`: AOT analysis fixpoint does not
+   finish within the 1200 s budget.** All six stage compiles on upstream
+   master `9621ecf729` (both gem versions) timed out still inside
+   `analysis_fixpoint` after `spinel-timing: phase=an_cls_facts` (~100–128 s
+   wall under shared-host load), with no diagnostics and no binary. This is
+   a compiler performance/timeout blocker, not a dependency setup failure:
+   the same gem homes pass every CRuby stage. The reduced
+   `require "json_schemer"` probe reproduces the same fixpoint timeout in
+   125 s. No open Spinel issue mentioning `mcp` or `json_schemer` was found;
+   historical closed #13992 / #14103 / #4501 are prior analysis slowdowns,
+   and open #20068 / #20071 / #20085 / #20098 / #20099 / #20111 are ongoing
+   analysis-cache migration issues (related area, not this reproducer).
+2. **Next compatibility layer after analysis: `regexp_parser` 2.14.0 has
+   14 compiler refusals.** Reduced `require "regexp_parser"` compiles to
+   diagnostics (38 s user CPU; 161 s wall under shared-host load) and
+   fails with 14 refusals, nothing written. The #19976 refusal
+   (`constant path through a run-time value (<value>::Type)`) is no longer
+   present. The first refusal is the reachable bare `const_set` call with
+   a runtime name:
+   `repro_const_set_implicit_receiver.rb` compiles and prints `true` on
+   CRuby 4.0.10 but Spinel refuses at compile time; with an explicit
+   `self.const_set` receiver the program compiles and raises the documented
+   runtime `NotImplementedError`. Other refusals in the reduced log cover
+   `class_eval` in an `included` hook, `construct` / `token_class`
+   class-method calls without a static target, equality on a poly `self`,
+   non-bool conditions, and a `def` under a runtime-only condition. These
+   are independent of the #19976 fix and independent of the Psych work.
+3. Previous #96 findings (interpreter bundled Psych part, 30,000-level
+   nesting overflow, bundled-JSON reflection regression) remain recorded in
+   the baseline section above; they were not re-evaluated by this follow-up.
+
+### Suggested upstream follow-up (not filed or posted)
+
+The two issue drafts below are suggestions only; this task made no GitHub
+comment, issue, push, or PR.
+
+1. **Unmodified `mcp` AOT compile stalls in analysis fixpoint**
+   (performance/timeout). Include the tested revision, macOS arm64 / clang /
+   CRuby versions, the six-command timeout evidence, and the reduced
+   `require "json_schemer"` timeout log; ask whether the analysis fixpoint
+   is expected to converge on this dependency graph or whether a reduction
+   should be minimized further.
+2. **Bare `const_set` with a runtime name is refused at compile time**
+   (first `regexp_parser` refusal). Include
+   `repro_const_set_implicit_receiver.rb`, CRuby output `true` exit 0,
+   Spinel error `unsupported call: node ... (CallNode const_set)
+   recv=-/ty-1 argc=2 arg0ty6`, and the explicit-`self` comparison. Note the
+   call occurs at `regexp_parser/syntax/version_lookup.rb:64` in the
+   unmodified `mcp` dependency graph; the reduced `require
+   "regexp_parser"` log lists 13 further refusals beyond this one.

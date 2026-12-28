@@ -1,0 +1,46 @@
+date: 2026-12-28T20:43:34+0900
+host: Darwin 25.6.0 arm64
+sw_vers:
+ProductName:		macOS
+ProductVersion:		26.7.1
+BuildVersion:		25G241
+compiler:
+Apple clang version 21.0.0 (clang-2100.1.1.101)
+Target: arm64-apple-darwin25.6.0
+cruby:
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+local spinel repo: /Users/shin/.herdr/worktrees/ruby-mcp/verify-19976 local reference ~/src-jj/github.com/matz/spinel (uncommitted files left untouched; verification built in separate git worktrees)
+upstream fetch: git fetch origin master (origin/master observed 9621ecf72959849d6ebaf7a9301a97bcb9829512, 2026-12-28 19:18:19 +0900)
+spinel fix merge commit (contains #19976 fix): ff1b1aff414e8a8f526113bbb9c2688405e9bd5d (2026-12-28 09:57:54 +0900)
+spinel upstream master tested: 9621ecf72959849d6ebaf7a9301a97bcb9829512 (contains ff1b1aff; 410 commits ahead)
+build worktree ff1b1aff: /Users/shin/.local/src/spinel-verify-ff1b1aff
+  make deps: prism v1.9.0, rbs v4.3.0
+  make -j1: PASS (3m8s)
+  make fluxpinel: PASS (27s)
+  bin/spinel --version: spinel 2026.12.22+6497 (ff1b1aff41) [apple clang 21.0.0 (cc)]
+  bin/fluxpinel --version: fluxpinel 1 (spinel ff1b1aff4, ruby 4.0.10) [aarch64-darwin]
+  bin/spinel sha256: 3ef8fac558a41c1d1b573a49f484d75f56025defba64158bfa9cf4ad4dd58d88
+  lib/libspinel_rt.a sha256: d3088053283583416c55122f73fd11fda5c8d4fb35cfc2fc680d9ee7f14ac298
+  bin/fluxpinel sha256: 9be986e06cf84dc6d14e65791062f9cdc926b66c62c7a2a1a201afd18d5ff896
+build worktree upstream master: /Users/shin/.local/src/spinel-verify-9621ecf
+  make deps: prism v1.9.0, rbs v4.3.0
+  make -j1: PASS (2m9s)
+  make fluxpinel: PASS (26s)
+  bin/spinel --version: spinel 2026.12.22+6907 (9621ecf729) [apple clang 21.0.0 (cc)]
+  bin/fluxpinel --version: fluxpinel 1 (spinel 9621ecf72, ruby 4.0.10) [aarch64-darwin]
+  bin/spinel sha256: 3dabb7592c41bafb055991e49be45a2fc4349f3f854e1a4d0e385ea9690acce5
+  lib/libspinel_rt.a sha256: 12d453b4011f3124c61f4fe094aeae8c1e77053fdecde170abb268112b0e8b3f
+  bin/fluxpinel sha256: b76a8a316c4f2bc148313940191e4eb4113306d68649149d169e18c331e0a4fc
+build commands (both worktrees):
+  export PATH="$HOME/.local/share/mise/installs/ruby/4.0.10/bin:$PATH"
+  make deps
+  make -j1
+  make fluxpinel
+mcp gem inputs (unchanged from #96):
+  mcp 1.10.0 gem sha256: 0ced6143750f865330fdf3e37fc82309a9bcb175d8e9ed435c89599967d35e60
+  mcp 1.13.1 gem sha256: 3039afe5da1b4d76f222db2336eb91458495099ccb4bbc86e324e0d559ed4012
+  installed dirs: /tmp/mcp-gemhome110 (mcp-1.10.0), /tmp/mcp-gemhome113 (mcp-1.13.1)
+  resolved gems (both): json_schemer 2.5.0, hana 1.3.7, regexp_parser 2.14.0, simpleidn 0.3.0, bigdecimal 4.1.4
+  see prior logs/mcp-gem/dependencies.txt for exact gem archive sha256 values
+compile timeout budget: 1200s (20 min) per AOT compile invocation
+host note: shared macOS host had high external load during part of the run; ff1b1aff minimal repro and latest master build commands are unaffected; AOT full-mcp compile logs include --timing phase timestamps.

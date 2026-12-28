@@ -1,0 +1,3 @@
+$ /Users/shin/.local/share/mise/installs/ruby/4.0.10/bin/ruby -I /tmp/mcp-gemhome110/gems/json_schemer-2.5.0/lib -I /tmp/mcp-gemhome110/gems/hana-1.3.7/lib -I /tmp/mcp-gemhome110/gems/regexp_parser-2.14.0/lib -I /tmp/mcp-gemhome110/gems/simpleidn-0.3.0/lib -I /tmp/mcp-gemhome110/gems/bigdecimal-4.1.4/lib docs/results/2026-12-27-mcp-gem-spinel-compat/inputs/repro_require_json_schemer.rb
+JSONSchemer
+exit=0

@@ -1,0 +1,4 @@
+$ /Users/shin/.local/share/mise/installs/ruby/4.0.10/bin/ruby docs/results/2026-12-27-mcp-gem-spinel-compat/inputs/repro_const_path_type_once.rb
+M::A::Type
+calls=1
+exit=0

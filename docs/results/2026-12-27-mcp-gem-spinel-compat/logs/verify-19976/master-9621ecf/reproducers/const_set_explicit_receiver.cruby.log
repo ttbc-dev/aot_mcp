@@ -1,0 +1,3 @@
+$ /Users/shin/.local/share/mise/installs/ruby/4.0.10/bin/ruby docs/results/2026-12-27-mcp-gem-spinel-compat/inputs/repro_const_set_explicit_receiver.rb
+true
+exit=0

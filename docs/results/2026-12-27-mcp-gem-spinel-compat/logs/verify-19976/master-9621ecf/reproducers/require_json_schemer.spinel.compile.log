@@ -1,0 +1,13 @@
+spinel-timing: phase=frontend ms=280.3
+warning: /private/tmp/mcp-gemhome110/gems/bigdecimal-4.1.4/lib/bigdecimal.rb:10: cannot load such file -- bigdecimal.so (the require raises LoadError when it runs)
+spinel-timing: phase=an_elab_record ms=276.6
+spinel-timing: phase=an_desugar_register ms=2380.8
+spinel-timing: phase=an_class_structure ms=1607.8
+spinel-timing: phase=an_block_inline ms=61.4
+spinel-timing: phase=an_pre_fixpoint ms=9659.5
+spinel-timing: phase=an_cls_facts ms=4997.9
+time: command terminated abnormally
+real 125.08
+user 80.11
+sys 6.14
+compile_exit=143 elapsed=125s timeout_budget=120s
