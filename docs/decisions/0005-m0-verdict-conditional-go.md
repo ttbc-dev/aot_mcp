@@ -10,10 +10,10 @@ changes no historical result.
 ## Decision
 
 **CONDITIONAL GO.** A Spinel-compilable Ruby MCP library is feasible
-within the tested scope. Proceed with M1–M4, and unblock
-[dan](https://github.com/ttbc-dev/dan) development in parallel — dan
-must not wait for ruby-mcp M4 and keeps the MCP dependency behind an
-adapter boundary.
+within the tested scope. Proceed with M1–M4, and unblock development of
+the internal `ttbc-dev/dan` repository (private internal reference) in
+parallel — dan must not wait for ruby-mcp M4 and keeps the MCP
+dependency behind an adapter boundary.
 
 This decision proves feasibility, not readiness: M0's vertical slice is
 experiments code and evidence, not a public API. No public API is

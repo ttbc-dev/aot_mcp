@@ -54,6 +54,15 @@ independent review, not assertion alone.
   operation; any required history rewrite/redaction explicitly approved
   by the maintainer for that exact operation before it runs and
   completed before #73 preflight; candidate rechecked after remediation.
+  Re-evaluated after #71/#72 in
+  [results/2026-12-28-m4-d-visibility-reconciliation.md](results/2026-12-28-m4-d-visibility-reconciliation.md)
+  (follow-up #98): repository content/history scanning has no secret
+  material (one GitHub prose false positive reviewed), active CI
+  dependency is resolved, and this box remains unchecked while the
+  public-visibility gate stays **FAIL** pending maintainer decisions and
+  restricted remediation (including private-source licensing rights,
+  history/metadata, GitHub text, Actions retention, settings/webhook and
+  restricted evidence-store decisions; #73 candidate freeze blocked).
 - [ ] **#71 M4-E** — public documentation and examples complete: README
   quickstart on actual public API, static registration/schema/result/
   error/stdio/CRuby + pinned Spinel compile, independent multi-tool
@@ -71,12 +80,16 @@ independent review, not assertion alone.
   `3879dbb` (docs-only evidence normalization over tested revision
   `7491382`; same product source) PASS covers native product tests,
   package inspect/dist-verify/clean-runtime, wire parity, pinned real
-  clients and M3 readiness, but does not run the CRuby-only
-  `docs_commands_test` controls or fresh-checkout native quickstart
-  command flows. Those Linux command verifications remain open for #73
-  preflight (or before this box is checked); maintainer confirmation/
-  enabling of GitHub private vulnerability reporting remains a #73
-  visibility check.
+  clients and M3 readiness, but that historical run did not run the
+  CRuby-only `docs_commands_test` controls or fresh-checkout native
+  quickstart command flows. #71 implementation merged (PR #94);
+  standard-hosted Scaffold CI run 52282196091 at `0c379f7` later ran
+  `tools/check.rb` (including `docs_commands_test`) on `ubuntu-24.04`
+  for CRuby 3.4.13/4.0.10 and passed. The fresh-checkout pinned-Spinel
+  quickstart compile/run command flow on Linux x86-64 and maintainer
+  confirmation/enabling of GitHub private vulnerability reporting (a #73
+  visibility check) remain open for #73 preflight before this box is
+  checked.
 - [ ] **#72 M4-F** — public GitHub Actions CI and artifact-bound release
   automation complete: no active Blacksmith runner (standard
   GitHub-hosted runners for actual target architectures), CRuby matrix/
@@ -91,7 +104,14 @@ independent review, not assertion alone.
   no published release/tag/visibility change before approval. Workflow
   policy, release tools and dry-run/negative-control evidence are
   recorded in [results/2026-12-26-m4-f-public-ci-release.md](results/2026-12-26-m4-f-public-ci-release.md);
-  independent review, the maintainer runner-switch/release authorization
+  #72 implementation merged in PR #95. Actual standard GitHub-hosted
+  Scaffold CI run 52282196091 and Native run 52282196239 at `0c379f7`
+  completed success on the required targets; the final frozen-candidate
+  rebuild/Native run and actual release-workflow dispatch/dry-run remain
+  NOT RUN and belong to #73 (see
+  [results/2026-12-28-m4-d-visibility-reconciliation.md](results/2026-12-28-m4-d-visibility-reconciliation.md)).
+  Independent review, configured `release` environment protection/
+  reviewers, the maintainer runner-switch/release authorization
   checkpoints and the post-visibility M4-G recheck remain required before
   this box is checked.
 
