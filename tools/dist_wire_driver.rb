@@ -25,6 +25,7 @@ require "json"
 require "open3"
 require "optparse"
 require "rbconfig"
+require_relative "../lib/ruby_mcp/version"
 
 PING_TIMEOUT = 1.0
 ORDINARY_TIMEOUT = 10.0
@@ -867,7 +868,7 @@ def self_test
 end
 
 def main
-  options = { leg: nil, ruby: nil, server: nil, bin: nil, out: nil, version: "0.1.0" }
+  options = { leg: nil, ruby: nil, server: nil, bin: nil, out: nil, version: RubyMCP::VERSION }
   OptionParser.new do |opts|
     opts.on("--leg NAME") { |v| options[:leg] = v }
     opts.on("--ruby PATH") { |v| options[:ruby] = v }

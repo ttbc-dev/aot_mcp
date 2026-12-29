@@ -30,9 +30,13 @@ listed in provenance section 2 (maintainer decision in issue #98).
 - README states "MIT OR Apache-2.0" explicitly as either license at the
   user's option; contributions are inbound under the same dual license
   (see [CONTRIBUTING.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/CONTRIBUTING.md)).
-- No gemspec/gem artifact is in scope while RubyGems publication is
-  excluded from the initial release; gemspec wording would be added only
-  if a separate RubyGems release is approved.
+- The initial `v0.1.0` release excluded RubyGems publication and shipped
+  no gemspec/gem artifact. The `v0.1.1` preparation adds `ruby-mcp.gemspec`
+  and pure-Ruby gem packaging under the same **MIT OR Apache-2.0**
+  Copyright (c) 2026 TTBC terms; RubyGems publication/name claim still
+  requires separate maintainer approval and is not yet available. The gem
+  ships the project/third-party license and notice files and excludes
+  repository-only audit notes (`docs/provenance-audit.md`).
 
 Rationale:
 

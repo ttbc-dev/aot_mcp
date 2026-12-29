@@ -58,7 +58,7 @@ end
 
 required_notice_files = %w[
   LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md README.md CHANGELOG.md
-  SECURITY.md docs/api-reference.md docs/licensing.md docs/provenance-audit.md
+  SECURITY.md docs/api-reference.md docs/licensing.md
   licenses/spinel-MIT.txt licenses/mruby-MIT.txt licenses/ruby-json-COPYING.txt
   licenses/ruby-json-BSDL.txt licenses/ruby-json-LEGAL.txt
 ]

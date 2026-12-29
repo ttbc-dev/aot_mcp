@@ -48,7 +48,7 @@ module GemPackage
   REQUIRED_FILES = %w[
     CHANGELOG.md LICENSE-APACHE LICENSE-MIT NOTICE README.md SECURITY.md
     THIRD_PARTY.md docs/api-reference.md docs/licensing.md
-    docs/provenance-audit.md lib/ruby_mcp.rb lib/ruby_mcp/version.rb
+    lib/ruby_mcp.rb lib/ruby_mcp/version.rb
     licenses/spinel-MIT.txt licenses/mruby-MIT.txt
     licenses/ruby-json-COPYING.txt licenses/ruby-json-BSDL.txt
     licenses/ruby-json-LEGAL.txt
@@ -179,7 +179,7 @@ module GemPackage
     spec
   end
 
-  def verify_notices!(dir)
+  def verify_notices!(dir, allowlist)
     checker = ::Checker.new
     checker.check_project_licenses(dir)
     checker.check_license_texts(dir)
@@ -187,8 +187,7 @@ module GemPackage
     checker.check_pinned_notice_file(dir, "THIRD_PARTY.md", ::THIRD_PARTY_MARKERS)
     checker.check_forbidden(dir, "THIRD_PARTY.md")
     checker.check_pinned_notice_file(dir, "docs/licensing.md", ::LICENSING_MARKERS)
-    checker.check_pinned_notice_file(dir, "docs/provenance-audit.md", ::PROVENANCE_MARKERS)
-    checker.check_private_references(dir, %w[NOTICE THIRD_PARTY.md README.md SECURITY.md CHANGELOG.md])
+    checker.check_private_references(dir, allowlist)
     unless checker.failures.empty?
       fail!("gem license/notice inventory failed: #{checker.failures.join('; ')}")
     end
@@ -287,7 +286,7 @@ module GemPackage
         file_entries << { "path" => rel, "sha256" => got_sha, "bytes" => File.size(got) }
       end
 
-      verify_notices!(tmp)
+      verify_notices!(tmp, allowlist)
       verify_packaged_links!(tmp, allowlist)
 
       info = {

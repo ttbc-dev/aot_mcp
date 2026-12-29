@@ -155,7 +155,8 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
          files == allowlist &&
          files.include?("lib/ruby_mcp.rb") &&
          %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md README.md CHANGELOG.md SECURITY.md
-            docs/api-reference.md docs/licensing.md docs/provenance-audit.md].all? { |f| files.include?(f) } &&
+            docs/api-reference.md docs/licensing.md].all? { |f| files.include?(f) } &&
+         !files.include?("docs/provenance-audit.md") &&
          %w[licenses/spinel-MIT.txt licenses/mruby-MIT.txt licenses/ruby-json-COPYING.txt
             licenses/ruby-json-BSDL.txt licenses/ruby-json-LEGAL.txt].all? { |f| files.include?(f) } &&
          files.none? { |f| f.start_with?("test/", "probes/", "experiments/", "tools/", "packaging/", ".github/", "docs/results/") } &&
@@ -367,6 +368,23 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
          docs_ok && !checker.call(bad_sample) &&
          checker.call("v0.1.1 is not published; pending maintainer approval."),
          docs_to_check.reject { |rel| doc_texts[rel].downcase.include?("not published") || doc_texts[rel].downcase.include?("draft") || doc_texts[rel].downcase.include?("pending") }.join(", "))
+
+  # Private references inside packaged docs fail closed.
+  private_dir = clone_dir(repo, File.join(tmp, "private-repo"))
+  File.write(File.join(private_dir, "README.md"),
+             File.read(File.join(private_dir, "README.md")) + "\nprivate ref shimpeiws/hidden\n")
+  private_commit = commit_and_retag(private_dir, fx[:version])
+  _o, err, st = run_tool(
+    "build", "--repo", private_dir, "--out", File.join(tmp, "private-out"),
+    "--version", fx[:version], "--tag", "v#{fx[:version]}",
+    "--source-commit", private_commit
+  )
+  report("private reference in packaged doc rejected",
+         !st.success? && err.include?("private reference"), err.lines.first&.strip)
+
+  report("dist wire driver default version follows RubyMCP::VERSION",
+         File.read(File.join(ROOT, "tools", "dist_wire_driver.rb")).include?('require_relative "../lib/ruby_mcp/version"') &&
+         File.read(File.join(ROOT, "tools", "dist_wire_driver.rb")).include?("version: RubyMCP::VERSION"))
 
   # Native path independence: packaging/native tooling must not require
   # RubyGems or an installed ruby-mcp gem.

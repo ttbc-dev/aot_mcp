@@ -7,7 +7,6 @@ SECURITY.md
 THIRD_PARTY.md
 docs/api-reference.md
 docs/licensing.md
-docs/provenance-audit.md
 lib/ruby_mcp.rb
 lib/ruby_mcp/protocol.rb
 lib/ruby_mcp/protocol/boundary.rb

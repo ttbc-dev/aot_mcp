@@ -86,8 +86,9 @@ make gem-install-test     # isolated install, real stdio wire check, uninstall/r
 
 The package file set is the explicit allowlist in
 [packaging/gem_files.txt](../packaging/gem_files.txt): public `lib/**`
-source, README/CHANGELOG/SECURITY, API/licensing/provenance docs and the
-project/third-party license and notice files. Tests, probes,
+source, README/CHANGELOG/SECURITY, API/licensing docs and the
+project/third-party license and notice files (repository-only audit notes
+are excluded). Tests, probes,
 experiments, internal tooling, audit material, generated binaries,
 caches and credentials are excluded by a fail-closed public-surface
 check.

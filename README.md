@@ -129,7 +129,7 @@ make gem-install-test     # isolated GEM_HOME install, wire contract, uninstall/
 
 The gem packages only the public `lib/**` library source, `README.md`,
 `CHANGELOG.md`, `SECURITY.md`, `docs/api-reference.md`,
-`docs/licensing.md`, `docs/provenance-audit.md`, `LICENSE-MIT`,
+`docs/licensing.md`, `LICENSE-MIT`,
 `LICENSE-APACHE`, `NOTICE`, `THIRD_PARTY.md` and the third-party license
 texts under `licenses/`, using the explicit allowlist in
 [packaging/gem_files.txt](https://github.com/ttbc-dev/ruby-mcp/blob/main/packaging/gem_files.txt). Tests, probes,
