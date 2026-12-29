@@ -6,12 +6,19 @@ runs on stock CRuby and compiles to a standalone native binary with the
 pinned [Spinel](https://github.com/matz/spinel) toolchain — zero runtime
 dependencies, a small single binary, and a statically auditable design.
 
-**Release status:** `v0.1.0` release preparation is in progress; no
-public tag, release archive or visibility change has been published yet.
-The repository version constant `RubyMCP::VERSION` is set to the approved
-release version during release candidate freeze, and the example archive
-name and `serverInfo.version` follow that single constant. See
-[CHANGELOG.md](CHANGELOG.md) and
+**Release status:** `v0.1.0` release preparation is in progress. The
+repository version constant `RubyMCP::VERSION` is `0.1.0`; the example
+archive name and `serverInfo.version` follow that single constant. No
+public tag, release archive, visibility change or publication has
+occurred. Candidate freeze and publication remain pending final
+candidate verification, the remaining GitHub private vulnerability
+reporting check, maintainer approval of the release-gate amendment, and
+the separate maintainer approvals for (1) the repository public
+visibility change and (2) publication of the actual workflow-staged
+artifact. Protected `release` environment configuration is deferred
+until immediately after the approved visibility change on GitHub Free;
+`release-draft` execution is prohibited until that protection is
+configured and verified. See [CHANGELOG.md](CHANGELOG.md) and
 [docs/release-notes/v0.1.0.md](docs/release-notes/v0.1.0.md).
 
 This is an independent implementation. It is not the official MCP Ruby
@@ -210,8 +217,8 @@ When the `v0.1.0` release is published, GitHub release assets will include
 the two required native example archives and release checksum/manifest
 material:
 
-- `mcp-example-server-<version>-darwin-arm64.tar.gz`
-- `mcp-example-server-<version>-linux-x86_64.tar.gz`
+- `mcp-example-server-0.1.0-darwin-arm64.tar.gz`
+- `mcp-example-server-0.1.0-linux-x86_64.tar.gz`
 - release checksums (`SHA256SUMS` / release manifest) and release notes
 
 No RubyGems package is published for v0.1.0. Each archive contains the

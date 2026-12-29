@@ -42,6 +42,27 @@ remain unchanged and a fresh candidate must be rebuilt/reverified
 (#73) before release. Repository remains private and release still
 requires all §6 gates and explicit #73 approval.
 
+**State update (issue #73 release preparation, 2026-12-29):** the
+repository version constant is set to `0.1.0`, and README, CHANGELOG,
+release notes, API reference and asset naming are reconciled to that
+version and the recorded v0.1.0 support scope. The infrastructure
+handoff recorded in #73 records Track A (webhook receiver authorization
+improvements) **PASS** and Track B (protected `release` environment)
+**Decision Complete / Deferred Until Public Visibility**: on GitHub Free
+private-period environment protections are unavailable, `release-draft`
+execution is prohibited while the repository is private, and the
+approved protected environment settings are applied and verified
+immediately after the approved public visibility change and before any
+`release-draft` run. This contract/checklist amendment separates
+repository-public-visibility approval (Gate 1) from publication approval
+for the actual `release-draft` staged artifact (Gate 2), prohibits reuse
+of dry-run/earlier-build artifact approval, and records the tag-creation
+order; it requires explicit maintainer approval before candidate freeze.
+Candidate freeze/verification and publication remain **BLOCKED** pending
+that amendment approval, GitHub private vulnerability reporting
+confirmation, final candidate verification and the two maintainer gates.
+See [results/2026-12-29-m4-g-release-preparation.md](results/2026-12-29-m4-g-release-preparation.md).
+
 **State update (issue #98 public-visibility remediation):** the maintainer
 decisions recorded in issue #98 were applied: the 13 TTBC-owned historical
 spike files are licensed under MIT OR Apache-2.0 with provenance
@@ -54,10 +75,13 @@ and carried as a pre-visibility confirmation condition; detailed evidence
 is held in a local restricted store outside the repository; and the
 redacted public-surface re-audit passes on the updated tracked tree,
 reachable history and GitHub surfaces. Repository visibility change
-remains **BLOCKED** on the carried webhook receiver security confirmation
-and release environment protection approval/configuration. The final
-candidate rebuild/re-audit remains #73 preflight. This update does not
-authorize publication, tags, history rewrite, or visibility change.
+remained **BLOCKED** at that checkpoint on the carried webhook receiver
+security confirmation and release environment protection
+approval/configuration; those conditions were superseded by the issue
+#73 infrastructure handoff and state update above (Track A PASS; Track B
+deferred until public visibility). The final candidate rebuild/re-audit
+remains #73 preflight. This update does not authorize publication, tags,
+history rewrite, or visibility change.
 
 ## 2. M3-G hand-off reconciliation
 
@@ -74,7 +98,7 @@ merged via PR #84 at `8217312`) PASSed on both required CI targets:
 | Accepted M3 limitation carried forward | Synchronous single-reader/single-writer stdio execution: delayed ping during handler work, no concurrent cancellation/EOF processing during handler execution, no library-enforced handler deadline; maintainer-accepted for v0.1.0 and must be disclosed as a support limitation (not full prompt-ping/cancellation conformance) |
 | Completed-ID policy carried forward | Bounded outstanding-request accounting only (#79): client MUST NOT reuse an ID in a session; no lifetime duplicate detection, history cap or replay protection; reuse is a sender violation, not compliance or idempotence |
 | Other named limits carried forward | Only MCP 2025-11-25 stdio tools subset; no HTTP/SSE, OAuth, client features, Resources/Prompts/sampling/tasks, modern 2026-07-28 discovery; only pinned ruby-sdk legacy mode and MCP Inspector CLI legacy mode exercised; no macOS 14 or earlier claim, no glibc < 2.38, musl or other architectures; fixed three-tool reference server (not generic tool discovery); consumer owns access control, rate limits and result sizing |
-| Open distribution blockers | #69 license/notice implementation resolves the product license/notice and embedded mruby/json notice gaps; #98 grants the 13 TTBC-owned historical spike files MIT OR Apache-2.0 and accepts non-sensitive static build-host path metadata (rechecked for the final candidate); fresh candidate rebuild/reverification and release environment protection approval remain required for release |
+| Open distribution blockers | #69 license/notice implementation resolves the product license/notice and embedded mruby/json notice gaps; #98 grants the 13 TTBC-owned historical spike files MIT OR Apache-2.0 and accepts non-sensitive static build-host path metadata (rechecked for the final candidate); Track A webhook authorization improvements PASS and Track B protected `release` environment configuration is deferred until immediately after approved public visibility (verified before `release-draft`); fresh candidate rebuild/reverification, remaining private-vulnerability-reporting check and the Gate 1/Gate 2 approvals remain required for release |
 
 **Important:** M3-G candidate artifacts are evidence for M3 only. Any
 change in M4 to product source (`lib/**`, `examples/**`), version,
@@ -95,11 +119,10 @@ commit/tree.
     - `mcp-example-server-0.1.0-darwin-arm64.tar.gz`
     - `mcp-example-server-0.1.0-linux-x86_64.tar.gz`
     with deterministic version naming from `lib/ruby_mcp/version.rb`
-    (currently `0.0.0`; #73 MUST first confirm the approved release
-    version — `0.1.0` for the v0.1.0 proposal — update `RubyMCP::VERSION`
-    to it, and rebuild before freezing the candidate commit/tree, then
-    verify that asset filenames, `tools/dist_name.sh` and
-    `serverInfo.version` report that same version),
+    (`0.1.0` set during #73 release preparation; #73 confirms the
+    approved release version before freezing the candidate commit/tree,
+    and asset filenames, `tools/dist_name.sh` and `serverInfo.version`
+    must report that same version),
     each archive verified unchanged from the preflight release manifest
     (candidate tarball/binary/source-tree SHA256 + release manifest),
     plus `SHA256SUMS` / release manifest and required license/NOTICE
@@ -221,16 +244,22 @@ change may proceed:
    must be disclosed as limits and never promoted to stronger support
    claims; unaccepted new conditions block.
 5. **Missing approval or authorization**: no explicit maintainer approval
-   for the exact frozen source/tag/version/assets/digests and for each
-   irreversible operation (visibility change, tag push, release/upload,
-   external publication), or no explicit maintainer approval for the
-   exact restricted #70 history rewrite/removal/redaction operation
-   required by §7/§8 before it runs; repository remains private and no
-   publication occurs while approval is absent.
+   for the exact frozen candidate source/tag/version/tree and the
+   repository public visibility change (Gate 1); no separate explicit
+   maintainer publication approval naming the actual `release-draft`
+   workflow run's staged release manifest/SHA256SUMS and asset digests,
+   tag target commit and publication channels (Gate 2); approval of a
+   dry-run or other earlier artifact reused for a later build; or no
+   explicit maintainer approval for the exact restricted #70 history
+   rewrite/removal/redaction operation required by §7/§8 before it runs.
+   Repository remains private without Gate 1; no tag, release or
+   publication occurs while the applicable approval is absent.
 6. **Automation/infra failure**: public runner CI red, timeout, secret
    requirement for public test gates, unpinned/unreviewed action or
-   dependency, active Blacksmith runner at release, or failed release
-   dry-run/negative controls.
+   dependency, active Blacksmith runner at release, failed release
+   dry-run/negative controls, or `release-draft` execution before the
+   protected `release` environment is configured and verified (or while
+   the repository is private).
 
 ## 7. Release freeze rules
 
@@ -247,38 +276,91 @@ change may proceed:
   redacted/removed from any public-scope surface before visibility
   change; completed before #73 candidate freeze).
 - **Candidate freeze (#73 preflight lock)**: when #73 starts its
-  preflight, it records the exact candidate source commit/tree, version
-  and tag proposal, artifact filenames/digests, dependency/license
-  notices, docs/release notes and public-surface audit in a release
-  manifest. The approved version (`lib/ruby_mcp/version.rb` /
-  `RubyMCP::VERSION`) MUST already be applied and rebuilt before the
-  candidate commit/tree is recorded; any later version change invalidates
-  the frozen evidence and requires a new candidate build, freeze and
-  approval. After that point, **any** change to product source,
-  version/tag, packaging, license/notices, public docs/release notes,
-  dependency/toolchain pins or release automation input invalidates the
-  frozen evidence; all required checks must be rebuilt and rerun and the
-  release manifest/approval refreshed. No history
-  rewrite/removal/redaction may occur under a frozen candidate or
-  approval; all approved #70 remediation must already be complete. If
-  new exposure requiring rewrite is discovered after candidate freeze,
-  the current candidate/approval is invalid and release is BLOCKED:
-  returning to #70 preparation requires fresh explicit maintainer
-  approval for that exact restricted operation, followed by a rebuilt
-  candidate and new freeze/approval.
-- **Approval freeze**: after the maintainer approves exact assets/digests
-  in #73, the approved artifact bytes, tag target and manifest are frozen.
-  No rebuild, substitution, retagging, history rewrite or asset mutation
-  after approval; if anything changes, the approval is invalid; history
-  remediation requires returning to #70 preparation with fresh explicit
-  approval for that exact operation, then a rebuilt candidate, new freeze
-  and new approval.
+  preflight, it records the exact candidate source commit/tree, version,
+  tag proposal, toolchain pins, artifact filenames, dependency/license
+  notices, docs/release notes, public-surface audit and verification
+  requirements in a release manifest. The approved version
+  (`lib/ruby_mcp/version.rb` / `RubyMCP::VERSION`) MUST already be applied
+  and rebuilt before the candidate commit/tree is recorded; any later
+  version change invalidates the frozen evidence and requires a new
+  candidate build, freeze and approval. After that point, **any** change
+  to product source, version/tag, packaging, license/notices, public
+  docs/release notes, dependency/toolchain pins or release automation
+  input invalidates the frozen evidence; all required checks must be
+  rebuilt and rerun and the release manifest/approval refreshed.
+  Read-only dry-run release rehearsal artifacts are validation evidence
+  only, not publication artifacts; they cannot be approved for
+  publication or substituted for a later `release-draft` run's staged
+  bytes. No history rewrite/removal/redaction may occur under a frozen
+  candidate or approval; all approved #70 remediation must already be
+  complete. If new exposure requiring rewrite is discovered after
+  candidate freeze, the current candidate/approval is invalid and
+  release is BLOCKED: returning to #70 preparation requires fresh
+  explicit maintainer approval for that exact restricted operation,
+  followed by a rebuilt candidate and new freeze/approval.
+- **Approval freeze and two-gate publication**: Gate 1 is explicit
+  maintainer approval in #73 naming the exact frozen candidate source
+  commit/tree/version/tag and authorizing the repository public visibility
+  change only (plus immediate configuration/verification of the approved
+  protected `release` environment). Gate 1 does not authorize tag
+  creation, `release-draft` execution before environment verification, or
+  release publication. After visibility change and environment
+  verification, an authorized operator dispatches `release-draft` for the
+  exact frozen candidate; its read-only build/verify/promote jobs stage
+  the actual publication candidate. Gate 2 is separate explicit
+  maintainer approval in #73 naming the actual `release-draft` workflow
+  run, staged release manifest/SHA256SUMS and asset digests, exact tag
+  target commit and publication channels; approval of a dry-run artifact
+  or an earlier build never carries over to a later build/staging run.
+  After Gate 2, the approved staged bytes, tag target and manifest are
+  frozen. No rebuild, substitution, retagging, history rewrite or asset
+  mutation after approval; if anything changes, Gate 2 approval is invalid
+  and a new `release-draft` run, staging and approval are required (plus
+  returning to Gate 1/candidate freeze if a release input changed).
+  History remediation requires returning to #70 preparation with fresh
+  explicit maintainer approval for that exact operation, then a rebuilt
+  candidate, new freeze and new approvals.
 - **Execution boundary**: preparation/agents may produce evidence and
-  recommend GO/BLOCKED only; irreversible operations require the
-  maintainer's explicit approval recorded in #73 naming the exact frozen
-  source/tag/version/assets/digests, visibility change and publication
-  channels before execution. Blanket or implied approval is insufficient;
-  an approval recorded outside #73 cannot replace that record. History
+  recommend GO/BLOCKED only. Irreversible operations require explicit
+  maintainer approvals recorded in #73 and are executed through supported
+  GitHub mechanisms in this order:
+  1. Obtain Gate 1 approval naming the exact frozen candidate
+     source/tag/version/tree; then change repository visibility to public.
+     No tag, release or publication occurs at this step. Gate 1 does not
+     authorize `release-draft` before environment verification.
+  2. Immediately create/configure the protected `release` environment
+     with the approved settings (required reviewer `shimpeiws`,
+     `prevent_self_review: false` for the sole maintainer,
+     `can_admins_bypass: false`, deployment branch policy `main` only,
+     wait timer `0`, no environment secrets) on GitHub Free and verify
+     protection via read-only API/UI. Private-period `release-draft`
+     execution is prohibited; do not dispatch `release-draft` until
+     protection is verified.
+  3. Dispatch `release-draft` for the exact frozen version/tag/source
+     commit with the exact authorization text. Its read-only
+     preflight/build/verify/readiness/promote jobs stage the actual
+     publication bytes; `publish-draft` waits for protected-environment
+     approval. The workflow does not create tags.
+  4. After staging completes and before environment approval, obtain
+     Gate 2 publication approval naming that exact workflow run, staged
+     release manifest/SHA256SUMS and asset digests, tag target commit and
+     publication channels. Then create/push tag `v<version>` at the exact
+     frozen source commit. This order is confirmed safe with the current
+     workflow: preflight/promote accept an absent tag and reject a
+     mismatched tag, and `release_publish.rb` requires the existing
+     matching tag only when `publish-draft` executes after environment
+     approval.
+  5. Approve the protected `release` environment for that `publish-draft`
+     job; `release_publish.rb` revalidates authorization, existing tag,
+     staging digests/evidence and creates a draft release from exactly
+     the approved staged bytes. Publish that approved draft release
+     without rebuilding/substituting/retagging assets; no external
+     package channel is authorized.
+  6. Confirm no active Blacksmith runner remains, public CI is
+     configured least-privilege, no secrets are required for public test
+     gates, and release build/publish authority remains separated.
+  Blanket or implied approval is insufficient; an approval recorded
+  outside #73 cannot replace that record. History
   rewrite/removal/redaction is not a #73 execution operation: any
   approved #70 remediation is complete before candidate freeze, and if
   new exposure is found during execution the operator stops, marks
@@ -307,8 +389,10 @@ change may proceed:
   | License / copyright / notices | Confirm the MIT OR Apache-2.0 (TTBC) decisions, copyright holder, NOTICE/attribution separation; review #69 evidence that LICENSE files, per-file provenance and embedded Spinel/mruby/json notices are complete and consistent; no unknown/conflicting rights | Before #73 preflight GO and before any archive/source publication; #69 closure is a prerequisite to #70/#71/#72 |
   | Public-history / provenance audit | Review the #70 public-surface/history/artifact audit; approve any restricted remediation and explicitly approve any irreversible history rewrite/deletion/redaction operation for that exact operation before it runs; confirm no unresolved exposure blocker remains | Before any #70 history remediation runs and before #73 candidate freeze/GO; approval/decision record kept in #70 without sensitive details, sensitive details held in a maintainer-approved private store outside surfaces becoming public (and redacted/removed from public-scope surfaces with re-audit before visibility change), never copied into public issues/evidence |
   | CI runner switch and release automation | Approve the #72 standard GitHub-hosted runner configuration (verify actual target architectures, least privilege, no secrets in public test gates) and confirm no active Blacksmith runner remains; review dry-run and negative-control evidence | Before #73 GO and before public-release execution; current #21 spend policy applies during preparation |
-  | Exact source / tag / version / release manifest | Confirm `v0.1.0` and exact tag, freeze commit/tree, version source (`RubyMCP::VERSION` in `lib/ruby_mcp/version.rb` updated from `0.0.0` to the approved version with asset names and `serverInfo.version` matching), asset filenames, manifest fields and SHA256 digests; review #73 GO/BLOCKED recommendation and independent preflight review | At #73 candidate freeze; any later input change requires new freeze/evidence and reapproval |
-  | Visibility change and publishing | Give explicit approval naming exact version/tag/source commit, visibility change, release assets/digests and channels; authorize only supported GitHub mechanisms; no automatic visibility/publication or new external channel | Immediately before irreversible/public execution; absent approval => BLOCKED and repository stays private |
+  | Exact source / tag / version / release manifest | Confirm `v0.1.0` and exact tag, freeze commit/tree, version source (`RubyMCP::VERSION` in `lib/ruby_mcp/version.rb` set to `0.1.0` for v0.1.0 with asset names and `serverInfo.version` matching), asset filenames, manifest fields and verification requirements; review #73 GO/BLOCKED recommendation and independent preflight review | At #73 candidate freeze; any later input change requires new freeze/evidence and reapproval |
+  | Repository public visibility change (Gate 1) | Give explicit approval naming the exact frozen candidate source commit/tree, version and tag, and authorizing the repository visibility change; approves immediately following protected `release` environment setup/verification; does not authorize tag creation, `release-draft` before environment verification, or publication | After candidate freeze/final candidate verification and private-period public-surface audit; absent approval => BLOCKED and repository stays private |
+  | Protected `release` environment | On GitHub Free, private-period environment protections are unavailable; immediately after the approved visibility change configure required reviewer `shimpeiws`, `prevent_self_review: false` (single maintainer), `can_admins_bypass: false`, deployment branch policy `main` only, wait timer `0`, no environment secrets; verify via read-only API/UI before any `release-draft` execution | Immediately after approved visibility change and before `release-draft`; absent verified protection => BLOCKED |
+  | Publication of actual staged artifact (Gate 2) | Give separate explicit approval in #73 naming the actual `release-draft` workflow run, staged release manifest/SHA256SUMS and asset digests, exact tag target commit and publication channels; authorizes creating/pushing the tag at that exact commit after staging completes and before environment approval, approving the protected environment, and creating/publishing the release from exactly those staged bytes; dry-run or earlier-artifact approval never carries over | After `release-draft` promote/staging completes and before environment approval; absent approval => no tag and no release/publication |
   | Post-release verification | Review the recorded publication result and verification evidence (repo public, tag target, asset SHA256s, quickstart/entry point/package, docs/license links, public CI green); approve any follow-up release rather than mutating published assets | After authorized execution; record under `docs/results/` and update roadmap/README |
 
 - **Approval timing**:
@@ -319,18 +403,34 @@ change may proceed:
      ADR 0007).
   2. **Preflight GO/BLOCKED review** — #73 after #68, #69, #70, #71, #72
      pass and the frozen candidate/release manifest is reviewed; any
-     unresolved blocker yields BLOCKED and no publication.
-  3. **Exact release approval** — explicit maintainer approval in #73
-     for the exact version/tag/source commit, asset filenames/SHA256
-     digests, visibility change and publication channels before any
-     irreversible operation. A separate/approval comment must name exact
-     values/digests; blanket or implied approval is insufficient.
-  4. **Execution and verification** — only after step 3, by an authorized
-     maintainer/operator through supported GitHub mechanisms; #73
-     independently verifies the result and records it.
+     unresolved blocker yields BLOCKED and no publication. This includes
+     explicit maintainer approval of any contract/checklist amendment
+     before candidate freeze.
+  3. **Gate 1 — repository public visibility approval** — explicit
+     maintainer approval in #73 naming the exact frozen candidate
+     source/tag/version/tree and authorizing the visibility change plus
+     immediately following protected `release` environment setup/
+     verification. It does not authorize tag creation, `release-draft`
+     before environment verification, or publication.
+  4. **Gate 2 — publication approval for the actual staged artifact** —
+     after visibility and environment verification, the `release-draft`
+     workflow stages actual publication bytes without rebuilding them in
+     `publish-draft`; explicit maintainer approval in #73 must name that
+     exact workflow run, staged release manifest/SHA256SUMS and asset
+     digests, tag target commit and publication channels. Approval of a
+     dry-run or earlier build cannot be reused for a later build/staging
+     result. A separate approval comment must name exact values/digests;
+     blanket or implied approval is insufficient. Tag creation occurs
+     only after staging completes and before protected-environment
+     approval for `publish-draft`.
+  5. **Execution and verification** — only after the applicable approval,
+     by an authorized maintainer/operator through supported GitHub
+     mechanisms in the §7 execution order; #73 independently verifies
+     the result and records it.
 - **While preparing**: repository remains **private**; no public
-  visibility, tag, release, package publication, credential change or
-  history rewrite occurs, except a maintainer-approved restricted #70
-  remediation completed before #73 candidate freeze. Missing approval
-  leaves #73 blocked and the repository private. The release checklist
-  is in [m4-release-checklist.md](m4-release-checklist.md).
+  visibility, tag, release, `release-draft` execution, package
+  publication, credential change or history rewrite occurs, except a
+  maintainer-approved restricted #70 remediation completed before #73
+  candidate freeze. Dry-run rehearsals and local verification only;
+  missing approval leaves #73 blocked and the repository private. The
+  release checklist is in [m4-release-checklist.md](m4-release-checklist.md).

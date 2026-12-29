@@ -5,14 +5,16 @@ semantic versioning for the 0.x line: breaking changes are permitted
 during 0.x and are recorded with migration notes; patch releases preserve
 documented behavior. No public release has been published yet.
 
-## v0.1.0 — prepared, pending release approval
+## v0.1.0 — prepared, not yet published
 
 Release notes: [docs/release-notes/v0.1.0.md](docs/release-notes/v0.1.0.md).
-The exact tag, release date, candidate commit and artifact digests are
-locked in the release manifest during release preflight; the repository
-version constant `RubyMCP::VERSION` is updated to the approved release
-version before candidate freeze, and asset names and `serverInfo.version`
-follow it.
+The repository version constant `RubyMCP::VERSION` is set to `0.1.0` in
+release preparation, and asset names and `serverInfo.version` follow it.
+The exact tag, release date, candidate commit and artifact digests will
+be locked in the release manifest at candidate freeze; candidate freeze
+and publication remain pending final candidate verification, the
+remaining pre-visibility checks and the separate maintainer visibility
+and publication approvals.
 
 ### Added
 

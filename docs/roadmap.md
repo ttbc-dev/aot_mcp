@@ -260,10 +260,30 @@ security measures documented and carried as a pre-visibility confirmation;
 detailed evidence is held in a local restricted store outside the
 repository; and the public-surface re-audit is **PASS** on the updated
 tracked tree, reachable history and GitHub surfaces while repository
-visibility change remains **BLOCKED** on the carried webhook/release-environment
-maintainer confirmations and #73 final-candidate/approval. The
-repository remains private; #73 candidate freeze follows this issue's
-closure and explicit maintainer release approvals.
+visibility change remains **BLOCKED** at that checkpoint on the carried
+webhook/release-environment maintainer confirmations (superseded by the
+#73 infrastructure handoff: Track A PASS; Track B deferred until
+immediately after approved public visibility) and #73
+final-candidate/approval. The repository remains private; #73 candidate
+freeze follows the recorded amendment/approvals.
+Evidence status (2026-12-29, #73 release preparation): the repository
+version constant, README, CHANGELOG, release notes, API reference and
+asset naming are reconciled to `0.1.0`. The infrastructure handoff
+records Track A webhook authorization improvements **PASS** and Track B
+protected `release` environment **Decision Complete / Deferred Until
+Public Visibility** on GitHub Free (`release-draft` prohibited while
+private; approved environment protection configured/verified immediately
+after public visibility and before `release-draft`). A compact
+contract/checklist amendment separates repository-public-visibility
+approval (Gate 1) from publication approval of the actual `release-draft`
+staged artifact (Gate 2), prohibits reuse of dry-run/earlier-build
+artifact approval, and records that tag creation may occur after staging
+completes and before environment approval. Candidate freeze and
+publication remain **BLOCKED** pending maintainer approval of that
+amendment before candidate freeze, final candidate verification, GitHub
+private vulnerability reporting confirmation, and the two maintainer
+gates. Evidence:
+[results/2026-12-29-m4-g-release-preparation.md](results/2026-12-29-m4-g-release-preparation.md).
 Release scope/claims map to issues with prerequisites and hard blockers (missing license/rights, unsafe history, unverified
 asset/platform or unresolved required M3 condition prevents release).
 The repository remains private; M4 preparation does not authorize

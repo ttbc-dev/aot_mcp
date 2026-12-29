@@ -14,7 +14,7 @@
 #
 #   ruby -I <ruby-sdk>/lib clean_runtime_client.rb \
 #     --binary PATH --relay PATH --work-dir DIR --run-dir DIR \
-#     --empty-path DIR --home DIR --tmpdir DIR --out FILE
+#     --empty-path DIR --home DIR --tmpdir DIR --version VERSION --out FILE
 
 require "digest"
 require "json"
@@ -35,7 +35,7 @@ while !argv.empty?
   flag = argv.shift
   case flag
   when "--binary", "--relay", "--work-dir", "--run-dir",
-       "--empty-path", "--home", "--tmpdir", "--out"
+       "--empty-path", "--home", "--tmpdir", "--version", "--out"
     value = argv.shift
     fail_usage("#{flag} requires a value") if value.nil? || value.empty?
     opts[flag] = value
@@ -43,7 +43,7 @@ while !argv.empty?
     fail_usage("unknown argument #{flag}")
   end
 end
-%w[--binary --relay --work-dir --run-dir --empty-path --home --tmpdir --out].each do |k|
+%w[--binary --relay --work-dir --run-dir --empty-path --home --tmpdir --version --out].each do |k|
   fail_usage("missing #{k}") unless opts.key?(k)
 end
 
@@ -75,6 +75,7 @@ empty_path = File.expand_path(opts["--empty-path"])
 home = File.expand_path(opts["--home"])
 tmpdir = File.expand_path(opts["--tmpdir"])
 out_path = File.expand_path(opts["--out"])
+expected_version = opts["--version"]
 capture_out = File.join(work_dir, "client-target.stdout")
 capture_err = File.join(work_dir, "client-target.stderr")
 status_file = File.join(work_dir, "client-target.status.json")
@@ -124,7 +125,7 @@ begin
     checks["protocol_version"] = (client.protocol_version == "2025-11-25")
     info = client.server_info
     checks["server_info"] = info.is_a?(Hash) &&
-      info["serverInfo"] == { "name" => "ruby-mcp-example", "version" => "0.0.0" }
+      info["serverInfo"] == { "name" => "ruby-mcp-example", "version" => expected_version }
     caps = client.server_capabilities
     checks["capabilities_tools_only"] = caps.is_a?(Hash) && caps.keys == ["tools"]
     tools = client.tools

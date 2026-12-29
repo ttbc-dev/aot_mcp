@@ -307,7 +307,7 @@ if have_fake_bin
       manifest = JSON.parse(File.read(File.join(staging, "manifest.json")))
       report("build manifest: schema/version/commit/pin/source-tree",
              manifest["schema"] == "ruby-mcp-dist-manifest/1" &&
-             manifest.dig("artifact", "version") == "0.0.0" &&
+             manifest.dig("artifact", "version") == "0.1.0" &&
              manifest.dig("artifact", "name") == name &&
              manifest.dig("source", "git_commit").to_s.match?(/\A[0-9a-f]{40}\z/) &&
              manifest.dig("source", "source_tree_sha256") == source_tree_sha(staging) &&
@@ -606,6 +606,7 @@ end
 # output, source commit == HEAD) so inspect and the binding gate pass.
 def fabricate_valid_package(dir, tarball_base, fake_bin_src)
   name = File.basename(tarball_base, ".tar.gz")
+  version = name[/\Amcp-example-server-(.+)-[a-z0-9]+-[a-z0-9_]+\z/, 1]
   pkg = File.join(dir, name)
   FileUtils.mkdir_p(File.join(pkg, "bin"))
   FileUtils.mkdir_p(File.join(pkg, "lib/ruby_mcp"))
@@ -617,7 +618,7 @@ def fabricate_valid_package(dir, tarball_base, fake_bin_src)
   FileUtils.cp(fake_bin_src, fake_bin)
   FileUtils.chmod(0o755, fake_bin)
   File.write(File.join(pkg, "lib/ruby_mcp.rb"), "# stub\n")
-  File.write(File.join(pkg, "lib/ruby_mcp/version.rb"), "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
+  File.write(File.join(pkg, "lib/ruby_mcp/version.rb"), "module RubyMCP\n  VERSION = \"#{version}\"\nend\n")
   File.write(File.join(pkg, "examples/session.jsonl"),
              File.read("#{ROOT}/examples/stdio_server/session.jsonl"))
   FileUtils.cp(File.join(ROOT, "README.dist.txt"), File.join(pkg, "README.txt"))
@@ -639,7 +640,7 @@ def fabricate_valid_package(dir, tarball_base, fake_bin_src)
     "schema" => "ruby-mcp-dist-manifest/1",
     "kind" => "build",
     "recorded_at" => "2026-12-22T00:00:00Z",
-    "artifact" => {"name" => name, "version" => "0.0.0",
+    "artifact" => {"name" => name, "version" => version,
                    "version_source" => "lib/ruby_mcp/version.rb RubyMCP::VERSION"},
     "source" => {"git_commit" => head_commit, "tree_clean" => true,
                  "server_source" => "examples/stdio_server.rb",

@@ -2062,8 +2062,21 @@ Dir.mktmpdir("release-automation-test") do |tmp|
          rejected_readiness_evidence && !File.exist?(gh_log))
 
   missing_tag_fx = clone_fixture(base_dir, File.join(tmp, "publish-missing-tag"), base_fx)
-  run_tool("tools/release_promote.rb", *promote_args(missing_tag_fx, mode: "release-draft"))
   git_run(missing_tag_fx[:repo], "tag", "-d", missing_tag_fx[:tag])
+  # The tag may be created after staging completes and before environment
+  # approval: preflight and promote accept an absent tag, while publish
+  # requires the existing matching tag only when publish-draft executes.
+  _o_pre, err_pre, st_pre = run_tool(
+    "tools/release_build.rb", "--validate-only",
+    "--repo", missing_tag_fx[:repo], "--version", missing_tag_fx[:version],
+    "--tag", missing_tag_fx[:tag], "--source-commit", missing_tag_fx[:commit]
+  )
+  _o_prom, err_prom, st_prom = run_tool(
+    "tools/release_promote.rb", *promote_args(missing_tag_fx, mode: "release-draft")
+  )
+  report("preflight and staging accept absent tag (tag creation may follow staging)",
+         st_pre.success? && st_prom.success?,
+         (err_pre + err_prom).lines.first&.strip)
   expect_publish_failure(
     "missing operator-approved tag",
     ["--staging", missing_tag_fx[:staging], "--repo", missing_tag_fx[:repo],
@@ -2074,6 +2087,16 @@ Dir.mktmpdir("release-automation-test") do |tmp|
     env: { "GH_TOKEN" => "fixture" },
     expect_text: "absent"
   )
+  git_run(missing_tag_fx[:repo], "tag", missing_tag_fx[:tag], missing_tag_fx[:commit])
+  _o_post, err_post, st_post = run_tool(
+    "tools/release_publish.rb",
+    "--staging", missing_tag_fx[:staging], "--repo", missing_tag_fx[:repo],
+    "--version", missing_tag_fx[:version], "--tag", missing_tag_fx[:tag],
+    "--source-commit", missing_tag_fx[:commit],
+    "--authorization", ReleasePublish.expected_authorization(missing_tag_fx[:tag], missing_tag_fx[:commit])
+  )
+  report("publish validation accepts tag created at exact commit after staging",
+         st_post.success?, err_post.lines.first&.strip)
   report("failed publish negative controls invoke no gh", !File.exist?(gh_log))
 
   out, err, st = run_tool(
