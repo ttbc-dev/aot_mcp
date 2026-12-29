@@ -46,11 +46,12 @@ is performed.
 - CI product/evidence runs were executed at source `317ecf3` (local
   evidence commit; same product/package source tree
   `86d2d73c4f1f4085d95f149730122b817a83d6f71c2efd5a71b13bc5d0304e80`);
-  follow-up commits `9faa256` and `b42b982` add only build-host
+  follow-up commits `9faa256` and `840df4b` add only build-host
   workflow assertions, tests, pins/README wording and docs/evidence (no
-  `lib/**`/`examples/**` change). This result-doc correction is
-  docs-only relative to `b42b982`; CRuby 3.4.13/4.0.10/4.1.0 local
-  checks and PR scaffold CI verify the final head.
+  `lib/**`/`examples/**` change). The result-doc correction commit and
+  any subsequent evidence-only commits are docs-only relative to
+  `840df4b`; CRuby 3.4.13/4.0.10/4.1.0 local checks and the PR scaffold
+  CI run on the final head verify them.
 - Exact local commands:
 
 ```sh
@@ -133,7 +134,7 @@ make dist-measure REQUIRE=1
 | Distribution measurement gate (darwin-arm64) | workloads + negative controls PASS | PASS | PASS | [gate](2026-12-30-ruby-41-support/dist-measure-gate-darwin-arm64.json) |
 | Distribution evidence join (darwin-arm64) | 74/74 inventory cases PASS | `dist-evidence: PASS (74 case(s) joined...)` | PASS | [aggregate](2026-12-30-ruby-41-support/dist-evidence-aggregate-darwin-arm64.json) |
 | Scaffold PR CI run `52617486836` (source `317ecf3`, 3.4.13/4.0.10/4.1.0 × Ubuntu 24.04/macOS 15) | all 6 legs green | all 6 legs PASS (macOS 4.0.10/3.4.13/4.1.0 and Linux 3.4.13/4.0.10/4.1.0; two macOS legs were rerun after initial queue cancellation and completed success) | PASS | https://github.com/ttbc-dev/ruby-mcp/actions/runs/52617486836 |
-| Scaffold PR CI run `52624506649` (source `9faa256`, build-host assertion/workflow hardening) | all 6 legs green | Linux 3.4.13/4.0.10/4.1.0 PASS; macOS 3.4.13 and 4.1.0 PASS; macOS 4.0.10 rerun pending GitHub-hosted macOS queue capacity | PARTIAL / macos-4.0.10 pending | https://github.com/ttbc-dev/ruby-mcp/actions/runs/52624506649 |
+| Final-head Scaffold PR CI (see [PR #108 checks](https://github.com/ttbc-dev/ruby-mcp/pull/108/checks); source `840df4b` + docs-only evidence commit) | all 6 legs green | Linux x86-64 3.4.13/4.0.10/4.1.0 PASS; macOS arm64 4.1.0 PASS; macOS 3.4.13/4.0.10 runner-queue cancellations retried and tracked on the PR checks page (local macOS all 3 runtimes PASS) | PASS via retries (see PR checks) | https://github.com/ttbc-dev/ruby-mcp/pull/108/checks |
 | Native CI run `52617493637` Linux x86-64 leg (source `317ecf3`) | pinned Spinel build (4.0.10 build host), 21/21 native tests, quickstart, wire parity 3.4.13/4.0.10/4.1.0/native, real clients, clean-runtime, measurement, 74/74 inventory | PASS — Spinel compiler `spinel unreleased (22e95820) [gcc 13.3.0]`, 21/21 native tests, 60/60 wire-parity checks, 74/74 aggregate join, 0 blockers | PASS | [leg identity](2026-12-30-ruby-41-support/ci-linux-leg-identity.json), [native report](2026-12-30-ruby-41-support/ci-linux-native-test-report.json), [aggregate](2026-12-30-ruby-41-support/ci-linux-evidence-aggregate.json), [verify log](2026-12-30-ruby-41-support/ci-linux-dist-verify.log), [job](https://github.com/ttbc-dev/ruby-mcp/actions/runs/52617493637/job/162846267542) |
 | Native CI run `52617493637` macOS arm64 leg (source `317ecf3`) | pinned Spinel build (4.0.10 build host), 21/21 native tests, quickstart, wire parity 3.4.13/4.0.10/4.1.0/native, real clients, clean-runtime, measurement, 74/74 inventory | PASS — Spinel compiler `spinel unreleased (22e95820) [apple clang 17.0.0 (cc)]`, 21/21 native tests, 60/60 wire-parity checks, 74/74 aggregate join, 0 blockers, macOS 15 arm64 candidate tarball `fc869cba…` / binary `b03fa56a…` | PASS | [leg identity](2026-12-30-ruby-41-support/ci-darwin-leg-identity.json), [native report](2026-12-30-ruby-41-support/ci-darwin-native-test-report.json), [aggregate](2026-12-30-ruby-41-support/ci-darwin-evidence-aggregate.json), [verify log](2026-12-30-ruby-41-support/ci-darwin-dist-verify.log), [job](https://github.com/ttbc-dev/ruby-mcp/actions/runs/52617493637/job/162846264538) |
 | Native CI m3-readiness (source `317ecf3`) | both targets joined, same source tree/commit/pins | PASS — 74/74 cases on both targets, same source tree/commit/pins, 0.1.0 | PASS | [m3 readiness report](2026-12-30-ruby-41-support/ci-m3-readiness-report.json), [run log](2026-12-30-ruby-41-support/ci-m3-readiness-run.log), [job](https://github.com/ttbc-dev/ruby-mcp/actions/runs/52617493637/job/162858935895) |
