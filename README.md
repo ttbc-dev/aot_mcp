@@ -6,22 +6,21 @@ runs on stock CRuby and compiles to a standalone native binary with the
 pinned [Spinel](https://github.com/matz/spinel) toolchain — zero runtime
 dependencies, a small single binary, and a statically auditable design.
 
-**Release status:** `v0.1.0` release preparation is in progress. The
-repository version constant `RubyMCP::VERSION` is `0.1.0`; the example
-archive name and `serverInfo.version` follow that single constant. No
-public tag, release archive, visibility change or publication has
-occurred. Candidate freeze and publication remain pending final
-candidate verification, completion of the release-gate amendment, and
-the separate maintainer approvals for (1) the repository public
-visibility change and (2) publication of the actual workflow-staged
-artifact. Immediately after the approved visibility change on GitHub
-Free, the protected `release` environment and GitHub private
-vulnerability reporting are configured and verified (the existing
-`SECURITY.md` fallback reporting route remains documented if the GitHub
-feature is unavailable); `release-draft` execution is prohibited while
-private and until the environment protection is verified. See
-[CHANGELOG.md](CHANGELOG.md) and
-[docs/release-notes/v0.1.0.md](docs/release-notes/v0.1.0.md).
+**Release status:** `v0.1.0` is published (2026-12-29) on GitHub at tag
+`v0.1.0` (source commit
+`1c701a81bbf7562d5c2d7a12ce4dab8df81179b0`) with verified native macOS
+arm64 and Linux x86-64 example archives plus release manifest,
+`SHA256SUMS`, license/NOTICE texts and release notes:
+https://github.com/ttbc-dev/ruby-mcp/releases/tag/v0.1.0. The repository
+version constant `RubyMCP::VERSION` is `0.1.0`; the example archive names
+and `serverInfo.version` follow that single constant. The release was
+built once, verified on both required native targets and published from
+the exact staged bytes without rebuilding or asset substitution.
+Security reports use GitHub private vulnerability reporting (enabled)
+with the documented [`SECURITY.md`](SECURITY.md) fallback route. See
+[CHANGELOG.md](CHANGELOG.md),
+[docs/release-notes/v0.1.0.md](docs/release-notes/v0.1.0.md) and
+[docs/results/2026-12-29-m4-g-release-publication.md](docs/results/2026-12-29-m4-g-release-publication.md).
 
 This is an independent implementation. It is not the official MCP Ruby
 SDK, not a fork of it, and not affiliated with or endorsed by the MCP
@@ -215,9 +214,9 @@ recorded in release notes.
 
 ## Release archive and example binary usage
 
-When the `v0.1.0` release is published, GitHub release assets will include
-the two required native example archives and release checksum/manifest
-material:
+The published `v0.1.0` GitHub release includes the two required native
+example archives and release checksum/manifest material (on the
+https://github.com/ttbc-dev/ruby-mcp/releases/tag/v0.1.0 release page):
 
 - `mcp-example-server-0.1.0-darwin-arm64.tar.gz`
 - `mcp-example-server-0.1.0-linux-x86_64.tar.gz`

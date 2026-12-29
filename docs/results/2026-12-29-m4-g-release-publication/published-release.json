@@ -1,0 +1,99 @@
+{
+  "id": 502346831,
+  "tag_name": "v0.1.0",
+  "name": "ruby-mcp v0.1.0",
+  "draft": false,
+  "prerelease": false,
+  "created_at": "2026-12-29T08:10:18Z",
+  "published_at": "2026-12-29T12:21:16Z",
+  "html_url": "https://github.com/ttbc-dev/ruby-mcp/releases/tag/v0.1.0",
+  "target_commitish": "main",
+  "release_notes_body_bytes": 8462,
+  "release_notes_body_sha256": "6efd38bfd4fe425d4df527c9e672a6425a1b9c99d5d3ab704c4a197d41dde5bd",
+  "assets": [
+    {
+      "name": "LICENSE-APACHE",
+      "size": 11358,
+      "digest": "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "browser_download_url": "https://github.com/ttbc-dev/ruby-mcp/releases/download/v0.1.0/LICENSE-APACHE"
+    },
+    {
+      "name": "LICENSE-MIT",
+      "size": 1061,
+      "digest": "sha256:dca28a81932125e1cba031e716e84385aa4b8184cb25b646140432def392f8df",
+      "browser_download_url": "https://github.com/ttbc-dev/ruby-mcp/releases/download/v0.1.0/LICENSE-MIT"
+    },
+    {
+      "name": "mcp-example-server-0.1.0-darwin-arm64.tar.gz",
+      "size": 1131506,
+      "digest": "sha256:6e6499f7caf01a0f9816942205ee6f66244201e952791a518268da13a0ec7938",
+      "browser_download_url": "https://github.com/ttbc-dev/ruby-mcp/releases/download/v0.1.0/mcp-example-server-0.1.0-darwin-arm64.tar.gz"
+    },
+    {
+      "name": "mcp-example-server-0.1.0-linux-x86_64.tar.gz",
+      "size": 1548746,
+      "digest": "sha256:1ec3a46c098e47509a546d3c2265d3232c5aa6c523b7dc776f1dde305081de74",
+      "browser_download_url": "https://github.com/ttbc-dev/ruby-mcp/releases/download/v0.1.0/mcp-example-server-0.1.0-linux-x86_64.tar.gz"
+    },
+    {
+      "name": "mruby-MIT.txt",
+      "size": 1061,
+      "digest": "sha256:07dc3c033f3f0ee600f76ac52211a04cbb67e722f8da44767687e86151586170",
+      "browser_download_url": "https://github.com/ttbc-dev/ruby-mcp/releases/download/v0.1.0/mruby-MIT.txt"
+    },
+    {
+      "name": "NOTICE",
+      "size": 4390,
+      "digest": "sha256:886274febc96ff218025dfdd3167d9d4b40275f9884a7c2443d9a162bec3138e",
+      "browser_download_url": "https://github.com/ttbc-dev/ruby-mcp/releases/download/v0.1.0/NOTICE"
+    },
+    {
+      "name": "release-manifest.json",
+      "size": 5908,
+      "digest": "sha256:27e8ce4ff9a289ccf71795014fc8817d48d17d54fda42c9949fde1aa34ca955d",
+      "browser_download_url": "https://github.com/ttbc-dev/ruby-mcp/releases/download/v0.1.0/release-manifest.json"
+    },
+    {
+      "name": "RELEASE_NOTES.md",
+      "size": 8462,
+      "digest": "sha256:6efd38bfd4fe425d4df527c9e672a6425a1b9c99d5d3ab704c4a197d41dde5bd",
+      "browser_download_url": "https://github.com/ttbc-dev/ruby-mcp/releases/download/v0.1.0/RELEASE_NOTES.md"
+    },
+    {
+      "name": "ruby-json-BSDL.txt",
+      "size": 1291,
+      "digest": "sha256:36a9a6e7347214bbba599a412617204e65bff065dcbe5c46f5cb454c80de9eb0",
+      "browser_download_url": "https://github.com/ttbc-dev/ruby-mcp/releases/download/v0.1.0/ruby-json-BSDL.txt"
+    },
+    {
+      "name": "ruby-json-COPYING.txt",
+      "size": 2502,
+      "digest": "sha256:f5eb1b2956d5f7a67b2e5722a3749bc2fe86f9c580f2e3f5a08519cf073b5864",
+      "browser_download_url": "https://github.com/ttbc-dev/ruby-mcp/releases/download/v0.1.0/ruby-json-COPYING.txt"
+    },
+    {
+      "name": "ruby-json-LEGAL.txt",
+      "size": 707,
+      "digest": "sha256:e888ee7fedf28a18fa722ab3fb698c4fe722b92fcbfe3d21fb338446c8edfcc7",
+      "browser_download_url": "https://github.com/ttbc-dev/ruby-mcp/releases/download/v0.1.0/ruby-json-LEGAL.txt"
+    },
+    {
+      "name": "SHA256SUMS",
+      "size": 1126,
+      "digest": "sha256:8abeb1e63032fd56539fa9d1353db2196043c20112e87a560f02a4f56e225519",
+      "browser_download_url": "https://github.com/ttbc-dev/ruby-mcp/releases/download/v0.1.0/SHA256SUMS"
+    },
+    {
+      "name": "spinel-MIT.txt",
+      "size": 1081,
+      "digest": "sha256:a5584a3689ec35004d1f33c8bc13d0495c36541bb42acae922532c3841b59f86",
+      "browser_download_url": "https://github.com/ttbc-dev/ruby-mcp/releases/download/v0.1.0/spinel-MIT.txt"
+    },
+    {
+      "name": "THIRD_PARTY.md",
+      "size": 11281,
+      "digest": "sha256:d056a37d39de85be83693a1ddeb9fb9ec0bf1e94eee9367da89de6e4ca6b59b1",
+      "browser_download_url": "https://github.com/ttbc-dev/ruby-mcp/releases/download/v0.1.0/THIRD_PARTY.md"
+    }
+  ]
+}

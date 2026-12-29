@@ -3,21 +3,21 @@
 All notable changes to ruby-mcp are documented here. The project follows
 semantic versioning for the 0.x line: breaking changes are permitted
 during 0.x and are recorded with migration notes; patch releases preserve
-documented behavior. No public release has been published yet.
+documented behavior. The initial public release `v0.1.0` was published
+on 2026-12-29.
 
-## v0.1.0 — prepared, not yet published
+## v0.1.0 — published 2026-12-29
 
 Release notes: [docs/release-notes/v0.1.0.md](docs/release-notes/v0.1.0.md).
-The repository version constant `RubyMCP::VERSION` is set to `0.1.0` in
-release preparation, and asset names and `serverInfo.version` follow it.
-Candidate freeze will record the candidate source commit/tree, version,
-proposed tag, artifact filenames and verification requirements; the
-exact release date and final publication asset SHA256 digests are fixed
-at Gate 2 from the actual `release-draft` workflow staging (dry-run or
-earlier-build artifact digests are never reused). Candidate freeze and
-publication remain pending final candidate verification, completion of
-the release controls and the separate maintainer visibility and
-publication approvals.
+Published on GitHub at tag `v0.1.0` (source commit
+`1c701a81bbf7562d5c2d7a12ce4dab8df81179b0`, tree
+`f627738d29428907427f6072b87bd4fe05adf5c8`) from the verified
+`release-draft` staging artifact without rebuild or asset substitution:
+https://github.com/ttbc-dev/ruby-mcp/releases/tag/v0.1.0. The repository
+version constant `RubyMCP::VERSION` is `0.1.0`, and asset names and
+`serverInfo.version` follow it. Final published asset sizes/SHA256
+identities and post-release verification evidence are recorded in
+[docs/results/2026-12-29-m4-g-release-publication.md](docs/results/2026-12-29-m4-g-release-publication.md).
 
 ### Added
 

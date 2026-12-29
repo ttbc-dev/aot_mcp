@@ -15,9 +15,9 @@ contract ([m4-release-contract.md](m4-release-contract.md), issue #67);
 maintainer-approved public-visibility remediation (13-file dual-license
 grant, B1–B8 dispositions, retained CI log/artifact scan, webhook
 disposition, local restricted evidence storage); #71 and #72 are
-implemented/closed; #73 remains open for pre-release verification,
-candidate freeze and explicit approval, and the repository stays private
-while preparing.
+implemented/closed; #73 completed with Gate 1/Gate 2 maintainer approvals,
+the repository public transition, and the `v0.1.0` release published on
+2026-12-29 at tag `v0.1.0` / source commit `1c701a8`.
 Issue #30, required to close with reconciled evidence or an explicit
 maintainer-approved hand-off before M2 activation, closed on
 2026-12-21.
@@ -292,8 +292,25 @@ and the two maintainer gates. Evidence:
 [results/2026-12-29-m4-g-release-preparation.md](results/2026-12-29-m4-g-release-preparation.md).
 Release scope/claims map to issues with prerequisites and hard blockers (missing license/rights, unsafe history, unverified
 asset/platform or unresolved required M3 condition prevents release).
-The repository remains private; M4 preparation does not authorize
-publication.
+The repository is now public following the approved Gate 1/Gate 2
+execution and `v0.1.0` publication (final evidence status below).
+Evidence status (2026-12-29, #73 Gate 2 execution and publication):
+maintainer Gate 1 approval changed the repository to public and
+verified the protected `release` environment (`shimpeiws` required
+reviewer, `prevent_self_review:false`, `can_admins_bypass:false`,
+`main`-only branch policy, wait timer 0, no environment secrets) plus
+GitHub private vulnerability reporting; maintainer Gate 2 approval
+named the actual `release-draft` run `52510912383` / staging artifact
+`18143735773` and all 14 asset digests. Tag `v0.1.0` was created at
+`1c701a81bbf7562d5c2d7a12ce4dab8df81179b0`; `publish-draft` created
+and the approved draft was published on 2026-12-29T12:21:16Z as
+https://github.com/ttbc-dev/ruby-mcp/releases/tag/v0.1.0 without rebuild,
+substitution or retagging. Post-release anonymous access, tag target,
+14-asset SHA256 re-download, macOS arm64 and Linux x86-64 native archive
+execution, CRuby 3.4.13/4.0.10 public quickstarts, docs/license links and
+GitHub-hosted CI all passed; see
+[results/2026-12-29-m4-g-release-publication.md](results/2026-12-29-m4-g-release-publication.md). No external package registry
+was published.
 
 Done when: the repository is public with a tagged release and a
 consumable package/entry point, **and** CI runs on standard
