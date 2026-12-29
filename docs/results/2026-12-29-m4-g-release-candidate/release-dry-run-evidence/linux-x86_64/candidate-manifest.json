@@ -1,0 +1,28 @@
+{
+  "schema": "ruby-mcp-dist-manifest/1",
+  "kind": "candidate",
+  "recorded_at": "2026-12-29T08:40:40Z",
+  "platform": {
+    "system": "Linux",
+    "machine": "x86_64"
+  },
+  "version": "0.1.0",
+  "pins": {
+    "spinel_ref": "master-22e95820",
+    "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+    "cruby_development": "4.0.10",
+    "cruby_minimum_series": "3.4.13",
+    "protocol_revision": "2025-11-25"
+  },
+  "build_command": "spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+  "source_git_commit": "1c701a81bbf7562d5c2d7a12ce4dab8df81179b0",
+  "artifact_source_git_commit": "1c701a81bbf7562d5c2d7a12ce4dab8df81179b0",
+  "artifact_source_tree_sha256": "2c9c5d45bc55ed277b0807ca4f521a5d88c4a147855bfa9506647c50ae500f58",
+  "artifact": {
+    "tarball": "mcp-example-server-0.1.0-linux-x86_64.tar.gz",
+    "tarball_sha256": "5ec28e640f38c6cf80431ee1b3ce291b6336f60c1bb62ca330aa2192d92738fe",
+    "tarball_bytes": 1495425,
+    "binary_sha256": "ecf7298b9c418355911ecf54b85975fb2b79e959341176fe6f6711699ce9603e",
+    "binary_bytes": 3725224
+  }
+}

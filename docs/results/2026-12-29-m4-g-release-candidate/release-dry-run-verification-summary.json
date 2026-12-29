@@ -1,0 +1,104 @@
+{
+  "schema": "ruby-mcp-release-dry-run-verification-summary/1",
+  "run_id": 52481516444,
+  "mode": "dry-run",
+  "source_git_commit": "1c701a81bbf7562d5c2d7a12ce4dab8df81179b0",
+  "version": "0.1.0",
+  "tag": "v0.1.0",
+  "source_tree_sha256": "2c9c5d45bc55ed277b0807ca4f521a5d88c4a147855bfa9506647c50ae500f58",
+  "targets": {
+    "darwin-arm64": {
+      "verification_checks": [
+        {
+          "name": "build-manifest",
+          "status": "PASS"
+        },
+        {
+          "name": "inspect",
+          "status": "PASS"
+        },
+        {
+          "name": "clean-smoke",
+          "status": "PASS"
+        },
+        {
+          "name": "cruby-source",
+          "status": "PASS"
+        },
+        {
+          "name": "clean-runtime",
+          "status": "PASS"
+        },
+        {
+          "name": "wire-parity",
+          "status": "PASS"
+        },
+        {
+          "name": "measurement",
+          "status": "PASS"
+        }
+      ],
+      "native_verdict": "PASS",
+      "native_entries_discovered": 21,
+      "native_cases": 21,
+      "native_failures": [
+
+      ],
+      "aggregate_verdict": "PASS",
+      "aggregate_checks_passed": 62,
+      "aggregate_required_inventory": 62
+    },
+    "linux-x86_64": {
+      "verification_checks": [
+        {
+          "name": "build-manifest",
+          "status": "PASS"
+        },
+        {
+          "name": "inspect",
+          "status": "PASS"
+        },
+        {
+          "name": "clean-smoke",
+          "status": "PASS"
+        },
+        {
+          "name": "cruby-source",
+          "status": "PASS"
+        },
+        {
+          "name": "clean-runtime",
+          "status": "PASS"
+        },
+        {
+          "name": "wire-parity",
+          "status": "PASS"
+        },
+        {
+          "name": "measurement",
+          "status": "PASS"
+        }
+      ],
+      "native_verdict": "PASS",
+      "native_entries_discovered": 21,
+      "native_cases": 21,
+      "native_failures": [
+
+      ],
+      "aggregate_verdict": "PASS",
+      "aggregate_checks_passed": 62,
+      "aggregate_required_inventory": 62
+    }
+  },
+  "readiness": {
+    "status": "PASS",
+    "verdict": "PASS",
+    "source_git_commit": "1c701a81bbf7562d5c2d7a12ce4dab8df81179b0",
+    "source_tree_sha256": "2c9c5d45bc55ed277b0807ca4f521a5d88c4a147855bfa9506647c50ae500f58",
+    "version": "0.1.0",
+    "required_targets": [
+      "darwin-arm64",
+      "linux-x86_64"
+    ]
+  }
+}

@@ -1,0 +1,526 @@
+{
+  "schema": "public-surface-audit/2",
+  "scope": {
+    "root": ".",
+    "categories": [
+      "secret_token",
+      "secret_auth_header",
+      "secret_private_key",
+      "secret_credential_assignment",
+      "local_home_path",
+      "personal_email",
+      "internal_spike_repo_ref",
+      "private_org_repo_ref",
+      "private_ci_vendor_ref"
+    ]
+  },
+  "working_tree": {
+    "tracked_files": 0,
+    "text_files_scanned": 0,
+    "categories": {
+      "secret_token": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      },
+      "secret_auth_header": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      },
+      "secret_private_key": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      },
+      "secret_credential_assignment": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      },
+      "local_home_path": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      },
+      "personal_email": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      },
+      "internal_spike_repo_ref": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      },
+      "private_org_repo_ref": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      },
+      "private_ci_vendor_ref": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      }
+    },
+    "urls_allowed_host_count": 0,
+    "urls_accepted_historical_vendor_count": 0,
+    "accepted_historical_vendor_url": {
+      "files": 0,
+      "hits": 0,
+      "paths": {
+      }
+    },
+    "non_public_url": {
+      "files": 0,
+      "hits": 0,
+      "paths": {
+      }
+    }
+  },
+  "history": {
+    "commits": 1,
+    "total_objects": 2,
+    "total_blobs": 0,
+    "reachable_blobs": 0,
+    "unreachable_blobs": 0,
+    "oversized_blobs_skipped": 0,
+    "categories": {
+      "secret_token": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      },
+      "secret_auth_header": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      },
+      "secret_private_key": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      },
+      "secret_credential_assignment": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      },
+      "local_home_path": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      },
+      "personal_email": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      },
+      "internal_spike_repo_ref": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      },
+      "private_org_repo_ref": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      },
+      "private_ci_vendor_ref": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      }
+    },
+    "accepted_historical_vendor_url": {
+      "files": 0,
+      "hits": 0,
+      "paths": {
+      }
+    },
+    "non_public_url": {
+      "files": 0,
+      "hits": 0,
+      "paths": {
+      }
+    },
+    "unreachable_object_category_hits": {
+    }
+  },
+  "git_metadata": {
+    "commits": 1,
+    "personal_email_commits": 0,
+    "noreply_email_commits": 0,
+    "commit_message_categories": {
+      "accepted_historical_vendor_url": {
+        "commits": 0,
+        "hits": 0
+      },
+      "non_public_url": {
+        "commits": 0,
+        "hits": 0
+      }
+    }
+  },
+  "paths_and_refs": {
+    "tracked_files": 0,
+    "unique_paths_ever_in_reachable_history": 0,
+    "sensitive_path_findings": [
+
+    ],
+    "tracked_archives_or_binaries": [
+
+    ],
+    "submodule_gitlinks": [
+
+    ],
+    "has_gitmodules": false,
+    "has_gitattributes": false,
+    "lfs_filter_attributes": false,
+    "local_branch_count": 1,
+    "remote_tracking_ref_count": 0,
+    "tag_refs": [
+
+    ]
+  },
+  "github": {
+    "repository": "ttbc-dev/ruby-mcp",
+    "issues_and_pulls": 102,
+    "pull_requests": 52,
+    "issue_comments": 126,
+    "review_comments": 962,
+    "reviews": 641,
+    "text_items_scanned": 1831,
+    "categories": {
+      "secret_token": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      },
+      "secret_auth_header": {
+        "files": 1,
+        "hits": 2,
+        "paths": {
+          "review_comment:93:5058261337": 2
+        }
+      },
+      "secret_private_key": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      },
+      "secret_credential_assignment": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      },
+      "local_home_path": {
+        "files": 5,
+        "hits": 15,
+        "paths": {
+          "review_comment:95:5064572106": 4,
+          "review_comment:95:5068607857": 4,
+          "review_comment:17:4920926802": 3,
+          "review_comment:85:5043429362": 2,
+          "review_comment:93:5057926485": 2
+        }
+      },
+      "personal_email": {
+        "files": 0,
+        "hits": 0,
+        "paths": {
+        }
+      },
+      "internal_spike_repo_ref": {
+        "files": 2,
+        "hits": 2,
+        "paths": {
+          "issue:1": 1,
+          "pull:20": 1
+        }
+      },
+      "private_org_repo_ref": {
+        "files": 39,
+        "hits": 52,
+        "paths": {
+          "issue_comment:92:8069221863": 9,
+          "issue_comment:81:7981047296": 3,
+          "issue_comment:56:7905818217": 2,
+          "issue_comment:80:7973062637": 2,
+          "issue_comment:84:8014063149": 2,
+          "issue:24": 1,
+          "issue:31": 1,
+          "issue_comment:98:8170025603": 1,
+          "pull:10": 1,
+          "pull:100": 1,
+          "pull:101": 1,
+          "pull:102": 1,
+          "pull:11": 1,
+          "pull:13": 1,
+          "pull:16": 1,
+          "pull:18": 1,
+          "pull:19": 1,
+          "pull:20": 1,
+          "pull:22": 1,
+          "pull:32": 1,
+          "pull:34": 1,
+          "pull:36": 1,
+          "pull:37": 1,
+          "pull:59": 1,
+          "pull:74": 1,
+          "pull:75": 1,
+          "pull:76": 1,
+          "pull:81": 1,
+          "pull:82": 1,
+          "pull:83": 1,
+          "pull:85": 1,
+          "pull:86": 1,
+          "pull:88": 1,
+          "pull:90": 1,
+          "pull:91": 1,
+          "pull:93": 1,
+          "pull:95": 1,
+          "pull:97": 1,
+          "pull:99": 1
+        }
+      },
+      "private_ci_vendor_ref": {
+        "files": 41,
+        "hits": 84,
+        "paths": {
+          "issue_comment:92:8069221863": 14,
+          "issue_comment:81:7981047296": 8,
+          "issue_comment:56:7905818217": 7,
+          "issue_comment:80:7973062637": 7,
+          "issue_comment:84:8014063149": 7,
+          "pull:20": 3,
+          "issue:21": 2,
+          "issue:72": 2,
+          "pull:33": 2,
+          "issue_comment:8:7785174045": 1,
+          "pull:10": 1,
+          "pull:100": 1,
+          "pull:101": 1,
+          "pull:102": 1,
+          "pull:11": 1,
+          "pull:13": 1,
+          "pull:16": 1,
+          "pull:17": 1,
+          "pull:18": 1,
+          "pull:19": 1,
+          "pull:22": 1,
+          "pull:32": 1,
+          "pull:34": 1,
+          "pull:36": 1,
+          "pull:37": 1,
+          "pull:59": 1,
+          "pull:74": 1,
+          "pull:75": 1,
+          "pull:76": 1,
+          "pull:81": 1,
+          "pull:82": 1,
+          "pull:83": 1,
+          "pull:85": 1,
+          "pull:86": 1,
+          "pull:88": 1,
+          "pull:90": 1,
+          "pull:91": 1,
+          "pull:93": 1,
+          "pull:95": 1,
+          "pull:97": 1,
+          "pull:99": 1
+        }
+      }
+    },
+    "accepted_historical_vendor_url": {
+      "files": 36,
+      "hits": 64,
+      "paths": {
+        "issue_comment:92:8069221863": 12,
+        "issue_comment:81:7981047296": 6,
+        "issue_comment:56:7905818217": 5,
+        "issue_comment:80:7973062637": 5,
+        "issue_comment:84:8014063149": 5,
+        "pull:10": 1,
+        "pull:100": 1,
+        "pull:101": 1,
+        "pull:102": 1,
+        "pull:11": 1,
+        "pull:13": 1,
+        "pull:16": 1,
+        "pull:18": 1,
+        "pull:19": 1,
+        "pull:20": 1,
+        "pull:22": 1,
+        "pull:32": 1,
+        "pull:34": 1,
+        "pull:36": 1,
+        "pull:37": 1,
+        "pull:59": 1,
+        "pull:74": 1,
+        "pull:75": 1,
+        "pull:76": 1,
+        "pull:81": 1,
+        "pull:82": 1,
+        "pull:83": 1,
+        "pull:85": 1,
+        "pull:86": 1,
+        "pull:88": 1,
+        "pull:90": 1,
+        "pull:91": 1,
+        "pull:93": 1,
+        "pull:95": 1,
+        "pull:97": 1,
+        "pull:99": 1
+      }
+    },
+    "non_public_url": {
+      "files": 0,
+      "hits": 0,
+      "paths": {
+      }
+    },
+    "reviewed_false_positive_hits": {
+      "secret_auth_header": 2
+    },
+    "unresolved_secret_hits": {
+    },
+    "reviewed_false_positives": [
+      {
+        "item": "review_comment:93:5058261337",
+        "category": "secret_auth_header",
+        "hits": 2,
+        "reason": "PR #93 discussion quoting the scanner regex pattern in prose; no credential value present"
+      }
+    ],
+    "releases": 0,
+    "tags": 0,
+    "actions": {
+      "runs": 484,
+      "run_events": {
+        "pull_request": 261,
+        "push": 157,
+        "workflow_dispatch": 66
+      },
+      "run_conclusions": {
+        "cancelled": 22,
+        "failure": 10,
+        "success": 452
+      },
+      "artifacts": 281,
+      "expired_artifacts": 0,
+      "artifact_bytes": 2934815974,
+      "artifact_kinds": {
+        "cross_platform_linux": 129,
+        "cross_platform_macos": 129,
+        "m3_readiness": 21,
+        "other": 2
+      },
+      "caches": 0
+    },
+    "hooks": {
+      "count": 1,
+      "active_count": 1,
+      "events": {
+        "pull_request": 1
+      }
+    },
+    "settings": {
+      "visibility": "private",
+      "default_branch": "main",
+      "has_wiki": false,
+      "has_pages": false,
+      "has_discussions": false,
+      "has_issues": true,
+      "has_projects": true,
+      "allow_forking": false,
+      "delete_branch_on_merge": false,
+      "web_commit_signoff_required": false,
+      "archived": false
+    },
+    "security_posture": {
+      "branch_protection": "unavailable_or_not_configured",
+      "vulnerability_alerts": "disabled_or_unavailable",
+      "automated_security_fixes": "disabled_or_unavailable",
+      "secret_scanning_alerts": "disabled_or_unavailable",
+      "code_scanning_alerts": "disabled_or_unavailable"
+    },
+    "actions_permissions": {
+      "enabled": true,
+      "allowed_actions": "all",
+      "sha_pinning_required": false
+    },
+    "workflow_permissions": {
+      "default_workflow_permissions": "read",
+      "can_approve_pull_request_reviews": false
+    },
+    "artifact_and_log_retention_days": 90,
+    "actions_secrets_count": 0,
+    "environments_count": 0,
+    "deploy_keys_count": 0,
+    "collaborators_count": 1
+  },
+  "metadata_dispositions": {
+    "github:accepted_historical_vendor_url": {
+      "status": "ACCEPTED",
+      "files": 36,
+      "hits": 64,
+      "rationale": "issue #98 B1/B3/B5: non-sensitive historical vendor/runner dashboard references accepted"
+    },
+    "github:internal_spike_repo_ref": {
+      "status": "ACCEPTED",
+      "files": 2,
+      "hits": 2,
+      "rationale": "issue #98 B1/B3/B5: non-sensitive historical TTBC-private repository references accepted; provenance preserved"
+    },
+    "github:local_home_path": {
+      "status": "ACCEPTED",
+      "files": 5,
+      "hits": 15,
+      "rationale": "issue #98 B1/B3/B7: ordinary local filesystem paths in historical evidence and synthetic fixtures accepted as non-sensitive metadata"
+    },
+    "github:private_ci_vendor_ref": {
+      "status": "ACCEPTED",
+      "files": 41,
+      "hits": 84,
+      "rationale": "issue #98 B1/B3/B5: historical vendor/runner references accepted; active workflows use standard GitHub-hosted runners"
+    },
+    "github:private_org_repo_ref": {
+      "status": "ACCEPTED",
+      "files": 39,
+      "hits": 52,
+      "rationale": "issue #98 B1/B3/B5: non-sensitive historical internal repository references accepted; provenance preserved"
+    },
+    "github:secret_auth_header:review_comment:93:5058261337": {
+      "status": "REVIEWED_FALSE_POSITIVE",
+      "files": 1,
+      "hits": 2,
+      "rationale": "PR #93 discussion quoting the scanner regex pattern in prose; no credential value present"
+    }
+  },
+  "security_findings": [
+
+  ]
+}

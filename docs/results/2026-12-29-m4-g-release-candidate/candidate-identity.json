@@ -1,0 +1,53 @@
+{
+  "schema": "ruby-mcp-release-candidate-identity/1",
+  "recorded_at": "2026-12-29",
+  "version": "0.1.0",
+  "proposed_tag": "v0.1.0",
+  "source_git_commit": "1c701a81bbf7562d5c2d7a12ce4dab8df81179b0",
+  "source_git_tree": "f627738d29428907427f6072b87bd4fe05adf5c8",
+  "source_tree_sha256": "2c9c5d45bc55ed277b0807ca4f521a5d88c4a147855bfa9506647c50ae500f58",
+  "version_source": "lib/ruby_mcp/version.rb RubyMCP::VERSION",
+  "license": "MIT OR Apache-2.0 (Copyright (c) 2026 TTBC)",
+  "protocol_revision": "2025-11-25",
+  "pins": {
+    "spinel_ref": "master-22e95820",
+    "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+    "cruby_development": "4.0.10",
+    "cruby_supported_series": [
+      "3.4.13",
+      "4.0.10"
+    ],
+    "frozen_string_oracle": "4.0.10",
+    "ruby_sdk_commit": "87cb94cc67996bfe15186984e58a128848b20f11",
+    "mcp_inspector_version": "2.13.0"
+  },
+  "release_input_sha256": {
+    "lib/ruby_mcp/version.rb": "70e6097f095e28ff68f17a0faa7d975f5d6a2fdf9448bc8b5b6dfcd572b71bfd",
+    "docs/pins/toolchain.json": "9ad81ee09ce5ad3a21e26b82573b74114fc141a8731e9157bc19a306e1050eac",
+    "docs/release-notes/v0.1.0.md": "6efd38bfd4fe425d4df527c9e672a6425a1b9c99d5d3ab704c4a197d41dde5bd",
+    "docs/m4-release-contract.md": "e2f4c5df29a54b5b5066d4f88d3ba70abc2aba4d4b0eaf64f4351eeec8e89575",
+    "docs/m4-release-checklist.md": "af3baabf2cc4024d2eacea9b48eee3d874a1cce421aaed0125527fe4da565bca",
+    "README.md": "8c9247bd6ca7f3661159caf3d19f77b6c3027335c955fde0b0a1706464ebdf47",
+    "CHANGELOG.md": "d54b5e9dce9335ecee19c49de5feda09424be3f864a416e23ef59a390802d21a",
+    "LICENSE-MIT": "dca28a81932125e1cba031e716e84385aa4b8184cb25b646140432def392f8df",
+    "LICENSE-APACHE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "NOTICE": "886274febc96ff218025dfdd3167d9d4b40275f9884a7c2443d9a162bec3138e",
+    "THIRD_PARTY.md": "d056a37d39de85be83693a1ddeb9fb9ec0bf1e94eee9367da89de6e4ca6b59b1",
+    ".github/workflows/release.yml": "ef3e68b9e844e5065c9465fe6aff0e8870b05831f4436edc5f60dcbafff25411"
+  },
+  "planned_archives": [
+    "mcp-example-server-0.1.0-darwin-arm64.tar.gz",
+    "mcp-example-server-0.1.0-linux-x86_64.tar.gz"
+  ],
+  "repository_state_at_record": {
+    "visibility": "private",
+    "tags": [
+
+    ],
+    "releases": [
+
+    ],
+    "release_environment": "absent (GitHub Free private repository)",
+    "release_draft_execution": "prohibited while private"
+  }
+}

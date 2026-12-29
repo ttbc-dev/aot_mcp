@@ -1,0 +1,50 @@
+{
+  "kinds": {
+    "artifacts": {
+      "bytes": 332801504,
+      "capped": 0,
+      "categories": {
+        "local_home_path": 19413
+      },
+      "errors": 0,
+      "files": 994,
+      "hosts": {
+        "accepted_vendor": 0,
+        "non_public": 0,
+        "public": 231
+      },
+      "items": 12,
+      "nested": 20,
+      "ok": 12
+    },
+    "runs": {
+      "bytes": 4627320,
+      "capped": 0,
+      "categories": {
+        "local_home_path": 3181
+      },
+      "errors": 0,
+      "files": 313,
+      "hosts": {
+        "accepted_vendor": 0,
+        "non_public": 95,
+        "public": 803
+      },
+      "items": 14,
+      "nested": 14,
+      "ok": 14
+    }
+  },
+  "schema": "ci-retained-delta-scan/1",
+  "snapshot_cutoff_utc": "2026-12-28T23:12:00Z",
+  "review": {
+    "reviewed_non_sensitive_host_classes": [
+      "github.blog",
+      "productionresultssa11.blob.core.windows.net",
+      "productionresultssa13.blob.core.windows.net",
+      "productionresultssa31.blob.core.windows.net"
+    ],
+    "unknown_non_public_host_classes": 0,
+    "note": "All non-public URL host hits in the delta are public GitHub infrastructure classes accepted under the #98 policy; detailed paths/hosts are not recorded in tracked evidence."
+  }
+}

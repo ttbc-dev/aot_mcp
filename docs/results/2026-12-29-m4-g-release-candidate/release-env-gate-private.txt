@@ -1,0 +1,1 @@
+release-environment-gate: FAIL - repository ttbc-dev/ruby-mcp is private (must be public before release-draft)

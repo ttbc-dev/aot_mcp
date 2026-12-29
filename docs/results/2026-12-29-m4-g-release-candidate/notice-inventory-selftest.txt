@@ -1,0 +1,41 @@
+  ok   source fixture passes — notice-inventory: PASS (source)
+  ok   source negative control: missing LICENSE-MIT
+  ok   source negative control: mutated mruby license text
+  ok   source negative control: missing NOTICE mruby attribution
+  ok   source negative control: stale ALL RIGHTS RESERVED in NOTICE
+  ok   source negative control: README missing either-license wording
+  ok   source negative control: CONTRIBUTING missing inbound license
+  ok   source negative control: provenance audit missing sp_json.c
+  ok   source negative control: provenance audit misclassifies upstream license texts
+  ok   source negative control: unexpected license file
+  ok   source negative control: required license path is a directory
+  ok   source negative control: symlinked project LICENSE-MIT
+  ok   source negative control: required license path is a dangling symlink
+  ok   source negative control: truncated project LICENSE-MIT
+  ok   source negative control: stripped project LICENSE-APACHE
+  ok   source negative control: pins missing embedded mruby revision
+  ok   source negative control: pins wrong mruby license digest
+  ok   source negative control: pins wrong ruby_json license digest
+  ok   source negative control: licensing doc overclaims unpinned harness entries
+  ok   source negative control: NOTICE overclaims spike-derived license scope
+  ok   source negative control: release contract stale implementation wording
+  ok   source negative control: marker-preserving NOTICE text drift
+  ok   source negative control: marker-preserving THIRD_PARTY text drift
+  ok   source negative control: marker-preserving README.md drift
+  ok   source negative control: marker-preserving provenance drift
+  ok   source negative control: marker-preserving licensing drift
+  ok   source negative control: stale roadmap license blocker wording
+  ok   source negative control: THIRD_PARTY dangling doc reference
+  ok   source negative control: THIRD_PARTY private-reference leak
+  ok   package fixture passes — notice-inventory: PASS (package)
+  ok   package negative control: missing README.txt
+  ok   package negative control: README missing either-license wording
+  ok   package negative control: README stale all-rights-reserved
+  ok   package negative control: README marker-preserving drift
+  ok   package negative control: README dangling doc reference
+  ok   package negative control: missing BSDL
+  ok   package negative control: mutated NOTICE
+  ok   package negative control: marker-preserving NOTICE drift
+  ok   package negative control: marker-preserving THIRD_PARTY drift
+  ok   package negative control: private-reference leak
+notice-inventory self-test: 40 ok / 0 bad

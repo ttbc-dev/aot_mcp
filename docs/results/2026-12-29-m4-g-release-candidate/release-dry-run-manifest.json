@@ -1,0 +1,169 @@
+{
+  "schema": "ruby-mcp-release-manifest/1",
+  "kind": "release-staging",
+  "mode": "dry-run",
+  "version": "0.1.0",
+  "tag": "v0.1.0",
+  "source_git_commit": "1c701a81bbf7562d5c2d7a12ce4dab8df81179b0",
+  "source_tree_sha256": "2c9c5d45bc55ed277b0807ca4f521a5d88c4a147855bfa9506647c50ae500f58",
+  "pins": {
+    "spinel_ref": "master-22e95820",
+    "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+    "cruby_development": "4.0.10",
+    "cruby_minimum_series": "3.4.13",
+    "protocol_revision": "2025-11-25"
+  },
+  "required_targets": [
+    "darwin-arm64",
+    "linux-x86_64"
+  ],
+  "targets": {
+    "darwin-arm64": {
+      "platform": {
+        "system": "Darwin",
+        "machine": "arm64"
+      },
+      "artifact": {
+        "name": "mcp-example-server-0.1.0-darwin-arm64.tar.gz",
+        "sha256": "b6643747d7d36da71be03624007d1782666ebd0a829195565a6d4365b7e242dc",
+        "bytes": 1151161,
+        "binary_sha256": "90fd208dd9d39f5437d8283b6cc26dd5d2b9ad85db351c97d6d331461a19a5ab",
+        "binary_bytes": 2707824
+      },
+      "build_command": "spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+      "candidate_manifest_sha256": "6cbaac44572dc5fff46a2b7bd66951f201e973e5d6b7c6cc77e31059b8cce808",
+      "verification_manifest_sha256": "2d8d760a8e2fa468a018e686da4860ec3787cf88509b06be0feb70e9bda12deb",
+      "aggregate_sha256": "2e6329d079bae0ac079e80482c106b280d798328b9ec0d819e1bdc505cbe94e5",
+      "native_report_sha256": "b9f5788c0925da91aebb8e4849f0fefa7eafe80915878f14fa40505964c3b100"
+    },
+    "linux-x86_64": {
+      "platform": {
+        "system": "Linux",
+        "machine": "x86_64"
+      },
+      "artifact": {
+        "name": "mcp-example-server-0.1.0-linux-x86_64.tar.gz",
+        "sha256": "5ec28e640f38c6cf80431ee1b3ce291b6336f60c1bb62ca330aa2192d92738fe",
+        "bytes": 1495425,
+        "binary_sha256": "ecf7298b9c418355911ecf54b85975fb2b79e959341176fe6f6711699ce9603e",
+        "binary_bytes": 3725224
+      },
+      "build_command": "spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+      "candidate_manifest_sha256": "7900da225a5c5b79c3894a24d0b7be3381597828c55f1aa2fdee387afaf2d9fd",
+      "verification_manifest_sha256": "1997e36716b9317e5ac3176c719a29a7502fef7fbbc8b0131dcebe4604f42ae7",
+      "aggregate_sha256": "b7b0b1b9afc6850d1ae65884af60b1c5e93267c55d1a17dda8641c733e0bc1ec",
+      "native_report_sha256": "c6e0ebf1ae5a032dfb31fbc0ac5920cddd2d3232f7d681bd6758ac8d0d8818bc"
+    }
+  },
+  "readiness": {
+    "name": "evidence/m3-readiness-report.json",
+    "sha256": "5595746dace9d58c9b6cbd2f8c667e8658c933d02b3277503513a304aa776f65",
+    "bytes": 4947
+  },
+  "inventory": {
+    "name": "evidence/evidence-inventory.json",
+    "sha256": "387e8d00e45d844352424965eb06329b3d0073298213b4ee36ac6d1e4ab2281a",
+    "bytes": 5373
+  },
+  "assets": [
+    {
+      "name": "LICENSE-APACHE",
+      "source_path": "LICENSE-APACHE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "kind": "notice"
+    },
+    {
+      "name": "LICENSE-MIT",
+      "source_path": "LICENSE-MIT",
+      "sha256": "dca28a81932125e1cba031e716e84385aa4b8184cb25b646140432def392f8df",
+      "bytes": 1061,
+      "kind": "notice"
+    },
+    {
+      "name": "NOTICE",
+      "source_path": "NOTICE",
+      "sha256": "886274febc96ff218025dfdd3167d9d4b40275f9884a7c2443d9a162bec3138e",
+      "bytes": 4390,
+      "kind": "notice"
+    },
+    {
+      "name": "RELEASE_NOTES.md",
+      "source_path": "docs/release-notes/v0.1.0.md",
+      "sha256": "6efd38bfd4fe425d4df527c9e672a6425a1b9c99d5d3ab704c4a197d41dde5bd",
+      "bytes": 8462,
+      "kind": "release-notes"
+    },
+    {
+      "name": "THIRD_PARTY.md",
+      "source_path": "THIRD_PARTY.md",
+      "sha256": "d056a37d39de85be83693a1ddeb9fb9ec0bf1e94eee9367da89de6e4ca6b59b1",
+      "bytes": 11281,
+      "kind": "notice"
+    },
+    {
+      "name": "mcp-example-server-0.1.0-darwin-arm64.tar.gz",
+      "sha256": "b6643747d7d36da71be03624007d1782666ebd0a829195565a6d4365b7e242dc",
+      "bytes": 1151161,
+      "kind": "archive"
+    },
+    {
+      "name": "mcp-example-server-0.1.0-linux-x86_64.tar.gz",
+      "sha256": "5ec28e640f38c6cf80431ee1b3ce291b6336f60c1bb62ca330aa2192d92738fe",
+      "bytes": 1495425,
+      "kind": "archive"
+    },
+    {
+      "name": "mruby-MIT.txt",
+      "source_path": "licenses/mruby-MIT.txt",
+      "sha256": "07dc3c033f3f0ee600f76ac52211a04cbb67e722f8da44767687e86151586170",
+      "bytes": 1061,
+      "kind": "notice"
+    },
+    {
+      "name": "ruby-json-BSDL.txt",
+      "source_path": "licenses/ruby-json-BSDL.txt",
+      "sha256": "36a9a6e7347214bbba599a412617204e65bff065dcbe5c46f5cb454c80de9eb0",
+      "bytes": 1291,
+      "kind": "notice"
+    },
+    {
+      "name": "ruby-json-COPYING.txt",
+      "source_path": "licenses/ruby-json-COPYING.txt",
+      "sha256": "f5eb1b2956d5f7a67b2e5722a3749bc2fe86f9c580f2e3f5a08519cf073b5864",
+      "bytes": 2502,
+      "kind": "notice"
+    },
+    {
+      "name": "ruby-json-LEGAL.txt",
+      "source_path": "licenses/ruby-json-LEGAL.txt",
+      "sha256": "e888ee7fedf28a18fa722ab3fb698c4fe722b92fcbfe3d21fb338446c8edfcc7",
+      "bytes": 707,
+      "kind": "notice"
+    },
+    {
+      "name": "spinel-MIT.txt",
+      "source_path": "licenses/spinel-MIT.txt",
+      "sha256": "a5584a3689ec35004d1f33c8bc13d0495c36541bb42acae922532c3841b59f86",
+      "bytes": 1081,
+      "kind": "notice"
+    }
+  ],
+  "release_notes": {
+    "name": "RELEASE_NOTES.md",
+    "source_path": "docs/release-notes/v0.1.0.md",
+    "sha256": "6efd38bfd4fe425d4df527c9e672a6425a1b9c99d5d3ab704c4a197d41dde5bd",
+    "bytes": 8462
+  },
+  "approved_notices": [
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
+    "NOTICE",
+    "THIRD_PARTY.md",
+    "mruby-MIT.txt",
+    "ruby-json-BSDL.txt",
+    "ruby-json-COPYING.txt",
+    "ruby-json-LEGAL.txt",
+    "spinel-MIT.txt"
+  ]
+}

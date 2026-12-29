@@ -1,0 +1,28 @@
+{
+  "schema": "ruby-mcp-dist-manifest/1",
+  "kind": "candidate",
+  "recorded_at": "2026-12-29T08:28:28Z",
+  "platform": {
+    "system": "Darwin",
+    "machine": "arm64"
+  },
+  "version": "0.1.0",
+  "pins": {
+    "spinel_ref": "master-22e95820",
+    "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+    "cruby_development": "4.0.10",
+    "cruby_minimum_series": "3.4.13",
+    "protocol_revision": "2025-11-25"
+  },
+  "build_command": "spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server",
+  "source_git_commit": "1c701a81bbf7562d5c2d7a12ce4dab8df81179b0",
+  "artifact_source_git_commit": "1c701a81bbf7562d5c2d7a12ce4dab8df81179b0",
+  "artifact_source_tree_sha256": "2c9c5d45bc55ed277b0807ca4f521a5d88c4a147855bfa9506647c50ae500f58",
+  "artifact": {
+    "tarball": "mcp-example-server-0.1.0-darwin-arm64.tar.gz",
+    "tarball_sha256": "b6643747d7d36da71be03624007d1782666ebd0a829195565a6d4365b7e242dc",
+    "tarball_bytes": 1151161,
+    "binary_sha256": "90fd208dd9d39f5437d8283b6cc26dd5d2b9ad85db351c97d6d331461a19a5ab",
+    "binary_bytes": 2707824
+  }
+}
