@@ -114,6 +114,7 @@ end
 HEAD_COMMIT = run_cmd({}, "git", "-C", ROOT, "rev-parse", "HEAD")[0].strip
 EXPECTED_TARBALL_BASE = File.basename(run_cmd({}, File.join(ROOT, "tools/dist_name.sh"))[0].strip)
 PKG_NAME = EXPECTED_TARBALL_BASE.sub(/\.tar\.gz\z/, "")
+EXPECTED_VERSION = EXPECTED_TARBALL_BASE[/\Amcp-example-server-(.+)-[a-z0-9]+-[a-z0-9_]+\.tar\.gz\z/, 1]
 SESSION_BYTES = File.binread(File.join(ROOT, "examples/stdio_server/session.jsonl"))
 TRANSCRIPT = begin
   out, err, st = run_cmd({}, RUBY_BIN, File.join(ROOT, "examples/stdio_server.rb"),
@@ -150,7 +151,7 @@ def fabricate_package(base_dir, binary_src, missing_binary: false, cruby_body: n
   FileUtils.chmod(0o755, File.join(pkg, "bin/mcp-example-server")) unless missing_binary
   File.write(File.join(pkg, "lib/ruby_mcp.rb"), "# stub\n")
   File.write(File.join(pkg, "lib/ruby_mcp/version.rb"),
-             "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
+             "module RubyMCP\n  VERSION = \"#{EXPECTED_VERSION}\"\nend\n")
   File.write(File.join(pkg, "examples/session.jsonl"), SESSION_BYTES)
   FileUtils.cp(File.join(ROOT, "README.dist.txt"), File.join(pkg, "README.txt"))
   copy_legal_files(pkg)
@@ -166,7 +167,7 @@ def fabricate_package(base_dir, binary_src, missing_binary: false, cruby_body: n
     "schema" => "ruby-mcp-dist-manifest/1",
     "kind" => "build",
     "recorded_at" => "2026-12-22T00:00:00Z",
-    "artifact" => {"name" => PKG_NAME, "version" => "0.0.0",
+    "artifact" => {"name" => PKG_NAME, "version" => EXPECTED_VERSION,
                    "version_source" => "lib/ruby_mcp/version.rb RubyMCP::VERSION"},
     "source" => {"git_commit" => HEAD_COMMIT, "tree_clean" => true,
                  "server_source" => "examples/stdio_server.rb",
@@ -207,7 +208,7 @@ def candidate_doc(pkg, tarball)
     "recorded_at" => "2026-12-22T00:00:00Z",
     "platform" => {"system" => run_cmd({}, "uname", "-s")[0].strip,
                    "machine" => run_cmd({}, "uname", "-m")[0].strip},
-    "version" => "0.0.0",
+    "version" => EXPECTED_VERSION,
     "pins" => pins,
     "source_git_commit" => HEAD_COMMIT,
     "artifact_source_git_commit" => HEAD_COMMIT,

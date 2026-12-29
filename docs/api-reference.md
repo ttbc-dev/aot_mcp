@@ -17,10 +17,10 @@ and has no stability guarantee — even when Ruby leaves it visible or
 callable. Internal methods may be removed or changed without a release
 note entry.
 
-`RubyMCP::VERSION` is currently `0.0.0` in the repository and is updated
-to the approved release version by M4-G (#73) before the release
-candidate is frozen. The value is not a stability guarantee of this
-reference; the reference revision (`v0.1`) is.
+`RubyMCP::VERSION` is `0.1.0` for the v0.1.0 release preparation and is
+updated before each release candidate freeze. The value is not a
+stability guarantee of this reference; the reference revision (`v0.1`)
+is.
 
 ## Compatibility policy
 

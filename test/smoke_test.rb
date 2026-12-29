@@ -13,7 +13,7 @@ def assert(condition, label)
   raise "assertion failed: #{label}" unless condition
 end
 
-assert(RubyMCP::VERSION == "0.0.0", "version constant")
+assert(RubyMCP::VERSION == "0.1.0", "version constant")
 
 frame = { "jsonrpc" => "2.0", "id" => 1, "method" => "initialize",
           "params" => { "protocolVersion" => "2025-11-25" } }

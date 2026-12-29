@@ -867,7 +867,7 @@ def self_test
 end
 
 def main
-  options = { leg: nil, ruby: nil, server: nil, bin: nil, out: nil, version: "0.0.0" }
+  options = { leg: nil, ruby: nil, server: nil, bin: nil, out: nil, version: "0.1.0" }
   OptionParser.new do |opts|
     opts.on("--leg NAME") { |v| options[:leg] = v }
     opts.on("--ruby PATH") { |v| options[:ruby] = v }

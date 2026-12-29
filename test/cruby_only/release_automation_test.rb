@@ -19,6 +19,7 @@ require "fileutils"
 require "json"
 require "open3"
 require "rbconfig"
+require "shellwords"
 require "tmpdir"
 require "yaml"
 require_relative "../../tools/release_build"
@@ -405,6 +406,152 @@ report("workflows with tee'd required gates pin shell: bash (pipefail)",
        workflow_texts.select { |_, text| text.include?("| tee") }
                       .reject { |name, _| workflow_docs.dig(name, "defaults", "run", "shell") == "bash" }
                       .keys.join(", "))
+
+release_preflight_step = Array(release_jobs.dig("preflight", "steps")).find do |step|
+  step.is_a?(Hash) && step["run"].to_s.include?("tools/release_environment_gate.rb")
+end
+release_publish_gate_step = Array(release_jobs.dig("publish-draft", "steps")).find do |step|
+  step.is_a?(Hash) && step["run"].to_s.include?("tools/release_environment_gate.rb")
+end
+gate_step_ok = lambda do |step, conditional:|
+  step.is_a?(Hash) &&
+    (!conditional || step["if"].to_s.include?("inputs.mode == 'release-draft'")) &&
+    step.dig("env", "GH_TOKEN") == "${{ github.token }}" &&
+    step.dig("env", "GITHUB_REPOSITORY") == "${{ github.repository }}" &&
+    step["run"].to_s.include?("--environment release") &&
+    step["run"].to_s.include?("--branch main") &&
+    step["run"].to_s.include?("--reviewer shimpeiws")
+end
+report("release-draft preflight and publish-draft fail closed unless repository is public and release environment protected",
+       gate_step_ok.call(release_preflight_step, conditional: true) &&
+       gate_step_ok.call(release_publish_gate_step, conditional: false) &&
+       release_text.include?("needs: preflight") &&
+       release_text.include?("tools/release_publish.rb"))
+
+# ---------------------------------------------------------------------
+# 1b. Release environment gate negative/positive controls
+# ---------------------------------------------------------------------
+
+puts "== release_environment_gate.rb public/protected environment controls =="
+Dir.mktmpdir("release-env-gate") do |dir|
+  repo_json = File.join(dir, "repo.json")
+  env_json = File.join(dir, "env.json")
+  policies_json = File.join(dir, "policies.json")
+  fake_gh = File.join(dir, "gh")
+  File.write(fake_gh, <<~SH)
+    #!/bin/sh
+    case "$2" in
+      repos/ttbc-dev/fixture) cat #{Shellwords.escape(repo_json)} ;;
+      repos/ttbc-dev/fixture/environments/release) cat #{Shellwords.escape(env_json)} ;;
+      repos/ttbc-dev/fixture/environments/release/deployment-branch-policies) cat #{Shellwords.escape(policies_json)} ;;
+      *) echo "unexpected api path: $2" >&2; exit 1 ;;
+    esac
+  SH
+  File.chmod(0o755, fake_gh)
+  good_repo = { "private" => false, "visibility" => "public" }
+  good_env = {
+    "name" => "release",
+    "can_admins_bypass" => false,
+    "protection_rules" => [
+      {
+        "type" => "required_reviewers",
+        "prevent_self_review" => false,
+        "reviewers" => [{ "type" => "User", "reviewer" => { "login" => "shimpeiws" } }]
+      }
+    ],
+    "deployment_branch_policy" => {
+      "protected_branches" => false, "custom_branch_policies" => true
+    }
+  }
+  good_policies = {
+    "total_count" => 1,
+    "branch_policies" => [{ "id" => 1, "name" => "main", "type" => "branch" }]
+  }
+  write_docs = lambda do |repo_doc: good_repo, env_doc: good_env, policies_doc: good_policies|
+    File.write(repo_json, JSON.pretty_generate(repo_doc))
+    File.write(env_json, JSON.pretty_generate(env_doc))
+    File.write(policies_json, JSON.pretty_generate(policies_doc))
+  end
+  run_gate = lambda do |repository: "ttbc-dev/fixture"|
+    run_tool("tools/release_environment_gate.rb",
+             "--repository", repository, "--gh", fake_gh)
+  end
+  gate_positive = lambda do
+    write_docs.call
+    out, err, st = run_gate.call
+    [st.success? && out.include?("release-environment-gate: PASS"), (err + out).lines.first&.strip]
+  end
+
+  ok, detail = gate_positive.call
+  report("environment gate accepts public repo + protected release environment + main policy",
+         ok, detail)
+
+  env_wait_zero = JSON.parse(JSON.generate(good_env))
+  env_wait_zero["protection_rules"] << { "type" => "wait_timer", "wait_timer" => 0 }
+  write_docs.call(env_doc: env_wait_zero)
+  out, err, st = run_gate.call
+  report("environment gate accepts wait_timer protection rule with value 0",
+         st.success? && out.include?("release-environment-gate: PASS"), (err + out).lines.first&.strip)
+
+  env_wait_nonzero = JSON.parse(JSON.generate(good_env))
+  env_wait_nonzero["protection_rules"] << { "type" => "wait_timer", "wait_timer" => 30 }
+  write_docs.call(env_doc: env_wait_nonzero)
+  _o, err, st = run_gate.call
+  report("environment gate rejects wait_timer protection rule with nonzero value",
+         !st.success? && err.include?("wait_timer"), err.lines.first&.strip)
+
+  write_docs.call(repo_doc: good_repo.merge("private" => true, "visibility" => "private"))
+  _o, err, st = run_gate.call
+  report("environment gate rejects private repository (private-period release-draft prohibition)",
+         !st.success? && err.include?("is private"), err.lines.first&.strip)
+
+  env_no_rules = JSON.parse(JSON.generate(good_env)); env_no_rules["protection_rules"] = []
+  write_docs.call(env_doc: env_no_rules)
+  _o, err, st = run_gate.call
+  report("environment gate rejects environment without protection rules",
+         !st.success? && err.include?("no protection_rules"), err.lines.first&.strip)
+
+  env_bypass = JSON.parse(JSON.generate(good_env)); env_bypass["can_admins_bypass"] = true
+  write_docs.call(env_doc: env_bypass)
+  _o, err, st = run_gate.call
+  report("environment gate rejects admin-bypass environment",
+         !st.success? && err.include?("can_admins_bypass"), err.lines.first&.strip)
+
+  env_wrong_reviewer = JSON.parse(JSON.generate(good_env))
+  env_wrong_reviewer["protection_rules"][0]["reviewers"][0]["reviewer"]["login"] = "other"
+  write_docs.call(env_doc: env_wrong_reviewer)
+  _o, err, st = run_gate.call
+  report("environment gate rejects wrong required reviewer",
+         !st.success? && err.include?("required reviewer"), err.lines.first&.strip)
+
+  env_self_review = JSON.parse(JSON.generate(good_env))
+  env_self_review["protection_rules"][0]["prevent_self_review"] = true
+  write_docs.call(env_doc: env_self_review)
+  _o, err, st = run_gate.call
+  report("environment gate rejects prevent_self_review=true for the sole maintainer",
+         !st.success? && err.include?("prevent_self_review"), err.lines.first&.strip)
+
+  env_branch_policy = JSON.parse(JSON.generate(good_env))
+  env_branch_policy["deployment_branch_policy"] = {
+    "protected_branches" => true, "custom_branch_policies" => false
+  }
+  write_docs.call(env_doc: env_branch_policy)
+  _o, err, st = run_gate.call
+  report("environment gate rejects non-custom/protected deployment branch policy",
+         !st.success? && err.include?("deployment_branch_policy"), err.lines.first&.strip)
+
+  bad_policies = JSON.parse(JSON.generate(good_policies))
+  bad_policies["branch_policies"][0]["name"] = "develop"
+  write_docs.call(policies_doc: bad_policies)
+  _o, err, st = run_gate.call
+  report("environment gate rejects wrong deployment branch policy",
+         !st.success? && err.include?("deployment branch policies"), err.lines.first&.strip)
+
+  write_docs.call
+  _o, err, st = run_gate.call(repository: "ttbc-dev/missing")
+  report("environment gate fails closed when GitHub API access fails",
+         !st.success? && err.include?("gh api"), err.lines.first&.strip)
+end
 
 # ---------------------------------------------------------------------
 # 2. Fixture helpers for release build/promote/publish controls
@@ -2062,8 +2209,21 @@ Dir.mktmpdir("release-automation-test") do |tmp|
          rejected_readiness_evidence && !File.exist?(gh_log))
 
   missing_tag_fx = clone_fixture(base_dir, File.join(tmp, "publish-missing-tag"), base_fx)
-  run_tool("tools/release_promote.rb", *promote_args(missing_tag_fx, mode: "release-draft"))
   git_run(missing_tag_fx[:repo], "tag", "-d", missing_tag_fx[:tag])
+  # The tag may be created after staging completes and before environment
+  # approval: preflight and promote accept an absent tag, while publish
+  # requires the existing matching tag only when publish-draft executes.
+  _o_pre, err_pre, st_pre = run_tool(
+    "tools/release_build.rb", "--validate-only",
+    "--repo", missing_tag_fx[:repo], "--version", missing_tag_fx[:version],
+    "--tag", missing_tag_fx[:tag], "--source-commit", missing_tag_fx[:commit]
+  )
+  _o_prom, err_prom, st_prom = run_tool(
+    "tools/release_promote.rb", *promote_args(missing_tag_fx, mode: "release-draft")
+  )
+  report("preflight and staging accept absent tag (tag creation may follow staging)",
+         st_pre.success? && st_prom.success?,
+         (err_pre + err_prom).lines.first&.strip)
   expect_publish_failure(
     "missing operator-approved tag",
     ["--staging", missing_tag_fx[:staging], "--repo", missing_tag_fx[:repo],
@@ -2074,6 +2234,16 @@ Dir.mktmpdir("release-automation-test") do |tmp|
     env: { "GH_TOKEN" => "fixture" },
     expect_text: "absent"
   )
+  git_run(missing_tag_fx[:repo], "tag", missing_tag_fx[:tag], missing_tag_fx[:commit])
+  _o_post, err_post, st_post = run_tool(
+    "tools/release_publish.rb",
+    "--staging", missing_tag_fx[:staging], "--repo", missing_tag_fx[:repo],
+    "--version", missing_tag_fx[:version], "--tag", missing_tag_fx[:tag],
+    "--source-commit", missing_tag_fx[:commit],
+    "--authorization", ReleasePublish.expected_authorization(missing_tag_fx[:tag], missing_tag_fx[:commit])
+  )
+  report("publish validation accepts tag created at exact commit after staging",
+         st_post.success?, err_post.lines.first&.strip)
   report("failed publish negative controls invoke no gh", !File.exist?(gh_log))
 
   out, err, st = run_tool(

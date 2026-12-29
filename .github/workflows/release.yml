@@ -90,6 +90,17 @@ jobs:
             --version "$RELEASE_VERSION" \
             --tag "$RELEASE_TAG" \
             --source-commit "$RELEASE_SOURCE_COMMIT"
+      - name: Verify release-draft preconditions (public repository + protected release environment)
+        if: ${{ inputs.mode == 'release-draft' }}
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ruby tools/release_environment_gate.rb \
+            --repository "$GITHUB_REPOSITORY" \
+            --environment release \
+            --branch main \
+            --reviewer shimpeiws
 
   build:
     needs: preflight
@@ -527,6 +538,16 @@ jobs:
         with:
           name: release-staging
           path: .tmp/release-staging
+      - name: Re-verify public repository and protected release environment
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ruby tools/release_environment_gate.rb \
+            --repository "$GITHUB_REPOSITORY" \
+            --environment release \
+            --branch main \
+            --reviewer shimpeiws
       - name: Verify staging and create draft release (explicit authorization only)
         env:
           RELEASE_VERSION: ${{ inputs.version }}

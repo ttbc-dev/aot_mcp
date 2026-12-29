@@ -224,6 +224,7 @@ else
     "--empty-path", empty_path,
     "--home", home,
     "--tmpdir", tmpdir,
+    "--version", version,
     "--out", client_json_path
   ]
   client_result = CleanRuntime.run_bounded(
