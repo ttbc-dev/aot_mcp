@@ -2,14 +2,14 @@
   "schema": "ruby-mcp-gate-report/1",
   "kind": "gate",
   "gate": "measurement-observations",
-  "recorded_at": "2026-12-29T21:02:08Z",
+  "recorded_at": "2026-12-29T21:36:01Z",
   "artifact": {
-    "tarball_sha256": "0cebd99e613aed69ada5a8854476cc37e0a1998af610fdf2e89150c2c0542de8",
+    "tarball_sha256": "930f6034fca8a03e084db06b11226ae19aa1752b34ab01204593499f9f5f2d32",
     "binary_sha256": "a5913ca92da0324722e73b676247544d94d019774bba846c2c1bb03ba89d453f"
   },
   "artifact_source_tree_sha256": "86d2d73c4f1f4085d95f149730122b817a83d6f71c2efd5a71b13bc5d0304e80",
-  "artifact_source_git_commit": "39b1dd580ba238515309168bf17ccf628309e39d",
-  "source_git_commit": "39b1dd580ba238515309168bf17ccf628309e39d",
+  "artifact_source_git_commit": "317ecf3e2eaaebf43d44c28694a470df8abd5bd4",
+  "source_git_commit": "317ecf3e2eaaebf43d44c28694a470df8abd5bd4",
   "version": "0.1.0",
   "platform": {
     "system": "Darwin",
@@ -27,18 +27,18 @@
     {
       "name": "measurement-negative-controls",
       "status": "PASS",
-      "verified_tarball_sha256": "0cebd99e613aed69ada5a8854476cc37e0a1998af610fdf2e89150c2c0542de8",
+      "verified_tarball_sha256": "930f6034fca8a03e084db06b11226ae19aa1752b34ab01204593499f9f5f2d32",
       "verified_binary_sha256": "a5913ca92da0324722e73b676247544d94d019774bba846c2c1bb03ba89d453f",
       "verified_source_tree_sha256": "86d2d73c4f1f4085d95f149730122b817a83d6f71c2efd5a71b13bc5d0304e80",
-      "verified_source_git_commit": "39b1dd580ba238515309168bf17ccf628309e39d"
+      "verified_source_git_commit": "317ecf3e2eaaebf43d44c28694a470df8abd5bd4"
     },
     {
       "name": "measurement-run",
       "status": "PASS",
-      "verified_tarball_sha256": "0cebd99e613aed69ada5a8854476cc37e0a1998af610fdf2e89150c2c0542de8",
+      "verified_tarball_sha256": "930f6034fca8a03e084db06b11226ae19aa1752b34ab01204593499f9f5f2d32",
       "verified_binary_sha256": "a5913ca92da0324722e73b676247544d94d019774bba846c2c1bb03ba89d453f",
       "verified_source_tree_sha256": "86d2d73c4f1f4085d95f149730122b817a83d6f71c2efd5a71b13bc5d0304e80",
-      "verified_source_git_commit": "39b1dd580ba238515309168bf17ccf628309e39d"
+      "verified_source_git_commit": "317ecf3e2eaaebf43d44c28694a470df8abd5bd4"
     }
   ]
 }

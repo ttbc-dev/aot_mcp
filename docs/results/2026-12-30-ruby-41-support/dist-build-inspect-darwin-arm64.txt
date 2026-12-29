@@ -3,7 +3,6 @@ examples/stdio_server.rb -> build/bin/mcp-example-server
 dist: build/dist/mcp-example-server-0.1.0-darwin-arm64.tar.gz
 dist: build/dist/mcp-example-server-0.1.0-darwin-arm64.tar.gz ready
 
-dist: build/dist/mcp-example-server-0.1.0-darwin-arm64.tar.gz ready
 == contents (tar -tzf) ==
 mcp-example-server-0.1.0-darwin-arm64/
 mcp-example-server-0.1.0-darwin-arm64/LICENSE-APACHE
@@ -57,7 +56,7 @@ whitelist: ok
 == notice inventory ==
 notice-inventory: PASS (package)
 == sizes ==
-tarball_bytes=1164714
+tarball_bytes=1164736
 binary_bytes=2757712
 extracted_tree_bytes=3048527
 == file type ==

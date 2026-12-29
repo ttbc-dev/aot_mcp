@@ -188,3 +188,11 @@ are marked accordingly.
   platform.
 - A FAIL result is a valid deliverable when it carries the evidence.
 - Every artifact a results doc cites must resolve to a tracked file.
+
+- Current runtime support (2026-12-30, issue #103): primary CRuby
+  development runtime and frozen-string-literal oracle are 4.1.0;
+  supported series are 3.4.x / 4.0.x / 4.1.x (tested 3.4.13 / 4.0.10 /
+  4.1.0). The pinned Spinel compiler (`22e95820`) and its CRuby 4.0.10
+  build host remain unchanged; v0.1.0 tag/release assets and release notes
+  remain immutable. Evidence:
+  [docs/results/2026-12-30-ruby-41-support.md](docs/results/2026-12-30-ruby-41-support.md).

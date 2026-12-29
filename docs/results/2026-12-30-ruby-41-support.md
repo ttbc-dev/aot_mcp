@@ -6,18 +6,26 @@ the matrix below and completed by the push/PR native and scaffold runs.**
 
 Issue: #103 — Support Ruby 4.1 and migrate the primary CRuby development
 runtime. Non-goals observed: the v0.1.0 frozen release/tag/assets,
-`docs/release-notes/v0.1.0.md`, and historical evidence are unchanged;
-the Spinel pin and its CRuby 4.0.10 build host are unchanged; no v0.1.1
-tag/release/publication is performed.
+`docs/release-notes/v0.1.0.md`, historical M3 inventory
+(`docs/results/2026-12-23-m3-readiness/evidence-inventory.json`) and M3/M4
+candidate evidence snapshots are unchanged; the documented living-notice
+digest refresh in `docs/results/2026-12-24-m4-c-licensing*` carries an
+explicit refresh note (same precedent as #71/#98). The Spinel pin and its
+CRuby 4.0.10 build host are unchanged; no v0.1.1 tag/release/publication
+is performed.
 
 ## Reproduction
 
 - Date: 2026-12-30 (local macOS arm64; UTC timestamps in logs).
 - Base: `origin/main` `3ab464ae3876e625a231863fbbc0d09bc7daaab4` (post
-  v0.1.0 publication record). Tested implementation revision:
+  v0.1.0 publication record). Tested product implementation revision:
   `39b1dd580ba238515309168bf17ccf628309e39d` (tree
   `bc813cb40558f7ac018a23e9beb829fd61f8ff21`, pins SHA256
-  `1e2acfde5d2d63345b7977af939ee3cf7d824a6387d338d3a25915d1602aaf9f`).
+  `1e2acfde5d2d63345b7977af939ee3cf7d824a6387d338d3a25915d1602aaf9f`);
+  the local combined distribution-evidence run was rebuilt at docs/evidence
+  commit `317ecf3e2eaaebf43d44c28694a470df8abd5bd4` (same packaged
+  source-tree SHA256
+  `86d2d73c4f1f4085d95f149730122b817a83d6f71c2efd5a71b13bc5d0304e80`).
 - Toolchain pins ([docs/pins/toolchain.json](../pins/toolchain.json)):
   CRuby development pin and semantic oracle `4.1.0`; supported series
   `3.4.13`, `4.0.10`, `4.1.0`; Spinel
@@ -96,13 +104,16 @@ make dist-measure REQUIRE=1
 | Pinned Spinel wire/server/transport tests (darwin-arm64) | 13/13, 9/9, 19/19 each runtime | all PASS | PASS | same |
 | Pinned ruby-sdk real-client smoke (CRuby 4.1.0 + native) | PASS | both PASS, pinned commit | PASS | same |
 | Fresh-checkout native quickstart (darwin-arm64) | both README examples PASS | 2/2 PASS | PASS | [native-quickstart-darwin-arm64.log](2026-12-30-ruby-41-support/native-quickstart-darwin-arm64.log) |
-| Distribution build/inspect (darwin-arm64) | archive built, whitelist/ABI/notice PASS | PASS, 2,757,712-byte binary, minos 26.0 local note | PASS | [dist-build-inspect-darwin-arm64.txt](2026-12-30-ruby-41-support/dist-build-inspect-darwin-arm64.txt) |
-| Distribution `dist-verify` (darwin-arm64) | 4 core checks PASS | PASS | PASS | [dist-verify-darwin-arm64.log](2026-12-30-ruby-41-support/dist-verify-darwin-arm64.log), [manifest](2026-12-30-ruby-41-support/dist-verify-manifest-darwin-arm64.json) |
-| Distribution clean-runtime/ABI/inventory gate (darwin-arm64) | 5/5 checks PASS | PASS, 0 blockers | PASS | [dist-clean-runtime-darwin-arm64.log](2026-12-30-ruby-41-support/dist-clean-runtime-darwin-arm64.log), [gate](2026-12-30-ruby-41-support/dist-clean-runtime-gate-darwin-arm64.json) |
-| Distribution wire parity + real clients (darwin-arm64) | 3.4.13/4.0.10/4.1.0/native legs + SDK/Inspector each PASS | 60/60 checks PASS, parity PASS | PASS | [dist-wire-parity-darwin-arm64.log](2026-12-30-ruby-41-support/dist-wire-parity-darwin-arm64.log), [gate](2026-12-30-ruby-41-support/dist-wire-parity-gate-darwin-arm64.json) |
-| Distribution measurement gate (darwin-arm64) | workloads + negative controls PASS | PASS | PASS | [dist-measure-darwin-arm64.log](2026-12-30-ruby-41-support/dist-measure-darwin-arm64.log), [gate](2026-12-30-ruby-41-support/dist-measure-gate-darwin-arm64.json) |
-| Scaffold CI matrix (3.4.13/4.0.10/4.1.0 × Ubuntu 24.04/macOS 15) | all 6 legs green | pending | NOT RUN | pending |
-| Native CI (pinned Spinel; darwin-arm64 + linux-x86_64, clean-runtime/wire parity/clients/measurement/74-case inventory) | both targets + readiness PASS | pending | NOT RUN | pending |
+| Distribution build/inspect (darwin-arm64, combined candidate at `317ecf3`) | archive built, whitelist/ABI/notice PASS | PASS, binary SHA256 `a5913ca9…` (2,757,712 bytes), tarball `930f6034…` (1,164,736 bytes), minos 26.0 local note | PASS | [dist-build-inspect-darwin-arm64.txt](2026-12-30-ruby-41-support/dist-build-inspect-darwin-arm64.txt) |
+| Distribution `dist-verify` combined with all hooks (darwin-arm64) | 7 verification checks PASS | build-manifest/inspect/clean-smoke/cruby-source/clean-runtime/wire-parity/measurement all PASS | PASS | [dist-verify-darwin-arm64.log](2026-12-30-ruby-41-support/dist-verify-darwin-arm64.log), [manifest](2026-12-30-ruby-41-support/dist-verify-manifest-darwin-arm64.json) |
+| Distribution clean-runtime/ABI/inventory gate (darwin-arm64) | 5/5 checks PASS | PASS, 0 blockers | PASS | [gate](2026-12-30-ruby-41-support/dist-clean-runtime-gate-darwin-arm64.json) |
+| Distribution wire parity + real clients (darwin-arm64) | 3.4.13/4.0.10/4.1.0/native legs + SDK/Inspector each PASS | 60/60 checks PASS, parity PASS | PASS | [gate](2026-12-30-ruby-41-support/dist-wire-parity-gate-darwin-arm64.json) |
+| Distribution measurement gate (darwin-arm64) | workloads + negative controls PASS | PASS | PASS | [gate](2026-12-30-ruby-41-support/dist-measure-gate-darwin-arm64.json) |
+| Distribution evidence join (darwin-arm64) | 74/74 inventory cases PASS | `dist-evidence: PASS (74 case(s) joined...)` | PASS | [aggregate](2026-12-30-ruby-41-support/dist-evidence-aggregate-darwin-arm64.json) |
+| Scaffold PR CI run `52617486836` (3.4.13/4.0.10/4.1.0 × Ubuntu 24.04/macOS 15) | all 6 legs green | Linux x86-64 3.4.13 / 4.0.10 / 4.1.0 PASS; macOS arm64 4.0.10 PASS (3m11s); macOS 3.4.13 / 4.1.0 first attempts cancelled while queued (15m/18m, GitHub-hosted macOS capacity), rerun pending | NOT RUN (pending rerun) | https://github.com/ttbc-dev/ruby-mcp/actions/runs/52617486836 |
+| Native CI run `52617493637` Linux x86-64 leg | pinned Spinel build (4.0.10 build host), 21/21 native tests, quickstart, wire parity 3.4.13/4.0.10/4.1.0/native, real clients, clean-runtime, measurement, 74/74 inventory | PASS — Spinel compiler `spinel unreleased (22e95820) [gcc 13.3.0]`, 21/21 native tests, 60/60 wire-parity checks, 74/74 aggregate join, 0 blockers | PASS | [leg identity](2026-12-30-ruby-41-support/ci-linux-leg-identity.json), [native report](2026-12-30-ruby-41-support/ci-linux-native-test-report.json), [aggregate](2026-12-30-ruby-41-support/ci-linux-evidence-aggregate.json), [verify log](2026-12-30-ruby-41-support/ci-linux-dist-verify.log), run `52617493637` |
+| Native CI run `52617493637` macOS arm64 leg | pinned Spinel build + verification on macOS 15 arm64 | first attempt cancelled while queued (no runner acquired); rerun pending (local macOS arm64 evidence above is PASS) | NOT RUN (CI pending) | https://github.com/ttbc-dev/ruby-mcp/actions/runs/52617493637 |
+| Native CI m3-readiness | both targets joined | skipped because macOS leg was not complete | NOT RUN | same run |
 
 ## Compatibility and maintenance cost
 
@@ -119,7 +130,14 @@ make dist-measure REQUIRE=1
   inventory in this result directory.
 - Living notice digests (`README.md`, `README.dist.txt`,
   `CONTRIBUTING.md`) were refreshed with the documented M4-C evidence
-  refresh note; no license/notice conclusion changed.
+  refresh note; no license/notice conclusion changed. The frozen
+  M3/M4 contract documents remain historical v0.1.0 snapshots; current
+  support policy is recorded in `docs/product-direction.md`,
+  `docs/pins/toolchain.json`, README/CONTRIBUTING and this result.
+- The Spinel build-host mechanism changed from "default setup Ruby" to
+  an explicit `RUBY_40` PATH override with a fail-closed
+  `RUBY_VERSION == "4.0.10"` assertion in both native and release
+  workflows; `release_automation_test.rb` asserts that contract.
 
 ## Bounded conclusion
 

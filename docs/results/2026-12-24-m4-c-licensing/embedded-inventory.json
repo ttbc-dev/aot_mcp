@@ -1,6 +1,6 @@
 {
   "schema": "ruby-mcp-embedded-inventory/1",
-  "recorded_at": "2026-12-29T20:59:32Z",
+  "recorded_at": "2026-12-29T21:33:38Z",
   "binary": {
     "sha256": "a5913ca92da0324722e73b676247544d94d019774bba846c2c1bb03ba89d453f",
     "bytes": 2757712
@@ -23,7 +23,7 @@
       "cflag -falign-loops=64",
       "include <spinel-prefix>/lib/spinel/lib",
       "include <spinel-prefix>/lib/spinel/lib/regexp",
-      "source <tmp>//spinel_out_31611_0.c",
+      "source <tmp>//spinel_out_1580_0.c",
       "link <spinel-prefix>/lib/spinel/packages/json/sp_json.o",
       "runtime <spinel-prefix>/lib/spinel/lib/libspinel_rt.a",
       "lib -lm",

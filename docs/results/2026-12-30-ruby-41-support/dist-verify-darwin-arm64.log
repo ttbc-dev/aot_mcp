@@ -1,15 +1,10 @@
-dist: build/dist/mcp-example-server-0.1.0-darwin-arm64.tar.gz ready
-RUBY="ruby" ./tools/dist_verify.sh "build/dist/mcp-example-server-0.1.0-darwin-arm64.tar.gz" \
-		 \
-		--require \
-		--out .tmp/dist-verify
 dist-verify: artifact
   tarball: build/dist/mcp-example-server-0.1.0-darwin-arm64.tar.gz
-  tarball sha256: 0cebd99e613aed69ada5a8854476cc37e0a1998af610fdf2e89150c2c0542de8 (1164714 bytes)
+  tarball sha256: 930f6034fca8a03e084db06b11226ae19aa1752b34ab01204593499f9f5f2d32 (1164736 bytes)
   binary sha256:  a5913ca92da0324722e73b676247544d94d019774bba846c2c1bb03ba89d453f (2757712 bytes)
   source tree sha256: 86d2d73c4f1f4085d95f149730122b817a83d6f71c2efd5a71b13bc5d0304e80
 == build-manifest ==
-dist-manifest-check: PASS (artifact mcp-example-server-0.1.0-darwin-arm64, binary a5913ca92da0…, commit 39b1dd580ba2, spinel 22e958201836)
+dist-manifest-check: PASS (artifact mcp-example-server-0.1.0-darwin-arm64, binary a5913ca92da0…, commit 317ecf3e2eaa, spinel 22e958201836)
 -- build-manifest: PASS
 == inspect ==
 == contents (tar -tzf) ==
@@ -65,7 +60,7 @@ whitelist: ok
 == notice inventory ==
 notice-inventory: PASS (package)
 == sizes ==
-tarball_bytes=1164714
+tarball_bytes=1164736
 binary_bytes=2757712
 extracted_tree_bytes=3048527
 == file type ==
@@ -81,7 +76,7 @@ deployment: platform=macOS minos=26.0 sdk=26.5
 == env contract: child sees the stripped env + throwaway HOME only ==
   env -i vars: PATH=<empty dir>, HOME=<throwaway dir> only (no leaked variables)
 == run cwd: outside the checkout (frozen contract) ==
-  checkout root: ~/.herdr/worktrees/ruby-mcp/issue-103-agent
+  checkout root: <repo>
   run cwd:       <tmp>/run
   env -i pwd:    <tmp>/run
   binary:        <tmp>/mcp-example-server-0.1.0-darwin-arm64/bin/mcp-example-server (extracted package, outside checkout)
@@ -157,4 +152,80 @@ smoke: PASS (packaged product binary served initialize + tools/list + tools/call
   ok   response 5 tools/call structuredContent == {"status"=>"ok", "server"=>"ruby-mcp-example"}
 verify_session: PASS
 -- cruby-source: PASS
-dist-verify: PASS (manifest: .tmp/dist-verify/manifest.json)
+== clean-runtime ==
+clean-runtime-gate: clean-runtime-env: PASS
+clean-runtime-gate: clean-runtime-real-client: PASS
+clean-runtime-gate: native-dependency-abi: PASS
+clean-runtime-gate: embedded-component-inventory: PASS
+clean-runtime-gate: clean-runtime-negative-controls: PASS
+clean-runtime-gate: PASS (gate report: <repo>/.tmp/work/dist-all/gate-clean-runtime.json)
+-- clean-runtime: PASS
+== wire-parity ==
+wire-parity-gate: wire:cruby-3.4.13:lifecycle_and_ping: PASS
+wire-parity-gate: wire:cruby-3.4.13:protocol_version_negotiation: PASS
+wire-parity-gate: wire:cruby-3.4.13:tools_list_schema: PASS
+wire-parity-gate: wire:cruby-3.4.13:heterogeneous_calls: PASS
+wire-parity-gate: wire:cruby-3.4.13:input_validation_and_error_channels: PASS
+wire-parity-gate: wire:cruby-3.4.13:exact_ids_and_types: PASS
+wire-parity-gate: wire:cruby-3.4.13:silence_and_cleanup: PASS
+wire-parity-gate: wire:cruby-3.4.13:frame_recovery_and_limits: PASS
+wire-parity-gate: wire:cruby-3.4.13:unsupported_features_and_subset: PASS
+wire-parity-gate: wire:cruby-3.4.13:documented_synchronous_ordering: PASS
+wire-parity-gate: wire:cruby-4.0.10:lifecycle_and_ping: PASS
+wire-parity-gate: wire:cruby-4.0.10:protocol_version_negotiation: PASS
+wire-parity-gate: wire:cruby-4.0.10:tools_list_schema: PASS
+wire-parity-gate: wire:cruby-4.0.10:heterogeneous_calls: PASS
+wire-parity-gate: wire:cruby-4.0.10:input_validation_and_error_channels: PASS
+wire-parity-gate: wire:cruby-4.0.10:exact_ids_and_types: PASS
+wire-parity-gate: wire:cruby-4.0.10:silence_and_cleanup: PASS
+wire-parity-gate: wire:cruby-4.0.10:frame_recovery_and_limits: PASS
+wire-parity-gate: wire:cruby-4.0.10:unsupported_features_and_subset: PASS
+wire-parity-gate: wire:cruby-4.0.10:documented_synchronous_ordering: PASS
+wire-parity-gate: wire:cruby-4.1.0:lifecycle_and_ping: PASS
+wire-parity-gate: wire:cruby-4.1.0:protocol_version_negotiation: PASS
+wire-parity-gate: wire:cruby-4.1.0:tools_list_schema: PASS
+wire-parity-gate: wire:cruby-4.1.0:heterogeneous_calls: PASS
+wire-parity-gate: wire:cruby-4.1.0:input_validation_and_error_channels: PASS
+wire-parity-gate: wire:cruby-4.1.0:exact_ids_and_types: PASS
+wire-parity-gate: wire:cruby-4.1.0:silence_and_cleanup: PASS
+wire-parity-gate: wire:cruby-4.1.0:frame_recovery_and_limits: PASS
+wire-parity-gate: wire:cruby-4.1.0:unsupported_features_and_subset: PASS
+wire-parity-gate: wire:cruby-4.1.0:documented_synchronous_ordering: PASS
+wire-parity-gate: wire:native:lifecycle_and_ping: PASS
+wire-parity-gate: wire:native:protocol_version_negotiation: PASS
+wire-parity-gate: wire:native:tools_list_schema: PASS
+wire-parity-gate: wire:native:heterogeneous_calls: PASS
+wire-parity-gate: wire:native:input_validation_and_error_channels: PASS
+wire-parity-gate: wire:native:exact_ids_and_types: PASS
+wire-parity-gate: wire:native:silence_and_cleanup: PASS
+wire-parity-gate: wire:native:frame_recovery_and_limits: PASS
+wire-parity-gate: wire:native:unsupported_features_and_subset: PASS
+wire-parity-gate: wire:native:documented_synchronous_ordering: PASS
+wire-parity-gate: parity:lifecycle_and_ping: PASS
+wire-parity-gate: parity:protocol_version_negotiation: PASS
+wire-parity-gate: parity:tools_list_schema: PASS
+wire-parity-gate: parity:heterogeneous_calls: PASS
+wire-parity-gate: parity:input_validation_and_error_channels: PASS
+wire-parity-gate: parity:exact_ids_and_types: PASS
+wire-parity-gate: parity:silence_and_cleanup: PASS
+wire-parity-gate: parity:frame_recovery_and_limits: PASS
+wire-parity-gate: parity:unsupported_features_and_subset: PASS
+wire-parity-gate: parity:documented_synchronous_ordering: PASS
+wire-parity-gate: negative-controls:dist-wire: PASS
+wire-parity-gate: negative-controls:m2h-wire: PASS
+wire-parity-gate: client-sdk:cruby-3.4.13: PASS
+wire-parity-gate: client-sdk:cruby-4.0.10: PASS
+wire-parity-gate: client-sdk:cruby-4.1.0: PASS
+wire-parity-gate: client-sdk:native: PASS
+wire-parity-gate: client-inspector:cruby-3.4.13: PASS
+wire-parity-gate: client-inspector:cruby-4.0.10: PASS
+wire-parity-gate: client-inspector:cruby-4.1.0: PASS
+wire-parity-gate: client-inspector:native: PASS
+wire-parity-gate: PASS (gate report: <repo>/.tmp/work/dist-all/gate-wire-parity.json)
+-- wire-parity: PASS
+== measurement ==
+measure-gate: measurement-negative-controls: PASS
+measure-gate: measurement-run: PASS
+measure-gate: PASS (gate report: <repo>/.tmp/work/dist-all/gate-measurement.json)
+-- measurement: PASS
+dist-verify: PASS (manifest: .tmp/work/dist-all/manifest.json)
