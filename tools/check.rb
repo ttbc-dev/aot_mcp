@@ -313,7 +313,12 @@ def check_tool_selftests
     # #72): workflow least-privilege/pinned-action/standard-runner
     # checks, candidate manifest build gates, fail-closed promotion
     # negative controls and publish authorization/staging gates.
-    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/release_automation_test.rb"]
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/release_automation_test.rb"],
+    # Advisory Spinel upstream compatibility lane controls (issue #105):
+    # discover/decide/record/summary/update-ledger/status/standalone
+    # against local git/observation fixtures plus workflow static checks.
+    [{}, RUBY, "tools/spinel_compat.rb", "--self-test"],
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/spinel_compat_test.rb"]
   ]
   tools.each do |entry|
     env, cmd, script, *args = entry
