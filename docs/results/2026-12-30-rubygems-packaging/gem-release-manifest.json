@@ -1,0 +1,115 @@
+{
+  "schema": "ruby-mcp-gem-release-manifest/1",
+  "kind": "gem-release-staging",
+  "recorded_at": "2026-12-29T21:02:04Z",
+  "channel": "rubygems",
+  "publish_host": "https://rubygems.org",
+  "version": "0.1.1",
+  "tag": "v0.1.1",
+  "source_git_commit": "789c30a8b46b19dd8988dae42f0e32537271fd9d",
+  "source_tree_sha256": "212b5d82e948bac040ebe5817fd7e40d24b22e1288c0d2ac270fc74e06aad49a",
+  "pins": {
+    "spinel_ref": "master-22e95820",
+    "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+    "cruby_development": "4.0.10",
+    "cruby_minimum_series": "3.4.13",
+    "protocol_revision": "2025-11-25"
+  },
+  "gem": {
+    "name": "ruby-mcp",
+    "version": "0.1.1",
+    "filename": "ruby-mcp-0.1.1.gem",
+    "sha256": "b5ac2b45f29ebd5bac307945e456b00199e7c24c3e16cca44f7e9bba0cec2320",
+    "bytes": 97280
+  },
+  "candidate_manifest": {
+    "name": "gem-candidate-manifest.json",
+    "sha256": "ee57698ed3b86fb19c2f5d9571dc7d7c74d4953c124595870115132ed72352d0",
+    "bytes": 8449
+  },
+  "install_reports": [
+    {
+      "name": "install-report-3.4.13.json",
+      "ruby_version": "3.4.13",
+      "series": "3.4",
+      "sha256": "488beee0ad3cc9b3a9c6d86670d13813a6fd9bc3ee97cf8d1925a2b1b8dadca1",
+      "bytes": 1186
+    },
+    {
+      "name": "install-report-4.0.10.json",
+      "ruby_version": "4.0.10",
+      "series": "4.0",
+      "sha256": "278ef0320ccb060b959a7f13c913157fb977975f0f79f04929962a69b745ad62",
+      "bytes": 1186
+    },
+    {
+      "name": "install-report-4.1.0.json",
+      "ruby_version": "4.1.0",
+      "series": "4.1",
+      "sha256": "681e6bf35a458cc1bcffad620fabcb19531290de8758e189f464fd034fed9fb4",
+      "bytes": 1184
+    }
+  ],
+  "required_ruby_series": [
+    "3.4",
+    "4.0"
+  ],
+  "verified_ruby_series": [
+    "3.4",
+    "4.0",
+    "4.1"
+  ],
+  "required_checks": [
+    "supported_cruby_series",
+    "gem_package_verify",
+    "isolated_install",
+    "require_installed_gem",
+    "installed_metadata",
+    "minimal_stdio_server",
+    "wire_contract_oracle",
+    "uninstall",
+    "require_fails_after_uninstall",
+    "reinstall",
+    "bundler_local_index",
+    "bundler_install",
+    "bundler_require"
+  ],
+  "assets": [
+    {
+      "name": "gem-candidate-manifest.json",
+      "kind": "gem-candidate-manifest",
+      "sha256": "ee57698ed3b86fb19c2f5d9571dc7d7c74d4953c124595870115132ed72352d0",
+      "bytes": 8449
+    },
+    {
+      "name": "install-report-3.4.13.json",
+      "kind": "install-report",
+      "sha256": "488beee0ad3cc9b3a9c6d86670d13813a6fd9bc3ee97cf8d1925a2b1b8dadca1",
+      "bytes": 1186,
+      "ruby_version": "3.4.13",
+      "series": "3.4"
+    },
+    {
+      "name": "install-report-4.0.10.json",
+      "kind": "install-report",
+      "sha256": "278ef0320ccb060b959a7f13c913157fb977975f0f79f04929962a69b745ad62",
+      "bytes": 1186,
+      "ruby_version": "4.0.10",
+      "series": "4.0"
+    },
+    {
+      "name": "install-report-4.1.0.json",
+      "kind": "install-report",
+      "sha256": "681e6bf35a458cc1bcffad620fabcb19531290de8758e189f464fd034fed9fb4",
+      "bytes": 1184,
+      "ruby_version": "4.1.0",
+      "series": "4.1"
+    },
+    {
+      "name": "ruby-mcp-0.1.1.gem",
+      "kind": "rubygem",
+      "sha256": "b5ac2b45f29ebd5bac307945e456b00199e7c24c3e16cca44f7e9bba0cec2320",
+      "bytes": 97280
+    }
+  ]
+}

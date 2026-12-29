@@ -1,0 +1,7 @@
+tested packaging source commit: 789c30a8b46b19dd8988dae42f0e32537271fd9d
+gem: ruby-mcp-0.1.1.gem bytes=97280 sha256=b5ac2b45f29ebd5bac307945e456b00199e7c24c3e16cca44f7e9bba0cec2320
+source_tree_sha256: 212b5d82e948bac040ebe5817fd7e40d24b22e1288c0d2ac270fc74e06aad49a
+allowlist_sha256: 1180ef9bc30237a3d312d7c5b94868bdcdfb5a46d65823345736cbe0097df8a7
+allowlisted package files match manifest: PASS (33 files)
+gemspec sha256: a66de148d256b6b5c892aae8cc1b9887a43d380a759873d71d68521cbc9de682
+packaging/gem_files.txt sha256: 1180ef9bc30237a3d312d7c5b94868bdcdfb5a46d65823345736cbe0097df8a7
