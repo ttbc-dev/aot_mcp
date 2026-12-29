@@ -1,22 +1,22 @@
 {
   "schema": "ruby-mcp-gem-manifest/1",
   "kind": "candidate",
-  "recorded_at": "2026-12-29T21:50:54Z",
+  "recorded_at": "2026-12-29T22:24:47Z",
   "artifact": {
     "name": "ruby-mcp",
     "version": "0.1.1",
     "filename": "ruby-mcp-0.1.1.gem",
-    "sha256": "f6c70655199a9aa74043d2b534444e4655526106b3eadccf4f4f72a82b074ef1",
-    "bytes": 97280,
+    "sha256": "6e50c390a69565c64da98f148eb3faf8d7311c76c754a84d1cc789c45a49e3de",
+    "bytes": 92672,
     "platform": "ruby"
   },
   "source": {
-    "git_commit": "fe6f1ae730dee29219008d52a99707d171665874",
+    "git_commit": "a93f6ea59e61bf4da52dd8f0b4a82c62317ed504",
     "tree_clean": true,
     "version_source": "lib/ruby_mcp/version.rb RubyMCP::VERSION",
     "source_tree_sha256": "212b5d82e948bac040ebe5817fd7e40d24b22e1288c0d2ac270fc74e06aad49a",
     "allowlist_path": "packaging/gem_files.txt",
-    "allowlist_sha256": "1180ef9bc30237a3d312d7c5b94868bdcdfb5a46d65823345736cbe0097df8a7"
+    "allowlist_sha256": "0759e207222010a55321c6c08befe866b1b087bc930c8dc7d54a56bbc3f78d57"
   },
   "pins": {
     "spinel_ref": "master-22e95820",
@@ -76,8 +76,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "f63fa9d3b30010c086068036b4535a7fb173e58e29923026d518a030a321f994",
-      "bytes": 25219
+      "sha256": "197d664224b076171d2f27e519551e1bce246c63c9648f074fbbccdb37787af2",
+      "bytes": 25191
     },
     {
       "path": "SECURITY.md",
@@ -96,13 +96,8 @@
     },
     {
       "path": "docs/licensing.md",
-      "sha256": "afa06679d0e925889a77790acaac9d32018b24edfd2c32401c19e312059b9dad",
-      "bytes": 9478
-    },
-    {
-      "path": "docs/provenance-audit.md",
-      "sha256": "8c127bc08302554efbf541a7e5dda0556b110c4e31024930d5a4d28614f12298",
-      "bytes": 14438
+      "sha256": "dbdf139e828ff69e2681c1336dcd36257904ae6a81976f9db59d5783b62c4b84",
+      "bytes": 9782
     },
     {
       "path": "lib/ruby_mcp.rb",
@@ -254,7 +249,6 @@
       "THIRD_PARTY.md",
       "docs/api-reference.md",
       "docs/licensing.md",
-      "docs/provenance-audit.md",
       "licenses/mruby-MIT.txt",
       "licenses/ruby-json-BSDL.txt",
       "licenses/ruby-json-COPYING.txt",

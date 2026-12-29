@@ -1,7 +1,7 @@
-tested packaging source commit: fe6f1ae730dee29219008d52a99707d171665874
-gem: ruby-mcp-0.1.1.gem bytes=97280 sha256=f6c70655199a9aa74043d2b534444e4655526106b3eadccf4f4f72a82b074ef1
+tested packaging source commit: a93f6ea59e61bf4da52dd8f0b4a82c62317ed504
+gem: ruby-mcp-0.1.1.gem bytes=92672 sha256=6e50c390a69565c64da98f148eb3faf8d7311c76c754a84d1cc789c45a49e3de
 source_tree_sha256: 212b5d82e948bac040ebe5817fd7e40d24b22e1288c0d2ac270fc74e06aad49a
-allowlist_sha256: 1180ef9bc30237a3d312d7c5b94868bdcdfb5a46d65823345736cbe0097df8a7
-allowlisted package files match manifest: PASS (33 files)
-gemspec sha256: a66de148d256b6b5c892aae8cc1b9887a43d380a759873d71d68521cbc9de682
-packaging/gem_files.txt sha256: 1180ef9bc30237a3d312d7c5b94868bdcdfb5a46d65823345736cbe0097df8a7
+allowlist_sha256: 0759e207222010a55321c6c08befe866b1b087bc930c8dc7d54a56bbc3f78d57
+allowlisted package files match manifest: PASS (32 files)
+gemspec sha256: 03232dcf64e6d59aef828b99ed48ae330077e0b9782a7a509017c45feae3fba5
+packaging/gem_files.txt sha256: 0759e207222010a55321c6c08befe866b1b087bc930c8dc7d54a56bbc3f78d57

@@ -20,5 +20,7 @@
   ok   gem install verification rejects mismatched --sha256 before install
   ok   frozen v0.1.0 release notes and publication record unchanged
   ok   public v0.1.1 docs retain publication-pending disclaimers and reject unqualified availability claims
+  ok   private reference in packaged doc rejected
+  ok   dist wire driver default version follows RubyMCP::VERSION
   ok   native packaging/CI path remains independent of RubyGems
 gem_packaging_test: PASS

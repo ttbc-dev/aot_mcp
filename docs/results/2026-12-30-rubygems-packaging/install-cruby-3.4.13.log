@@ -5,7 +5,7 @@ PASS    require_installed_gem
 PASS    installed_metadata
 PASS    minimal_stdio_server
 PASS    wire_contract_oracle
-NOT RUN real_sdk_client
+PASS    real_sdk_client
 PASS    uninstall
 PASS    require_fails_after_uninstall
 PASS    reinstall
