@@ -319,18 +319,18 @@ report("native and release verification cover CRuby 3.4.13/4.0.10/4.1.0 wire par
        release_text_early.scan("docs/results/2026-12-30-ruby-41-support/evidence-inventory.json").size == 3 &&
        workflow_texts["native.yml"].to_s.include?("ruby-version: '4.1.0'") &&
        release_text_early.include?("ruby-version: '4.1.0'"))
-build_host_fail_closed = lambda do |text|
-  text.include?("Record CRuby 4.0.10 build-host path") &&
+build_host_fail_closed = lambda do |text, expected_steps|
+  text.scan("Build and install pinned Spinel").size == expected_steps &&
     text.include?("ruby-version: '4.0.10'") &&
     text.include?('RUBY_40=$(which ruby)') &&
-    text.include?('[ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }') &&
-    text.include?('export PATH="$(dirname "$RUBY_40"):$PATH"') &&
-    text.include?("unset GEM_HOME GEM_PATH") &&
-    text.include?(%q{ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"'})
+    text.scan('[ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }').size == expected_steps &&
+    text.scan('export PATH="$(dirname "$RUBY_40"):$PATH"').size == expected_steps &&
+    text.scan("unset GEM_HOME GEM_PATH").size == expected_steps &&
+    text.scan(%q{ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"'}).size == expected_steps
 end
 report("native and release workflows retain a fail-closed CRuby 4.0.10 Spinel build host",
-       build_host_fail_closed.call(workflow_texts["native.yml"].to_s) &&
-       build_host_fail_closed.call(release_text_early))
+       build_host_fail_closed.call(workflow_texts["native.yml"].to_s, 1) &&
+       build_host_fail_closed.call(release_text_early, 2))
 report("scaffold preserves push-main/pull_request triggers and head-SHA dedup",
        scaffold_on.is_a?(Hash) && scaffold_on.key?("pull_request") &&
        scaffold_on.dig("push", "branches") == ["main"] &&

@@ -28,7 +28,7 @@ project.
 
 ## Supported feature matrix
 
-| Area | Supported in v0.1.0 |
+| Area | Supported by current source (v0.1.0 published scope is recorded in its release notes) |
 | --- | --- |
 | Protocol | MCP **2025-11-25** over stdio only: `initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call`, `notifications/cancelled` (observed, non-interrupting). JSON-RPC 2.0 over LF-delimited messages. No HTTP/SSE, OAuth, client features, resources, prompts, sampling, tasks or newer protocol generations. |
 | Tool model | Static registration at startup; bounded JSON Schema 2020-12 subset for `inputSchema` / `outputSchema`; text content blocks; single-page `tools/list`; structured content and `isError` result channels. |
@@ -38,6 +38,11 @@ project.
 | Example consumer | `examples/stdio_server.rb` — a fixed three-tool example (`echo`, `status`, `word_count`), not a generic or dynamically discovering server. `examples/quickstart_server.rb` is an independent two-tool example. |
 | Distribution | Source checkout (no RubyGems/gem publication for v0.1.0) and GitHub release native example archives `mcp-example-server-<version>-<os>-<arch>.tar.gz`. |
 | License | Original ruby-mcp code: **MIT OR Apache-2.0** (dual; either license at the user's option), Copyright (c) 2026 TTBC. Third-party/embedded components keep their own terms and notices; see [NOTICE](NOTICE), [THIRD_PARTY.md](THIRD_PARTY.md), [docs/licensing.md](docs/licensing.md) and [docs/provenance-audit.md](docs/provenance-audit.md). |
+
+The immutable `v0.1.0` release notes record that published release's
+support scope (CRuby 3.4.x/4.0.x). CRuby 4.1.x is verified on current
+main for the next patch release ([Ruby 4.1 support result](docs/results/2026-12-30-ruby-41-support.md));
+it is not retroactively claimed for the frozen v0.1.0 artifacts.
 
 ## Quickstart from a fresh checkout
 

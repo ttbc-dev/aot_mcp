@@ -43,6 +43,14 @@ is performed.
   https://www.ruby-lang.org/en/news/2026/12/25/ruby-4-1-0-released/ and
   `ruby-4.1.0.tar.gz` re-downloaded locally with SHA256
   `26d71377347b7d8c608b562684ebdcd052737586da1b0891c4766ec65a6be2d3`.
+- CI product/evidence runs were executed at source `317ecf3` (local
+  evidence commit; same product/package source tree
+  `86d2d73c4f1f4085d95f149730122b817a83d6f71c2efd5a71b13bc5d0304e80`);
+  follow-up commits `9faa256` and `b42b982` add only build-host
+  workflow assertions, tests, pins/README wording and docs/evidence (no
+  `lib/**`/`examples/**` change). This result-doc correction is
+  docs-only relative to `b42b982`; CRuby 3.4.13/4.0.10/4.1.0 local
+  checks and PR scaffold CI verify the final head.
 - Exact local commands:
 
 ```sh
@@ -66,6 +74,20 @@ make dist-clean-runtime REQUIRE=1
 make dist-wire-parity REQUIRE=1
 make dist-measure REQUIRE=1
 ```
+
+## Pre-change baseline (clean tree at base `3ab464a`)
+
+- CRuby 3.4.13 and 4.0.10 `tools/check.rb`: `check: all green` (all product
+  tests, probes, pins, negative controls, packaging/release automation
+  self-tests, public API consumption, docs links).
+- Pinned Spinel `22e95820` on macOS arm64: 6/6 probes, native smoke, 21/21
+  native product tests, wire 13/13 (CRuby+native), server 9/9
+  (CRuby+native), transport 19/19 (CRuby+native), pinned ruby-sdk smoke
+  (CRuby+native) all PASS before any change.
+- Ruby 4.1.0 pre-change baseline: `tools/check.rb` failed on the old
+  runtime-series gate (expected) and on the real JSON
+  duplicate-key probe/codec tests; after those fixes the complete suite
+  passes below without relaxing any assertion.
 
 ## Ruby 4.1 changes affecting the supported subset
 
@@ -110,10 +132,34 @@ make dist-measure REQUIRE=1
 | Distribution wire parity + real clients (darwin-arm64) | 3.4.13/4.0.10/4.1.0/native legs + SDK/Inspector each PASS | 60/60 checks PASS, parity PASS | PASS | [gate](2026-12-30-ruby-41-support/dist-wire-parity-gate-darwin-arm64.json) |
 | Distribution measurement gate (darwin-arm64) | workloads + negative controls PASS | PASS | PASS | [gate](2026-12-30-ruby-41-support/dist-measure-gate-darwin-arm64.json) |
 | Distribution evidence join (darwin-arm64) | 74/74 inventory cases PASS | `dist-evidence: PASS (74 case(s) joined...)` | PASS | [aggregate](2026-12-30-ruby-41-support/dist-evidence-aggregate-darwin-arm64.json) |
-| Scaffold PR CI run `52617486836` (3.4.13/4.0.10/4.1.0 × Ubuntu 24.04/macOS 15) | all 6 legs green | Linux x86-64 3.4.13 / 4.0.10 / 4.1.0 PASS; macOS arm64 4.0.10 PASS (3m11s); macOS 3.4.13 / 4.1.0 first attempts cancelled while queued (15m/18m, GitHub-hosted macOS capacity), rerun pending | NOT RUN (pending rerun) | https://github.com/ttbc-dev/ruby-mcp/actions/runs/52617486836 |
-| Native CI run `52617493637` Linux x86-64 leg | pinned Spinel build (4.0.10 build host), 21/21 native tests, quickstart, wire parity 3.4.13/4.0.10/4.1.0/native, real clients, clean-runtime, measurement, 74/74 inventory | PASS — Spinel compiler `spinel unreleased (22e95820) [gcc 13.3.0]`, 21/21 native tests, 60/60 wire-parity checks, 74/74 aggregate join, 0 blockers | PASS | [leg identity](2026-12-30-ruby-41-support/ci-linux-leg-identity.json), [native report](2026-12-30-ruby-41-support/ci-linux-native-test-report.json), [aggregate](2026-12-30-ruby-41-support/ci-linux-evidence-aggregate.json), [verify log](2026-12-30-ruby-41-support/ci-linux-dist-verify.log), run `52617493637` |
-| Native CI run `52617493637` macOS arm64 leg | pinned Spinel build + verification on macOS 15 arm64 | first attempt cancelled while queued (no runner acquired); rerun pending (local macOS arm64 evidence above is PASS) | NOT RUN (CI pending) | https://github.com/ttbc-dev/ruby-mcp/actions/runs/52617493637 |
-| Native CI m3-readiness | both targets joined | skipped because macOS leg was not complete | NOT RUN | same run |
+| Scaffold PR CI run `52617486836` (source `317ecf3`, 3.4.13/4.0.10/4.1.0 × Ubuntu 24.04/macOS 15) | all 6 legs green | all 6 legs PASS (macOS 4.0.10/3.4.13/4.1.0 and Linux 3.4.13/4.0.10/4.1.0; two macOS legs were rerun after initial queue cancellation and completed success) | PASS | https://github.com/ttbc-dev/ruby-mcp/actions/runs/52617486836 |
+| Scaffold PR CI run `52624506649` (source `9faa256`, build-host assertion/workflow hardening) | all 6 legs green | Linux 3.4.13/4.0.10/4.1.0 PASS; macOS 3.4.13 and 4.1.0 PASS; macOS 4.0.10 rerun pending GitHub-hosted macOS queue capacity | PARTIAL / macos-4.0.10 pending | https://github.com/ttbc-dev/ruby-mcp/actions/runs/52624506649 |
+| Native CI run `52617493637` Linux x86-64 leg (source `317ecf3`) | pinned Spinel build (4.0.10 build host), 21/21 native tests, quickstart, wire parity 3.4.13/4.0.10/4.1.0/native, real clients, clean-runtime, measurement, 74/74 inventory | PASS — Spinel compiler `spinel unreleased (22e95820) [gcc 13.3.0]`, 21/21 native tests, 60/60 wire-parity checks, 74/74 aggregate join, 0 blockers | PASS | [leg identity](2026-12-30-ruby-41-support/ci-linux-leg-identity.json), [native report](2026-12-30-ruby-41-support/ci-linux-native-test-report.json), [aggregate](2026-12-30-ruby-41-support/ci-linux-evidence-aggregate.json), [verify log](2026-12-30-ruby-41-support/ci-linux-dist-verify.log), [job](https://github.com/ttbc-dev/ruby-mcp/actions/runs/52617493637/job/162846267542) |
+| Native CI run `52617493637` macOS arm64 leg (source `317ecf3`) | pinned Spinel build (4.0.10 build host), 21/21 native tests, quickstart, wire parity 3.4.13/4.0.10/4.1.0/native, real clients, clean-runtime, measurement, 74/74 inventory | PASS — Spinel compiler `spinel unreleased (22e95820) [apple clang 17.0.0 (cc)]`, 21/21 native tests, 60/60 wire-parity checks, 74/74 aggregate join, 0 blockers, macOS 15 arm64 candidate tarball `fc869cba…` / binary `b03fa56a…` | PASS | [leg identity](2026-12-30-ruby-41-support/ci-darwin-leg-identity.json), [native report](2026-12-30-ruby-41-support/ci-darwin-native-test-report.json), [aggregate](2026-12-30-ruby-41-support/ci-darwin-evidence-aggregate.json), [verify log](2026-12-30-ruby-41-support/ci-darwin-dist-verify.log), [job](https://github.com/ttbc-dev/ruby-mcp/actions/runs/52617493637/job/162846264538) |
+| Native CI m3-readiness (source `317ecf3`) | both targets joined, same source tree/commit/pins | PASS — 74/74 cases on both targets, same source tree/commit/pins, 0.1.0 | PASS | [m3 readiness report](2026-12-30-ruby-41-support/ci-m3-readiness-report.json), [run log](2026-12-30-ruby-41-support/ci-m3-readiness-run.log), [job](https://github.com/ttbc-dev/ruby-mcp/actions/runs/52617493637/job/162858935895) |
+
+## Divergence classification
+
+- **(a) CRuby semantic/version change:** Ruby 4.1's bundled `json` 3.3.2
+  rejects duplicate object keys by default (minimal reproducer:
+  `mise exec ruby@4.1.0 -- ruby -rjson -e 'p JSON.parse(%q[{"a":1,"a":2}])'`
+  raises `JSON::ParserError: duplicate key "a" at line 1 column 1`;
+  CRuby 3.4.13/4.0.10 and pinned Spinel return `{"a"=>2}`). This is an
+  upstream library default change, not a ruby-mcp or Spinel regression.
+  ruby-mcp preserves its documented last-wins contract by passing
+  `allow_duplicate_key: true` explicitly in `JSONCodec.decode` and the
+  probe, with focused regression tests; no upstream bug report is needed
+  (behavior is intentional and documented upstream).
+- **(b) ruby-mcp/dependency regression:** none observed.
+- **(c) Spinel limitation/compiler/runtime issue:** none observed. The
+  unchanged pinned Spinel `22e95820` compiles and runs the same product
+  tests and 74-case distribution evidence with wire/server/transport
+  parity against CRuby 3.4.13, 4.0.10 and 4.1.0 on macOS arm64 (local)
+  and Linux x86-64 (CI).
+- **(d) Test/tooling issue:** living notice digests, documentation/CI
+  policy tests, current 74-case evidence inventory and the M4-C
+  candidate evidence refresh were updated; no product behavior was
+  masked or skipped.
 
 ## Compatibility and maintenance cost
 
@@ -136,8 +182,10 @@ make dist-measure REQUIRE=1
   `docs/pins/toolchain.json`, README/CONTRIBUTING and this result.
 - The Spinel build-host mechanism changed from "default setup Ruby" to
   an explicit `RUBY_40` PATH override with a fail-closed
-  `RUBY_VERSION == "4.0.10"` assertion in both native and release
-  workflows; `release_automation_test.rb` asserts that contract.
+  `RUBY_VERSION == "4.0.10"` assertion in all three Spinel build steps
+  (native workflow, release build job, release verify job);
+  `release_automation_test.rb` asserts the per-step count and contents
+  for both workflow files.
 
 ## Bounded conclusion
 

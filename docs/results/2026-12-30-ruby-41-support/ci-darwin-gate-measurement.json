@@ -1,0 +1,44 @@
+{
+  "schema": "ruby-mcp-gate-report/1",
+  "kind": "gate",
+  "gate": "measurement-observations",
+  "recorded_at": "2026-12-29T22:27:04Z",
+  "artifact": {
+    "tarball_sha256": "fc869cbac786bf2f5f754886d56d9bee08c91f0c019e2394b9c6a99b88882f0f",
+    "binary_sha256": "b03fa56a1b04b242042e53208ae2044961dd486446e51fc46c8e94199f7a9211"
+  },
+  "artifact_source_tree_sha256": "86d2d73c4f1f4085d95f149730122b817a83d6f71c2efd5a71b13bc5d0304e80",
+  "artifact_source_git_commit": "317ecf3e2eaaebf43d44c28694a470df8abd5bd4",
+  "source_git_commit": "317ecf3e2eaaebf43d44c28694a470df8abd5bd4",
+  "version": "0.1.0",
+  "platform": {
+    "system": "Darwin",
+    "machine": "arm64"
+  },
+  "pins": {
+    "spinel_ref": "master-22e95820",
+    "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+    "cruby_development": "4.1.0",
+    "cruby_minimum_series": "3.4.13",
+    "protocol_revision": "2025-11-25"
+  },
+  "required": true,
+  "checks": [
+    {
+      "name": "measurement-negative-controls",
+      "status": "PASS",
+      "verified_tarball_sha256": "fc869cbac786bf2f5f754886d56d9bee08c91f0c019e2394b9c6a99b88882f0f",
+      "verified_binary_sha256": "b03fa56a1b04b242042e53208ae2044961dd486446e51fc46c8e94199f7a9211",
+      "verified_source_tree_sha256": "86d2d73c4f1f4085d95f149730122b817a83d6f71c2efd5a71b13bc5d0304e80",
+      "verified_source_git_commit": "317ecf3e2eaaebf43d44c28694a470df8abd5bd4"
+    },
+    {
+      "name": "measurement-run",
+      "status": "PASS",
+      "verified_tarball_sha256": "fc869cbac786bf2f5f754886d56d9bee08c91f0c019e2394b9c6a99b88882f0f",
+      "verified_binary_sha256": "b03fa56a1b04b242042e53208ae2044961dd486446e51fc46c8e94199f7a9211",
+      "verified_source_tree_sha256": "86d2d73c4f1f4085d95f149730122b817a83d6f71c2efd5a71b13bc5d0304e80",
+      "verified_source_git_commit": "317ecf3e2eaaebf43d44c28694a470df8abd5bd4"
+    }
+  ]
+}
