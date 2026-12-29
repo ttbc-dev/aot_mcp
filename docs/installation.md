@@ -94,14 +94,14 @@ caches and credentials are excluded by a fail-closed public-surface
 check.
 
 The gem uses only the Ruby standard library `json` default gem. CRuby
-3.4.x and 4.0.x are the verified series for the v0.1.1 packaging
-candidate; Ruby 4.1 support is verified separately in issue #103 and is
-not claimed here until that integration evidence and the common
-candidate verification pass. Ruby 4.1 changes noted in upstream release
-notes (for example `prism`, `tsort` and `win32-registry` moving to
-bundled gems, and `net-ftp`/`net-pop` no longer bundled) do not affect
-this library's `require "json"` dependency; the final common candidate
-rechecks the runtime matrix.
+3.4.x, 4.0.x and 4.1.x (tested patches 3.4.13, 4.0.10 and 4.1.0) are the
+verified supported series; isolated gem install/wire checks pass on all
+three. Ruby 4.1 changes noted in upstream release notes (for example
+`prism`, `tsort` and `win32-registry` moving to bundled gems, and
+`net-ftp`/`net-pop` no longer bundled) do not affect this library's
+`require "json"` dependency. The final combined v0.1.1 candidate still
+requires rebuild/re-verification and explicit approval before
+publication.
 
 ## Source checkout
 
@@ -113,7 +113,7 @@ ruby examples/quickstart_server.rb < examples/quickstart/session.jsonl
 ```
 
 No gems, service accounts or private access are needed. Run `make check`
-on CRuby 3.4.13 and 4.0.10.
+on CRuby 3.4.13, 4.0.10 and 4.1.0.
 
 ## Native example archives (GitHub release)
 

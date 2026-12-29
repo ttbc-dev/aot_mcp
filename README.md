@@ -42,20 +42,25 @@ project.
 
 ## Supported feature matrix
 
-| Area | Supported in v0.1.0 |
+| Area | Supported by current source (v0.1.0 published scope is recorded in its release notes) |
 | --- | --- |
 | Protocol | MCP **2025-11-25** over stdio only: `initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call`, `notifications/cancelled` (observed, non-interrupting). JSON-RPC 2.0 over LF-delimited messages. No HTTP/SSE, OAuth, client features, resources, prompts, sampling, tasks or newer protocol generations. |
 | Tool model | Static registration at startup; bounded JSON Schema 2020-12 subset for `inputSchema` / `outputSchema`; text content blocks; single-page `tools/list`; structured content and `isError` result channels. |
-| Ruby runtime | CRuby **3.4.x** and **4.0.x** (tested patches: 3.4.13 and 4.0.10). Zero runtime dependencies beyond the Ruby standard library `json`. |
+| Ruby runtime | CRuby **3.4.x**, **4.0.x** and **4.1.x** (tested patches: 3.4.13, 4.0.10 and 4.1.0). Zero runtime dependencies beyond the Ruby standard library `json`. |
 | Native runtime | Pinned Spinel commit `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`): macOS 15 arm64 (`minos 15.0`) and Ubuntu 24.04 x86-64 (`glibc 2.38`, system-library allowlist only). Published release archives are built and verified on the matching target runners; a local build on a newer host inherits that host SDK's higher deployment floor (for example `minos 26.0` on macOS 26) and is not the published release artifact. No other OS, ABI, architecture or Ruby series is claimed. |
 | Public API | `RubyMCP::Server` and the documented building blocks in [docs/api-reference.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/api-reference.md). Everything outside that reference is internal and may change without notice. |
 | Example consumer | `examples/stdio_server.rb` — a fixed three-tool example (`echo`, `status`, `word_count`), not a generic or dynamically discovering server. `examples/quickstart_server.rb` is an independent two-tool example. |
 | Distribution | `v0.1.0`: source checkout and GitHub release native example archives `mcp-example-server-<version>-<os>-<arch>.tar.gz` (no gem published for `v0.1.0`). `v0.1.1` candidate (pending maintainer approval and publication): adds the pure-Ruby RubyGem `ruby-mcp` (CRuby, `require "ruby_mcp"`, no runtime gem dependencies) and retains the native example archives and source layout. |
 | License | Original ruby-mcp code: **MIT OR Apache-2.0** (dual; either license at the user's option), Copyright (c) 2026 TTBC. Third-party/embedded components keep their own terms and notices; see [NOTICE](https://github.com/ttbc-dev/ruby-mcp/blob/main/NOTICE), [THIRD_PARTY.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/THIRD_PARTY.md), [docs/licensing.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/licensing.md) and [docs/provenance-audit.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/provenance-audit.md). |
 
+The immutable `v0.1.0` release notes record that published release's
+support scope (CRuby 3.4.x/4.0.x). CRuby 4.1.x is verified on current
+main for the next patch release ([Ruby 4.1 support result](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/results/2026-12-30-ruby-41-support.md));
+it is not retroactively claimed for the frozen v0.1.0 artifacts.
+
 ## Quickstart from a fresh checkout
 
-Requirements: CRuby 3.4.13 or 4.0.10 (or a compatible 3.4.x/4.0.x patch).
+Requirements: CRuby 3.4.13, 4.0.10 or 4.1.0 (or a compatible 3.4.x/4.0.x/4.1.x patch).
 No gems, service accounts or private access are needed.
 
 ```sh
@@ -268,7 +273,7 @@ resolves the pinned compiler path; if it is not installed, build it from
 public upstream:
 
 ```sh
-# Build the pinned Spinel compiler once (requires CRuby 4.0.10 and a C compiler).
+# Build the pinned Spinel compiler once (requires its CRuby 4.0.10 build host and a C compiler).
 git clone https://github.com/matz/spinel.git "$HOME/.local/src/spinel-master-22e95820"
 git -C "$HOME/.local/src/spinel-master-22e95820" \
   fetch --depth 1 origin 22e9582018369e9156ac36a2ccf599dede7916c3
@@ -290,10 +295,14 @@ mkdir -p .tmp/native
 ```
 
 The pinned compiler reports `spinel unreleased (22e95820) [...]`; a
-different compiler identity is refused by the packaging gates. Native
-compilation is not static linking: the packaged binary links only system
-libraries, and the supported ABI floor is the per-archive evidence
-recorded in release notes.
+different compiler identity is refused by the packaging gates. Its
+build-host Ruby remains CRuby 4.0.10 (a separately recorded role in
+[ADR 0004](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/decisions/0004-runtime-compatibility-and-oracles.md));
+the primary product development/check runtime is CRuby 4.1.0 and the
+pinned compiler is not rebuilt or upgraded as part of a Ruby runtime
+migration. Native compilation is not static linking: the packaged binary
+links only system libraries, and the supported ABI floor is the
+per-archive evidence recorded in release notes.
 
 ## Release archive and example binary usage
 
@@ -340,23 +349,26 @@ limits and license/notice pointers.
 
 ## Build and test commands
 
-Run the full CRuby check on both supported series:
+Run the full CRuby check on every supported series:
 
 ```sh
-make check
+make check                    # primary development pin: CRuby 4.1.0
 mise exec ruby@3.4.13 -- make check
 mise exec ruby@4.0.10 -- make check
+mise exec ruby@4.1.0 -- make check
 # or without mise: RUBY=/path/to/ruby make check
 ```
 
 `make check` runs syntax checks, smoke/probe/product tests, pins
 structure, tooling self-tests, public API consumption and documentation
 link checks. The separate semantic oracle for Spinel language comparisons
-is CRuby 4.0.10 with `--enable-frozen-string-literal`:
+is CRuby 4.1.0 with `--enable-frozen-string-literal` (ADR 0004; the
+previous 4.0.10 oracle comparison remains recorded in the
+[Ruby 4.1 support result](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/results/2026-12-30-ruby-41-support.md)):
 
 ```sh
 RUBYOPT=--enable-frozen-string-literal \
-  mise exec ruby@4.0.10 -- ruby tools/product_test.rb
+  mise exec ruby@4.1.0 -- ruby tools/product_test.rb
 ```
 
 Native targets report `NOT RUN` when the pinned Spinel toolchain is
@@ -377,7 +389,7 @@ make gem-verify                   # verify gem metadata, allowlist, content and 
 make gem-install-test             # isolated gem install/wire/uninstall/Bundler checks
 ```
 
-CI runs the CRuby scaffold matrix on 3.4.13 and 4.0.10. The pinned-Spinel
+CI runs the CRuby scaffold matrix on 3.4.13, 4.0.10 and 4.1.0. The pinned-Spinel
 native and package verification legs run on the two supported native
 targets in the native workflow. All workflows use standard GitHub-hosted
 runners for the actual target architectures (`ubuntu-24.04` x86-64 and
@@ -442,8 +454,8 @@ is not claimed.
   checkout/binary was selected. Use the exact pin in
   [docs/pins/toolchain.json](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/pins/toolchain.json).
 - **`runtime is a supported CRuby series` failure:** run with CRuby
-  3.4.13/4.0.10 (or a supported 3.4.x/4.0.x patch); `tools/check.rb`
-  fails loudly outside the supported series.
+  3.4.13/4.0.10/4.1.0 (or a supported 3.4.x/4.0.x/4.1.x patch);
+  `tools/check.rb` fails loudly outside the supported series.
 - **A tool call returns `isError: true`:** invalid arguments return the
   schema path/keyword in the error text without invoking the handler;
   handler `StandardError` returns the fixed text `Tool execution failed`.

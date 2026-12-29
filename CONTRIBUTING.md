@@ -21,17 +21,19 @@ licensing check.
 
 ## Development setup
 
-- **Ruby:** CRuby **3.4.x or 4.0.x** is supported; the pinned development
-  runtime is **4.0.10** (`.ruby-version`, `docs/pins/toolchain.json`).
-  Install it via `mise install ruby@4.0.10` or any equivalent. The
-  Gemfile is intentionally empty and the library has zero runtime
-  dependencies (only the Ruby standard library `json`).
+- **Ruby:** CRuby **3.4.x, 4.0.x or 4.1.x** is supported; the pinned
+  development runtime is **4.1.0** (`.ruby-version`,
+  `docs/pins/toolchain.json`). Install it via
+  `mise install ruby@4.1.0` or any equivalent. The Gemfile is
+  intentionally empty and the library has zero runtime dependencies
+  (only the Ruby standard library `json`).
 - **Spinel (optional for CRuby work):** native compilation uses the exact
   pinned compiler recorded in [docs/pins/toolchain.json](docs/pins/toolchain.json)
   (`tools/spinel_pin.sh` resolves its expected path). Native targets
   report `NOT RUN` when the pinned toolchain is absent; `REQUIRE=1`
-  makes absence fail closed. Building the pinned compiler requires CRuby
-  4.0.10 and a C compiler; follow the commands in
+  makes absence fail closed. Building the pinned compiler requires its
+  recorded CRuby 4.0.10 build host (kept separate from the 4.1.0 product
+  development runtime) and a C compiler; follow the commands in
   [README.md](README.md#native-compilation-with-the-pinned-spinel-toolchain).
 - **No network or paid services** are needed for CRuby checks. Do not
   commit credentials, private paths, internal URLs or local scratch
@@ -51,10 +53,11 @@ Supported series checks and the separate Spinel language oracle:
 ```sh
 mise exec ruby@3.4.13 -- make check
 mise exec ruby@4.0.10 -- make check
+mise exec ruby@4.1.0 -- make check
 # or without mise: RUBY=/path/to/ruby make check
 
 RUBYOPT=--enable-frozen-string-literal \
-  mise exec ruby@4.0.10 -- ruby tools/product_test.rb
+  mise exec ruby@4.1.0 -- ruby tools/product_test.rb
 ```
 
 The frozen-string-literal run is a separate semantic oracle (ADR 0004),
@@ -127,10 +130,13 @@ GitHub Actions runs on standard GitHub-hosted runners for the actual
 required target architectures: `ubuntu-24.04` (Linux x86-64) and
 `macos-15` (macOS 15 arm64). Every leg asserts `uname -s`/`uname -m`
 against its expected architecture instead of assuming a label. The
-CRuby scaffold matrix runs CRuby 3.4.13 and 4.0.10 (`ruby tools/check.rb`)
-on both targets; the pinned-Spinel native and package verification legs
-run on both native targets in the native workflow on main merges and
-manual dispatch (issue #21 dedup and heavy-leg spend policy preserved).
+CRuby scaffold matrix runs CRuby 3.4.13, 4.0.10 and 4.1.0
+(`ruby tools/check.rb`) on both targets; the pinned-Spinel native and
+package verification legs run on both native targets in the native
+workflow on main merges and manual dispatch (issue #21 dedup and
+heavy-leg spend policy preserved). The Spinel build steps retain the
+recorded CRuby 4.0.10 build host while verification/wire parity covers
+3.4.13, 4.0.10 and 4.1.0.
 
 Workflow security policy:
 

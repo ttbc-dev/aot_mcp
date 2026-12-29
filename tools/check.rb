@@ -73,18 +73,21 @@ rescue Errno::ENOENT
   puts "SKIP python syntax (#{python} absent)"
 end
 
-# The M1 runtime policy (#23/#31): supported series are CRuby 3.4.x and
-# 4.0.x, with the exact development pin recorded in
-# docs/pins/toolchain.json. Every other leg exercises the runtime under
-# test (RUBY env, defaulting to the interpreter running this file), so
-# an out-of-series interpreter means the whole run verified nothing
+# The runtime policy (#23/#31, extended by #103): supported series are
+# CRuby 3.4.x, 4.0.x and 4.1.x, with the exact development pin recorded
+# in docs/pins/toolchain.json. Every other leg exercises the runtime
+# under test (RUBY env, defaulting to the interpreter running this file),
+# so an out-of-series interpreter means the whole run verified nothing
 # about the support claim — FAIL loudly instead of reporting a
 # meaningless green.
 def check_runtime
   out, status = Open3.capture2e(RUBY, "-e", "print RUBY_VERSION")
   version = status.success? ? out.strip : nil
-  supported = version.is_a?(String) && (version.start_with?("3.4.") || version.start_with?("4.0."))
-  report(supported, "runtime is a supported CRuby series (3.4.x / 4.0.x)",
+  supported = version.is_a?(String) &&
+              (version.start_with?("3.4.") ||
+               version.start_with?("4.0.") ||
+               version.start_with?("4.1."))
+  report(supported, "runtime is a supported CRuby series (3.4.x / 4.0.x / 4.1.x)",
          version || "could not resolve RUBY version")
 end
 

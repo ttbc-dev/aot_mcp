@@ -78,7 +78,7 @@ jobs:
           echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
       - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
         with:
-          ruby-version: '4.0.10'
+          ruby-version: '4.1.0'
           bundler-cache: false
       - name: Validate exact reviewed source commit, version and tag
         env:
@@ -140,9 +140,25 @@ jobs:
           }
           echo "runner=${{ matrix.runner }} target=${{ matrix.target }} system=$actual_system machine=$actual_machine"
       - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        # Recorded Spinel build-host pin (docs/pins/toolchain.json
+        # spinel.build.ci_build_ruby; retained by #103 so the pinned
+        # compiler build recipe/identity is independent of the product
+        # development runtime).
         with:
           ruby-version: '4.0.10'
           bundler-cache: false
+      - name: Record CRuby 4.0.10 build-host path
+        run: echo "RUBY_40=$(which ruby)" >> "$GITHUB_ENV"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        # Primary development pin per #23/#31 and #103 (CRuby 4.1.0):
+        # default harness for dist/manifest tooling in this job.
+        with:
+          ruby-version: '4.1.0'
+          bundler-cache: false
+      - name: Record resolved primary ruby
+        run: |
+          ruby -v
+          echo "RUBY_41=$(which ruby)" >> "$GITHUB_ENV"
       - name: Fetch pinned Spinel toolchain (docs/pins/toolchain.json)
         run: |
           SRC=$(./tools/spinel_pin.sh --src)
@@ -156,6 +172,13 @@ jobs:
         run: |
           SRC=$(./tools/spinel_pin.sh --src)
           PREFIX=$(./tools/spinel_pin.sh --prefix)
+          # Keep the recorded CRuby 4.0.10 Spinel build host (ADR 0004
+          # role separation; #103).
+          [ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }
+          export PATH="$(dirname "$RUBY_40"):$PATH"
+          unset GEM_HOME GEM_PATH
+          ruby -v
+          ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"'
           cd "$SRC"
           make deps
           make -j1
@@ -240,10 +263,18 @@ jobs:
         with:
           ruby-version: '4.0.10'
           bundler-cache: false
-      - name: Record resolved ruby
+      - name: Record CRuby 4.0.10 path
+        run: echo "RUBY_40=$(which ruby)" >> "$GITHUB_ENV"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        # Primary development pin per #23/#31 and #103 (CRuby 4.1.0)
+        # and third wire-parity/client leg.
+        with:
+          ruby-version: '4.1.0'
+          bundler-cache: false
+      - name: Record resolved primary ruby
         run: |
           ruby -v
-          echo "RUBY_40=$(which ruby)" >> "$GITHUB_ENV"
+          echo "RUBY_41=$(which ruby)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
@@ -260,6 +291,14 @@ jobs:
         run: |
           SRC=$(./tools/spinel_pin.sh --src)
           PREFIX=$(./tools/spinel_pin.sh --prefix)
+          # Keep the recorded CRuby 4.0.10 Spinel build host (ADR 0004
+          # role separation; #103): fail closed if RUBY_40 is missing or
+          # the selected interpreter is not 4.0.10.
+          [ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }
+          export PATH="$(dirname "$RUBY_40"):$PATH"
+          unset GEM_HOME GEM_PATH
+          ruby -v
+          ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"'
           cd "$SRC"
           make deps
           make -j1
@@ -307,7 +346,7 @@ jobs:
           dir=".tmp/release-inputs/${{ matrix.target }}"
           manifest="$dir/candidate-manifest.json"
           artifact=$(ruby -rjson -e 'print JSON.parse(File.read(ARGV[0])).dig("artifact", "tarball")' "$manifest")
-          export DIST_WIRE_RUBIES="3.4.13=${RUBY_34};4.0.10=${RUBY_40}"
+          export DIST_WIRE_RUBIES="3.4.13=${RUBY_34};4.0.10=${RUBY_40};4.1.0=${RUBY_41}"
           ./tools/dist_verify.sh "$dir/$artifact" \
             --manifest "$manifest" \
             --require \
@@ -336,7 +375,7 @@ jobs:
           dir=".tmp/release-inputs/${{ matrix.target }}"
           manifest="$dir/candidate-manifest.json"
           ruby tools/dist_evidence.rb --manifest "$manifest" \
-            --inventory docs/results/2026-12-23-m3-readiness/evidence-inventory.json \
+            --inventory docs/results/2026-12-30-ruby-41-support/evidence-inventory.json \
             --report .tmp/evidence/manifest.json \
             --report .tmp/evidence/gate-clean-runtime.json \
             --report .tmp/evidence/gate-wire-parity.json \
@@ -379,7 +418,7 @@ jobs:
           echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
       - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
         with:
-          ruby-version: '4.0.10'
+          ruby-version: '4.1.0'
           bundler-cache: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
@@ -393,7 +432,7 @@ jobs:
         run: |
           mkdir -p .tmp/m3-readiness
           ruby tools/m3_readiness_gate.rb \
-            --inventory docs/results/2026-12-23-m3-readiness/evidence-inventory.json \
+            --inventory docs/results/2026-12-30-ruby-41-support/evidence-inventory.json \
             --target darwin-arm64=.tmp/m3-artifacts/darwin-arm64/evidence-aggregate.json,.tmp/m3-artifacts/darwin-arm64/native-test-report.json \
             --target linux-x86_64=.tmp/m3-artifacts/linux-x86_64/evidence-aggregate.json,.tmp/m3-artifacts/linux-x86_64/native-test-report.json \
             --out .tmp/m3-readiness/m3-readiness-report.json --require \
@@ -437,7 +476,7 @@ jobs:
           echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
       - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
         with:
-          ruby-version: '4.0.10'
+          ruby-version: '4.1.0'
           bundler-cache: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
@@ -486,7 +525,7 @@ jobs:
             --aggregate linux-x86_64=.tmp/release-evidence/linux-x86_64/evidence-aggregate.json \
             --native-report linux-x86_64=.tmp/release-evidence/linux-x86_64/native-test-report.json \
             --readiness .tmp/release-readiness/m3-readiness-report.json \
-            --inventory docs/results/2026-12-23-m3-readiness/evidence-inventory.json \
+            --inventory docs/results/2026-12-30-ruby-41-support/evidence-inventory.json \
             --staging .tmp/release-staging
       - name: Upload release staging (exact verified bytes, never published)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -532,7 +571,7 @@ jobs:
           echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
       - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
         with:
-          ruby-version: '4.0.10'
+          ruby-version: '4.1.0'
           bundler-cache: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:

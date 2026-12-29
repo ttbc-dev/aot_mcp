@@ -413,7 +413,7 @@ dist-clean-runtime: dist
 # leg independently before normalized parity comparison, and drives the
 # pinned ruby-sdk + pinned MCP Inspector 2.13.0 CLI. Missing CRuby
 # series/client tooling is NOT RUN; REQUIRE=1 fails on missing evidence.
-# DIST_WIRE_RUBIES="3.4.13=/path;4.0.10=/path" overrides discovery;
+# DIST_WIRE_RUBIES="3.4.13=/path;4.0.10=/path;4.1.0=/path" overrides discovery;
 # MCP_SDK_LIB / MCP_INSPECTOR_PREFIX override harness locations.
 DIST_WIRE_HOOK := 'wire-parity=$$RUBY "$$DIST_REPO_ROOT/tools/wire_parity_gate.rb" --from-env$(if $(filter 1 yes true,$(REQUIRE)), --require,)'
 dist-wire-parity: dist

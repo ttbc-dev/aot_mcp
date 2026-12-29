@@ -120,11 +120,12 @@ Dir.mktmpdir("gem-release-test") do |tmp|
 
   r34 = install_report(File.join(tmp, "r34.json"), gem: gem_identity, series: "3.4", ruby_version: "3.4.13")
   r40 = install_report(File.join(tmp, "r40.json"), gem: gem_identity, series: "4.0", ruby_version: "4.0.10")
+  r41 = install_report(File.join(tmp, "r41.json"), gem: gem_identity, series: "4.1", ruby_version: "4.1.0")
   staging = File.join(tmp, "staging")
   out, err, st = run_tool(
     "stage", "--repo", repo, "--gem", gem_path, "--manifest", manifest_path,
     "--version", fx[:version], "--tag", fx[:tag], "--source-commit", fx[:commit],
-    "--install-report", r34, "--install-report", r40, "--out", staging
+    "--install-report", r34, "--install-report", r40, "--install-report", r41, "--out", staging
   )
   staged_files = File.file?(File.join(staging, "gem-release-manifest.json")) ?
     Dir.glob(File.join(staging, "*")).select { |p| File.file?(p) }
@@ -134,7 +135,8 @@ Dir.mktmpdir("gem-release-test") do |tmp|
   report("stage builds flat staging with exact gem, manifest, reports and SHA256SUMS",
          st.success? && staged_files == %w[
            SHA256SUMS gem-candidate-manifest.json gem-release-manifest.json
-           install-report-3.4.13.json install-report-4.0.10.json ruby-mcp-0.0.0.gem
+           install-report-3.4.13.json install-report-4.0.10.json install-report-4.1.0.json
+           ruby-mcp-0.0.0.gem
          ].sort &&
          release_manifest.is_a?(Hash) &&
          release_manifest["schema"] == GemRelease::SCHEMA &&
@@ -142,7 +144,8 @@ Dir.mktmpdir("gem-release-test") do |tmp|
          release_manifest["version"] == fx[:version] &&
          release_manifest["tag"] == fx[:tag] &&
          release_manifest["source_git_commit"] == fx[:commit] &&
-         release_manifest["required_ruby_series"] == %w[3.4 4.0] &&
+         release_manifest["required_ruby_series"] == %w[3.4 4.0 4.1] &&
+         release_manifest["verified_ruby_series"] == %w[3.4 4.0 4.1] &&
          release_manifest.dig("gem", "sha256") == gem_identity[:sha256] &&
          release_manifest.dig("source_tree_sha256") == M3Readiness.source_tree_digest(repo) &&
          sha256_file(File.join(staging, "ruby-mcp-0.0.0.gem")) == gem_identity[:sha256] &&
@@ -235,7 +238,7 @@ Dir.mktmpdir("gem-release-test") do |tmp|
   out, err, st = run_tool(
     "stage", "--repo", repo, "--gem", gem_path, "--manifest", manifest_path,
     "--version", fx[:version], "--tag", fx[:tag], "--source-commit", fx[:commit],
-    "--install-report", r34, "--out", missing
+    "--install-report", r34, "--install-report", r41, "--out", missing
   )
   report("stage rejects missing supported Ruby series report",
          !st.success? && err.include?("missing install verification report(s) for Ruby series: 4.0") &&
@@ -248,7 +251,7 @@ Dir.mktmpdir("gem-release-test") do |tmp|
   out, err, st = run_tool(
     "stage", "--repo", repo, "--gem", gem_path, "--manifest", manifest_path,
     "--version", fx[:version], "--tag", fx[:tag], "--source-commit", fx[:commit],
-    "--install-report", bad_check, "--install-report", r40,
+    "--install-report", bad_check, "--install-report", r40, "--install-report", r41,
     "--out", File.join(tmp, "badcheck-staging")
   )
   report("stage rejects failed install/wire verification report",
@@ -261,7 +264,7 @@ Dir.mktmpdir("gem-release-test") do |tmp|
   out, err, st = run_tool(
     "stage", "--repo", repo, "--gem", gem_path, "--manifest", manifest_path,
     "--version", fx[:version], "--tag", fx[:tag], "--source-commit", fx[:commit],
-    "--install-report", no_sdk, "--install-report", r40,
+    "--install-report", no_sdk, "--install-report", r40, "--install-report", r41,
     "--out", File.join(tmp, "nosdk-staging")
   )
   report("stage rejects install report without pinned real SDK client PASS",
@@ -274,7 +277,7 @@ Dir.mktmpdir("gem-release-test") do |tmp|
   out, err, st = run_tool(
     "stage", "--repo", repo, "--gem", gem_path, "--manifest", manifest_path,
     "--version", fx[:version], "--tag", fx[:tag], "--source-commit", fx[:commit],
-    "--install-report", r34, "--install-report", wrong_sha,
+    "--install-report", r34, "--install-report", wrong_sha, "--install-report", r41,
     "--out", File.join(tmp, "wrongsha-staging")
   )
   report("stage rejects install report bound to different gem digest",

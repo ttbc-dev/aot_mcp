@@ -316,3 +316,11 @@ Done when: the repository is public with a tagged release and a
 consumable package/entry point, **and** CI runs on standard
 GitHub-hosted runners per the runner policy in
 [../CONTRIBUTING.md](../CONTRIBUTING.md).
+
+
+Post-v0.1.0 maintenance (2026-12-30, issue #103): CRuby 4.1.0 is the
+primary development runtime and frozen-string-literal oracle; supported
+series are CRuby 3.4.x / 4.0.x / 4.1.x (tested 3.4.13 / 4.0.10 / 4.1.0).
+The pinned Spinel compiler `22e95820` and its CRuby 4.0.10 build host are
+unchanged, and the published v0.1.0 tag/assets/release notes remain
+immutable. Evidence: [results/2026-12-30-ruby-41-support.md](results/2026-12-30-ruby-41-support.md).

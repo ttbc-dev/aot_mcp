@@ -84,8 +84,14 @@ assert_equal(nil, obj["params"], "explicit null member value")
 refute(obj.key?("missing"), "absent member stays absent")
 
 # Documented policy: last occurrence wins; no strict duplicate detection
-# is promised (mirrors the pinned stdlib parser, M0-B parse_dup_keys).
+# is promised (M0-B parse_dup_keys). Ruby 4.1 ships json 3.x whose parser
+# rejects duplicate keys by default, so the codec explicitly requests
+# allow_duplicate_key: true to keep the contract identical across CRuby
+# 3.4/4.0/4.1 and pinned Spinel.
 assert_equal(2, Codec.decode('{"a":1,"a":2}')["a"], "duplicate key: last wins")
+dup_nested = Codec.decode('{"a":1,"\u0061":2,"nested":{"b":1,"b":2}}')
+assert_equal(2, dup_nested["a"], "duplicate decoded/escaped key: last wins")
+assert_equal(2, dup_nested["nested"]["b"], "nested duplicate key: last wins")
 
 # --- Decode: malformed input -> CodecError --------------------------------
 

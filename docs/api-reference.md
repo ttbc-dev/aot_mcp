@@ -32,15 +32,18 @@ complete.
   Patch releases preserve the documented behavior of the same 0.x line;
   minor releases may contain breaking changes. This follows
   [m4-release-contract.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/m4-release-contract.md) §4.
-- **Runtime/platform support**: CRuby 3.4.x and 4.0.x (tested patches in
-  [pins/toolchain.json](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/pins/toolchain.json); separate CRuby 4.0.10
-  `--enable-frozen-string-literal` language oracle per
-  [ADR 0004](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/decisions/0004-runtime-compatibility-and-oracles.md)) and
+- **Runtime/platform support**: CRuby 3.4.x, 4.0.x and 4.1.x (tested
+  patches in
+  [pins/toolchain.json](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/pins/toolchain.json);
+  separate CRuby 4.1.0 `--enable-frozen-string-literal` language oracle
+  per
+  [ADR 0004](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/decisions/0004-runtime-compatibility-and-oracles.md),
+  with the previous 4.0.10 oracle comparison recorded in the
+  [Ruby 4.1 support result](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/results/2026-12-30-ruby-41-support.md))
+  and
   the pinned Spinel native targets (macOS 15 arm64 and Ubuntu 24.04
-  x86-64). Ruby 4.1 support is verified separately in issue #103 and is
-  not claimed until that common candidate evidence and pins update. No
-  support claim is made outside those; passing on one oracle never
-  implies another.
+  x86-64). No support claim is made outside those; passing on one oracle
+  never implies another.
 - **Independent implementation**: no compatibility with the official
   MCP Ruby SDK, any other MCP SDK, or an unverified Ruby runtime is
   claimed. The pinned Ruby SDK and MCP Inspector are harness-only real
