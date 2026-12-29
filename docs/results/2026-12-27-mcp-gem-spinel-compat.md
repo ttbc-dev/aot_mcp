@@ -549,3 +549,226 @@ comment, issue, push, or PR.
    call occurs at `regexp_parser/syntax/version_lookup.rb:64` in the
    unmodified `mcp` dependency graph; the reduced `require
    "regexp_parser"` log lists 13 further refusals beyond this one.
+
+## Follow-up verification (2026-12-29): Spinel #20119 after matz reply
+
+This follow-up re-verifies unmodified `json_schemer` and `mcp` at
+upstream master after matz's #20119 reply (comment 8169543507,
+2026-12-29) and the later `const_set` policy update (comment
+8170167926, 2026-12-29). All baseline and #19976 sections above are
+kept unchanged. The tested upstream revision is
+`3c05fc64f3dc0b020360e93512afdd8b061035c1` (origin/master observed
+2026-12-29T01:14Z; contains `af326cb5a1` as an ancestor).
+No `mcp` gem patch, require workaround, or monkey patch was used.
+
+Status: **FAIL** for end-to-end unmodified `mcp` AOT verification on
+macOS arm64. `json_schemer` 2.5.0 analysis now **completes** (188-353 s
+across two runs), but code generation still ends with two refusals and
+writes no C. Unmodified `mcp` 1.13.1 `require` **TIMEOUT** at the 1800 s
+budget still inside analysis (analysis fixpoint 1655 s + re-narrow
+278 s); `MCP::Server.new`, the minimal stdio exchange, and `mcp` 1.10.0
+were not reached (1.10.0 skipped as a duplicate of the same dependency
+analysis). The announced runtime-name `const_set` policy is **not
+implemented** at the tested SHA. Linux x86-64: NOT RUN.
+
+### Environment, build, and dependency handling
+
+- Date/host: 2026-12-29, macOS 26.7.1 (Darwin 25.6.0), arm64, Apple
+  A18 Pro, 8 GB; CRuby 4.0.10
+  (`ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM
+  [arm64-darwin25]`); Apple clang 21.0.0 (clang-2100.1.1.101).
+  The shared host carried high external load (load averages ~9-14)
+  from other agents and also slept once during the long `mcp`
+  compile; timing details and this caveat are in
+  [provenance.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/provenance.txt).
+- Spinel worktree: `~/.herdr/worktrees/spinel/verify-20119` (branch
+  `verify-20119`, upstream base `3c05fc64f3`). It was built without
+  touching other worktrees or the local const_set branch.
+  `make deps` fetched prism 1.9.0 / rbs 4.3.0; `make -j1` succeeded
+  (real 261.69 s); `make fluxpinel` succeeded (real 32.20 s).
+  `bin/spinel --version` is
+  `spinel 2026.12.22+7500 (3c05fc64f3) [apple clang 21.0.0 (cc)]`;
+  `bin/fluxpinel --version` is
+  `fluxpinel 1 (spinel 3c05fc64f, ruby 4.0.10) [aarch64-darwin]`.
+  SHA256s and build logs are under
+  [logs/verify-20119/](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/).
+- Gems are the same unmodified installs as #96 / #19976:
+  `/tmp/mcp-gemhome110` (mcp 1.10.0) and `/tmp/mcp-gemhome113`
+  (mcp 1.13.1), each with json_schemer 2.5.0, hana 1.3.7,
+  regexp_parser 2.14.0, simpleidn 0.3.0, and bigdecimal 4.1.4.
+- **External bigdecimal handling:** the bigdecimal 4.1.4 gem `lib`
+  directory is excluded from every Spinel `-I` list, and no
+  `GEM_HOME`/`GEM_PATH` is set for Spinel compilation or execution
+  (verified in the environment). Spinel uses its bundled
+  `packages/bigdecimal`; a probe compiled and run with the same `-I`
+  list printed `BigDecimal` and `0.15e1`. CRuby reference runs use
+  the isolated gem homes.
+- Compile timeout budget: **1800 s** per AOT compile, enforced by a
+  process-group kill wrapper. The first `json_schemer` wrapper was
+  interrupted by an incoming message, but its child completed
+  naturally at 419 s (under the budget; log is complete, exit code
+  not captured in that run), so it was rerun cleanly (222 s,
+  exit 1). The `mcp` wrapper recorded `timeout=True` and killed the
+  whole process group (`rc=-15`); host sleep inflated its wall
+  elapsed to 8241.7 s, but the phase timings alone show the 1800 s
+  analysis budget was already exceeded.
+- New authored fixtures under
+  [inputs/](2026-12-27-mcp-gem-spinel-compat/inputs/):
+  `json_schemer_probe.rb` (requires json_schemer and validates valid /
+  invalid values against two small schemas) and
+  `repro_const_set_runtime_policy.rb` (probes the announced runtime
+  name `const_set` / `const_get` / `const_defined?` / `constants`
+  policy). Exact commands are in
+  [commands.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/commands.txt).
+
+### Reproduction
+
+```sh
+SPINEL=/Users/shin/.herdr/worktrees/spinel/verify-20119/bin/spinel
+INPUTS=docs/results/2026-12-27-mcp-gem-spinel-compat/inputs
+G113=/tmp/mcp-gemhome113/gems
+INC_JSONSCHEMER="-I $G113/json_schemer-2.5.0/lib -I $G113/hana-1.3.7/lib -I $G113/regexp_parser-2.14.0/lib -I $G113/simpleidn-0.3.0/lib"
+INC_113="-I $G113/mcp-1.13.1/lib $INC_JSONSCHEMER"
+# No bigdecimal gem lib on -I; no GEM_HOME/GEM_PATH for Spinel.
+
+# json_schemer alone (each invocation bounded to 1800 s, --timing)
+$SPINEL --timing "$INPUTS/json_schemer_probe.rb" $INC_JSONSCHEMER -o /tmp/js_probe_20119
+GEM_HOME=/tmp/mcp-gemhome113 GEM_PATH=/tmp/mcp-gemhome113 \
+  ruby "$INPUTS/json_schemer_probe.rb"
+
+# mcp 1.13.1 require (bounded to 1800 s, --timing)
+$SPINEL --timing "$INPUTS/require_mcp.rb" $INC_113 -o /tmp/require_mcp_113_20119
+
+# const_set runtime-name policy probes
+ruby "$INPUTS/repro_const_set_runtime_policy.rb"
+$SPINEL --timing "$INPUTS/repro_const_set_runtime_policy.rb" -o /tmp/cs_policy_20119
+/tmp/cs_policy_20119
+ruby "$INPUTS/repro_const_set_implicit_receiver.rb"
+$SPINEL --timing "$INPUTS/repro_const_set_implicit_receiver.rb" -o /tmp/cs_implicit_20119
+
+# CRuby mcp stages (both 1.10.0 and 1.13.1)
+GEM_HOME=/tmp/mcp-gemhome<V> GEM_PATH=/tmp/mcp-gemhome<V> ruby "$INPUTS/require_mcp.rb"
+GEM_HOME=/tmp/mcp-gemhome<V> GEM_PATH=/tmp/mcp-gemhome<V> ruby "$INPUTS/server_new.rb"
+GEM_HOME=/tmp/mcp-gemhome<V> GEM_PATH=/tmp/mcp-gemhome<V> \
+  ruby "$INPUTS/minimal_server.rb" < "$INPUTS/call.txt"
+
+# Build
+cd ~/.herdr/worktrees/spinel/verify-20119
+export PATH="$HOME/.local/share/mise/installs/ruby/4.0.10/bin:$PATH"
+make deps && make -j1 && make fluxpinel
+```
+
+### Observations
+
+| Check | Expected | Actual | Result | Evidence path |
+| --- | --- | --- | --- | --- |
+| Build Spinel at `3c05fc64f3` | build + fluxpinel | `make deps` + `make -j1` (261.69 s) + `make fluxpinel` (32.20 s); `spinel 2026.12.22+7500 (3c05fc64f3)` | PASS | [provenance.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/provenance.txt), [build/](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/build/) |
+| Spinel bundled bigdecimal with external gem lib excluded from `-I` | built-in `BigDecimal` used | probe printed `BigDecimal` / `0.15e1`; no `GEM_HOME`/`GEM_PATH` in Spinel environment | PASS | [provenance.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/provenance.txt) |
+| CRuby `json_schemer` 2.5.0 probe (two schemas, valid + invalid values) | deterministic reference | `json_schemer=2.5.0`, `object_valid=true`, `object_invalid_type=false`, `object_invalid_missing=false`, `array_valid=true`, `array_invalid_short=false`, `array_invalid_type=false`, `json_schemer_probe: DONE`; exit 0 | PASS | [probe.cruby.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/json_schemer/probe.cruby.log) |
+| Spinel AOT `json_schemer` analysis | analysis finishes and reaches codegen | clean rerun: total 222.0 s, `phase=analysis ms=187850.8` (`analysis_fixpoint` 143402.9 ms, 19 rounds / 33 total; `analysis_renarrow` 14305.1 ms); earlier high-load run: total 419 s, `phase=analysis ms=352756.3` (`analysis_fixpoint` 258816.2 ms) | PASS (analysis) | [probe.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/json_schemer/probe.aot.compile.log), [first run](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/json_schemer/probe.aot.compile.first.log), [probe.rc.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/json_schemer/probe.rc.txt) |
+| Spinel AOT `json_schemer` code generation | write C | codegen runs to `cg_write_barriers`, then **2 refusals, nothing written**; exit 1. First diagnostics: `regexp_parser/syntax/version_lookup.rb:64: unsupported call ... (CallNode const_set) recv=-/ty-1 argc=2 arg0ty7`; `regexp_parser/expression/quantifier.rb:32: class_eval of a String is supported only where the text and the body it runs in are known at compile time`. New non-fatal warnings: `Ractor` at scanner.rb:2456 and `I18n` at json_schemer/result.rb:43 | COMPILE-FAIL | [probe.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/json_schemer/probe.aot.compile.log), [probe.rc.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/json_schemer/probe.rc.txt) |
+| Spinel AOT `json_schemer` C compile | compile emitted C | no C written (`nothing written`; `/tmp/js_probe_20119` absent) | NOT RUN | same compile log |
+| Spinel AOT `json_schemer` run / schema validation | match CRuby expected lines | no binary produced | NOT RUN | same compile log |
+| CRuby `require "mcp"` / `MCP::Server.new` / minimal stdio exchange (1.10.0 and 1.13.1) | version, server name, 3 JSON-RPC frames with `sum=5` | all exit 0; versions 1.10.0 / 1.13.1; `server_name=probe server_version=1.0.0`; identical 3 frames including `sum=5` | PASS (both) | [cruby logs](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/mcp/cruby/) |
+| Spinel AOT `require "mcp"` 1.13.1 | compile to binary | **TIMEOUT** at 1800 s budget; killed while in analysis (`timeout=True rc=-15`). Phase timings: `analysis_fixpoint` 1655364.5 ms (26 rounds / 46 total) + `analysis_renarrow` 278090.6 ms (3 rounds) already exceed 1800 s; `an_post_fixpoint` last line (host sleep inflated wall elapsed to 8241.7 s). No binary. Optional client dependency warnings (`event_stream_parser`, `faraday`, `jwt`, `rack`) are non-fatal | TIMEOUT | [require_mcp_113.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/mcp/require_mcp_113.aot.compile.log), [require_mcp_113.rc.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/mcp/require_mcp_113.rc.txt) |
+| Spinel AOT `MCP::Server.new` 1.13.1 | compile then create | `require` compile timed out; no binary, create not reached | NOT RUN | require log above |
+| Spinel AOT minimal stdio server 1.13.1 | compile then 3 frames | `require` compile timed out; exchange not reached | NOT RUN | require log above |
+| Spinel AOT `mcp` 1.10.0 stages | compile / run | skipped as duplicate: same `mcp` + `json_schemer`/`regexp_parser` dependency graph already exceeded the 1800 s analysis budget at `require "mcp"`; no further long compile repeated | NOT RUN (duplicate dependency analysis) | rationale above |
+| CRuby bare runtime-name `const_set` | prints `true`, exit 0 | `true`, exit 0 | PASS | [const_set_implicit_receiver.cruby.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/reproducers/const_set_implicit_receiver.cruby.log) |
+| Spinel bare runtime-name `const_set` at `3c05fc64f3` | compile or match new policy | compile exit 1: `unsupported call ... const_set recv=-/ty-1 argc=2 arg0ty7`; `1 refusal, nothing written` | COMPILE-FAIL | [const_set_implicit_receiver.spinel.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/reproducers/const_set_implicit_receiver.spinel.compile.log) |
+| CRuby runtime-name `const_set` policy probe | `const_get=123`, `const_defined=true`, `constants=true`, exit 0 | matched, exit 0 | PASS | [const_set_runtime_policy.cruby.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/reproducers/const_set_runtime_policy.cruby.log) |
+| Spinel runtime-name `const_set` policy probe at `3c05fc64f3` | new policy: readable via `const_get` / `const_defined?` / `constants` | compiles exit 0, then run exits 1: `spinel: const_set of a name known only at run time (Dyn) is not supported; see docs/limitations.md (NotImplementedError)` | FAIL (policy not implemented) | [compile](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/reproducers/const_set_runtime_policy.spinel.compile.log), [run](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/reproducers/const_set_runtime_policy.spinel.run.log) |
+| Linux x86-64 | compile/run parity | not executed | NOT RUN | — |
+
+### Matz's four reported blockers: mapping at `3c05fc64f3`
+
+1. **Generated-C type mismatches in `json` / `date` packages and
+   `json_schemer/schema.rb`** — **NOT REACHED**. The `json_schemer`
+   compile aborted with two codegen refusals and wrote no C, so no C
+   compiler ran. Whether these C errors are fixed cannot be judged from
+   this run.
+2. **Refusals that look like compiler-generated arms** — **NOT
+   OBSERVED** in the `json_schemer` graph; its only two refusals are
+   items 3 and 4 below. For `mcp`, code generation was never reached.
+   Do not treat this as resolved.
+3. **`regexp_parser/expression/quantifier.rb:32` `class_eval` of a
+   String inside `MODES.each`** — **REPRODUCED** exactly at codegen.
+4. **`regexp_parser/syntax/version_lookup.rb:64` runtime-name
+   `const_set`** — **REPRODUCED** exactly at codegen (first diagnostic).
+
+### `const_set` policy update (comment 8170167926) and draft branch
+
+At tested SHA `3c05fc64f3`, the newly announced limited policy
+(runtime-name constants readable by `const_get`, `const_defined?`, and
+`constants`, while a written `M::X` read fails explicitly) is **not
+implemented**: `M.const_set(name, 123)` compiles but raises
+`NotImplementedError` at run time, so the getter checks are unreachable,
+and bare `const_set(name, value)` in a method is still refused at
+compile time. The source still describes constants as compile-time
+globals in `docs/limitations.md`.
+
+The local branch `fix/const-set-runtime-name` (head `acf6e71428`, based on
+`af326cb5a1`, no PR found open via `gh pr list --head
+fix/const-set-runtime-name`) is a separate, partial change: it moves a
+bare runtime-name `const_set` in a method from compile-time refusal to a
+runtime `NotImplementedError` matching the explicit-receiver behavior,
+while keeping bare `const_set` in class/module bodies refused. It adds
+no storage or `const_get`/`const_defined?`/`constants` visibility, so it
+is not aligned with the new policy as-is and would need rework (or
+superseding) to implement it. The branch was inspected only and **not
+applied** to this verification. `matz/spinel#20239` (`t4-yaml-nesting`)
+is the unrelated Psych nesting PR.
+
+### Comparison with the previous verification (`9621ecf729`)
+
+| Stage | Previous 2026-12-28 (`9621ecf729`) | This run 2026-12-29 (`3c05fc64f3`) |
+| --- | --- | --- |
+| `require "json_schemer"` analysis | TIMEOUT >120 s in `an_cls_facts` fixpoint; never completed | **COMPLETED** in 187.9 s (second run; 352.8 s first run under higher load); fixpoint 19 rounds |
+| `require "json_schemer"` compile end | no C, timeout | reaches codegen end, then exits 1 with 2 refusals (items 3 and 4), no C |
+| `require "mcp"` (both versions) | TIMEOUT at 1200 s in `an_cls_facts` fixpoint | still **TIMEOUT** at 1800 s for 1.13.1: fixpoint 1655.4 s + re-narrow 278.1 s, killed in post-fixpoint after analysis already exceeded budget; 1.10.0 skipped as duplicate |
+| `MCP::Server.new`, minimal stdio | TIMEOUT compile, not reached | not reached (require compile timed out) |
+
+This is progress on the json_schemer analysis stall reported in #20119,
+but unmodified `mcp` still does not complete analysis within the 1800 s
+budget on this macOS arm64 host, and the two `regexp_parser` codegen
+refusals remain. No new failure category or new reproducer is needed:
+the timeout is the same #20119 symptom, and the codegen refusals are
+already reduced/minimal in the existing #96/#19976 evidence.
+
+## Upstream-ready comment draft (for #20119; not posted)
+
+> macOS arm64 re-verification at master `3c05fc64f3` (contains
+> `af326cb5a1`), with unmodified `mcp` 1.13.1 / 1.10.0 and
+> `json_schemer` 2.5.0 gems. External bigdecimal gem `lib` is excluded
+> from `-I`, so Spinel's bundled bigdecimal is used.
+>
+> - `json_schemer` 2.5.0: analysis now finishes. Clean run: total
+>   222 s, analysis 187.9 s (`analysis_fixpoint` 143.4 s, 19 rounds; an
+>   earlier run under higher host load took 419 s total / 352.8 s
+>   analysis). Codegen reaches `cg_write_barriers` and then exits 1
+>   with `2 refusals, nothing written`; no C is emitted:
+>   1. `regexp_parser/syntax/version_lookup.rb:64`: unsupported bare
+>      `const_set` with runtime name
+>   2. `regexp_parser/expression/quantifier.rb:32`: `class_eval` of a
+>      String inside `MODES.each`
+>   Since no C was emitted, C compilation and schema execution were not
+>   reached: item 1 (C type mismatches in json/date/json_schemer) is
+>   unverified here, and item 2 (compiler-generated arm refusals) was
+>   not observed in this graph.
+> - `mcp` 1.13.1: `require "mcp"` still times out at the 1800 s budget
+>   in analysis (`analysis_fixpoint` 1655 s + `analysis_renarrow`
+>   278 s; killed in `an_post_fixpoint`; host sleep inflated wall time,
+>   but phase times already exceed 1800 s). `MCP::Server.new` and the
+>   minimal stdio exchange were not reached; `mcp` 1.10.0 was skipped
+>   to avoid repeating the same long dependency analysis.
+> - New `const_set` policy: not implemented at `3c05fc64f3`.
+>   `M.const_set(runtime_name, 123)` compiles but raises
+>   `NotImplementedError` at run time, and bare `const_set` with a
+>   runtime name is still a compile-time refusal. The local draft branch
+>   `fix/const-set-runtime-name` only turns the bare call into the same
+>   runtime `NotImplementedError`; it does not add
+>   `const_get`/`const_defined?`/`constants` visibility. It was not
+>   applied to this verification.
+>
+> Logs/commands are in ttbc-dev/ruby-mcp,
+> `docs/results/2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/`.

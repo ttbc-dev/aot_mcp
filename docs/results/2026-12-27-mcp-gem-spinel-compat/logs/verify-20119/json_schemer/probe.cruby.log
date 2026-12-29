@@ -1,0 +1,8 @@
+json_schemer=2.5.0
+object_valid=true
+object_invalid_type=false
+object_invalid_missing=false
+array_valid=true
+array_invalid_short=false
+array_invalid_type=false
+json_schemer_probe: DONE

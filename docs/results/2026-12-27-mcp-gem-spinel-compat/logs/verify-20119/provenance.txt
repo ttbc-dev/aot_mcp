@@ -1,0 +1,30 @@
+date: 2026-12-29 (UTC)
+host: Darwin 25.6.0 arm64, macOS 26.7.1 (Build 25G241), Apple A18 Pro, 8 GB
+host load: load averages 14.08 17.42 13.33 at build/first compile start; ~7.07 9.34 10.85 at mcp 1.13.1 compile start (other agents active)
+compiler:
+Apple clang version 21.0.0 (clang-2100.1.1.101)
+Target: arm64-apple-darwin25.6.0
+cruby:
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+spinel worktree: /Users/shin/.herdr/worktrees/spinel/verify-20119 (branch verify-20119)
+tested upstream SHA: 3c05fc64f3dc0b020360e93512afdd8b061035c1
+  origin/master observed 2026-12-29T01:14Z; contains af326cb5a1 (Merge PR #20227) as ancestor
+  prior verification SHA for comparison: 9621ecf72959849d6ebaf7a9301a97bcb9829512 (2026-12-28)
+build commands (CRuby 4.0.10 on PATH):
+  make deps        # prism v1.9.0, rbs v4.3.0
+  make -j1         # PASS, real 261.69s user 627.61s sys 41.28s (shared-host load)
+  make fluxpinel   # PASS, real 32.20s user 27.96s sys 4.48s
+  bin/spinel --version: spinel 2026.12.22+7500 (3c05fc64f3) [apple clang 21.0.0 (cc)]
+  bin/fluxpinel --version: fluxpinel 1 (spinel 3c05fc64f, ruby 4.0.10) [aarch64-darwin]
+  bin/spinel sha256: 78ce7aae535b5c71668a5f5789ec3b4dca5eaa733dd8b78a56202635c332bd37
+  lib/libspinel_rt.a sha256: 27b6ccb9e4df6ee99c0c9b5aea06d440fe495ef49076d3b12e38fb85cda6e566
+  bin/fluxpinel sha256: bf9174923a110cb6ef01a3654534af5901fd59c07e3fe709cdf88bf5e1233d4b
+gem inputs (unmodified, same gem homes as #96/#19976):
+  /tmp/mcp-gemhome110: mcp 1.10.0, json_schemer 2.5.0, hana 1.3.7, regexp_parser 2.14.0, simpleidn 0.3.0, bigdecimal 4.1.4 (not on -I)
+  /tmp/mcp-gemhome113: mcp 1.13.1, json_schemer 2.5.0, hana 1.3.7, regexp_parser 2.14.0, simpleidn 0.3.0, bigdecimal 4.1.4 (not on -I)
+  exact archive sha256s in logs/mcp-gem/dependencies.txt
+bigdecimal handling:
+  external bigdecimal gem lib directory is excluded from every Spinel -I list; GEM_HOME/GEM_PATH are not set for Spinel runs.
+  Spinel used its bundled packages/bigdecimal; probe requiring bigdecimal compiled with -I excluding bigdecimal printed BigDecimal / 0.15e1.
+compile timeout budget: 1800s per AOT compile invocation (python setsid wrapper kills the whole process group on timeout)
+host interruption note: the json_schemer compile wrapper process was interrupted by an incoming message; the child finished naturally at 419s (well under 1800s) and the log is complete; no timeout kill occurred.

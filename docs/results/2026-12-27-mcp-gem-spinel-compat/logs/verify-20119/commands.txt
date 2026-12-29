@@ -1,0 +1,19 @@
+SPINEL=/Users/shin/.herdr/worktrees/spinel/verify-20119/bin/spinel
+INPUTS=docs/results/2026-12-27-mcp-gem-spinel-compat/inputs
+G113=/tmp/mcp-gemhome113/gems
+INC_JSONSCHEMER="-I $G113/json_schemer-2.5.0/lib -I $G113/hana-1.3.7/lib -I $G113/regexp_parser-2.14.0/lib -I $G113/simpleidn-0.3.0/lib"
+INC_113="-I $G113/mcp-1.13.1/lib $INC_JSONSCHEMER"
+INC_110="-I /tmp/mcp-gemhome110/gems/mcp-1.10.0/lib -I /tmp/mcp-gemhome110/gems/json_schemer-2.5.0/lib -I /tmp/mcp-gemhome110/gems/hana-1.3.7/lib -I /tmp/mcp-gemhome110/gems/regexp_parser-2.14.0/lib -I /tmp/mcp-gemhome110/gems/simpleidn-0.3.0/lib"
+# no bigdecimal lib on -I; no GEM_HOME/GEM_PATH set for Spinel
+$SPINEL --timing "$INPUTS/json_schemer_probe.rb" $INC_JSONSCHEMER -o /tmp/js_probe_20119
+$SPINEL --timing "$INPUTS/require_mcp.rb" $INC_113 -o /tmp/require_mcp_113_20119
+python3 run_timeout_wall.py 1800 <log> <command...>
+$SPINEL --timing "$INPUTS/repro_const_set_runtime_policy.rb" -o /tmp/cs_policy_20119
+/tmp/cs_policy_20119
+$SPINEL --timing "$INPUTS/repro_const_set_implicit_receiver.rb" -o /tmp/cs_implicit_20119
+GEM_HOME=/tmp/mcp-gemhome113 GEM_PATH=/tmp/mcp-gemhome113 ruby "$INPUTS/json_schemer_probe.rb"
+GEM_HOME=/tmp/mcp-gemhome<V> GEM_PATH=/tmp/mcp-gemhome<V> ruby "$INPUTS/require_mcp.rb"
+GEM_HOME=/tmp/mcp-gemhome<V> GEM_PATH=/tmp/mcp-gemhome<V> ruby "$INPUTS/server_new.rb"
+GEM_HOME=/tmp/mcp-gemhome<V> GEM_PATH=/tmp/mcp-gemhome<V> ruby "$INPUTS/minimal_server.rb" < "$INPUTS/call.txt"
+ruby "$INPUTS/repro_const_set_runtime_policy.rb"
+ruby "$INPUTS/repro_const_set_implicit_receiver.rb"

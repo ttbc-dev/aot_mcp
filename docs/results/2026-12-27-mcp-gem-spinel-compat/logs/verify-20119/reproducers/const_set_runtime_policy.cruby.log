@@ -1,0 +1,3 @@
+const_get=123
+const_defined=true
+constants=true
