@@ -1,9 +1,9 @@
 {
   "schema": "ruby-mcp-embedded-inventory/1",
-  "recorded_at": "2026-12-28T22:02:16Z",
+  "recorded_at": "2026-12-29T20:59:32Z",
   "binary": {
-    "sha256": "45302377dc6e91fedd618024b8a1b791cb8d3833c8dad258821a0bf83426b73f",
-    "bytes": 2741184
+    "sha256": "a5913ca92da0324722e73b676247544d94d019774bba846c2c1bb03ba89d453f",
+    "bytes": 2757712
   },
   "spinel": {
     "ref": "master-22e95820",
@@ -23,7 +23,7 @@
       "cflag -falign-loops=64",
       "include <spinel-prefix>/lib/spinel/lib",
       "include <spinel-prefix>/lib/spinel/lib/regexp",
-      "source <tmp>//spinel_out_3743_0.c",
+      "source <tmp>//spinel_out_31611_0.c",
       "link <spinel-prefix>/lib/spinel/packages/json/sp_json.o",
       "runtime <spinel-prefix>/lib/spinel/lib/libspinel_rt.a",
       "lib -lm",
@@ -236,9 +236,7 @@
   ],
   "binary_symbol_checks": {
     "stripped": false,
-    "stripped_signals": [
-
-    ],
+    "stripped_signals": [],
     "nm_symbol_count": 1245,
     "dynamic_symbol_count": 0,
     "embedded_present": {
@@ -251,18 +249,10 @@
       "spinel_runtime": true
     },
     "build_only_absent": {
-      "prism_compiler": [
-
-      ],
-      "rbs_compiler": [
-
-      ],
-      "openssl_system_lib": [
-
-      ],
-      "ffi_system_lib": [
-
-      ]
+      "prism_compiler": [],
+      "rbs_compiler": [],
+      "openssl_system_lib": [],
+      "ffi_system_lib": []
     },
     "note": "unstripped binary: embedded symbols verified directly"
   },
@@ -293,8 +283,6 @@
       "licenses/ruby-json-LEGAL.txt": "e888ee7fedf28a18fa722ab3fb698c4fe722b92fcbfe3d21fb338446c8edfcc7"
     }
   },
-  "release_blockers": [
-
-  ],
+  "release_blockers": [],
   "status": "PASS"
 }

@@ -1,36 +1,41 @@
 # Result: CRuby 4.1 support and primary runtime migration (#103)
 
 Status: **PASS on local macOS arm64 (CRuby 3.4.13 / 4.0.10 / 4.1.0 and
-pinned Spinel 22e95820); CI-linked evidence and Linux x86-64 native
-verification are recorded in the matrix below.**
+pinned Spinel 22e95820); CI-linked Linux/macOS evidence is recorded in
+the matrix below and completed by the push/PR native and scaffold runs.**
 
 Issue: #103 — Support Ruby 4.1 and migrate the primary CRuby development
-runtime. Non-goals observed: the v0.1.0 frozen release/tag/assets and
-historical evidence are unchanged; the Spinel pin and its CRuby 4.0.10
-build host are unchanged; no v0.1.1 tag/release/publication is performed.
+runtime. Non-goals observed: the v0.1.0 frozen release/tag/assets,
+`docs/release-notes/v0.1.0.md`, and historical evidence are unchanged;
+the Spinel pin and its CRuby 4.0.10 build host are unchanged; no v0.1.1
+tag/release/publication is performed.
 
 ## Reproduction
 
-- Date: 2026-12-30 (local macOS arm64; exact UTC times in tracked logs).
+- Date: 2026-12-30 (local macOS arm64; UTC timestamps in logs).
 - Base: `origin/main` `3ab464ae3876e625a231863fbbc0d09bc7daaab4` (post
-  v0.1.0 publication record).
+  v0.1.0 publication record). Tested implementation revision:
+  `39b1dd580ba238515309168bf17ccf628309e39d` (tree
+  `bc813cb40558f7ac018a23e9beb829fd61f8ff21`, pins SHA256
+  `1e2acfde5d2d63345b7977af939ee3cf7d824a6387d338d3a25915d1602aaf9f`).
 - Toolchain pins ([docs/pins/toolchain.json](../pins/toolchain.json)):
   CRuby development pin and semantic oracle `4.1.0`; supported series
   `3.4.13`, `4.0.10`, `4.1.0`; Spinel
   `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`,
   compiler SHA256 `0be86c3a…`) built with its recorded CRuby `4.0.10`
-  build host; protocol `2025-11-25`; ruby-sdk `87cb94cc67996bfe15186984e58a128848b20f11`
-  and MCP Inspector `2.13.0` (harness-only).
-- Installed runtimes (local mise): `ruby 3.4.13 (2026-11-19 revision
-  48857d6f2e) +PRISM [arm64-darwin25]`, `ruby 4.0.10 (2026-11-19
-  revision a704b7cd95) +PRISM [arm64-darwin25]`, `ruby 4.1.0
-  (2026-12-25 revision 149c31e378) +PRISM [arm64-darwin25]`; json gem
-  versions 2.9.1 / 2.18.3 / 3.3.2 respectively.
+  build host; protocol `2025-11-25`; ruby-sdk
+  `87cb94cc67996bfe15186984e58a128848b20f11` and MCP Inspector `2.13.0`
+  (harness-only).
+- Installed runtimes (local mise; [versions.txt](2026-12-30-ruby-41-support/versions.txt)):
+  `ruby 3.4.13 (2026-11-19 revision 48857d6f2e) +PRISM [arm64-darwin25]`
+  / json 2.9.1, `ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM
+  [arm64-darwin25]` / json 2.18.3, `ruby 4.1.0 (2026-12-25 revision
+  149c31e378) +PRISM [arm64-darwin25]` / json 3.3.2.
 - Ruby 4.1.0 source verification: release announcement
   https://www.ruby-lang.org/en/news/2026/12/25/ruby-4-1-0-released/ and
   `ruby-4.1.0.tar.gz` re-downloaded locally with SHA256
   `26d71377347b7d8c608b562684ebdcd052737586da1b0891c4766ec65a6be2d3`.
-- Exact commands (local):
+- Exact local commands:
 
 ```sh
 mise exec ruby@3.4.13 -- ruby tools/check.rb
@@ -46,6 +51,12 @@ make server-test
 make transport-test
 make sdk-smoke
 ruby tools/native_quickstart_check.rb --require --spinel "$(./tools/spinel_pin.sh --bin)"
+make dist
+make dist-inspect
+make dist-verify REQUIRE=1
+make dist-clean-runtime REQUIRE=1
+make dist-wire-parity REQUIRE=1
+make dist-measure REQUIRE=1
 ```
 
 ## Ruby 4.1 changes affecting the supported subset
@@ -57,7 +68,8 @@ ruby tools/native_quickstart_check.rb --require --spinel "$(./tools/spinel_pin.s
   3.4/4.0 json, CRuby 4.1 json, and the pinned Spinel json package) and
   the JSON parity probe requests the same documented mode. The golden
   output is unchanged; no assertion was relaxed. Focused duplicate-key
-  regression assertions were added to `test/protocol/json_codec_test.rb`.
+  regression assertions (simple, escaped/decoded key, nested) were added
+  to `test/protocol/json_codec_test.rb`.
 - `Regexp` instances are frozen and `Symbol#to_s` returns a frozen string;
   no shared product source mutates them (full suite PASS, including the
   frozen-string-literal oracle).
@@ -73,31 +85,49 @@ ruby tools/native_quickstart_check.rb --require --spinel "$(./tools/spinel_pin.s
 
 | Check | Expected | Actual | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| CRuby 3.4.13 `tools/check.rb` | all legs green | pending | NOT RUN | pending |
-| CRuby 4.0.10 `tools/check.rb` | all legs green | pending | NOT RUN | pending |
-| CRuby 4.1.0 `tools/check.rb` | all legs green | pending | NOT RUN | pending |
-| 4.0.10 frozen-string-literal oracle | product tests PASS | pending | NOT RUN | pending |
-| 4.1.0 frozen-string-literal oracle | product tests PASS | pending | NOT RUN | pending |
-| Pinned Spinel native probes/smoke/product tests (darwin-arm64) | all PASS | pending | NOT RUN | pending |
-| Pinned Spinel wire/server/transport/sdk/native quickstart (darwin-arm64) | all PASS | pending | NOT RUN | pending |
-| Distribution archive + clean-runtime/wire parity (darwin-arm64) | PASS | pending | NOT RUN | pending |
-| Linux x86-64 native + CRuby matrix CI | PASS | pending | NOT RUN | pending |
+| CRuby 3.4.13 `tools/check.rb` | all legs green | `check: all green` | PASS | [check-cruby-3.4.13.log](2026-12-30-ruby-41-support/check-cruby-3.4.13.log) |
+| CRuby 4.0.10 `tools/check.rb` | all legs green | `check: all green` | PASS | [check-cruby-4.0.10.log](2026-12-30-ruby-41-support/check-cruby-4.0.10.log) |
+| CRuby 4.1.0 `tools/check.rb` | all legs green | `check: all green` | PASS | [check-cruby-4.1.0.log](2026-12-30-ruby-41-support/check-cruby-4.1.0.log) |
+| 4.0.10 frozen-string-literal oracle | product tests PASS | `product tests: 21 PASS / 0 FAIL` | PASS | [frozen-oracle-4.0.10.log](2026-12-30-ruby-41-support/frozen-oracle-4.0.10.log) |
+| 4.1.0 frozen-string-literal oracle | product tests PASS | `product tests: 21 PASS / 0 FAIL` | PASS | [frozen-oracle-4.1.0.log](2026-12-30-ruby-41-support/frozen-oracle-4.1.0.log) |
+| Pinned Spinel native probes (darwin-arm64) | 6/6 goldens | 6 PASS | PASS | [native-suite-darwin-arm64.txt](2026-12-30-ruby-41-support/native-suite-darwin-arm64.txt) |
+| Pinned Spinel native smoke (darwin-arm64) | `smoke: PASS` | `native smoke: PASS` | PASS | same |
+| Pinned Spinel native product tests (darwin-arm64) | 21/21 PASS | `21 PASS / 0 FAIL` | PASS | same |
+| Pinned Spinel wire/server/transport tests (darwin-arm64) | 13/13, 9/9, 19/19 each runtime | all PASS | PASS | same |
+| Pinned ruby-sdk real-client smoke (CRuby 4.1.0 + native) | PASS | both PASS, pinned commit | PASS | same |
+| Fresh-checkout native quickstart (darwin-arm64) | both README examples PASS | 2/2 PASS | PASS | [native-quickstart-darwin-arm64.log](2026-12-30-ruby-41-support/native-quickstart-darwin-arm64.log) |
+| Distribution build/inspect (darwin-arm64) | archive built, whitelist/ABI/notice PASS | PASS, 2,757,712-byte binary, minos 26.0 local note | PASS | [dist-build-inspect-darwin-arm64.txt](2026-12-30-ruby-41-support/dist-build-inspect-darwin-arm64.txt) |
+| Distribution `dist-verify` (darwin-arm64) | 4 core checks PASS | PASS | PASS | [dist-verify-darwin-arm64.log](2026-12-30-ruby-41-support/dist-verify-darwin-arm64.log), [manifest](2026-12-30-ruby-41-support/dist-verify-manifest-darwin-arm64.json) |
+| Distribution clean-runtime/ABI/inventory gate (darwin-arm64) | 5/5 checks PASS | PASS, 0 blockers | PASS | [dist-clean-runtime-darwin-arm64.log](2026-12-30-ruby-41-support/dist-clean-runtime-darwin-arm64.log), [gate](2026-12-30-ruby-41-support/dist-clean-runtime-gate-darwin-arm64.json) |
+| Distribution wire parity + real clients (darwin-arm64) | 3.4.13/4.0.10/4.1.0/native legs + SDK/Inspector each PASS | 60/60 checks PASS, parity PASS | PASS | [dist-wire-parity-darwin-arm64.log](2026-12-30-ruby-41-support/dist-wire-parity-darwin-arm64.log), [gate](2026-12-30-ruby-41-support/dist-wire-parity-gate-darwin-arm64.json) |
+| Distribution measurement gate (darwin-arm64) | workloads + negative controls PASS | PASS | PASS | [dist-measure-darwin-arm64.log](2026-12-30-ruby-41-support/dist-measure-darwin-arm64.log), [gate](2026-12-30-ruby-41-support/dist-measure-gate-darwin-arm64.json) |
+| Scaffold CI matrix (3.4.13/4.0.10/4.1.0 × Ubuntu 24.04/macOS 15) | all 6 legs green | pending | NOT RUN | pending |
+| Native CI (pinned Spinel; darwin-arm64 + linux-x86_64, clean-runtime/wire parity/clients/measurement/74-case inventory) | both targets + readiness PASS | pending | NOT RUN | pending |
 
 ## Compatibility and maintenance cost
 
 - CRuby 4.1.0 becomes the primary development/oracle runtime; 3.4.13 and
   4.0.10 stay required compatibility series in every CI matrix and in
-  wire-parity/client verification (74-case inventory).
+  wire-parity/client verification (74-case inventory: 62 prior cases +
+  10 `wire:cruby-4.1.0:*` + 2 `client-*:cruby-4.1.0`).
 - The pinned Spinel compiler remains `22e95820` and its build-host CRuby
   remains 4.0.10 (ADR 0004 role separation); no speculative compiler or
   dependency update is introduced.
+- The historical M3 inventory
+  (`docs/results/2026-12-23-m3-readiness/evidence-inventory.json`) is
+  unchanged; active workflows/release promotion use the current 74-case
+  inventory in this result directory.
 - Living notice digests (`README.md`, `README.dist.txt`,
   `CONTRIBUTING.md`) were refreshed with the documented M4-C evidence
   refresh note; no license/notice conclusion changed.
 
 ## Bounded conclusion
 
-Verified scope and any residual blockers are finalized after CI evidence
-collection; local macOS arm64 checks, Ruby 4.1 regression fix, and
-unchanged-Spinel-pin native product/wire results are recorded above and
-in the tracked evidence directory.
+Verified locally on macOS arm64: all three CRuby series pass the complete
+check suite, both frozen-string-literal oracle runs pass, Ruby 4.1's json
+3.x duplicate-key default is compensated explicitly without relaxing
+assertions, and the unchanged Spinel pin compiles/runs all 21 product
+tests, probes, wire/server/transport, real-client and distribution gates.
+Linux x86-64 and cross-platform evidence status is completed by the CI
+run links above when available; no unresolved product regression or
+Spinel divergence was observed.

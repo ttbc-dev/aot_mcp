@@ -1,0 +1,164 @@
+== native-probes ==
+json_parity_probe: PASS
+messages_probe: PASS
+json: PASS
+registration: PASS
+exceptions: PASS
+streams: PASS
+rc=0
+== native-smoke ==
+native smoke: PASS
+rc=0
+== native-test ==
+platform: arm64-darwin25 (Darwin arm64)
+native product tests: 21 entries discovered (13 cruby_only excluded)
+spinel: spinel unreleased (22e95820) [apple clang 21.0.0 (cc)]
+compiler path: $HOME/.local/spinel-master-22e95820/bin/spinel
+test/api/public_api_test.rb: PASS (log .tmp/work/native-test/api/public_api_test.run.log)
+test/api/quickstart_example_test.rb: PASS (log .tmp/work/native-test/api/quickstart_example_test.run.log)
+test/dispatch/tool_dispatch_test.rb: PASS (log .tmp/work/native-test/dispatch/tool_dispatch_test.run.log)
+test/protocol/boundary_test.rb: PASS (log .tmp/work/native-test/protocol/boundary_test.run.log)
+test/protocol/envelope_test.rb: PASS (log .tmp/work/native-test/protocol/envelope_test.run.log)
+test/protocol/json_codec_test.rb: PASS (log .tmp/work/native-test/protocol/json_codec_test.run.log)
+test/protocol/module_contract_test.rb: PASS (log .tmp/work/native-test/protocol/module_contract_test.run.log)
+test/protocol/payload_test.rb: PASS (log .tmp/work/native-test/protocol/payload_test.run.log)
+test/protocol/tool_metadata_test.rb: PASS (log .tmp/work/native-test/protocol/tool_metadata_test.run.log)
+test/registry/consumer_handlers_test.rb: PASS (log .tmp/work/native-test/registry/consumer_handlers_test.run.log)
+test/registry/tool_registry_test.rb: PASS (log .tmp/work/native-test/registry/tool_registry_test.run.log)
+test/schema/definition_test.rb: PASS (log .tmp/work/native-test/schema/definition_test.run.log)
+test/schema/validator_spoof_test.rb: PASS (log .tmp/work/native-test/schema/validator_spoof_test.run.log)
+test/schema/validator_test.rb: PASS (log .tmp/work/native-test/schema/validator_test.run.log)
+test/server/long_session_test.rb: PASS (log .tmp/work/native-test/server/long_session_test.run.log)
+test/server/output_bound_test.rb: PASS (log .tmp/work/native-test/server/output_bound_test.run.log)
+test/server/server_test.rb: PASS (log .tmp/work/native-test/server/server_test.run.log)
+test/session/lifecycle_test.rb: PASS (log .tmp/work/native-test/session/lifecycle_test.run.log)
+test/session/request_tracker_test.rb: PASS (log .tmp/work/native-test/session/request_tracker_test.run.log)
+test/smoke_test.rb: PASS (log .tmp/work/native-test/smoke_test.run.log)
+test/transport/stdio_test.rb: PASS (log .tmp/work/native-test/transport/stdio_test.run.log)
+native product tests: 21 PASS / 0 FAIL
+rc=0
+== wire-test ==
+  ok   rpc_result? accepts a good result frame
+  ok   rpc_result? rejects wrong id
+  ok   rpc_result? rejects result+error
+  ok   rpc_result? rejects invalid result
+  ok   rpc_result? rejects wrong version
+  ok   rpc_result? rejects a missing reply (nil)
+  ok   rpc_error? accepts a good error frame
+  ok   rpc_error? rejects wrong code
+  ok   rpc_error? rejects wrong id
+  ok   rpc_error? rejects present id when omitted expected
+  ok   rpc_error? rejects malformed error object
+  ok   rpc_error? rejects result+error
+  ok   rpc_error? rejects null id member
+  ok   initialize_result? accepts the exact result
+  ok   initialize_result? rejects wrong negotiated version
+  ok   initialize_result? rejects extra capabilities
+  ok   initialize_result? rejects missing instructions
+  ok   tools_list_result? rejects a tool without an object inputSchema
+  ok   tools_list_result? rejects an emitted cursor
+  ok   text_result? rejects wrong text
+  ok   text_result? rejects an isError result
+  ok   tool_error_result? rejects isError false
+  ok   missing reply fails every expectation within the deadline
+  ok   unexpected extra reply fails the silence expectation
+  ok   undelivered write raises WriteTimeout within the deadline
+wire driver self-test: 25 ok / 0 bad
+handshake_and_duplicate_init: PASS
+ping_idle_latency: PASS
+listing_and_calls: PASS
+validated_inputs_and_error_channels: PASS
+invocation_negative_controls: PASS
+handler_failure_isolation: PASS
+bad_result_sanitized: PASS
+silence_frames: PASS
+frame_recovery: PASS
+duplicate_ids_and_types: PASS
+cancellation_race: PASS
+ping_during_long_work: PASS
+clean_shutdown: PASS
+wire driver (cruby): 13 PASS / 0 FAIL
+handshake_and_duplicate_init: PASS
+ping_idle_latency: PASS
+listing_and_calls: PASS
+validated_inputs_and_error_channels: PASS
+invocation_negative_controls: PASS
+handler_failure_isolation: PASS
+bad_result_sanitized: PASS
+silence_frames: PASS
+frame_recovery: PASS
+duplicate_ids_and_types: PASS
+cancellation_race: PASS
+ping_during_long_work: PASS
+clean_shutdown: PASS
+wire driver (native): 13 PASS / 0 FAIL
+rc=0
+== server-test ==
+clean_session: PASS
+preinit_serving: PASS
+errors_and_recovery: PASS
+silent_frames: PASS
+duplicate_ids: PASS
+invalid_frames_and_recovery: PASS
+session_isolation: PASS
+unterminated_tail_eof: PASS
+broken_pipe: PASS
+server driver (cruby): 9 PASS / 0 FAIL
+clean_session: PASS
+preinit_serving: PASS
+errors_and_recovery: PASS
+silent_frames: PASS
+duplicate_ids: PASS
+invalid_frames_and_recovery: PASS
+session_isolation: PASS
+unterminated_tail_eof: PASS
+broken_pipe: PASS
+server driver (native): 9 PASS / 0 FAIL
+rc=0
+== transport-test ==
+interactive_flush: PASS
+pipelined_flush: PASS
+split_utf8: PASS
+partial_silence: PASS
+blank_lines: PASS
+blank_only_eof: PASS
+crlf_recovery: PASS
+invalid_utf8_recovery: PASS
+invalid_json_recovery: PASS
+envelope_error_id: PASS
+silent_notification_and_response: PASS
+exact_limit_frame: PASS
+oversize_with_lf_recovery: PASS
+oversize_without_lf_recovery: PASS
+long_discard_recovery: PASS
+unterminated_tail_eof: PASS
+eof_clean: PASS
+broken_pipe: PASS
+clean_stdout_mixed: PASS
+transport driver (cruby): 19 PASS / 0 FAIL
+interactive_flush: PASS
+pipelined_flush: PASS
+split_utf8: PASS
+partial_silence: PASS
+blank_lines: PASS
+blank_only_eof: PASS
+crlf_recovery: PASS
+invalid_utf8_recovery: PASS
+invalid_json_recovery: PASS
+envelope_error_id: PASS
+silent_notification_and_response: PASS
+exact_limit_frame: PASS
+oversize_with_lf_recovery: PASS
+oversize_without_lf_recovery: PASS
+long_discard_recovery: PASS
+unterminated_tail_eof: PASS
+eof_clean: PASS
+broken_pipe: PASS
+clean_stdout_mixed: PASS
+transport driver (native): 19 PASS / 0 FAIL
+rc=0
+== sdk-smoke ==
+sdk smoke: using $HOME/.local/src/ruby-sdk/lib
+{"runtime":"cruby","ruby":"ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [arm64-darwin25]","sdk_version":"1.13.1","sdk_commit":"87cb94cc67996bfe15186984e58a128848b20f11","pinned_sdk_commit":"87cb94cc67996bfe15186984e58a128848b20f11","sdk_checkout":"$HOME/.local/src/ruby-sdk","harness_dependencies":{"sdk_gem":"mcp","sdk_version":"1.13.1","harness_gem":"json_schemer","harness_gem_version_pinned":"2.5.0","harness_gem_version_loaded":null},"expected_server_version":"0.1.0","server_command":["$HOME/.local/share/mise/installs/ruby/4.1.0/bin/ruby","<repo>/examples/stdio_server.rb"],"negotiated_protocol_version":"2025-11-25","checks":{"sdk_checkout_is_pin":true,"connect":true,"protocol_version":true,"server_info":true,"capabilities_tools_only":true,"tools_list_three_named":true,"call_echo":true,"call_status_structured":true,"call_word_count":true,"call_bad_args_iserror":true,"call_unknown_tool_fails":true,"close":true},"status":"PASS"}
+{"runtime":"native","ruby":"ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [arm64-darwin25]","sdk_version":"1.13.1","sdk_commit":"87cb94cc67996bfe15186984e58a128848b20f11","pinned_sdk_commit":"87cb94cc67996bfe15186984e58a128848b20f11","sdk_checkout":"$HOME/.local/src/ruby-sdk","harness_dependencies":{"sdk_gem":"mcp","sdk_version":"1.13.1","harness_gem":"json_schemer","harness_gem_version_pinned":"2.5.0","harness_gem_version_loaded":null},"expected_server_version":"0.1.0","server_command":["<repo>/.tmp/native/stdio_server"],"negotiated_protocol_version":"2025-11-25","checks":{"sdk_checkout_is_pin":true,"connect":true,"protocol_version":true,"server_info":true,"capabilities_tools_only":true,"tools_list_three_named":true,"call_echo":true,"call_status_structured":true,"call_word_count":true,"call_bad_args_iserror":true,"call_unknown_tool_fails":true,"close":true},"status":"PASS"}
+rc=0

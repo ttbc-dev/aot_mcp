@@ -1,0 +1,68 @@
+{
+  "schema": "ruby-mcp-gate-report/1",
+  "kind": "gate",
+  "gate": "clean-runtime-provenance",
+  "recorded_at": "2026-12-29T20:59:41Z",
+  "artifact": {
+    "tarball_sha256": "0cebd99e613aed69ada5a8854476cc37e0a1998af610fdf2e89150c2c0542de8",
+    "binary_sha256": "a5913ca92da0324722e73b676247544d94d019774bba846c2c1bb03ba89d453f"
+  },
+  "artifact_source_tree_sha256": "86d2d73c4f1f4085d95f149730122b817a83d6f71c2efd5a71b13bc5d0304e80",
+  "artifact_source_git_commit": "39b1dd580ba238515309168bf17ccf628309e39d",
+  "source_git_commit": "39b1dd580ba238515309168bf17ccf628309e39d",
+  "version": "0.1.0",
+  "platform": {
+    "system": "Darwin",
+    "machine": "arm64"
+  },
+  "pins": {
+    "spinel_ref": "master-22e95820",
+    "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+    "cruby_development": "4.1.0",
+    "cruby_minimum_series": "3.4.13",
+    "protocol_revision": "2025-11-25"
+  },
+  "required": true,
+  "checks": [
+    {
+      "name": "clean-runtime-env",
+      "status": "PASS",
+      "verified_tarball_sha256": "0cebd99e613aed69ada5a8854476cc37e0a1998af610fdf2e89150c2c0542de8",
+      "verified_binary_sha256": "a5913ca92da0324722e73b676247544d94d019774bba846c2c1bb03ba89d453f",
+      "verified_source_tree_sha256": "86d2d73c4f1f4085d95f149730122b817a83d6f71c2efd5a71b13bc5d0304e80",
+      "verified_source_git_commit": "39b1dd580ba238515309168bf17ccf628309e39d"
+    },
+    {
+      "name": "clean-runtime-real-client",
+      "status": "PASS",
+      "verified_tarball_sha256": "0cebd99e613aed69ada5a8854476cc37e0a1998af610fdf2e89150c2c0542de8",
+      "verified_binary_sha256": "a5913ca92da0324722e73b676247544d94d019774bba846c2c1bb03ba89d453f",
+      "verified_source_tree_sha256": "86d2d73c4f1f4085d95f149730122b817a83d6f71c2efd5a71b13bc5d0304e80",
+      "verified_source_git_commit": "39b1dd580ba238515309168bf17ccf628309e39d"
+    },
+    {
+      "name": "native-dependency-abi",
+      "status": "PASS",
+      "verified_tarball_sha256": "0cebd99e613aed69ada5a8854476cc37e0a1998af610fdf2e89150c2c0542de8",
+      "verified_binary_sha256": "a5913ca92da0324722e73b676247544d94d019774bba846c2c1bb03ba89d453f",
+      "verified_source_tree_sha256": "86d2d73c4f1f4085d95f149730122b817a83d6f71c2efd5a71b13bc5d0304e80",
+      "verified_source_git_commit": "39b1dd580ba238515309168bf17ccf628309e39d"
+    },
+    {
+      "name": "embedded-component-inventory",
+      "status": "PASS",
+      "verified_tarball_sha256": "0cebd99e613aed69ada5a8854476cc37e0a1998af610fdf2e89150c2c0542de8",
+      "verified_binary_sha256": "a5913ca92da0324722e73b676247544d94d019774bba846c2c1bb03ba89d453f",
+      "verified_source_tree_sha256": "86d2d73c4f1f4085d95f149730122b817a83d6f71c2efd5a71b13bc5d0304e80",
+      "verified_source_git_commit": "39b1dd580ba238515309168bf17ccf628309e39d"
+    },
+    {
+      "name": "clean-runtime-negative-controls",
+      "status": "PASS",
+      "verified_tarball_sha256": "0cebd99e613aed69ada5a8854476cc37e0a1998af610fdf2e89150c2c0542de8",
+      "verified_binary_sha256": "a5913ca92da0324722e73b676247544d94d019774bba846c2c1bb03ba89d453f",
+      "verified_source_tree_sha256": "86d2d73c4f1f4085d95f149730122b817a83d6f71c2efd5a71b13bc5d0304e80",
+      "verified_source_git_commit": "39b1dd580ba238515309168bf17ccf628309e39d"
+    }
+  ]
+}
