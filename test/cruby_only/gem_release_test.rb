@@ -299,6 +299,28 @@ Dir.mktmpdir("gem-release-test") do |tmp|
          !st.success? && (err.include?("unexpected") || err.include?("SHA256SUMS")),
          err.lines.first&.strip)
 
+  asset_tamper = File.join(tmp, "asset-tamper-staging")
+  FileUtils.cp_r(staging, asset_tamper)
+  tampered_manifest = JSON.parse(File.read(File.join(asset_tamper, "gem-release-manifest.json")))
+  gem_asset = tampered_manifest["assets"].find { |a| a["name"] == "ruby-mcp-0.0.0.gem" }
+  gem_asset["kind"] = "notice"
+  gem_asset["sha256"] = "f" * 64
+  File.write(File.join(asset_tamper, "gem-release-manifest.json"),
+             JSON.pretty_generate(tampered_manifest) + "\n")
+  write_checksums(asset_tamper)
+  FileUtils.rm_f(fake_log)
+  out, err, st = run_tool(
+    "publish", "--staging", asset_tamper, "--repo", repo,
+    "--version", fx[:version], "--tag", fx[:tag],
+    "--source-commit", fx[:commit], "--authorization", auth, "--execute",
+    "--gem-bin", fake_gem,
+    env: { "HOME" => no_creds_home, "FAKE_GEM_LOG" => fake_log,
+           "GEM_HOST_API_KEY" => secret }
+  )
+  report("publish rejects tampered asset metadata even with recomputed SHA256SUMS",
+         !st.success? && err.include?("assets metadata mismatch") && !File.exist?(fake_log),
+         (err + out).lines.first&.strip)
+
   no_tag_repo = File.join(tmp, "no-tag-repo")
   FileUtils.cp_r(repo, no_tag_repo)
   Open3.capture3("git", "-C", no_tag_repo, "tag", "-d", fx[:tag])

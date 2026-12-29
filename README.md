@@ -12,8 +12,10 @@ dependencies, a small single binary, and a statically auditable design.
 arm64 and Linux x86-64 example archives plus release manifest,
 `SHA256SUMS`, license/NOTICE texts and release notes:
 https://github.com/ttbc-dev/ruby-mcp/releases/tag/v0.1.0. The repository
-version constant `RubyMCP::VERSION` is `0.1.0`; the example archive names
-and `serverInfo.version` follow that single constant. The release was
+version constant `RubyMCP::VERSION` was `0.1.0` for that published
+release; the `v0.1.1` preparation sets it to `0.1.1` (pending
+publication). Each release's example archive names and
+`serverInfo.version` follow that single constant. The release was
 built once, verified on both required native targets and published from
 the exact staged bytes without rebuilding or asset substitution.
 Security reports use GitHub private vulnerability reporting (enabled)
@@ -90,6 +92,23 @@ installed gem (no source-tree load path):
 
 ```ruby
 require "ruby_mcp"
+
+class EchoTool
+  METADATA = {
+    "name" => "echo",
+    "description" => "Echo text back",
+    "inputSchema" => {
+      "type" => "object",
+      "properties" => { "text" => { "type" => "string" } },
+      "required" => ["text"],
+      "additionalProperties" => false
+    }
+  }.freeze
+
+  def call(arguments)
+    { "content" => [{ "type" => "text", "text" => "echo:#{arguments['text']}" }] }
+  end
+end
 
 server = RubyMCP::Server.new(
   server_info: { "name" => "my-server", "version" => RubyMCP::VERSION }

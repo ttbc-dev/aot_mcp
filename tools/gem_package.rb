@@ -409,21 +409,24 @@ module GemPackage
   def build(repo:, out_dir:, version:, tag:, source_commit:, manifest_path: nil)
     repo = File.expand_path(repo)
     out_dir = File.expand_path(out_dir)
-    inputs = ReleaseBuild.validate_common_inputs(
-      repo: repo, version: version, tag: tag, source_commit: source_commit
-    )
-    fail!("gem version #{version.inspect} != RubyMCP::VERSION #{read_version(repo).inspect}") unless version == read_version(repo)
-    read_allowlist(repo)
-    clean_checkout_commit!(repo, source_commit)
-    FileUtils.mkdir_p(out_dir)
     filename = expected_filename(version)
     gem_out = File.join(out_dir, filename)
     manifest_path = File.expand_path(manifest_path || File.join(out_dir, "#{NAME}-#{version}.manifest.json"))
-    FileUtils.rm_f(gem_out)
-    FileUtils.rm_f(manifest_path)
-    tmpdir = Dir.mktmpdir("gem-package-build")
-    built = false
+    tmpdir = nil
     begin
+      # Fail-closed cleanup: stale outputs are removed before any
+      # validation can fail so a previous PASS artifact never survives
+      # a dirty tree, version/tag/commit mismatch or invalid allowlist.
+      FileUtils.rm_f(gem_out)
+      FileUtils.rm_f(manifest_path)
+      inputs = ReleaseBuild.validate_common_inputs(
+        repo: repo, version: version, tag: tag, source_commit: source_commit
+      )
+      fail!("gem version #{version.inspect} != RubyMCP::VERSION #{read_version(repo).inspect}") unless version == read_version(repo)
+      read_allowlist(repo)
+      clean_checkout_commit!(repo, source_commit)
+      FileUtils.mkdir_p(out_dir)
+      tmpdir = Dir.mktmpdir("gem-package-build")
       tmp_gem = File.join(tmpdir, filename)
       env = { "RUBYOPT" => nil, "RUBYLIB" => nil }
       out, err, status = Open3.capture3(
@@ -435,7 +438,6 @@ module GemPackage
         fail!("gem build failed (exit #{status.exitstatus}): #{detail}")
       end
       FileUtils.mv(tmp_gem, gem_out)
-      built = true
       info = verify_gem(gem_out, repo: repo, expected_version: version)
       manifest = manifest_for(info, repo: repo, source_commit: source_commit, pins: inputs["pins"])
       write_json_atomic(manifest_path, manifest)
@@ -452,7 +454,7 @@ module GemPackage
       FileUtils.rm_f(manifest_path)
       raise
     ensure
-      FileUtils.rm_rf(tmpdir)
+      FileUtils.rm_rf(tmpdir) if tmpdir
     end
   end
 

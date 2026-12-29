@@ -413,8 +413,21 @@ module GemRelease
     fail!("gem release manifest assets have duplicate/malformed names") unless
       asset_names.all? { |n| n.is_a?(String) && !n.empty? && !n.include?("/") } &&
       asset_names.uniq.size == asset_names.size
-    expected_asset_names = ([expected_name, candidate_name] + reports.map { |r| r["name"] }).sort
+    expected_assets = [
+      { "name" => expected_name, "kind" => "rubygem",
+        "sha256" => gem["sha256"], "bytes" => gem["bytes"] },
+      { "name" => candidate_name, "kind" => "gem-candidate-manifest",
+        "sha256" => candidate["sha256"], "bytes" => candidate["bytes"] }
+    ] + reports.map do |r|
+      { "name" => r["name"], "kind" => "install-report",
+        "sha256" => r["sha256"], "bytes" => r["bytes"],
+        "ruby_version" => r["ruby_version"], "series" => r["series"] }
+    end
+    expected_asset_names = expected_assets.map { |a| a["name"] }.sort
     fail!("gem release manifest asset set mismatch") unless asset_names.sort == expected_asset_names
+    unless assets.sort_by { |a| a["name"].to_s } == expected_assets.sort_by { |a| a["name"] }
+      fail!("gem release manifest assets metadata mismatch (kind/sha256/bytes/series against staged verified artifacts)")
+    end
 
     checksums_path = File.join(staging, CHECKSUMS_NAME)
     fail!("staged SHA256SUMS absent") unless File.file?(checksums_path)

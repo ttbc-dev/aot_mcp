@@ -177,13 +177,35 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
 
   dirty = clone_dir(repo, File.join(tmp, "dirty-repo"))
   File.write(File.join(dirty, "lib/ruby_mcp.rb"), "# dirty\n")
+  dirty_out = File.join(tmp, "dirty-out")
+  FileUtils.mkdir_p(dirty_out)
+  stale_gem = File.join(dirty_out, "ruby-mcp-#{fx[:version]}.gem")
+  stale_manifest = File.join(dirty_out, "ruby-mcp-#{fx[:version]}.manifest.json")
+  File.write(stale_gem, "stale gem\n")
+  File.write(stale_manifest, "{\"stale\":true}\n")
   _o, err, st = run_tool(
-    "build", "--repo", dirty, "--out", File.join(tmp, "dirty-out"),
+    "build", "--repo", dirty, "--out", dirty_out,
     "--version", fx[:version], "--tag", "v#{fx[:version]}",
     "--source-commit", fx[:commit]
   )
-  report("dirty checkout rejected by build",
-         !st.success? && err.include?("dirty git tree"), err.lines.first&.strip)
+  report("dirty checkout rejected by build and removes stale gem/manifest outputs",
+         !st.success? && err.include?("dirty git tree") &&
+         !File.exist?(stale_gem) && !File.exist?(stale_manifest),
+         err.lines.first&.strip)
+
+  mismatch_out = File.join(tmp, "mismatch-out")
+  FileUtils.mkdir_p(mismatch_out)
+  stale_mismatch_gem = File.join(mismatch_out, "ruby-mcp-9.9.9.gem")
+  stale_mismatch_manifest = File.join(mismatch_out, "ruby-mcp-9.9.9.manifest.json")
+  File.write(stale_mismatch_gem, "stale\n")
+  File.write(stale_mismatch_manifest, "{\"stale\":true}\n")
+  _o, err, st = run_tool(
+    "build", "--repo", repo, "--out", mismatch_out,
+    "--version", "9.9.9", "--tag", "v9.9.9", "--source-commit", fx[:commit]
+  )
+  report("version/tag mismatch rejected early and removes stale gem/manifest outputs",
+         !st.success? && !File.exist?(stale_mismatch_gem) && !File.exist?(stale_mismatch_manifest),
+         err.lines.first&.strip)
 
   _o, err, st = run_tool("verify", gem_path, "--repo", repo, "--version", fx[:version],
                          "--sha256", "0" * 64)
