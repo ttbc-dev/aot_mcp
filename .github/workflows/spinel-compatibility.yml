@@ -1,0 +1,548 @@
+name: Spinel upstream compatibility (advisory)
+
+# Advisory compatibility lane for issue #105: tracks upstream matz/spinel
+# master and latest non-draft/non-prerelease releases without changing
+# the mandatory exact-pin native/release gates or docs/pins/toolchain.json.
+#
+# Security posture: schedule/workflow_dispatch only, ephemeral GitHub-hosted
+# runners, read-only permissions, no repository/environment secrets, no
+# release/deploy credentials, SHA-pinned actions, no dependency cache and
+# no publication/merge path. Upstream source and build outputs are
+# untrusted diagnostic evidence only.
+on:
+  schedule:
+    # Daily upstream master discovery/verification (off-peak, staggered).
+    - cron: '17 4 * * *'
+    # Weekly latest stable-release discovery (Monday, staggered from master).
+    - cron: '43 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      track:
+        description: Upstream track to probe
+        required: true
+        default: master
+        type: choice
+        options:
+          - master
+          - stable
+      source_mode:
+        description: ruby-mcp source to verify (main, latest published tag, or explicit ref)
+        required: true
+        default: main
+        type: choice
+        options:
+          - main
+          - published-tag
+          - explicit
+      source_ref:
+        description: Safe ref or full 40-hex commit for source_mode=explicit (ignored otherwise)
+        required: false
+        default: ''
+        type: string
+      upstream_sha:
+        description: Optional full 40-hex upstream Spinel commit for a manual probe instead of discovery
+        required: false
+        default: ''
+        type: string
+      force_verify:
+        description: Re-run full verification even when current exact-tuple evidence exists
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: spinel-compatibility-${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  discover:
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    outputs:
+      status: ${{ steps.discover.outputs.status }}
+      track: ${{ steps.discover.outputs.track }}
+      upstream_sha: ${{ steps.discover.outputs.upstream_sha }}
+      upstream_tag: ${{ steps.discover.outputs.upstream_tag }}
+      upstream_ref: ${{ steps.discover.outputs.upstream_ref }}
+      upstream_repository: ${{ steps.discover.outputs.upstream_repository }}
+      source_mode: ${{ steps.discover.outputs.source_mode }}
+      source_ref: ${{ steps.discover.outputs.source_ref }}
+      source_sha: ${{ steps.discover.outputs.source_sha }}
+      source_tree: ${{ steps.discover.outputs.source_tree }}
+      discovered_at: ${{ steps.discover.outputs.discovered_at }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "Linux" || {
+            echo "runner architecture mismatch: system $actual_system != Linux" >&2
+            exit 1
+          }
+          test "$actual_machine" = "x86_64" || {
+            echo "runner architecture mismatch: machine $actual_machine != x86_64" >&2
+            exit 1
+          }
+          echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: false
+      - name: Record discovery harness Ruby
+        run: ruby -v
+      - name: Resolve source and upstream SHA once
+        id: discover
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+          DISPATCH_TRACK: ${{ inputs.track }}
+          SOURCE_MODE: ${{ inputs.source_mode }}
+          SOURCE_REF: ${{ inputs.source_ref }}
+          UPSTREAM_SHA: ${{ inputs.upstream_sha }}
+          COMPAT_REPO_URL: https://github.com/${{ github.repository }}.git
+          COMPAT_UPSTREAM_URL: https://github.com/matz/spinel.git
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .tmp/compat-discovery
+          ruby tools/spinel_compat.rb discover \
+            --repo . \
+            --ruby-mcp-url "$COMPAT_REPO_URL" \
+            --upstream-url "$COMPAT_UPSTREAM_URL" \
+            --event-name "$EVENT_NAME" \
+            --schedule "${EVENT_SCHEDULE:-17 4 * * *}" \
+            --dispatch-track "${DISPATCH_TRACK:-master}" \
+            --source-mode "${SOURCE_MODE:-main}" \
+            --source-ref "${SOURCE_REF:-}" \
+            --upstream-sha "${UPSTREAM_SHA:-}" \
+            --out .tmp/compat-discovery/discovery.json \
+            --github-output "$GITHUB_OUTPUT"
+      - name: Upload discovery evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: spinel-compat-discovery
+          path: .tmp/compat-discovery/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  probe:
+    needs: discover
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x86_64
+            os: ubuntu-24.04
+            system: Linux
+            machine: x86_64
+          - target: darwin-arm64
+            os: macos-15
+            system: Darwin
+            machine: arm64
+    runs-on: ${{ matrix.os }}
+    env:
+      SPINEL_COMPAT_RAW: .tmp/raw-evidence
+      SPINEL_COMPAT_EVIDENCE: .tmp/evidence
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.discover.outputs.source_sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify and record runner architecture
+        id: architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "${{ matrix.system }}" || {
+            echo "runner architecture mismatch: system $actual_system != ${{ matrix.system }}" >&2
+            exit 1
+          }
+          test "$actual_machine" = "${{ matrix.machine }}" || {
+            echo "runner architecture mismatch: machine $actual_machine != ${{ matrix.machine }}" >&2
+            exit 1
+          }
+          echo "runner=${{ matrix.os }} target=${{ matrix.target }} system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '3.4.13'
+          bundler-cache: false
+      - name: Record CRuby 3.4.13 path
+        run: echo "RUBY_34=$(which ruby)" >> "$GITHUB_ENV"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: false
+      - name: Record CRuby 4.0.10 path (default and build host)
+        run: |
+          ruby -v
+          echo "RUBY_40=$(which ruby)" >> "$GITHUB_ENV"
+      - name: Prepare raw evidence and timestamp
+        run: |
+          mkdir -p "$SPINEL_COMPAT_RAW" "$SPINEL_COMPAT_EVIDENCE"
+          mkdir -p "$RUNNER_TEMP/spinel-compat"
+          echo "SPINEL_COMPAT_STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+          echo "SPINEL_COMPAT_CRUBY_PATHS=3.4.13=$RUBY_34;4.0.10=$RUBY_40" >> "$GITHUB_ENV"
+      - name: Fetch resolved upstream Spinel commit
+        id: fetch_upstream
+        env:
+          UPSTREAM_URL: https://github.com/matz/spinel.git
+          UPSTREAM_SHA: ${{ needs.discover.outputs.upstream_sha }}
+          UPSTREAM_TAG: ${{ needs.discover.outputs.upstream_tag }}
+        run: |
+          set +e
+          ruby tools/bounded_exec.rb --deadline 180 \
+            --stdout "$SPINEL_COMPAT_RAW/fetch-upstream.stdout.log" \
+            --stderr "$SPINEL_COMPAT_RAW/fetch-upstream.stderr.log" \
+            --chdir "$RUNNER_TEMP" -- \
+            bash -c 'set -euo pipefail; SRC="$RUNNER_TEMP/spinel-compat/src"; rm -rf "$SRC"; git init -q "$SRC"; git -C "$SRC" remote add origin "$UPSTREAM_URL"; git -C "$SRC" fetch --depth 1 origin "$UPSTREAM_SHA"; git -C "$SRC" checkout -q FETCH_HEAD; actual=$(git -C "$SRC" rev-parse HEAD); test "$actual" = "$UPSTREAM_SHA" || { echo "resolved upstream SHA mismatch: $actual != $UPSTREAM_SHA" >&2; exit 1; }; echo "upstream source checked out at $actual"; echo "upstream tag: $UPSTREAM_TAG"'
+          rc=$?
+          set -e
+          exit $rc
+      - name: Decide verify vs skip from current exact-tuple evidence
+        id: decide
+        if: success()
+        env:
+          FORCE_VERIFY: ${{ inputs.force_verify }}
+          TRACK: ${{ needs.discover.outputs.track }}
+          UPSTREAM_SHA: ${{ needs.discover.outputs.upstream_sha }}
+          UPSTREAM_TAG: ${{ needs.discover.outputs.upstream_tag }}
+          UPSTREAM_REF: ${{ needs.discover.outputs.upstream_ref }}
+          UPSTREAM_REPOSITORY: ${{ needs.discover.outputs.upstream_repository }}
+          SOURCE_REF: ${{ needs.discover.outputs.source_ref }}
+          SOURCE_SHA: ${{ needs.discover.outputs.source_sha }}
+          SOURCE_TREE: ${{ needs.discover.outputs.source_tree }}
+        run: |
+          mkdir -p "$SPINEL_COMPAT_RAW"
+          args=(
+            --repo . \
+            --ledger docs/compatibility/last-known-verified.json \
+            --track "$TRACK" \
+            --target "${{ matrix.target }}" \
+            --upstream-sha "$UPSTREAM_SHA" \
+            --upstream-tag "$UPSTREAM_TAG" \
+            --upstream-ref "$UPSTREAM_REF" \
+            --upstream-repo "$UPSTREAM_REPOSITORY" \
+            --source-ref "$SOURCE_REF" \
+            --source-sha "$SOURCE_SHA" \
+            --source-tree "$SOURCE_TREE" \
+            --upstream-src "$RUNNER_TEMP/spinel-compat/src" \
+            --cruby-supported "3.4.13,4.0.10" \
+            --cruby-build-host "4.0.10" \
+            --cruby-oracle "4.0.10 --enable-frozen-string-literal" \
+            --out "$SPINEL_COMPAT_RAW/decision.json" \
+            --github-output "$GITHUB_OUTPUT"
+          )
+          if [ "$FORCE_VERIFY" = "true" ]; then
+            args+=(--force)
+          fi
+          set +e
+          ruby tools/spinel_compat.rb decide "${args[@]}" > "$SPINEL_COMPAT_RAW/decide.log" 2>&1
+          rc=$?
+          set -e
+          cat "$SPINEL_COMPAT_RAW/decide.log"
+          exit $rc
+      - name: Build Spinel dependencies from selected upstream SHA
+        id: build_deps
+        if: success() && steps.decide.outputs.skip != 'true'
+        run: |
+          set +e
+          ruby tools/bounded_exec.rb --deadline 300 \
+            --stdout "$SPINEL_COMPAT_RAW/build-deps.stdout.log" \
+            --stderr "$SPINEL_COMPAT_RAW/build-deps.stderr.log" \
+            --chdir "$RUNNER_TEMP/spinel-compat/src" -- \
+            env "PATH=$(dirname "$RUBY_40"):$PATH" make deps
+          exit $?
+      - name: Build Spinel compiler from selected upstream SHA
+        id: build_compile
+        if: success() && steps.decide.outputs.skip != 'true'
+        run: |
+          set +e
+          ruby tools/bounded_exec.rb --deadline 1800 \
+            --stdout "$SPINEL_COMPAT_RAW/build-compile.stdout.log" \
+            --stderr "$SPINEL_COMPAT_RAW/build-compile.stderr.log" \
+            --chdir "$RUNNER_TEMP/spinel-compat/src" -- \
+            env "PATH=$(dirname "$RUBY_40"):$PATH" make -j1
+          exit $?
+      - name: Install Spinel into isolated ephemeral prefix
+        id: build_install
+        if: success() && steps.decide.outputs.skip != 'true'
+        run: |
+          set +e
+          ruby tools/bounded_exec.rb --deadline 300 \
+            --stdout "$SPINEL_COMPAT_RAW/build-install.stdout.log" \
+            --stderr "$SPINEL_COMPAT_RAW/build-install.stderr.log" \
+            --chdir "$RUNNER_TEMP/spinel-compat/src" -- \
+            env "PATH=$(dirname "$RUBY_40"):$PATH" make install PREFIX="$RUNNER_TEMP/spinel-compat/prefix"
+          exit $?
+      - name: Record built upstream compiler version
+        id: spinel_version
+        if: success() && steps.decide.outputs.skip != 'true'
+        run: |
+          BIN="$RUNNER_TEMP/spinel-compat/prefix/bin/spinel"
+          echo "SPINEL_COMPAT_BIN=$BIN" >> "$GITHUB_ENV"
+          set +e
+          ruby tools/bounded_exec.rb --deadline 30 \
+            --stdout "$SPINEL_COMPAT_RAW/spinel-version.stdout.log" \
+            --stderr "$SPINEL_COMPAT_RAW/spinel-version.stderr.log" -- \
+            "$BIN" --version
+          exit $?
+      - name: Run shared CRuby product tests on every pinned supported CRuby
+        id: cruby_product
+        if: success() && steps.decide.outputs.skip != 'true'
+        run: |
+          set +e
+          status=0
+          for spec in "3.4.13=$RUBY_34" "4.0.10=$RUBY_40"; do
+            version=${spec%%=*}
+            ruby_path=${spec#*=}
+            ruby tools/bounded_exec.rb --deadline 180 \
+              --stdout "$SPINEL_COMPAT_RAW/cruby-product-$version.stdout.log" \
+              --stderr "$SPINEL_COMPAT_RAW/cruby-product-$version.stderr.log" -- \
+              "$ruby_path" tools/product_test.rb
+            rc=$?
+            if [ "$rc" -ne 0 ]; then status=$rc; fi
+          done
+          exit $status
+      - name: Run frozen-string-literal CRuby semantic oracle
+        id: cruby_oracle
+        if: success() && steps.decide.outputs.skip != 'true'
+        run: |
+          set +e
+          ruby tools/bounded_exec.rb --deadline 180 \
+            --stdout "$SPINEL_COMPAT_RAW/cruby-oracle.stdout.log" \
+            --stderr "$SPINEL_COMPAT_RAW/cruby-oracle.stderr.log" -- \
+            env "RUBYOPT=--enable-frozen-string-literal" "$RUBY_40" tools/product_test.rb
+          exit $?
+      - name: Run native product tests under selected upstream Spinel
+        id: native_product
+        if: success() && steps.decide.outputs.skip != 'true'
+        run: |
+          set +e
+          ruby tools/bounded_exec.rb --deadline 900 \
+            --stdout "$SPINEL_COMPAT_RAW/native-product.stdout.log" \
+            --stderr "$SPINEL_COMPAT_RAW/native-product.stderr.log" -- \
+            "$RUBY_40" tools/native_test.rb --require \
+              --spinel "$SPINEL_COMPAT_BIN" \
+              --report "$SPINEL_COMPAT_RAW/native-test-report.json" \
+              --out "$SPINEL_COMPAT_RAW/native-test"
+          exit $?
+      - name: Compile and run native smoke test under selected upstream Spinel
+        id: native_smoke
+        if: success() && steps.decide.outputs.skip != 'true'
+        run: |
+          set +e
+          ruby tools/bounded_exec.rb --deadline 300 \
+            --stdout "$SPINEL_COMPAT_RAW/native-smoke.stdout.log" \
+            --stderr "$SPINEL_COMPAT_RAW/native-smoke.stderr.log" -- \
+            make native-smoke SPINEL="$SPINEL_COMPAT_BIN" RUBY="$RUBY_40"
+          exit $?
+      - name: Compile and run fresh-checkout quickstart examples under selected upstream Spinel
+        id: quickstart
+        if: success() && steps.decide.outputs.skip != 'true'
+        env:
+          SOURCE_SHA: ${{ needs.discover.outputs.source_sha }}
+        run: |
+          set +e
+          ruby tools/bounded_exec.rb --deadline 600 \
+            --stdout "$SPINEL_COMPAT_RAW/quickstart.stdout.log" \
+            --stderr "$SPINEL_COMPAT_RAW/quickstart.stderr.log" -- \
+            "$RUBY_40" tools/native_quickstart_check.rb --require \
+              --spinel "$SPINEL_COMPAT_BIN" --ref "$SOURCE_SHA"
+          exit $?
+      - name: Run CRuby/native wire parity on every pinned supported CRuby
+        id: wire
+        if: success() && steps.decide.outputs.skip != 'true'
+        run: |
+          set +e
+          status=0
+          for spec in "3.4.13=$RUBY_34" "4.0.10=$RUBY_40"; do
+            version=${spec%%=*}
+            ruby_path=${spec#*=}
+            ruby tools/bounded_exec.rb --deadline 300 \
+              --stdout "$SPINEL_COMPAT_RAW/wire-$version.stdout.log" \
+              --stderr "$SPINEL_COMPAT_RAW/wire-$version.stderr.log" -- \
+              make wire-test SPINEL="$SPINEL_COMPAT_BIN" RUBY="$ruby_path"
+            rc=$?
+            if [ "$rc" -ne 0 ]; then status=$rc; fi
+          done
+          exit $status
+      - name: Confirm standalone execution without installed CRuby
+        id: standalone
+        if: success() && steps.decide.outputs.skip != 'true'
+        run: |
+          set +e
+          ruby tools/bounded_exec.rb --deadline 420 \
+            --stdout "$SPINEL_COMPAT_RAW/standalone.stdout.log" \
+            --stderr "$SPINEL_COMPAT_RAW/standalone.stderr.log" -- \
+            ruby tools/spinel_compat.rb standalone \
+              --root "$PWD" --spinel "$SPINEL_COMPAT_BIN" --deadline 30
+          exit $?
+      - name: Record target evidence and classify failures
+        id: record
+        if: always()
+        env:
+          SPINEL_COMPAT_TRACK: ${{ needs.discover.outputs.track }}
+          SPINEL_COMPAT_UPSTREAM_REPO: ${{ needs.discover.outputs.upstream_repository }}
+          SPINEL_COMPAT_UPSTREAM_SHA: ${{ needs.discover.outputs.upstream_sha }}
+          SPINEL_COMPAT_UPSTREAM_TAG: ${{ needs.discover.outputs.upstream_tag }}
+          SPINEL_COMPAT_UPSTREAM_REF: ${{ needs.discover.outputs.upstream_ref }}
+          SPINEL_COMPAT_SOURCE_MODE: ${{ needs.discover.outputs.source_mode }}
+          SPINEL_COMPAT_SOURCE_REF: ${{ needs.discover.outputs.source_ref }}
+          SPINEL_COMPAT_SOURCE_SHA: ${{ needs.discover.outputs.source_sha }}
+          SPINEL_COMPAT_SOURCE_TREE: ${{ needs.discover.outputs.source_tree }}
+          SPINEL_COMPAT_DISCOVERED_AT: ${{ needs.discover.outputs.discovered_at }}
+          SPINEL_COMPAT_TARGET: ${{ matrix.target }}
+          SPINEL_COMPAT_RUNNER_LABEL: ${{ matrix.os }}
+          SPINEL_COMPAT_SYSTEM: ${{ matrix.system }}
+          SPINEL_COMPAT_MACHINE: ${{ matrix.machine }}
+          SPINEL_COMPAT_DECISION: .tmp/raw-evidence/decision.json
+          SPINEL_COMPAT_OUTCOME_ARCHITECTURE: ${{ steps.architecture.outcome }}
+          SPINEL_COMPAT_OUTCOME_FETCH_UPSTREAM: ${{ steps.fetch_upstream.outcome }}
+          SPINEL_COMPAT_OUTCOME_DECIDE: ${{ steps.decide.outcome }}
+          SPINEL_COMPAT_OUTCOME_BUILD_DEPS: ${{ steps.build_deps.outcome }}
+          SPINEL_COMPAT_OUTCOME_BUILD_COMPILE: ${{ steps.build_compile.outcome }}
+          SPINEL_COMPAT_OUTCOME_BUILD_INSTALL: ${{ steps.build_install.outcome }}
+          SPINEL_COMPAT_OUTCOME_SPINEL_VERSION: ${{ steps.spinel_version.outcome }}
+          SPINEL_COMPAT_OUTCOME_CRUBY_PRODUCT: ${{ steps.cruby_product.outcome }}
+          SPINEL_COMPAT_OUTCOME_CRUBY_ORACLE: ${{ steps.cruby_oracle.outcome }}
+          SPINEL_COMPAT_OUTCOME_NATIVE_PRODUCT: ${{ steps.native_product.outcome }}
+          SPINEL_COMPAT_OUTCOME_NATIVE_SMOKE: ${{ steps.native_smoke.outcome }}
+          SPINEL_COMPAT_OUTCOME_QUICKSTART: ${{ steps.quickstart.outcome }}
+          SPINEL_COMPAT_OUTCOME_WIRE: ${{ steps.wire.outcome }}
+          SPINEL_COMPAT_OUTCOME_STANDALONE: ${{ steps.standalone.outcome }}
+          SPINEL_COMPAT_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          mkdir -p "$SPINEL_COMPAT_EVIDENCE"
+          ruby tools/spinel_compat.rb record \
+            --repo . \
+            --raw-dir "$SPINEL_COMPAT_RAW" \
+            --evidence-dir "$SPINEL_COMPAT_EVIDENCE" \
+            --out "$SPINEL_COMPAT_EVIDENCE/observation.json"
+      - name: Upload per-target evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: spinel-compat-evidence-${{ matrix.target }}
+          path: .tmp/evidence/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  summary:
+    needs:
+      - discover
+      - probe
+    if: always()
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Verify runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "Linux" || {
+            echo "runner architecture mismatch: system $actual_system != Linux" >&2
+            exit 1
+          }
+          test "$actual_machine" = "x86_64" || {
+            echo "runner architecture mismatch: machine $actual_machine != x86_64" >&2
+            exit 1
+          }
+          echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: false
+      - run: ruby -v
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: spinel-compat-discovery
+          path: .tmp/summary/discovery
+          if-no-files-found: ignore
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: spinel-compat-evidence-linux-x86_64
+          path: .tmp/summary/linux-x86_64
+          if-no-files-found: ignore
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: spinel-compat-evidence-darwin-arm64
+          path: .tmp/summary/darwin-arm64
+          if-no-files-found: ignore
+      - name: Join target evidence and report last known verified/staleness
+        env:
+          DISCOVER_RESULT: ${{ needs.discover.result }}
+          PROBE_RESULT: ${{ needs.probe.result }}
+          DISPATCH_TRACK: ${{ inputs.track }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+          UPSTREAM_SHA: ${{ needs.discover.outputs.upstream_sha }}
+          UPSTREAM_TAG: ${{ needs.discover.outputs.upstream_tag }}
+          SOURCE_REF: ${{ needs.discover.outputs.source_ref }}
+          SOURCE_SHA: ${{ needs.discover.outputs.source_sha }}
+          SOURCE_TREE: ${{ needs.discover.outputs.source_tree }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          mkdir -p .tmp/summary
+          track="${{ needs.discover.outputs.track }}"
+          if [ -z "$track" ]; then
+            if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+              track="$DISPATCH_TRACK"
+            elif [ "$EVENT_SCHEDULE" = "43 6 * * 1" ]; then
+              track=stable
+            else
+              track=master
+            fi
+          fi
+          set +e
+          ruby tools/spinel_compat.rb summary \
+            --track "$track" \
+            --evidence-root .tmp/summary \
+            --ledger docs/compatibility/last-known-verified.json \
+            --upstream-sha "$UPSTREAM_SHA" \
+            --upstream-tag "$UPSTREAM_TAG" \
+            --source-ref "$SOURCE_REF" \
+            --source-commit "$SOURCE_SHA" \
+            --source-tree "$SOURCE_TREE" \
+            --discover-result "${DISCOVER_RESULT:-unknown}" \
+            --probe-result "${PROBE_RESULT:-unknown}" \
+            --run-url "$RUN_URL" \
+            --out .tmp/summary/summary.json \
+            --markdown-out .tmp/summary/summary.md
+          rc=$?
+          set -e
+          if [ -f .tmp/summary/summary.md ]; then
+            cat .tmp/summary/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit $rc
+      - name: Upload compatibility summary
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: spinel-compat-summary
+          path: |
+            .tmp/summary/summary.json
+            .tmp/summary/summary.md
+          if-no-files-found: ignore
+          retention-days: 14

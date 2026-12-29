@@ -137,7 +137,7 @@ workflow_paths.each do |path|
   end
 end
 report("active workflows parse as YAML objects",
-       workflow_paths.size == 4 && workflow_docs.values.all? { |d| d.is_a?(Hash) },
+       workflow_paths.size == 5 && workflow_docs.values.all? { |d| d.is_a?(Hash) },
        workflow_paths.map { |p| File.basename(p) }.join(", "))
 
 report("active workflows contain no Blacksmith runner references",
@@ -301,7 +301,7 @@ arch_policy_selftest =
     !architecture_assertion_errors(job, system_token: "Linux", machine_token: "x86_64").empty?
   end
 report("all workflows record actual architecture via uname assertions",
-       workflow_docs.size == 4 && workflow_arch_failures.empty? && arch_policy_selftest,
+       workflow_docs.size == 5 && workflow_arch_failures.empty? && arch_policy_selftest,
        (workflow_arch_failures.first(3) + (arch_policy_selftest ? [] : ["fail-open fixture accepted"])).join(" | "))
 report("workflows configure no dependency cache action",
        workflow_texts.values.none? { |t| t.include?("actions/cache@") || t.match?(/^\s*cache:/) })

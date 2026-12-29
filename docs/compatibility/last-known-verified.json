@@ -1,0 +1,23 @@
+{
+  "schema": "ruby-mcp-spinel-compatibility-ledger/1",
+  "updated_at": null,
+  "policy": {
+    "master_max_age_days": 2,
+    "stable_max_age_days": 30,
+    "note": "Current evidence must match the exact source/compiler/platform/toolchain tuple and be no older than the track max age. Skipped checks reuse this evidence and are never presented as new PASS results; manual force re-verification bypasses the skip."
+  },
+  "tracks": {
+    "master": {
+      "last_verified": null
+    },
+    "stable": {
+      "last_verified": null
+    }
+  },
+  "evidence": {},
+  "notes": [
+    "No scheduled or manual upstream compatibility verification has been recorded in this ledger yet.",
+    "The authoritative committed Spinel pin remains docs/pins/toolchain.json and the mandatory pinned native/release gates; this ledger only records advisory upstream observations.",
+    "Update only after reviewing PASS evidence from both required native targets via tools/spinel_compat.rb update-ledger and a reviewed pull request."
+  ]
+}
