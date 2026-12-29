@@ -1,0 +1,22 @@
+{
+  "schema": "ruby-mcp-ci-leg-identity/1",
+  "runner": "macos-15",
+  "target": "darwin-arm64",
+  "system": "Darwin",
+  "machine": "arm64",
+  "source_git_commit": "317ecf3e2eaaebf43d44c28694a470df8abd5bd4",
+  "pins": {
+    "spinel_ref": "master-22e95820",
+    "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+    "cruby_development": "4.1.0",
+    "cruby_minimum_series": "3.4.13",
+    "protocol_revision": "2025-11-25"
+  },
+  "artifact": {
+    "name": "mcp-example-server-0.1.0-darwin-arm64.tar.gz",
+    "sha256": "fc869cbac786bf2f5f754886d56d9bee08c91f0c019e2394b9c6a99b88882f0f",
+    "bytes": 1136337,
+    "binary_sha256": "b03fa56a1b04b242042e53208ae2044961dd486446e51fc46c8e94199f7a9211",
+    "binary_bytes": 2707968
+  }
+}

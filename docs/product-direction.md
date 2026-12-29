@@ -27,24 +27,27 @@ recorded under CRuby 3.3.6 is preserved, never rewritten):
 - **Supported series**: target Ruby series under *normal upstream
   maintenance* per
   [Ruby maintenance status](https://www.ruby-lang.org/en/downloads/branches/).
-  Initial compatibility targets are CRuby **3.4.x and 4.0.x** (current
-  stable releases as of 2026-12-17: 3.4.13, 4.0.10 — see
-  [stable releases](https://www.ruby-lang.org/en/downloads/)). These are
-  targets, not a guarantee: support for a series is claimed only after
-  the compatibility checks pass on it. 3.3 is legacy maintenance and is
-  no longer a product support target. No blanket guarantee is made for
-  future series (e.g. 4.1); each is evaluated after stable release and
-  validation.
+  Supported series are CRuby **3.4.x, 4.0.x and 4.1.x** (current tested
+  patches as of 2026-12-30: 3.4.13, 4.0.10, 4.1.0 — see
+  [stable releases](https://www.ruby-lang.org/en/downloads/) and
+  [pins/toolchain.json](pins/toolchain.json)). These are targets, not a
+  guarantee: support for a series is claimed only after the compatibility
+  checks pass on it. 3.3 is legacy maintenance and is no longer a product
+  support target. No blanket guarantee is made for future series; each
+  is evaluated after stable release and validation (4.1 was added through
+  issue #103 with full-suite and native verification).
 - **Development runtime**: the latest stable CRuby, pinned exactly —
-  4.0.10 as of this writing. The executable pin (`.ruby-version`,
-  `docs/pins/toolchain.json`, CI) is the M1-B migration's deliverable;
-  until it lands, run what is installed and report actual versions.
+  4.1.0 as of this update (`.ruby-version`, `docs/pins/toolchain.json`,
+  CI). The 3.4.x and 4.0.x series remain required compatibility-check
+  targets.
 - **Oracles stay distinct** ([ADR 0004](decisions/0004-runtime-compatibility-and-oracles.md)):
-  CRuby compatibility checks (3.4.x + 4.0.x), Spinel native
+  CRuby compatibility checks (3.4.x + 4.0.x + 4.1.x), Spinel native
   verification against the exact pinned compiler, and the upstream
-  semantic oracle — CRuby 4.0.10 with `--enable-frozen-string-literal`
-  — are three separate roles with separately recorded results. Spinel's
-  build-host Ruby is recorded separately and is not the product
+  semantic oracle — CRuby 4.1.0 with `--enable-frozen-string-literal`
+  (migrated explicitly by issue #103; the 4.0.10 oracle run is retained
+  in that issue's evidence) — are three separate roles with separately
+  recorded results. Spinel's build-host Ruby remains recorded separately
+  (CRuby 4.0.10 for the pinned compiler) and is not the product
   development runtime.
 - **Review**: the matrix is reviewed when upstream maintenance status
   or stable releases change, and validated before support is claimed.

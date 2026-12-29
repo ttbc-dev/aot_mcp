@@ -305,12 +305,32 @@ scaffold_on = scaffold_doc["on"] || scaffold_doc[true]
 scaffold_jobs = scaffold_doc["jobs"] || {}
 scaffold_matrix = scaffold_jobs.dig("scaffold", "strategy", "matrix", "include") || []
 scaffold_legs = scaffold_matrix.map { |e| [e["os"], e["ruby"]] }.sort
-report("scaffold preserves CRuby 3.4.13/4.0.10 x both standard runner targets",
+report("scaffold preserves CRuby 3.4.13/4.0.10/4.1.0 x both standard runner targets",
        scaffold_legs == [
-         ["macos-15", "3.4.13"], ["macos-15", "4.0.10"],
-         ["ubuntu-24.04", "3.4.13"], ["ubuntu-24.04", "4.0.10"]
+         ["macos-15", "3.4.13"], ["macos-15", "4.0.10"], ["macos-15", "4.1.0"],
+         ["ubuntu-24.04", "3.4.13"], ["ubuntu-24.04", "4.0.10"], ["ubuntu-24.04", "4.1.0"]
        ],
        scaffold_legs.inspect)
+release_text_early = workflow_texts["release.yml"].to_s
+report("native and release verification cover CRuby 3.4.13/4.0.10/4.1.0 wire parity with the 74-case inventory",
+       workflow_texts["native.yml"].to_s.include?("3.4.13=${RUBY_34};4.0.10=${RUBY_40};4.1.0=${RUBY_41}") &&
+       release_text_early.include?("3.4.13=${RUBY_34};4.0.10=${RUBY_40};4.1.0=${RUBY_41}") &&
+       workflow_texts["native.yml"].to_s.scan("docs/results/2026-12-30-ruby-41-support/evidence-inventory.json").size == 2 &&
+       release_text_early.scan("docs/results/2026-12-30-ruby-41-support/evidence-inventory.json").size == 3 &&
+       workflow_texts["native.yml"].to_s.include?("ruby-version: '4.1.0'") &&
+       release_text_early.include?("ruby-version: '4.1.0'"))
+build_host_fail_closed = lambda do |text, expected_steps|
+  text.scan("Build and install pinned Spinel").size == expected_steps &&
+    text.include?("ruby-version: '4.0.10'") &&
+    text.include?('RUBY_40=$(which ruby)') &&
+    text.scan('[ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }').size == expected_steps &&
+    text.scan('export PATH="$(dirname "$RUBY_40"):$PATH"').size == expected_steps &&
+    text.scan("unset GEM_HOME GEM_PATH").size == expected_steps &&
+    text.scan(%q{ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"'}).size == expected_steps
+end
+report("native and release workflows retain a fail-closed CRuby 4.0.10 Spinel build host",
+       build_host_fail_closed.call(workflow_texts["native.yml"].to_s, 1) &&
+       build_host_fail_closed.call(release_text_early, 2))
 report("scaffold preserves push-main/pull_request triggers and head-SHA dedup",
        scaffold_on.is_a?(Hash) && scaffold_on.key?("pull_request") &&
        scaffold_on.dig("push", "branches") == ["main"] &&

@@ -32,7 +32,9 @@ jobs:
         # ubuntu-24.04 is x86_64 and macos-15 is arm64 (verified by the
         # explicit uname step below, never assumed from the label).
         # Every matrix entry pairs the runner label with its expected
-        # architecture and both supported CRuby series (#23/#31).
+        # architecture and every supported CRuby series (#23/#31, #103):
+        # 3.4.13 / 4.0.10 compatibility legs and the 4.1.0 primary
+        # development pin.
         include:
           - os: ubuntu-24.04
             system: Linux
@@ -50,6 +52,14 @@ jobs:
             system: Darwin
             machine: arm64
             ruby: "4.0.10"
+          - os: ubuntu-24.04
+            system: Linux
+            machine: x86_64
+            ruby: "4.1.0"
+          - os: macos-15
+            system: Darwin
+            machine: arm64
+            ruby: "4.1.0"
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

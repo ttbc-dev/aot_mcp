@@ -1,15 +1,15 @@
 {
   "schema": "ruby-mcp-pins/1",
-  "recorded_at": "2026-12-25",
-  "recorded_by": "bootstrap agent; cruby block migrated to the M1 policy 2026-12-17 (issue #24); spinel pin bumped to the R01-fix revision 2026-12-18 (issue #14); embedded-component license revisions added 2026-12-25 (issue #69)",
+  "recorded_at": "2026-12-30",
+  "recorded_by": "bootstrap agent; cruby block migrated to the M1 policy 2026-12-17 (issue #24); spinel pin bumped to the R01-fix revision 2026-12-18 (issue #14); embedded-component license revisions added 2026-12-25 (issue #69); cruby development pin and semantic oracle migrated to 4.1.0 and 4.1.x added as a supported series 2026-12-30 (issue #103)",
   "protocol_revision": "2025-11-25",
   "cruby": {
     "development": {
-      "version": "4.0.10",
-      "role": "primary development and check runtime (M1 policy #23/#31: latest stable CRuby, pinned exactly for reproducibility); never implied by native results",
-      "source": "https://cache.ruby-lang.org/pub/ruby/4.0/ruby-4.0.10.tar.gz",
-      "source_sha256": "b53eef3371fa5d3e3b74340edcd015f06d5d8853968d4e539a5264fce41ed9f1",
-      "install": "mise install ruby@4.0.10"
+      "version": "4.1.0",
+      "role": "primary development and check runtime (M1 policy #23/#31 and issue #103: latest stable CRuby, pinned exactly for reproducibility); never implied by native results",
+      "source": "https://cache.ruby-lang.org/pub/ruby/4.1/ruby-4.1.0.tar.gz",
+      "source_sha256": "26d71377347b7d8c608b562684ebdcd052737586da1b0891c4766ec65a6be2d3",
+      "install": "mise install ruby@4.1.0"
     },
     "supported_series": [
       {
@@ -24,14 +24,21 @@
         "latest_patch": "4.0.10",
         "source": "https://cache.ruby-lang.org/pub/ruby/4.0/ruby-4.0.10.tar.gz",
         "source_sha256": "b53eef3371fa5d3e3b74340edcd015f06d5d8853968d4e539a5264fce41ed9f1",
+        "role": "required compatibility-check series"
+      },
+      {
+        "series": "4.1",
+        "latest_patch": "4.1.0",
+        "source": "https://cache.ruby-lang.org/pub/ruby/4.1/ruby-4.1.0.tar.gz",
+        "source_sha256": "26d71377347b7d8c608b562684ebdcd052737586da1b0891c4766ec65a6be2d3",
         "role": "required compatibility-check series; also the primary development pin"
       }
     ],
     "semantic_oracle": {
-      "version": "4.0.10",
-      "invocation": "ruby --enable-frozen-string-literal (a runtime feature flag on the standard 4.0.10 runtime — Spinel's upstream contract compares against CRuby run with it because Spinel string literals are always frozen; RUBYOPT=--enable-frozen-string-literal reaches every spawned probe)",
-      "role": "Spinel language-differential oracle per ADR 0004 and the upstream Spinel contribution contract — a separate recorded status from unflagged CRuby compatibility checks; a latest-stable bump does not implicitly change it",
-      "install": "no separate build — the same ruby-4.0.10 tarball above, invoked with the flag (exact commands in CONTRIBUTING.md)"
+      "version": "4.1.0",
+      "invocation": "ruby --enable-frozen-string-literal (a runtime feature flag on the standard 4.1.0 runtime — Spinel's upstream contract compares against CRuby 4.0+ run with it because Spinel string literals are always frozen; RUBYOPT=--enable-frozen-string-literal reaches every spawned probe)",
+      "role": "Spinel language-differential oracle per ADR 0004 (amended by issue #103) and the upstream Spinel contribution contract — a separate recorded status from unflagged CRuby compatibility checks; migrating it to 4.1.0 is an explicit #103 decision, and the 4.0.10 oracle run is retained as separate comparison evidence",
+      "install": "no separate build — the same ruby-4.1.0 tarball above, invoked with the flag (exact commands in CONTRIBUTING.md)"
     },
     "superseded": {
       "version": "3.3.6",
@@ -39,8 +46,8 @@
       "source": "https://cache.ruby-lang.org/pub/ruby/3.3/ruby-3.3.6.tar.gz",
       "source_sha256": "8dc48fffaf270f86f1019053f28e51e4da4cce32a36760a0603a9aee67d7fd8d"
     },
-    "series_verification": "Verified against https://www.ruby-lang.org/en/downloads/ on 2026-12-17: latest stable releases are 4.0.10 and 3.4.13 (sha256 values above are the published digests). A later patch/series release is recorded explicitly here and a new series is coordinated with the maintainer — a preview or untested version is never silently claimed as supported.",
-    "ci_divergence": "CI requests the exact patches 3.4.13 / 4.0.10 via ruby/setup-ruby and both resolve on the configured Blacksmith runners (verified 2026-12-17, PR #33). ruby/setup-ruby has no automatic series fallback: should a future runner fail to resolve an exact patch, the job fails and the remediation is to request the series (`3.4` / `4.0`) in the affected workflow (scaffold.yml matrix / native.yml); every job prints `ruby -v` so the resolved version is on record — exact equality is never silently claimed. A cancelled duplicate push-event run (head-SHA concurrency dedup, issue #21) shows as a failed check but is not a resolution failure."
+    "series_verification": "Verified against the Ruby 4.1.0 release announcement (https://www.ruby-lang.org/en/news/2026/12/25/ruby-4-1-0-released/) on 2026-12-30: latest stable releases are 4.1.0, 4.0.10 and 3.4.13 (sha256 values above are the published/verified digests; the 4.1.0 tarball was downloaded and re-hashed locally). A later patch/series release is recorded explicitly here and a new series is coordinated with the maintainer — a preview or untested version is never silently claimed as supported.",
+    "ci_divergence": "CI requests the exact patches 3.4.13 / 4.0.10 / 4.1.0 via ruby/setup-ruby in scaffold.yml (both standard GitHub-hosted runners), native.yml and release.yml (verify legs); the Spinel compiler build step in native.yml/release.yml explicitly retains the recorded CRuby 4.0.10 build host so the pinned compiler recipe/identity is not mixed with the 4.1.0 product development pin. ruby/setup-ruby has no automatic series fallback: should a future runner fail to resolve an exact patch, the job fails and the remediation is to request the series (`3.4` / `4.0` / `4.1`) in the affected workflow; every job prints `ruby -v` so the resolved version is on record — exact equality is never silently claimed. A cancelled duplicate push-event run (head-SHA concurrency dedup, issue #21) shows as a failed check but is not a resolution failure."
   },
   "spinel": {
     "status": "VERIFIED build on macOS arm64 (2026-12-18, issue #14) — compiles the scaffold probes and product tests; the R01 Set#select dispatch defect is FIXED on this revision (all four repros print [1, 2, 3]). See docs/results/2026-12-18-toolchain-bump.md.",
@@ -60,8 +67,8 @@
       "platform": "macOS arm64 (Darwin 25.6.0)",
       "checkout": "$HOME/.local/src/spinel-master-22e95820 via git init + `git fetch --depth 1 origin 22e95820…` + checkout FETCH_HEAD (no tag fetch — the pin is an untagged commit; `git describe` has nothing to resolve, so the build stamps 'unreleased')",
       "commands": ["make deps", "make -j1", "make install PREFIX=$HOME/.local/spinel-master-22e95820"],
-      "build_ruby": "ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25] via mise, on PATH for the Makefile's ruby shell-outs — the M1 development pin, same as CI (ci_build_ruby); the previous pin's local build ran under 3.3.6, recorded under cruby.superseded",
-      "ci_build_ruby": "CRuby 4.0.10 — native.yml's ruby/setup-ruby selection (the M1 development pin) is on PATH for the pinned build's Makefile ruby shell-outs, so CI builds this pin under 4.0.10. Verified green on both matrix legs for the previous pin (dispatch run 50060105444 at a9a87aab, PR #33); same mechanism applies to this pin.",
+      "build_ruby": "ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25] via mise, on PATH for the Makefile's ruby shell-outs — retained as the Spinel build-host pin after issue #103 moved the product development/check runtime to 4.1.0 (ADR 0004 keeps build-host Ruby a separately recorded role; the pinned compiler was not rebuilt or mixed with the CRuby 4.1 validation); the previous pin's local build ran under 3.3.6, recorded under cruby.superseded",
+      "ci_build_ruby": "CRuby 4.0.10 — native.yml/release.yml build steps now prepend the recorded 4.0.10 bin directory to PATH and clear GEM_HOME/GEM_PATH for the pinned Spinel Makefile ruby shell-outs while the scaffold/verification harness uses the 4.1.0 development pin; the build step also asserts RUBY_VERSION == 4.0.10 (fail-closed) before make deps. This preserves the compiler build recipe/identity independently of the supported product runtimes. The previous pin's default-host build was verified green on both matrix legs (dispatch run 50060105444 at a9a87aab, PR #33); this pin's explicit-build-host mechanism is verified by the #103 CI runs recorded in docs/results/2026-12-30-ruby-41-support.md.",
       "jobs": "-j1 (host has 8 GB RAM; serialized deliberately, same as the recorded recipe)",
       "c_compiler": "cc = Apple clang 21.0.0 (clang-2100.1.1.101), Target: arm64-apple-darwin25.6.0",
       "copt": "-O2 (upstream default; no config.mk/local.mk overrides)",

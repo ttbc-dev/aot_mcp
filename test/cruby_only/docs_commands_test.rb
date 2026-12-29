@@ -141,7 +141,20 @@ report("CONTRIBUTING covers inbound license, setup, tests, bug and security repo
        ["Inbound license", "MIT OR Apache-2.0", "same dual license",
         "Development setup", "Tests and checks", "Bug reports and feature requests",
         "Pull request guidelines", "SECURITY.md", "make check",
-        "3.4.x or 4.0.x"].all? { |m| contributing.include?(m) })
+        "3.4.x, 4.0.x or 4.1.x"].all? { |m| contributing.include?(m) })
+report("public support docs record verified CRuby 4.1.0 support and the separate Spinel build host",
+       readme.include?("CRuby **3.4.x**, **4.0.x** and **4.1.x**") &&
+       readme.include?("tested patches: 3.4.13, 4.0.10 and 4.1.0") &&
+       readme.include?("is CRuby 4.1.0 with `--enable-frozen-string-literal`") &&
+       contributing.include?("development runtime is **4.1.0**") &&
+       contributing.include?("CRuby 4.0.10 build host") &&
+       dist_readme.include?("CRuby 3.4.13, 4.0.10 and 4.1.0") &&
+       dist_readme.include?("3.4.x, 4.0.x and 4.1.x") &&
+       read("docs/api-reference.md").include?("CRuby 3.4.x, 4.0.x and 4.1.x") &&
+       read("docs/product-direction.md").include?("CRuby **3.4.x, 4.0.x and 4.1.x**") &&
+       read("docs/pins/toolchain.json").include?('"version": "4.1.0"') &&
+       read("CHANGELOG.md").include?("CRuby **4.1.x** support") &&
+       read("CHANGELOG.md").include?("Spinel compiler build host stays CRuby 4.0.10"))
 
 security = read("SECURITY.md")
 report("SECURITY documents private vulnerability reporting route and scope",
@@ -151,6 +164,9 @@ report("SECURITY documents private vulnerability reporting route and scope",
 
 changelog = read("CHANGELOG.md")
 release_notes = read("docs/release-notes/v0.1.0.md")
+report("historical v0.1.0 release notes remain unchanged",
+       release_notes.include?("CRuby 3.4.x and 4.0.x") &&
+       !release_notes.include?("4.1.x"))
 report("CHANGELOG and v0.1.0 release notes cover supported surface, breaking changes, limits, license and attribution",
        [changelog, release_notes].all? do |doc|
          ["v0.1.0", "MCP 2025-11-25", "CRuby 3.4.x and 4.0.x",

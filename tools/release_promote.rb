@@ -999,7 +999,7 @@ module ReleasePromote
     end
     opts[:readiness] = nil if opts[:readiness] == ""
     raise ArgumentError, "--readiness is required" if opts[:readiness].nil?
-    opts[:inventory] ||= File.join(opts[:repo], "docs/results/2026-12-23-m3-readiness/evidence-inventory.json")
+    opts[:inventory] ||= File.join(opts[:repo], "docs/results/2026-12-30-ruby-41-support/evidence-inventory.json")
     result = promote(opts)
     m = result["manifest"]
     puts "release-promote: PASS (mode #{m['mode']}, #{m['tag']} @ #{m['source_git_commit'][0, 12]}, #{m['targets'].size} targets, staging #{result['staging']})"

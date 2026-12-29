@@ -68,30 +68,35 @@ jobs:
           echo "runner=${{ matrix.os }} target=${{ matrix.target }} system=$actual_system machine=$actual_machine"
       - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
         # Compatibility series used by the M3-D wire parity gate (#63).
-        # Installed first and recorded by absolute path; the development
-        # pin below becomes the default interpreter afterward.
+        # Installed first and recorded by absolute path; the primary
+        # development pin below becomes the default interpreter afterward.
         with:
           ruby-version: '3.4.13'
           bundler-cache: false
       - name: Record CRuby 3.4.13 path
         run: echo "RUBY_34=$(which ruby)" >> "$GITHUB_ENV"
       - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
-        # Exact development pin per the M1 runtime policy (#23/#31).
-        # Two roles in this job: the CRuby harness that runs the repo's
-        # shell/ruby tooling, AND the build host for the pinned Spinel
-        # below — the toolchain Makefile's ruby shell-outs resolve this
-        # ruby, so CI builds the pin under 4.0.10 (recorded in
-        # docs/pins/toolchain.json spinel.build.ci_build_ruby). The
-        # compiled artifacts under test are produced by that pinned
-        # Spinel, not by this ruby. Same divergence contract as
-        # scaffold.yml (docs/pins/toolchain.json cruby.ci_divergence).
+        # Compatibility series AND the recorded Spinel build-host pin
+        # (docs/pins/toolchain.json spinel.build.ci_build_ruby). The
+        # build step below puts this 4.0.10 bin directory first on PATH
+        # for the pinned Spinel Makefile shell-outs so issue #103's
+        # CRuby 4.1 validation does not change the compiler build host.
         with:
           ruby-version: '4.0.10'
           bundler-cache: false
-      - name: Record resolved ruby
+      - name: Record CRuby 4.0.10 build-host path
+        run: echo "RUBY_40=$(which ruby)" >> "$GITHUB_ENV"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        # Primary development pin per #23/#31 and #103 (CRuby 4.1.0):
+        # the harness default for repo tooling, dist/verify and client
+        # smoke steps in this job.
+        with:
+          ruby-version: '4.1.0'
+          bundler-cache: false
+      - name: Record resolved primary ruby
         run: |
           ruby -v
-          echo "RUBY_40=$(which ruby)" >> "$GITHUB_ENV"
+          echo "RUBY_41=$(which ruby)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         # Harness-only Node/npm runtime for the pinned MCP Inspector
         # 2.13.0 CLI (issue #63); never a product dependency. The gate
@@ -115,6 +120,14 @@ jobs:
           # repo root, not from inside the Spinel source tree.
           SRC=$(./tools/spinel_pin.sh --src)
           PREFIX=$(./tools/spinel_pin.sh --prefix)
+          # Keep the recorded CRuby 4.0.10 Spinel build host (ADR 0004
+          # role separation; #103): the pinned compiler recipe/identity
+          # stays independent from the 4.1.0 product development pin.
+          [ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }
+          export PATH="$(dirname "$RUBY_40"):$PATH"
+          unset GEM_HOME GEM_PATH
+          ruby -v
+          ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"'
           cd "$SRC"
           make deps
           # -j1 matches the serialized build in docs/pins/toolchain.json.
@@ -205,7 +218,7 @@ jobs:
           # M3-D cross-runtime wire parity + pinned ruby-sdk/Inspector
           # clients (#63), and M3-F product measurement observations
           # (#65).
-          export DIST_WIRE_RUBIES="3.4.13=${RUBY_34};4.0.10=${RUBY_40}"
+          export DIST_WIRE_RUBIES="3.4.13=${RUBY_34};4.0.10=${RUBY_40};4.1.0=${RUBY_41}"
           ./tools/dist_verify.sh "$(tools/dist_name.sh)" \
             --require \
             --check 'clean-runtime=bash "$DIST_REPO_ROOT/tools/clean_runtime_gate.sh" --from-env --require' \
@@ -247,11 +260,11 @@ jobs:
           make sdk-smoke 2>&1 | tee .tmp/evidence/sdk-smoke.log
       - name: Join M3-G candidate evidence (required)
         # M3-G (issue #66): join the verification manifest and all three
-        # composable gate reports for THIS candidate to the 62-case
-        # required inventory before uploading evidence.
+        # composable gate reports for THIS candidate to the 74-case
+        # required inventory (3.4.13/4.0.10/4.1.0 legs) before uploading evidence.
         run: |
           ruby tools/dist_evidence.rb --manifest .tmp/evidence/manifest.json \
-            --inventory docs/results/2026-12-23-m3-readiness/evidence-inventory.json \
+            --inventory docs/results/2026-12-30-ruby-41-support/evidence-inventory.json \
             --report .tmp/evidence/manifest.json \
             --report .tmp/evidence/gate-clean-runtime.json \
             --report .tmp/evidence/gate-wire-parity.json \
@@ -295,7 +308,7 @@ jobs:
           echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
       - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
         with:
-          ruby-version: '4.0.10'
+          ruby-version: '4.1.0'
           bundler-cache: false
       - run: ruby -v
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -310,7 +323,7 @@ jobs:
         run: |
           mkdir -p .tmp/m3-readiness
           ruby tools/m3_readiness_gate.rb \
-            --inventory docs/results/2026-12-23-m3-readiness/evidence-inventory.json \
+            --inventory docs/results/2026-12-30-ruby-41-support/evidence-inventory.json \
             --target darwin-arm64=.tmp/m3-artifacts/darwin-arm64/evidence-aggregate.json,.tmp/m3-artifacts/darwin-arm64/native-test-report.json \
             --target linux-x86_64=.tmp/m3-artifacts/linux-x86_64/evidence-aggregate.json,.tmp/m3-artifacts/linux-x86_64/native-test-report.json \
             --out .tmp/m3-readiness/m3-readiness-report.json --require \
