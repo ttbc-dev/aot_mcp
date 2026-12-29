@@ -26,13 +26,13 @@ v0.1.1 approval package without publishing.
 - Version source: `lib/ruby_mcp/version.rb` `RubyMCP::VERSION = "0.1.1"`
   (v0.1.0 tag/assets untouched).
 - Tested packaging source commit:
-  `789c30a8b46b19dd8988dae42f0e32537271fd9d` (clean checkout). Evidence
+  `fe6f1ae730dee29219008d52a99707d171665874` (clean checkout). Evidence
   docs/results files were added/updated in later commits outside the
   package allowlist; `candidate-source-binding.txt` records that all 33
   allowlisted package files match the candidate manifest digests and is
   the binding check for the evidence commit difference.
 - Exact tested gem: `ruby-mcp-0.1.1.gem`, 97,280 bytes, SHA256
-  `b5ac2b45f29ebd5bac307945e456b00199e7c24c3e16cca44f7e9bba0cec2320`,
+  `f6c70655199a9aa74043d2b534444e4655526106b3eadccf4f4f72a82b074ef1`,
   33 allowed files, source-tree SHA256
   `212b5d82e948bac040ebe5817fd7e40d24b22e1288c0d2ac270fc74e06aad49a`.
 - Reproduction commands (from a clean checkout of the tested commit):
@@ -40,14 +40,14 @@ v0.1.1 approval package without publishing.
 ```sh
 ruby tools/gem_package.rb build --repo . --out build/gems \
   --version 0.1.1 --tag v0.1.1 \
-  --source-commit 789c30a8b46b19dd8988dae42f0e32537271fd9d
+  --source-commit fe6f1ae730dee29219008d52a99707d171665874
 ruby tools/gem_package.rb verify build/gems/ruby-mcp-0.1.1.gem --repo . \
-  --version 0.1.1 --source-commit 789c30a8b46b19dd8988dae42f0e32537271fd9d \
+  --version 0.1.1 --source-commit fe6f1ae730dee29219008d52a99707d171665874 \
   --manifest build/gems/ruby-mcp-0.1.1.manifest.json \
-  --sha256 b5ac2b45f29ebd5bac307945e456b00199e7c24c3e16cca44f7e9bba0cec2320
+  --sha256 f6c70655199a9aa74043d2b534444e4655526106b3eadccf4f4f72a82b074ef1
 ruby tools/gem_install_test.rb --gem build/gems/ruby-mcp-0.1.1.gem \
   --repo . --version 0.1.1 --ruby <cruby-bin> \
-  --sha256 b5ac2b45f29ebd5bac307945e456b00199e7c24c3e16cca44f7e9bba0cec2320 \
+  --sha256 f6c70655199a9aa74043d2b534444e4655526106b3eadccf4f4f72a82b074ef1 \
   --out build/gems/install-report-<version>.json
 ruby test/cruby_only/gem_packaging_test.rb
 ruby test/cruby_only/gem_release_test.rb
@@ -55,7 +55,7 @@ ruby tools/gem_release.rb stage --repo . \
   --gem build/gems/ruby-mcp-0.1.1.gem \
   --manifest build/gems/ruby-mcp-0.1.1.manifest.json \
   --version 0.1.1 --tag v0.1.1 \
-  --source-commit 789c30a8b46b19dd8988dae42f0e32537271fd9d \
+  --source-commit fe6f1ae730dee29219008d52a99707d171665874 \
   --install-report build/gems/install-report-3.4.13.json \
   --install-report build/gems/install-report-4.0.10.json \
   --install-report build/gems/install-report-4.1.0.json \
@@ -90,14 +90,14 @@ ruby tools/gem_release.rb stage --repo . \
 | Check | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
 | Identity availability/collisions (read-only) | record direct status and collisions | `ruby-mcp` 404; `ruby_mcp`/official `mcp`/clients recorded | PASS | [rubygems-identity.txt](2026-12-30-rubygems-packaging/rubygems-identity.txt) |
-| Clean-checkout gem build from allowlist | `.gem` + bound manifest | `ruby-mcp-0.1.1.gem`, 97,280 B, `b5ac2b45…`, 33 files | PASS | [gem-build.log](2026-12-30-rubygems-packaging/gem-build.log), [gem-manifest.json](2026-12-30-rubygems-packaging/gem-manifest.json), [candidate-source-binding.txt](2026-12-30-rubygems-packaging/candidate-source-binding.txt) |
+| Clean-checkout gem build from allowlist | `.gem` + bound manifest | `ruby-mcp-0.1.1.gem`, 97,280 B, `f6c70655…`, 33 files | PASS | [gem-build.log](2026-12-30-rubygems-packaging/gem-build.log), [gem-manifest.json](2026-12-30-rubygems-packaging/gem-manifest.json), [candidate-source-binding.txt](2026-12-30-rubygems-packaging/candidate-source-binding.txt) |
 | Gem metadata/dependency/content/notice/public-surface verify | exact allowlist, zero deps, notices, expected digest | verified against repo/commit/manifest | PASS | [gem-verify.log](2026-12-30-rubygems-packaging/gem-verify.log) |
 | Isolated CRuby 3.4.13 install + wire/uninstall/reinstall/Bundler | documented require + MCP cert + package lifecycle | isolated GEM_HOME; wire oracle + Bundler PASS | PASS | [install-cruby-3.4.13.log](2026-12-30-rubygems-packaging/install-cruby-3.4.13.log), [report](2026-12-30-rubygems-packaging/install-report-cruby-3.4.13.json) |
 | Isolated CRuby 4.0.10 install + wire/uninstall/reinstall/Bundler | same | PASS | PASS | [install-cruby-4.0.10.log](2026-12-30-rubygems-packaging/install-cruby-4.0.10.log), [report](2026-12-30-rubygems-packaging/install-report-cruby-4.0.10.json) |
 | Isolated CRuby 4.1.0 packaging-only install/wire check | same (additional observation; full #103 suite separate) | PASS (14/14 checks) | PASS | [install-cruby-4.1.0.log](2026-12-30-rubygems-packaging/install-cruby-4.1.0.log), [report](2026-12-30-rubygems-packaging/install-report-cruby-4.1.0.json) |
-| Packaging negative controls | reject unexpected/forbidden files, version/dependency/digest/content/notice/manifest mismatch, dirty tree | 22/22 controls PASS | PASS | [gem-packaging-negative-controls.log](2026-12-30-rubygems-packaging/gem-packaging-negative-controls.log) |
-| RubyGems staging/publish negative controls | reject wrong auth, missing credentials, failed install report, wrong series/digest, tampered/extra staging; redact token | 12/12 controls PASS (fake gem; no network) | PASS | [gem-release-negative-controls.log](2026-12-30-rubygems-packaging/gem-release-negative-controls.log) |
-| Exact candidate staging with 3.4/4.0/4.1 reports | flat staging + SHA256SUMS + bound manifest | staged gem `b5ac2b45…`; `required_ruby_series=3.4,4.0`, `verified_ruby_series=3.4,4.0,4.1` | PASS | [stage.log](2026-12-30-rubygems-packaging/stage.log), [gem-release-manifest.json](2026-12-30-rubygems-packaging/gem-release-manifest.json), [gem-staging-SHA256SUMS.txt](2026-12-30-rubygems-packaging/gem-staging-SHA256SUMS.txt) |
+| Packaging negative controls | reject unexpected/forbidden files, version/dependency/digest/content/notice/manifest mismatch, dirty tree | 23/23 controls PASS | PASS | [gem-packaging-negative-controls.log](2026-12-30-rubygems-packaging/gem-packaging-negative-controls.log) |
+| RubyGems staging/publish negative controls | reject wrong auth, missing credentials, failed install report, wrong series/digest, tampered/extra staging; redact token | 13/13 controls PASS (fake gem; no network) | PASS | [gem-release-negative-controls.log](2026-12-30-rubygems-packaging/gem-release-negative-controls.log) |
+| Exact candidate staging with 3.4/4.0/4.1 reports | flat staging + SHA256SUMS + bound manifest | staged gem `f6c70655…`; `required_ruby_series=3.4,4.0`, `verified_ruby_series=3.4,4.0,4.1` | PASS | [stage.log](2026-12-30-rubygems-packaging/stage.log), [gem-release-manifest.json](2026-12-30-rubygems-packaging/gem-release-manifest.json), [gem-staging-SHA256SUMS.txt](2026-12-30-rubygems-packaging/gem-staging-SHA256SUMS.txt) |
 | Publish dry-run without operator tag | fail closed until approved tag exists | rejected `tag v0.1.1 is absent`; no upload | PASS (fail-closed) | [publish-dry-run-no-tag.log](2026-12-30-rubygems-packaging/publish-dry-run-no-tag.log) |
 | Full CRuby checks (3.4.13 / 4.0.10) | `tools/check.rb` all green | all green on both series (including packaging negative controls, docs links, public-surface audit) | PASS | [check-cruby-3.4.13.txt](2026-12-30-rubygems-packaging/check-cruby-3.4.13.txt), [check-cruby-4.0.10.txt](2026-12-30-rubygems-packaging/check-cruby-4.0.10.txt) |
 | v0.1.1 native archive build/verification | same common source/version on both required targets | not rebuilt in this packaging-only branch; v0.1.0 assets untouched; owned by common candidate with #103 | NOT RUN | — |

@@ -4,7 +4,8 @@
   ok   allowlist packaging contains public library/docs/licenses and excludes tests/probes/tools/private material
   ok   verify accepts exact built gem against manifest/source/digest
   ok   version mismatch rejected by verify
-  ok   dirty checkout rejected by build
+  ok   dirty checkout rejected by build and removes stale gem/manifest outputs
+  ok   version/tag mismatch rejected early and removes stale gem/manifest outputs
   ok   wrong expected SHA256 rejected
   ok   tampered gem digest/package rejected by verify
   ok   tampered bytes with mismatched expected digest rejected
