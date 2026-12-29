@@ -86,7 +86,7 @@ def write_checksums(staging)
 end
 
 def install_report(path, gem: , series:, ruby_version:, checks: nil, verdict: "PASS")
-  all_checks = GemRelease::REQUIRED_CHECKS.to_h { |name| [name, "PASS"] }.merge("real_sdk_client" => "NOT RUN")
+  all_checks = GemRelease::REQUIRED_CHECKS.to_h { |name| [name, "PASS"] }.merge("real_sdk_client" => "PASS")
   all_checks = all_checks.merge(checks) if checks
   doc = {
     "schema" => "ruby-mcp-gem-install-report/1",
@@ -255,6 +255,19 @@ Dir.mktmpdir("gem-release-test") do |tmp|
          !st.success? && err.include?("wire_contract_oracle"),
          err.lines.first&.strip)
 
+  no_sdk = install_report(File.join(tmp, "r34-nosdk.json"), gem: gem_identity,
+                          series: "3.4", ruby_version: "3.4.13",
+                          checks: { "real_sdk_client" => "NOT RUN" })
+  out, err, st = run_tool(
+    "stage", "--repo", repo, "--gem", gem_path, "--manifest", manifest_path,
+    "--version", fx[:version], "--tag", fx[:tag], "--source-commit", fx[:commit],
+    "--install-report", no_sdk, "--install-report", r40,
+    "--out", File.join(tmp, "nosdk-staging")
+  )
+  report("stage rejects install report without pinned real SDK client PASS",
+         !st.success? && err.include?("real_sdk_client"),
+         err.lines.first&.strip)
+
   wrong_sha = install_report(File.join(tmp, "r40-wrongsha.json"),
                              gem: gem_identity.merge(sha256: "0" * 64),
                              series: "4.0", ruby_version: "4.0.10")
@@ -319,6 +332,19 @@ Dir.mktmpdir("gem-release-test") do |tmp|
   )
   report("publish rejects tampered asset metadata even with recomputed SHA256SUMS",
          !st.success? && err.include?("assets metadata mismatch") && !File.exist?(fake_log),
+         (err + out).lines.first&.strip)
+
+  symlink_staging = File.join(tmp, "symlink-staging")
+  FileUtils.cp_r(staging, symlink_staging)
+  File.symlink(File.join(symlink_staging, "ruby-mcp-0.0.0.gem"),
+               File.join(symlink_staging, "extra-link"))
+  out, err, st = run_tool(
+    "publish", "--staging", symlink_staging, "--repo", repo,
+    "--version", fx[:version], "--tag", fx[:tag],
+    "--source-commit", fx[:commit], "--authorization", auth
+  )
+  report("publish rejects non-plain/symlink staging entries",
+         !st.success? && err.include?("non-plain entry in gem staging"),
          (err + out).lines.first&.strip)
 
   no_tag_repo = File.join(tmp, "no-tag-repo")

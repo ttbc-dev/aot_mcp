@@ -117,8 +117,8 @@ module GemRelease
       fail!("install report #{path} required check #{name} is #{checks[name].inspect} (expected PASS)") unless checks[name] == "PASS"
     end
     sdk = checks["real_sdk_client"]
-    unless ["PASS", "NOT RUN"].include?(sdk)
-      fail!("install report #{path} real_sdk_client is #{sdk.inspect} (expected PASS or NOT RUN)")
+    unless sdk == "PASS"
+      fail!("install report #{path} real_sdk_client is #{sdk.inspect} (expected PASS; pinned real SDK client is required before publication)")
     end
     { "ruby_version" => ruby_version, "series" => series, "report" => doc }
   end
@@ -451,9 +451,16 @@ module GemRelease
     unless listed.keys.sort == expected_checksum_names
       fail!("SHA256SUMS entries do not match staged assets")
     end
-    actual_files = Dir.glob(File.join(staging, "**", "*"), File::FNM_DOTMATCH)
-                    .select { |p| (File.lstat(p).file? rescue false) }
-                    .map { |p| p.delete_prefix("#{staging}/") }.sort
+    actual_files = []
+    Dir.glob(File.join(staging, "**", "*"), File::FNM_DOTMATCH).each do |entry|
+      base = File.basename(entry)
+      next if base == "." || base == ".."
+      stat = File.lstat(entry)
+      rel = entry.delete_prefix("#{staging}/")
+      fail!("non-plain entry in gem staging: #{rel}") unless stat.file?
+      actual_files << rel
+    end
+    actual_files.sort!
     expected_files = (expected_checksum_names + [CHECKSUMS_NAME]).sort
     unless actual_files == expected_files
       fail!("unexpected/missing staged gem file(s): expected #{expected_files.inspect}, found #{actual_files.inspect}")

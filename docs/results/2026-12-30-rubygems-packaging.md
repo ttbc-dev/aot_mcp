@@ -26,9 +26,9 @@ v0.1.1 approval package without publishing.
 - Version source: `lib/ruby_mcp/version.rb` `RubyMCP::VERSION = "0.1.1"`
   (v0.1.0 tag/assets untouched).
 - Tested packaging source commit:
-  `a93f6ea59e61bf4da52dd8f0b4a82c62317ed504` (clean checkout). Evidence
-  docs/results files were added/updated in later commits outside the
-  package allowlist; `candidate-source-binding.txt` records that all 32
+  `a93f6ea59e61bf4da52dd8f0b4a82c62317ed504` (clean checkout). Evidence docs/results and non-allowlist tooling/test/workflow
+  updates after the tested packaging commit are outside the package
+  allowlist; `candidate-source-binding.txt` records that all 32
   allowlisted package files match the candidate manifest digests and is
   the binding check for the evidence commit difference.
 - Exact tested gem: `ruby-mcp-0.1.1.gem`, 92,672 bytes, SHA256
@@ -95,8 +95,8 @@ ruby tools/gem_release.rb stage --repo . \
 | Isolated CRuby 3.4.13 install + wire/uninstall/reinstall/Bundler | documented require + MCP cert + package lifecycle + real SDK client | 14/14 checks PASS incl authored wire oracle, pinned ruby-sdk client, uninstall/reinstall and Bundler | PASS | [install-cruby-3.4.13.log](2026-12-30-rubygems-packaging/install-cruby-3.4.13.log), [report](2026-12-30-rubygems-packaging/install-report-cruby-3.4.13.json) |
 | Isolated CRuby 4.0.10 install + wire/uninstall/reinstall/Bundler | same | 14/14 checks PASS incl pinned ruby-sdk client, uninstall/reinstall and Bundler | PASS | [install-cruby-4.0.10.log](2026-12-30-rubygems-packaging/install-cruby-4.0.10.log), [report](2026-12-30-rubygems-packaging/install-report-cruby-4.0.10.json) |
 | Isolated CRuby 4.1.0 packaging-only install/wire check | same (additional observation; full #103 suite separate) | 14/14 checks PASS incl pinned ruby-sdk client | PASS | [install-cruby-4.1.0.log](2026-12-30-rubygems-packaging/install-cruby-4.1.0.log), [report](2026-12-30-rubygems-packaging/install-report-cruby-4.1.0.json) |
-| Packaging negative controls | reject unexpected/forbidden files, private refs, version/dependency/digest/content/notice/manifest/link mismatch, stale cleanup, dirty tree | 25/25 controls PASS | PASS | [gem-packaging-negative-controls.log](2026-12-30-rubygems-packaging/gem-packaging-negative-controls.log) |
-| RubyGems staging/publish negative controls | reject wrong auth, missing credentials, failed install report, wrong series/digest, tampered/extra staging; redact token | 13/13 controls PASS (fake gem; no network) | PASS | [gem-release-negative-controls.log](2026-12-30-rubygems-packaging/gem-release-negative-controls.log) |
+| Packaging negative controls | reject unexpected/forbidden files, private refs, version/dependency/digest/content/notice/manifest/link mismatch, stale cleanup, dirty tree | 26/26 controls PASS | PASS | [gem-packaging-negative-controls.log](2026-12-30-rubygems-packaging/gem-packaging-negative-controls.log) |
+| RubyGems staging/publish negative controls | reject wrong auth, missing credentials, failed install report, wrong series/digest, missing real-SDK PASS, tampered/extra/symlink staging; redact token | 15/15 controls PASS (fake gem; no network) | PASS | [gem-release-negative-controls.log](2026-12-30-rubygems-packaging/gem-release-negative-controls.log) |
 | Exact candidate staging with 3.4/4.0/4.1 reports | flat staging + SHA256SUMS + bound manifest | staged gem `6e50c390…`; `required_ruby_series=3.4,4.0`, `verified_ruby_series=3.4,4.0,4.1` | PASS | [stage.log](2026-12-30-rubygems-packaging/stage.log), [gem-release-manifest.json](2026-12-30-rubygems-packaging/gem-release-manifest.json), [gem-staging-SHA256SUMS.txt](2026-12-30-rubygems-packaging/gem-staging-SHA256SUMS.txt) |
 | Publish dry-run without operator tag | fail closed until approved tag exists | rejected `tag v0.1.1 is absent`; no upload | PASS (fail-closed) | [publish-dry-run-no-tag.log](2026-12-30-rubygems-packaging/publish-dry-run-no-tag.log) |
 | Full CRuby checks (3.4.13 / 4.0.10) | `tools/check.rb` all green | all green on both series (including packaging negative controls, docs links, public-surface audit) | PASS | [check-cruby-3.4.13.txt](2026-12-30-rubygems-packaging/check-cruby-3.4.13.txt), [check-cruby-4.0.10.txt](2026-12-30-rubygems-packaging/check-cruby-4.0.10.txt) |

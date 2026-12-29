@@ -146,6 +146,14 @@ jobs:
         run: |
           ruby -v
           echo "RUBY_40=$(which ruby)" >> "$GITHUB_ENV"
+      - name: Fetch pinned ruby-sdk (real client, docs/pins/toolchain.json)
+        run: |
+          mkdir -p "$HOME/.local/src"
+          git init "$HOME/.local/src/ruby-sdk"
+          git -C "$HOME/.local/src/ruby-sdk" remote add origin https://github.com/modelcontextprotocol/ruby-sdk 2>/dev/null \
+            || git -C "$HOME/.local/src/ruby-sdk" remote set-url origin https://github.com/modelcontextprotocol/ruby-sdk
+          git -C "$HOME/.local/src/ruby-sdk" fetch --depth 1 origin "$(./tools/sdk_pin.sh --commit)"
+          git -C "$HOME/.local/src/ruby-sdk" checkout FETCH_HEAD
       - name: Build and verify the RubyGem candidate from the exact commit
         env:
           RELEASE_VERSION: ${{ inputs.version }}
@@ -167,6 +175,7 @@ jobs:
           ruby tools/gem_install_test.rb \
             --gem ".tmp/rubygems-candidate/ruby-mcp-${RELEASE_VERSION}.gem" \
             --repo . --version "$RELEASE_VERSION" --ruby "$RUBY_34" \
+            --sdk-lib "$HOME/.local/src/ruby-sdk/lib" \
             --out ".tmp/rubygems-candidate/install-report-3.4.json"
       - name: Isolated install and wire checks on CRuby 4.0.10
         env:
@@ -175,6 +184,7 @@ jobs:
           ruby tools/gem_install_test.rb \
             --gem ".tmp/rubygems-candidate/ruby-mcp-${RELEASE_VERSION}.gem" \
             --repo . --version "$RELEASE_VERSION" --ruby "$RUBY_40" \
+            --sdk-lib "$HOME/.local/src/ruby-sdk/lib" \
             --out ".tmp/rubygems-candidate/install-report-4.0.json"
       - name: Isolated install and wire checks on CRuby 4.1.0
         env:
@@ -183,6 +193,7 @@ jobs:
           ruby tools/gem_install_test.rb \
             --gem ".tmp/rubygems-candidate/ruby-mcp-${RELEASE_VERSION}.gem" \
             --repo . --version "$RELEASE_VERSION" --ruby "$RUBY_41" \
+            --sdk-lib "$HOME/.local/src/ruby-sdk/lib" \
             --out ".tmp/rubygems-candidate/install-report-4.1.json"
       - name: Packaging and publication negative controls
         run: |

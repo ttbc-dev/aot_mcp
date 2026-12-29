@@ -6,9 +6,11 @@
   ok   failed upload surfaces failure with token redacted and preserves staged bytes
   ok   stage rejects missing supported Ruby series report
   ok   stage rejects failed install/wire verification report
+  ok   stage rejects install report without pinned real SDK client PASS
   ok   stage rejects install report bound to different gem digest
   ok   publish rejects tampered staged gem before upload
   ok   publish rejects extra staged files outside the exact asset set
   ok   publish rejects tampered asset metadata even with recomputed SHA256SUMS
+  ok   publish rejects non-plain/symlink staging entries
   ok   publish requires the existing tag at the exact source commit
 gem_release_test: PASS

@@ -5,3 +5,5 @@ allowlist_sha256: 0759e207222010a55321c6c08befe866b1b087bc930c8dc7d54a56bbc3f78d
 allowlisted package files match manifest: PASS (32 files)
 gemspec sha256: 03232dcf64e6d59aef828b99ed48ae330077e0b9782a7a509017c45feae3fba5
 packaging/gem_files.txt sha256: 0759e207222010a55321c6c08befe866b1b087bc930c8dc7d54a56bbc3f78d57
+
+package input diff a93f6ea..working tree (allowlist files + gemspec/allowlist): (empty - PASS)

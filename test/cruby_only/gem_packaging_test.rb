@@ -174,7 +174,15 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
   # Negative controls -------------------------------------------------
   _o, err, st = run_tool("verify", gem_path, "--repo", repo, "--version", "9.9.9")
   report("version mismatch rejected by verify",
-         !st.success? && err.include?("!= expected 9.9.9"), err.lines.first&.strip)
+         !st.success? && err.include?("!= repository RubyMCP::VERSION"), err.lines.first&.strip)
+
+  version_repo = clone_dir(repo, File.join(tmp, "version-repo"))
+  File.write(File.join(version_repo, "lib/ruby_mcp/version.rb"),
+             "module RubyMCP\n  VERSION = \"1.2.3\"\nend\n")
+  _o, err, st = run_tool("verify", gem_path, "--repo", version_repo, "--version", fx[:version])
+  report("verify rejects gem version that differs from repository RubyMCP::VERSION",
+         !st.success? && err.include?("repository RubyMCP::VERSION 1.2.3"),
+         err.lines.first&.strip)
 
   dirty = clone_dir(repo, File.join(tmp, "dirty-repo"))
   File.write(File.join(dirty, "lib/ruby_mcp.rb"), "# dirty\n")
@@ -315,8 +323,8 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
 
   # Dangling relative links inside packaged documentation fail closed.
   link_dir = clone_dir(repo, File.join(tmp, "link-repo"))
-  File.write(File.join(link_dir, "README.md"),
-             File.read(File.join(link_dir, "README.md")) + "\n[missing](docs/not-packaged.md)\n")
+  File.write(File.join(link_dir, "CHANGELOG.md"),
+             File.read(File.join(link_dir, "CHANGELOG.md")) + "\n[missing](docs/not-packaged.md)\n")
   link_commit = commit_and_retag(link_dir, fx[:version])
   _o, err, st = run_tool(
     "build", "--repo", link_dir, "--out", File.join(tmp, "link-out"),
@@ -324,7 +332,7 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
     "--source-commit", link_commit
   )
   report("dangling relative link in packaged doc rejected",
-         !st.success? && err.include?("dangling relative link in packaged doc README.md"),
+         !st.success? && err.include?("dangling relative link in packaged doc CHANGELOG.md"),
          err.lines.first&.strip)
 
   # Install verification must accept/fail an explicit expected SHA256.
@@ -371,8 +379,8 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
 
   # Private references inside packaged docs fail closed.
   private_dir = clone_dir(repo, File.join(tmp, "private-repo"))
-  File.write(File.join(private_dir, "README.md"),
-             File.read(File.join(private_dir, "README.md")) + "\nprivate ref shimpeiws/hidden\n")
+  File.write(File.join(private_dir, "CHANGELOG.md"),
+             File.read(File.join(private_dir, "CHANGELOG.md")) + "\nprivate ref shimpeiws/hidden\n")
   private_commit = commit_and_retag(private_dir, fx[:version])
   _o, err, st = run_tool(
     "build", "--repo", private_dir, "--out", File.join(tmp, "private-out"),

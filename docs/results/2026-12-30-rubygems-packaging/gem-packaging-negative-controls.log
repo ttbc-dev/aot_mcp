@@ -4,6 +4,7 @@
   ok   allowlist packaging contains public library/docs/licenses and excludes tests/probes/tools/private material
   ok   verify accepts exact built gem against manifest/source/digest
   ok   version mismatch rejected by verify
+  ok   verify rejects gem version that differs from repository RubyMCP::VERSION
   ok   dirty checkout rejected by build and removes stale gem/manifest outputs
   ok   version/tag mismatch rejected early and removes stale gem/manifest outputs
   ok   wrong expected SHA256 rejected

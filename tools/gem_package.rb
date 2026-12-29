@@ -186,6 +186,8 @@ module GemPackage
     checker.check_notice(dir)
     checker.check_pinned_notice_file(dir, "THIRD_PARTY.md", ::THIRD_PARTY_MARKERS)
     checker.check_forbidden(dir, "THIRD_PARTY.md")
+    checker.check_pinned_notice_file(dir, "README.md", ::README_MARKERS)
+    checker.check_forbidden(dir, "README.md")
     checker.check_pinned_notice_file(dir, "docs/licensing.md", ::LICENSING_MARKERS)
     checker.check_private_references(dir, allowlist)
     unless checker.failures.empty?
@@ -224,7 +226,11 @@ module GemPackage
       end
     end
     allowlist = read_allowlist(repo)
-    version = expected_version && !expected_version.empty? ? expected_version : read_version(repo)
+    repo_version = read_version(repo)
+    version = expected_version && !expected_version.empty? ? expected_version : repo_version
+    unless version == repo_version
+      fail!("expected version #{version} != repository RubyMCP::VERSION #{repo_version}")
+    end
 
     package = begin
       Gem::Package.new(gem_path)
