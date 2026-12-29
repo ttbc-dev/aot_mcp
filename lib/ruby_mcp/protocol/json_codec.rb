@@ -35,9 +35,12 @@ module RubyMCP
     #     layer's job, not the codec's.
     #   - null vs absent is preserved: a parsed Hash holds "k" => nil
     #     for an explicit null; key membership is the distinction.
-    #   - Duplicate object keys: last occurrence wins (the stdlib
-    #     parser's behavior — no strict duplicate detection is
-    #     promised or performed).
+    #   - Duplicate object keys: last occurrence wins (the documented
+    #     policy across supported runtimes — no strict duplicate
+    #     detection is promised or performed). The parser is invoked
+    #     with allow_duplicate_key: true so Ruby 4.1's json 3.x stricter
+    #     default does not change the wire contract; older json versions
+    #     and pinned Spinel accept/ignore the option with the same result.
     #   - Rejected with CodecError: malformed/truncated/trailing-garbage
     #     input, bare NaN/Infinity literals, nesting deeper than
     #     MAX_DEPTH, non-finite numbers produced by exponent overflow
@@ -86,7 +89,7 @@ module RubyMCP
         end
 
         value = begin
-          JSON.parse(text, max_nesting: MAX_DEPTH)
+          JSON.parse(text, max_nesting: MAX_DEPTH, allow_duplicate_key: true)
         rescue JSON::NestingError
           raise CodecError, "JSON input nests deeper than #{MAX_DEPTH}"
         rescue JSON::ParserError => e

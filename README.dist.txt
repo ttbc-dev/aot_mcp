@@ -38,15 +38,15 @@ source, toolchain and target identity. A locally built archive on a newer
 host may have a higher deployment floor and is not the published release
 artifact.
 
-Quickstart: run from source under CRuby 3.4.x / 4.0.x
------------------------------------------------------
+Quickstart: run from source under CRuby 3.4.x / 4.0.x / 4.1.x
+-------------------------------------------------------------
 The archive carries the same documented Ruby consumer source used in
 the repository. From the extracted archive directory:
 
   ruby examples/stdio_server.rb < examples/session.jsonl
 
-CRuby 3.4.13 and 4.0.10 are the tested patches (supported series 3.4.x
-and 4.0.x); no gems or RubyGems publication are involved.
+CRuby 3.4.13, 4.0.10 and 4.1.0 are the tested patches (supported series
+3.4.x, 4.0.x and 4.1.x); no gems or RubyGems publication are involved.
 examples/stdio_server.rb resolves the bundled library through
 require_relative (lib/ruby_mcp), so no gem install is needed.
 RubyMCP::VERSION (lib/ruby_mcp/version.rb) is the single authoritative
@@ -122,7 +122,7 @@ Troubleshooting
 - Binary will not start: use the archive built for your OS/architecture
   (macOS 15 arm64 or Ubuntu 24.04 x86-64); no cross-platform or older-ABI
   claim is made. No Ruby runtime is required for bin/mcp-example-server.
-- Source run fails: use CRuby 3.4.x or 4.0.x and run from the extracted
+- Source run fails: use CRuby 3.4.x, 4.0.x or 4.1.x and run from the extracted
   archive directory so require_relative resolves lib/ruby_mcp.
 
 Project license and notices

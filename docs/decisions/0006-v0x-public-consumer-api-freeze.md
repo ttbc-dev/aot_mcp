@@ -103,9 +103,10 @@ dynamic loading, library edits per tool, or an official SDK.
    be documented in release notes/CHANGELOG with migration notes; patch
    releases preserve documented behavior, minor releases may break.
    The wire contract (MCP 2025-11-25 stdio tools subset) and runtime
-   support matrix (CRuby 3.4.x/4.0.x; pinned Spinel macOS 15 arm64 +
-   Ubuntu 24.04 x86-64; separate 4.0.10 frozen-string-literal oracle)
-   remain governed by their existing contracts. No compatibility with
+   support matrix (CRuby 3.4.x/4.0.x, extended to 4.1.x by issue #103;
+   pinned Spinel macOS 15 arm64 + Ubuntu 24.04 x86-64; separate 4.1.0
+   frozen-string-literal oracle after #103) remain governed by their
+   existing contracts. No compatibility with
    the official Ruby SDK or any unverified runtime is claimed. The
    accepted M3 limits (synchronous execution/ping/cancellation/EOF,
    completed-ID sender obligation, consumer security/sizing

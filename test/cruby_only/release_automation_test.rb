@@ -305,12 +305,20 @@ scaffold_on = scaffold_doc["on"] || scaffold_doc[true]
 scaffold_jobs = scaffold_doc["jobs"] || {}
 scaffold_matrix = scaffold_jobs.dig("scaffold", "strategy", "matrix", "include") || []
 scaffold_legs = scaffold_matrix.map { |e| [e["os"], e["ruby"]] }.sort
-report("scaffold preserves CRuby 3.4.13/4.0.10 x both standard runner targets",
+report("scaffold preserves CRuby 3.4.13/4.0.10/4.1.0 x both standard runner targets",
        scaffold_legs == [
-         ["macos-15", "3.4.13"], ["macos-15", "4.0.10"],
-         ["ubuntu-24.04", "3.4.13"], ["ubuntu-24.04", "4.0.10"]
+         ["macos-15", "3.4.13"], ["macos-15", "4.0.10"], ["macos-15", "4.1.0"],
+         ["ubuntu-24.04", "3.4.13"], ["ubuntu-24.04", "4.0.10"], ["ubuntu-24.04", "4.1.0"]
        ],
        scaffold_legs.inspect)
+release_text_early = workflow_texts["release.yml"].to_s
+report("native and release verification cover CRuby 3.4.13/4.0.10/4.1.0 wire parity with the 74-case inventory",
+       workflow_texts["native.yml"].to_s.include?("3.4.13=${RUBY_34};4.0.10=${RUBY_40};4.1.0=${RUBY_41}") &&
+       release_text_early.include?("3.4.13=${RUBY_34};4.0.10=${RUBY_40};4.1.0=${RUBY_41}") &&
+       workflow_texts["native.yml"].to_s.scan("docs/results/2026-12-30-ruby-41-support/evidence-inventory.json").size == 2 &&
+       release_text_early.scan("docs/results/2026-12-30-ruby-41-support/evidence-inventory.json").size == 3 &&
+       workflow_texts["native.yml"].to_s.include?("ruby-version: '4.1.0'") &&
+       release_text_early.include?("ruby-version: '4.1.0'"))
 report("scaffold preserves push-main/pull_request triggers and head-SHA dedup",
        scaffold_on.is_a?(Hash) && scaffold_on.key?("pull_request") &&
        scaffold_on.dig("push", "branches") == ["main"] &&

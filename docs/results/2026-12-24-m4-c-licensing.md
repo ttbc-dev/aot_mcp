@@ -119,6 +119,15 @@ candidate binary built from the unchanged product source. `status` remains
 PASS with 0 release blockers and only the pinned notice/binary digests
 changed; the historical #69/#71 candidate rows above remain preserved.
 
+**Evidence refresh note (2026-12-30, #103 Ruby 4.1 support):** the
+pinned notice digests for the living `README.md`, `README.dist.txt` and
+`CONTRIBUTING.md` were updated after #103 documented verified CRuby 4.1
+support (and the Spinel build-host pin), and
+[embedded-inventory.json](2026-12-24-m4-c-licensing/embedded-inventory.json)
+records the refreshed `README.txt` (`README.dist.txt`) candidate digest.
+The notice gate is unchanged; `status` remains PASS with 0 release
+blockers. Historical #69/#71/#98 candidate rows remain preserved.
+
 **Post-#98 clarification (2026-12-29):** the historical observation above
 that build-host path metadata remains a #70/#73 public-surface item is
 superseded for policy purposes by the #98 decision accepting it as

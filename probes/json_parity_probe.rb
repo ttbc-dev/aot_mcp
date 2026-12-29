@@ -73,7 +73,10 @@ show "parse_neg_overflow", JSON.parse("-1e309").inspect
 
 # --- Parse: edge semantics ---------------------------------------------
 
-p_dup = JSON.parse('{"a":1,"a":2}')
+# The probe keeps its authored last-wins expectation on every supported
+# CRuby series: json 3.x (Ruby 4.1) made strict duplicate-key rejection
+# the default, so request the documented last-wins behavior explicitly.
+p_dup = JSON.parse('{"a":1,"a":2}', allow_duplicate_key: true)
 show "parse_dup_keys", p_dup["a"].inspect
 
 p_nested_null = JSON.parse('{"params":null}')

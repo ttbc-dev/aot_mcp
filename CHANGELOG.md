@@ -6,6 +6,34 @@ during 0.x and are recorded with migration notes; patch releases preserve
 documented behavior. The initial public release `v0.1.0` was published
 on 2026-12-29.
 
+## Unreleased (targeted for v0.1.1)
+
+### Added
+
+- CRuby **4.1.x** support (tested patch 4.1.0), verified by the complete
+  CRuby check suite, native product tests and wire parity against the
+  unchanged pinned Spinel compiler on macOS arm64 and Linux x86-64
+  ([docs/results/2026-12-30-ruby-41-support.md](docs/results/2026-12-30-ruby-41-support.md)).
+
+### Changed
+
+- Primary development pin (`.ruby-version`, `docs/pins/toolchain.json`)
+  and the frozen-string-literal semantic oracle migrated to CRuby 4.1.0;
+  CRuby 3.4.13 and 4.0.10 remain required compatibility series and CI
+  matrix legs. The Spinel compiler build host stays CRuby 4.0.10 and the
+  Spinel pin (`22e9582018369e9156ac36a2ccf599dede7916c3`) is unchanged.
+- `RubyMCP::Protocol::JSONCodec` explicitly requests the documented
+  duplicate-key last-wins parser behavior so CRuby 4.1's bundled `json`
+  3.x stricter default does not change protocol behavior across CRuby
+  3.4/4.0/4.1 or pinned Spinel.
+- Required distribution-evidence inventory extended to the 3-series
+  (3.4.13/4.0.10/4.1.0) wire and real-client legs (74 cases).
+
+### Breaking changes and migration
+
+- None. Existing v0.1.0 protocol, API and distribution behavior is
+  preserved; v0.1.0 published artifacts are unchanged.
+
 ## v0.1.0 — published 2026-12-29
 
 Release notes: [docs/release-notes/v0.1.0.md](docs/release-notes/v0.1.0.md).

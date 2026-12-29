@@ -29,10 +29,12 @@ is.
   Patch releases preserve the documented behavior of the same 0.x line;
   minor releases may contain breaking changes. This follows
   [m4-release-contract.md](m4-release-contract.md) §4.
-- **Runtime/platform support**: CRuby 3.4.x and 4.0.x (tested patches in
-  [pins/toolchain.json](pins/toolchain.json); separate CRuby 4.0.10
-  `--enable-frozen-string-literal` language oracle per
-  [ADR 0004](decisions/0004-runtime-compatibility-and-oracles.md)) and
+- **Runtime/platform support**: CRuby 3.4.x, 4.0.x and 4.1.x (tested
+  patches in [pins/toolchain.json](pins/toolchain.json); separate CRuby
+  4.1.0 `--enable-frozen-string-literal` language oracle per
+  [ADR 0004](decisions/0004-runtime-compatibility-and-oracles.md), with
+  the previous 4.0.10 oracle comparison recorded in the
+  [Ruby 4.1 support result](results/2026-12-30-ruby-41-support.md)) and
   the pinned Spinel native targets (macOS 15 arm64 and Ubuntu 24.04
   x86-64). No support claim is made outside those; passing on one oracle
   never implies another.
