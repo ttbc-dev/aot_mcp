@@ -1,0 +1,43 @@
+public-surface-audit: public-surface-audit/2
+working tree: tracked=1537 text_scanned=1537
+  secret_token                   files=0 hits=0
+  secret_auth_header             files=0 hits=0
+  secret_private_key             files=0 hits=0
+  secret_credential_assignment   files=0 hits=0
+  local_home_path                files=354 hits=1118
+  personal_email                 files=0 hits=0
+  internal_spike_repo_ref        files=14 hits=31
+  private_org_repo_ref           files=8 hits=23
+  private_ci_vendor_ref          files=39 hits=82
+  accepted_historical_vendor_url files=0 hits=0
+  non_public_url                 files=0 hits=0
+history: commits=393 reachable_blobs=3048 unreachable_blobs=0 oversized_skipped=0
+  secret_token                   files=0 hits=0
+  secret_auth_header             files=0 hits=0
+  secret_private_key             files=0 hits=0
+  secret_credential_assignment   files=0 hits=0
+  local_home_path                files=678 hits=2134
+  personal_email                 files=0 hits=0
+  internal_spike_repo_ref        files=107 hits=285
+  private_org_repo_ref           files=81 hits=188
+  private_ci_vendor_ref          files=292 hits=680
+  accepted_historical_vendor_url files=0 hits=0
+  non_public_url                 files=0 hits=0
+git metadata: commits=393 personal_email_commits=374 noreply_email_commits=55
+  message accepted_historical_vendor_url commits=0 hits=0
+  message non_public_url           commits=0 hits=0
+  message private_ci_vendor_ref    commits=2 hits=5
+paths/refs: tracked=1537 paths_ever=1707 branches=1 remote_tracking=11 tags=0 sensitive_paths=0 tracked_archives=0 submodules=0 lfs=false
+metadata dispositions: accepted=10 reviewed_false_positive=0 unresolved=0
+  commit_messages:private_ci_vendor_ref         ACCEPTED files=2 hits=5
+  git_metadata:personal_email_commits           ACCEPTED files=0 hits=374
+  history:internal_spike_repo_ref               ACCEPTED files=107 hits=285
+  history:local_home_path                       ACCEPTED files=678 hits=2134
+  history:private_ci_vendor_ref                 ACCEPTED files=292 hits=680
+  history:private_org_repo_ref                  ACCEPTED files=81 hits=188
+  working_tree:internal_spike_repo_ref          ACCEPTED files=14 hits=31
+  working_tree:local_home_path                  ACCEPTED files=354 hits=1118
+  working_tree:private_ci_vendor_ref            ACCEPTED files=39 hits=82
+  working_tree:private_org_repo_ref             ACCEPTED files=8 hits=23
+security_findings: NONE
+wrote redacted report: docs/results/2026-12-29-m4-d-public-visibility-remediation/tracked-audit.json

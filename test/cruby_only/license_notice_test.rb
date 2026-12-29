@@ -165,16 +165,52 @@ report("release contract reflects implemented #69 licensing state",
 provenance = File.read(File.join(ROOT, "docs/provenance-audit.md"))
 third_party = File.read(File.join(ROOT, "THIRD_PARTY.md"))
 licensing = File.read(File.join(ROOT, "docs/licensing.md"))
-report("private spike-derived files are excluded from the project license grant",
-       notice.include?("except private TTBC") &&
-       notice.include?("repository-only provenance notes") &&
-       notice.include?("by the project's MIT OR Apache-2.0 grant") &&
-       notice.include?("internal-reuse-only assets") &&
-       provenance.include?("excluded from the project MIT OR Apache-2.0 grant") &&
-       provenance.include?("not distributed in product archives") &&
-       third_party.include?("MIT OR Apache-2.0 grant") &&
-       third_party.include?("not distributed in product archives") &&
-       licensing.include?("excluded from the project MIT OR Apache-2.0 grant"))
+adr = File.read(File.join(ROOT, "docs/decisions/0007-project-license-and-redistribution.md"))
+spike_files = [
+  "experiments/toolchain/set_select_dispatch_fail.rb",
+  "experiments/toolchain/set_select_dispatch_include_fail.rb",
+  "experiments/toolchain/set_select_dispatch_ordered_pass.rb",
+  "experiments/toolchain/set_select_via_implicit_caller.rb",
+  "experiments/toolchain/stored_block_ensure.rb",
+  "tools/slice_dist_name.sh",
+  "tools/dist_name.sh",
+  "tools/package_slice.sh",
+  "tools/package.sh",
+  "tools/inspect_package.sh",
+  "tools/clean_runtime_smoke.sh",
+  "tools/product_clean_smoke.sh",
+  "tools/measure.py"
+]
+spike_section = provenance[/^## 2\. .*?^## 3\./m].to_s
+spike_table_paths = spike_section.lines.filter_map do |line|
+  next unless line.start_with?("| `")
+  line[/\A\| `([^`]+)`/, 1]
+end
+obsolete = [
+  "internal reuse only",
+  "internal-reuse-only",
+  "excluded from the project MIT OR Apache-2.0 grant",
+  "not distributed in product archives",
+  "sanitization/re-derivation/removal or explicit licensing"
+]
+living_license_docs = [notice, provenance, third_party, licensing, adr]
+report("13 TTBC-owned spike-derived files are licensed under the project dual license",
+       spike_files.all? { |rel| spike_table_paths.include?(rel) } &&
+       spike_table_paths.uniq.length == 13 &&
+       spike_files.all? { |rel| File.file?(File.join(ROOT, rel)) } &&
+       provenance.include?("The maintainer decision recorded in\nissue #98 approves licensing the 13 tracked files") &&
+       provenance.include?("**MIT OR Apache-2.0** dual license (Copyright (c) 2026 TTBC)") &&
+       notice.include?("including TTBC-owned spike-derived files") &&
+       notice.include?("covered by the same project dual license") &&
+       third_party.include?("TTBC-owned spike-derived files") &&
+       third_party.include?("**MIT OR Apache-2.0** dual") &&
+       third_party.include?("issue #98") &&
+       licensing.include?("TTBC-owned spike-derived files") &&
+       licensing.include?("issue #98") &&
+       adr.include?("13 TTBC-owned spike-derived files") &&
+       adr.include?("issue #98"))
+report("obsolete internal-reuse-only license restrictions are removed from living docs",
+       living_license_docs.none? { |doc| obsolete.any? { |phrase| doc.include?(phrase) } })
 
 report("licensing document distinguishes pinned sources from unpinned harness entries",
        licensing.include?("pinned research/reference sources") &&
@@ -204,10 +240,9 @@ report("provenance audit classifies adopted project license texts separately",
        provenance.include?("standard placeholder copyright") &&
        !provenance.include?("README.md`, legal/notice files"))
 
-adr = File.read(File.join(ROOT, "docs/decisions/0007-project-license-and-redistribution.md"))
 report("ADR 0007 records spike provenance location consistently",
        adr.include?("docs/provenance-audit.md") &&
-       adr.include?("not staged in\n   product archives") &&
+       adr.include?("remain not\n   staged in product archives") &&
        !adr.include?("provenance remains listed"))
 
 report("distributed provenance and NOTICE are self-contained without dangling doc references",

@@ -2,7 +2,8 @@
 
 Status: accepted 2026-12-24 (maintainer decisions recorded in issue #67
 and issue #69 comments; implementation and evidence recorded under issue
-#69).
+#69); amended 2026-12-29 under issue #98 for the TTBC-owned
+spike-derived files.
 
 ## Context
 
@@ -58,19 +59,21 @@ The maintainer recorded these policy decisions in issue #67/#69:
 5. Include `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`, `THIRD_PARTY.md`
    and `licenses/*` in every product distribution archive, and enforce
    source and archive notice inventories in tooling/tests.
-6. Treat the recorded internal reuse of private TTBC spike assets as
-   permitted for this private TTBC repository only; these files are
-   excluded from the project MIT OR Apache-2.0 grant, are not distributed
-   in product archives, and their repository-only per-file provenance is
-   recorded in `docs/provenance-audit.md` section 2 (not staged in
-   product archives; `THIRD_PARTY.md` notes the exclusion);
-   sanitization/re-derivation/removal or explicit licensing before public
-   visibility remains #70/#73 work.
+6. License the 13 TTBC-owned spike-derived files listed in
+   `docs/provenance-audit.md` section 2 under the project
+   MIT OR Apache-2.0 dual license (Copyright (c) 2026 TTBC), per the
+   maintainer decision in issue #98; remove the earlier repository-only
+   reuse restriction. Preserve original authorship, source provenance and
+   modification history, and keep their repository-only per-file
+   provenance in `docs/provenance-audit.md` section 2 (also summarized in
+   `THIRD_PARTY.md`); they are not third-party material and remain not
+   staged in product archives by packaging layout.
 
 This ADR adopts no license for third-party material beyond its own
 terms, makes no publication/tag/visibility authorization, and does not
-resolve the non-license build-path metadata observation (tracked for
-#70/#73).
+resolve the non-license build-path metadata observation (accepted as
+non-sensitive in issue #98 and rechecked for the final candidate under
+#73).
 
 ## Consequences
 
@@ -78,6 +81,9 @@ resolve the non-license build-path metadata observation (tracked for
   MIT OR Apache-2.0 / TTBC project license and complete third-party
   notices; the M3-E mruby-notice and bundled-`json` blockers are
   resolved by repository notice materials and provenance evidence.
+- The 13 TTBC-owned spike-derived files are covered by the same project
+  MIT OR Apache-2.0 grant as original ruby-mcp code while their source
+  provenance and modification history remain recorded.
 - Any future embedded component or copied file must add its license
   text, provenance entry and notice-inventory coverage before release.
 - Historical M3 candidate artifacts/evidence remain at their original

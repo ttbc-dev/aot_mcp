@@ -141,9 +141,9 @@ end
 # exist and carry the required attribution; otherwise the blocker stays.
 EXPECTED_NOTICE_LICENSE_SHA256 = {
   "LICENSE-MIT" => "dca28a81932125e1cba031e716e84385aa4b8184cb25b646140432def392f8df",
-  "NOTICE" => "a1db07f0863c619ad4edcedd19a2151b5c0fc436b951a58e2282439af89a8f53",
+  "NOTICE" => "886274febc96ff218025dfdd3167d9d4b40275f9884a7c2443d9a162bec3138e",
   "README.txt" => "9600edd5bf1b7ceb5bd8c435f9db3e7b29e220dadf972f2a4a874b855d4550c2",
-  "THIRD_PARTY.md" => "9eff41aa75581947fa7bfca6a3b807cb1e3e74cd1f9f535f995ff340532e4c4d",
+  "THIRD_PARTY.md" => "d056a37d39de85be83693a1ddeb9fb9ec0bf1e94eee9367da89de6e4ca6b59b1",
   "LICENSE-APACHE" => "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
   "licenses/spinel-MIT.txt" => "a5584a3689ec35004d1f33c8bc13d0495c36541bb42acae922532c3841b59f86",
   "licenses/mruby-MIT.txt" => "07dc3c033f3f0ee600f76ac52211a04cbb67e722f8da44767687e86151586170",

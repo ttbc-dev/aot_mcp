@@ -126,11 +126,15 @@ are marked accordingly.
   detection/replay protection (#79). Embedded license/notice blockers
   were resolved by #69 (see [docs/licensing.md](docs/licensing.md),
   [docs/provenance-audit.md](docs/provenance-audit.md) and ADR 0007);
-  build-host path metadata in compiled binary strings remains a carried
-  #70/#73 public-surface item, not a license blocker. #67–#73 own API
-  freeze, licensing, history/artifact audit, docs, public CI/release
-  mechanics and final publication. No tag, release, license adoption,
-  API freeze or repository visibility change is authorized in M3.
+  build-host path metadata in compiled binary strings is accepted as
+  non-sensitive static metadata under #98 and rechecked for the final
+  candidate under #73; it is not a license blocker. #98 also granted
+  MIT OR Apache-2.0 for the 13 TTBC-owned historical spike files and
+  recorded the B1–B8 public-visibility decisions/remediation. #67–#73
+  own API freeze, licensing, history/artifact audit, docs, public
+  CI/release mechanics and final publication. No tag, release, license
+  adoption, API freeze or repository visibility change is authorized in
+  M3.
 - Issue #68 (2026-12-24) froze the v0.x public Ruby consumer API in
   [docs/api-reference.md](docs/api-reference.md) and
   [docs/decisions/0006-v0x-public-consumer-api-freeze.md](docs/decisions/0006-v0x-public-consumer-api-freeze.md)
@@ -139,8 +143,12 @@ are marked accordingly.
   unchanged). New consumer-facing work must use only the documented
   surface; changes to it require a reviewed decision and release-note
   migration entry. #69 license/notice implementation/evidence is recorded;
-  #71 public docs/examples/onboarding and #72 public CI/release
-  automation evidence are recorded; #70/#73 remain open.
+  #70 closed with the M4-D audit record and #98 completed the
+  maintainer-approved remediation (13-file dual-license grant, B1–B8
+  dispositions, retained CI log/artifact scan, webhook disposition, local
+  restricted evidence storage outside the repository); #71 public docs/
+  examples/onboarding and #72 public CI/release automation evidence are
+  recorded; #73 remains open for candidate freeze and release approval.
 - M4 preparation follows the reviewed
   [docs/m4-release-contract.md](docs/m4-release-contract.md) and
   [docs/m4-release-checklist.md](docs/m4-release-checklist.md) (issue
@@ -148,7 +156,8 @@ are marked accordingly.
   plus verified native example binaries for macOS arm64 and Linux
   x86-64, RubyGems out of scope, 0.x breaking changes documented, and
   MIT OR Apache-2.0 copyright/NOTICE policy decisions implemented via
-  #68–#72 and gated by #73. The repository remains private while
+  #68–#72 (including the #98 TTBC-owned spike-file dual-license grant)
+  and gated by #73. The repository remains private while
   preparing; any license/rights gap, unsafe history/public surface,
   unverified platform/asset, unresolved required M3 condition or missing
   explicit maintainer approval blocks release. Agents may prepare,

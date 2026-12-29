@@ -11,10 +11,13 @@ of 2026-12-21 (issues #23–#31); the M2 hand-off contract is
 **M4 is the active milestone** and starts from the reviewed M4-A release
 contract ([m4-release-contract.md](m4-release-contract.md), issue #67);
 #68 froze the v0.x public consumer API; #69 resolved licensing/notices;
-#70 recorded the M4-D audit with re-evaluated remediation tracked in
-follow-up #98; #71 and #72 are implemented/closed; #73 remains open for
-pre-release verification and explicit approval, and the repository stays
-private while preparing.
+#70 closed with the M4-D audit record and #98 completed the
+maintainer-approved public-visibility remediation (13-file dual-license
+grant, B1–B8 dispositions, retained CI log/artifact scan, webhook
+disposition, local restricted evidence storage); #71 and #72 are
+implemented/closed; #73 remains open for pre-release verification,
+candidate freeze and explicit approval, and the repository stays private
+while preparing.
 Issue #30, required to close with reconciled evidence or an explicit
 maintainer-approved hand-off before M2 activation, closed on
 2026-12-21.
@@ -143,8 +146,9 @@ reports per target; see [results/2026-12-23-m3-readiness.md](results/2026-12-23-
 The maintainer-accepted synchronous execution limitation is a recorded
 support limit; #79 removed the lifetime completed-ID cap; #69 resolved
 the embedded license/notice obligations (see M4 evidence status below);
-build-host path metadata in compiled binary strings remains a carried
-#70/#73 public-surface item, not a license blocker. No tag, release,
+build-host path metadata in compiled binary strings is accepted as
+non-sensitive static metadata under #98 and rechecked for the final
+candidate under #73, not a license blocker. No tag, release,
 license adoption, API
 freeze or repository visibility change occurred. M4 hand-off scope,
 candidate verification commands and blockers are recorded in that
@@ -182,8 +186,8 @@ M4 execution graph:
 - #69 M4-C: resolve project licensing and complete redistribution notices
   (depends on #67).
 - #70 M4-D: audit repository history and artifacts for safe public
-  visibility (audit recorded; re-evaluated remediation in follow-up #98;
-  depends on #67, #69).
+  visibility (audit recorded; maintainer decisions and remediation
+  completed under follow-up #98; depends on #67, #69).
 - #71 M4-E: complete public documentation, examples and contributor
   onboarding (depends on #68, #69).
 - #72 M4-F: prepare public GitHub Actions CI and artifact-bound release
@@ -233,15 +237,33 @@ pipeline builds a reviewed candidate manifest, verifies the exact
 archive with the M3 suite on both native targets, and fails closed when
 promoting exact verified bytes to release staging/publication gates
 ([results/2026-12-26-m4-f-public-ci-release.md](results/2026-12-26-m4-f-public-ci-release.md));
-the repository remains private and #70 remediation and #73 stay open.
-Evidence status (2026-12-28, M4-D reconciliation): the baseline audit was
+at that 2026-12-26 checkpoint the repository remained private and #70
+remediation and #73 were open (superseded by the 2026-12-29 remediation
+record below). Evidence status (2026-12-28, M4-D reconciliation): the baseline audit was
 re-evaluated against `0c379f7` after #71/#72 in
 [results/2026-12-28-m4-d-visibility-reconciliation.md](results/2026-12-28-m4-d-visibility-reconciliation.md);
-repository content/history secret scanning is clean (one GitHub prose
-false positive reviewed), the active CI runner dependency is resolved,
-and the public-visibility gate remains **FAIL** pending the maintainer
-decisions/remediation tracked in follow-up #98 (follow-up to #70, which
-is not reopened; #73 candidate freeze stays blocked until it closes).
+repository content/history secret scanning was clean (one GitHub prose
+false positive reviewed), the active CI runner dependency was resolved,
+and the public-visibility gate was **FAIL** pending the maintainer
+decisions tracked in #98 (historical baseline; superseded by the 2026-12-29
+remediation record below). Evidence status (2026-12-29, #98/M4-D
+remediation): the maintainer decisions for B1–B8 were applied and
+re-audited in
+[results/2026-12-29-m4-d-public-visibility-remediation.md](results/2026-12-29-m4-d-public-visibility-remediation.md):
+the 13 TTBC-owned historical spike files are licensed under MIT OR
+Apache-2.0 with provenance preserved; non-secret historical metadata is
+explicitly accepted while actual secret/confidential findings remain
+fail-closed; retained Actions logs/artifacts were scanned and accepted as
+non-confidential with recorded coverage/limitations; the active internal
+webhook was preserved as an active/uncertain integration with required
+security measures documented and carried as a pre-visibility confirmation;
+detailed evidence is held in a local restricted store outside the
+repository; and the public-surface re-audit is **PASS** on the updated
+tracked tree, reachable history and GitHub surfaces while repository
+visibility change remains **BLOCKED** on the carried webhook/release-environment
+maintainer confirmations and #73 final-candidate/approval. The
+repository remains private; #73 candidate freeze follows this issue's
+closure and explicit maintainer release approvals.
 Release scope/claims map to issues with prerequisites and hard blockers (missing license/rights, unsafe history, unverified
 asset/platform or unresolved required M3 condition prevents release).
 The repository remains private; M4 preparation does not authorize

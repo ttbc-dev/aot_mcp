@@ -1,0 +1,9 @@
+Current Native run 52398518004 (source commit e6c1a56ec1047b9fa7979565d9a6454dd4df8ab2)
+darwin-arm64 (macos-15):
+native-quickstart: PASS (examples/stdio_server.rb)
+native-quickstart: PASS (examples/quickstart_server.rb)
+native-quickstart: PASS (fresh checkout, both documented native examples)
+linux-x86_64 (ubuntu-24.04):
+native-quickstart: PASS (examples/stdio_server.rb)
+native-quickstart: PASS (examples/quickstart_server.rb)
+native-quickstart: PASS (fresh checkout, both documented native examples)

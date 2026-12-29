@@ -1,0 +1,4 @@
+$ ruby tools/native_quickstart_check.rb
+native-quickstart: PASS (examples/stdio_server.rb)
+native-quickstart: PASS (examples/quickstart_server.rb)
+native-quickstart: PASS (fresh checkout, both documented native examples)

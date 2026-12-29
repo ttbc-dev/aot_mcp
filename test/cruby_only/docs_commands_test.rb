@@ -161,10 +161,11 @@ report("CHANGELOG and v0.1.0 release notes cover supported surface, breaking cha
 examples_readme = read("examples/README.md")
 roadmap = read("docs/roadmap.md")
 agents = read("AGENTS.md")
-report("roadmap and working agreement keep #70 remediation open consistently",
-       roadmap.include?("#70 remediation and #73 stay open") &&
-       agents.include?("#70/#73") &&
-       roadmap.include?("public-visibility gate is **FAIL**"))
+report("roadmap and working agreement record #98 remediation completion consistently",
+       roadmap.include?("#98/M4-D") &&
+       roadmap.include?("public-surface re-audit is **PASS**") && roadmap.include?("visibility change remains **BLOCKED**") &&
+       agents.include?("#98 completed the") &&
+       agents.include?("restricted evidence storage outside the repository"))
 
 report("examples README documents both independent examples and no stale placeholder",
        examples_readme.include?("stdio_server.rb") &&
@@ -228,6 +229,41 @@ fresh_rev = fresh_log[/== fresh checkout: ([0-9a-f]{40}) ==/, 1]
 report("fresh-checkout evidence commit matches the result doc tested revision",
        !tested_rev.nil? && tested_rev == fresh_rev,
        "result=#{tested_rev.inspect} log=#{fresh_rev.inspect}")
+
+Dir.mktmpdir("native-quickstart-diag") do |tmp|
+  fake_compiler = File.join(tmp, "fake-spinel")
+  File.write(fake_compiler, <<~'SH')
+    #!/bin/sh
+    pwd >&2
+    echo 'fake compiler diagnostic: broken example' >&2
+    i=1
+    while [ "$i" -le 30 ]; do
+      printf 'noise line %02d\n' "$i" >&2
+      i=$((i + 1))
+    done
+    exit 1
+  SH
+  File.chmod(0o755, fake_compiler)
+  out, err, status = Open3.capture3(
+    { "RUBY" => RUBY_BIN }, RUBY_BIN,
+    File.join(ROOT, "tools/native_quickstart_check.rb"),
+    "--spinel", fake_compiler, "--ref", "HEAD",
+    chdir: ROOT
+  )
+  combined = out + err
+  real_tmp = File.realpath(tmp)
+  report("native quickstart compile failures expose bounded path-redacted compiler diagnostics",
+         !status.success? &&
+         combined.include?("COMPILE-FAIL") &&
+         combined.include?("fake compiler diagnostic: broken example") &&
+         combined.include?("<checkout>") &&
+         combined.include?("noise line 30") &&
+         combined.include?("diagnostics truncated") &&
+         !combined.include?("noise line 15") &&
+         !combined.include?(tmp) &&
+         !combined.include?(real_tmp) &&
+         !combined.include?("/ruby-mcp-quickstart"))
+end
 
 puts
 if FAILED.empty?

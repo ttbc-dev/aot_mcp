@@ -111,6 +111,21 @@ corresponds to the #71 candidate, not the #69 package row above; no
 license/notice conclusion changed (`status` PASS, 0 release blockers,
 candidate notice digests current).
 
+**Evidence refresh note (2026-12-29, #98 M4-D remediation):** the
+embedded-inventory evidence was regenerated again after #98 updated the
+living `NOTICE` and `THIRD_PARTY.md` digests for the TTBC-owned spike-file
+dual-license grant (the notice gate pins them), using a local native
+candidate binary built from the unchanged product source. `status` remains
+PASS with 0 release blockers and only the pinned notice/binary digests
+changed; the historical #69/#71 candidate rows above remain preserved.
+
+**Post-#98 clarification (2026-12-29):** the historical observation above
+that build-host path metadata remains a #70/#73 public-surface item is
+superseded for policy purposes by the #98 decision accepting it as
+non-sensitive static metadata; the final v0.1.0 candidate rebuild/recheck
+remains #73 work. The historical #69 observation row is preserved
+unchanged as a dated record.
+
 ## Compatibility and maintenance cost
 
 - Adds two project license files (`LICENSE-MIT`, `LICENSE-APACHE`), five
@@ -138,5 +153,7 @@ whitelist, notice inventory, dependency/ABI gates and candidate-bound
 verification with `embedded_inventory.rb` reporting 0 license/notice
 blockers. Not proven locally: Linux x86-64 native candidate notice
 verification (CI required leg) and public-release approval/visibility
-(remains #70/#73). Build-host path metadata remains a carried #70/#73
-item.
+(remains #73; see post-#98 clarification above for the accepted
+static metadata policy). Build-host path metadata was accepted as
+non-sensitive static metadata under #98; only the final candidate recheck
+remains #73 work.

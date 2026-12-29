@@ -346,6 +346,17 @@ report("native m3-readiness joins both new target artifact names",
        native_text.include?("cross-platform-darwin-arm64") &&
        native_text.include?("cross-platform-linux-x86_64") &&
        native_text.scan(/cross-platform-\$\{\{\s*matrix\.target\s*\}\}/).size >= 1)
+quickstart_step = Array(native_jobs.dig("native", "steps")).find do |step|
+  step.is_a?(Hash) && step["name"].to_s.include?("Fresh-checkout native quickstart")
+end
+quickstart_run = quickstart_step.is_a?(Hash) ? quickstart_step["run"].to_s : ""
+report("native runs fresh-checkout documented quickstart commands on both target legs",
+       quickstart_step &&
+       quickstart_step["name"] == "Fresh-checkout native quickstart commands (README, #71/#98)" &&
+       quickstart_run.include?("tools/native_quickstart_check.rb --require") &&
+       quickstart_run.include?("--spinel") &&
+       quickstart_run.include?(".tmp/evidence/native-quickstart.log") &&
+       quickstart_run.include?("tee"))
 
 release_doc = workflow_docs["release.yml"] || {}
 release_on = release_doc["on"] || release_doc[true]

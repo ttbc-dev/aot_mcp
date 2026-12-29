@@ -27,21 +27,23 @@ third-party obligations, and is checked by `tools/notice_inventory.rb`.
 
 ## 1. Original project work
 
-Unless listed in sections 2 or 3, the verbatim upstream license texts
-under `licenses/` (third-party material reproduced for notice compliance;
-see sections 3 and 4 — these are not project-licensed work), or the
-adopted project license texts `LICENSE-MIT` and `LICENSE-APACHE`
-(standard license texts; `LICENSE-APACHE` is the unmodified Apache
-License 2.0 text retaining its standard placeholder copyright and is not
-original TTBC-authored work), every tracked file in this repository is
-original TTBC work licensed under **MIT OR Apache-2.0** (Copyright (c)
+Unless listed in section 3 (embedded third-party components are not
+copied into this repository), the verbatim upstream license texts under
+`licenses/` (third-party material reproduced for notice compliance; see
+sections 3 and 4 — these are not project-licensed work), or the
+adopted project license texts `LICENSE-MIT` and `LICENSE-APACHE` (standard
+license texts; `LICENSE-APACHE` is the unmodified Apache License 2.0
+text retaining its standard placeholder copyright and is not original
+TTBC-authored work), every tracked file in this repository is
+TTBC-owned work licensed under **MIT OR Apache-2.0** (Copyright (c)
 2026 TTBC), including:
 
 - `lib/**`, `examples/**` (independent MCP 2025-11-25 stdio tools
   implementation; no SDK/spec files copied);
-- `test/**`, `probes/**`, `experiments/**` except the spike-derived
-  files listed in section 2;
-- `tools/**` except the spike-derived files listed in section 2;
+- `test/**`, `probes/**`, `experiments/**` including the TTBC-owned
+  spike-derived files listed in section 2;
+- `tools/**` including the TTBC-owned spike-derived files listed in
+  section 2;
 - `docs/**`, `.github/workflows/**`, `Makefile`, `Gemfile`, `.ruby-version`,
   `AGENTS.md`, `CONTRIBUTING.md`, `README.md`, `README.dist.txt`, `NOTICE`,
   `THIRD_PARTY.md`, and `docs/provenance-audit.md` (project docs and
@@ -58,17 +60,18 @@ No files from these sources were copied into the repository or shipped
 in product archives; the MCP spec/SDK license-transition per-file rules
 are therefore not triggered.
 
-## 2. Private TTBC spike-derived files (internal reuse only)
+## 2. TTBC-owned spike-derived files (dual-licensed project material)
 
 Source: TTBC-private spike repositories listed below (no separate
-license file; TTBC-owned work). Internal reuse in this private TTBC
-repository is permitted per the maintainer's recorded #69 decision;
-these files are excluded from the project MIT OR Apache-2.0 grant, are
-not distributed in product archives, and must be sanitized, re-derived,
-removed or explicitly licensed before public visibility (#70/#73). Every
-file below was re-derived or ported deliberately; this is repository-only
-provenance (not staged in product archives) and is summarized in
-[THIRD_PARTY.md](../THIRD_PARTY.md):
+license file; TTBC-owned work). The maintainer decision recorded in
+issue #98 approves licensing the 13 tracked files below under the
+project's **MIT OR Apache-2.0** dual license (Copyright (c) 2026 TTBC).
+Original authorship, source provenance and modification history are
+preserved. The earlier repository-only reuse restriction is removed;
+these files are project-licensed TTBC-owned material, not third-party
+material. Every file below was re-derived or ported deliberately; this
+repository-only provenance (not staged in product archives) is
+summarized in [THIRD_PARTY.md](../THIRD_PARTY.md):
 
 | Local path | Source | Modifications |
 | --- | --- | --- |
@@ -197,12 +200,15 @@ completeness.
   recorded.
 - Bundled `json` package: Ruby License / 2-clause BSDL, exact texts
   shipped; per-file provenance recorded.
-- Private TTBC spike-derived files: TTBC-owned, internal reuse only
-  (excluded from the project MIT OR Apache-2.0 grant; not distributed in
-  product archives), provenance recorded; sanitization/re-derivation/
-  removal or explicit licensing before public visibility remains #70/#73.
+- TTBC-owned spike-derived files (13 tracked files, section 2):
+  licensed under the project **MIT OR Apache-2.0** dual license
+  (Copyright (c) 2026 TTBC) per the maintainer decision in issue #98;
+  original authorship, source provenance and modification history are
+  recorded; not third-party material.
 - Unknown or conflicting rights: none identified in audited scope.
 
 Remaining non-license item: build-host absolute path metadata strings in
-compiled binary method/backtrace metadata (not runtime file access) stay
-tracked under #70/#73; they are not a license/notice blocker.
+compiled binary method/backtrace metadata (not runtime file access) are
+accepted as non-sensitive static metadata under issue #98; the final
+candidate rebuild/recheck remains #73 work. They are not a license/notice
+blocker.
