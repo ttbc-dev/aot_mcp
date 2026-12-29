@@ -90,6 +90,17 @@ jobs:
             --version "$RELEASE_VERSION" \
             --tag "$RELEASE_TAG" \
             --source-commit "$RELEASE_SOURCE_COMMIT"
+      - name: Verify release-draft preconditions (public repository + protected release environment)
+        if: ${{ inputs.mode == 'release-draft' }}
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ruby tools/release_environment_gate.rb \
+            --repository "$GITHUB_REPOSITORY" \
+            --environment release \
+            --branch main \
+            --reviewer shimpeiws
 
   build:
     needs: preflight

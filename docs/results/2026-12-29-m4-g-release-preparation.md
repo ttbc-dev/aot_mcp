@@ -80,7 +80,11 @@ conditions as follows:
   environment (`shimpeiws` required reviewer, `prevent_self_review: false`
   for the sole maintainer, `can_admins_bypass: false`, deployment branch
   policy `main` only, wait timer `0`, no environment secrets) and verify
-  protection via read-only API/UI before any `release-draft` run.
+  protection via read-only API/UI before any `release-draft` run. The
+  release workflow `release-draft` preflight enforces this fail-closed
+  via `tools/release_environment_gate.rb` (public repository required,
+  required reviewer, no admin bypass, custom branch policy `main` only)
+  before build/promote/publish-draft authority runs.
 - **GitHub private vulnerability reporting: post-public-visibility setting.**
   GitHub exposes this feature after the repository is public; the
   private-period API 404 is not a Gate 1 precondition. Immediately after
@@ -180,6 +184,8 @@ preparation task.
 | Notice inventory / license guidance | source PASS, self-test 40/0 | `notice-inventory: PASS (source)`, `40 ok / 0 bad` | PASS | [tools/notice_inventory.rb](../../tools/notice_inventory.rb) |
 | Packaging/Dist verification negative controls (local) | packed/unpacked controls pass | `dist_packaging: PASS`, `dist_verify: PASS` | PASS | local preparation run |
 | Tag timing release automation control | absent-tag preflight/staging passes; missing-tag publish fails; tag created after staging validates | control added and PASS | PASS | [test/cruby_only/release_automation_test.rb](../../test/cruby_only/release_automation_test.rb) |
+| Release environment fail-closed gate controls | public+protected passes; private/unprotected/wrong-reviewer/wrong-branch/API-failure rejected | positive and negative controls PASS | PASS | [tools/release_environment_gate.rb](../../tools/release_environment_gate.rb), [test/cruby_only/release_automation_test.rb](../../test/cruby_only/release_automation_test.rb) |
+| Live private-repository gate probe (read-only) | fail closed while private | rejected: repository is private | PASS (expected rejection) | `ruby tools/release_environment_gate.rb --repository ttbc-dev/ruby-mcp` |
 | Pinned-Spinel smoke (local macOS arm64) | compile/run smoke passes | `native smoke: PASS` | PASS (preparation local) | local preparation run |
 | Fresh-checkout native quickstart (local macOS arm64) | both documented native examples compile/run | `native-quickstart: PASS` | PASS (preparation local) | local preparation run |
 | Current preparation-tree public-surface audit | security findings none, unresolved 0 | `security_findings: NONE`, `unresolved=0` | PASS (preparation tree only) | this record |
@@ -272,7 +278,8 @@ vulnerability reporting are post-public-visibility settings (with
 `SECURITY.md` fallback retained for the latter) that do not block Gate 1.
 Mandatory remaining gates: the corrected amendment landing in `main`,
 final candidate rebuild/verification with fresh evidence, Gate 1
-visibility approval, post-visibility protected `release` environment and
+visibility approval, technical release-environment gate verification plus
+post-visibility protected `release` environment and
 vulnerability-reporting verification/record, and Gate 2 publication
 approval against the actual `release-draft` staged artifact. No
 publication, tag, visibility change or `release-draft` execution was

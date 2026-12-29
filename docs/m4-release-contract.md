@@ -370,7 +370,12 @@ artifact mismatch remain mandatory for the gate they govern.
      fallback reporting route). Private-period `release-draft` execution
      is prohibited; do not dispatch `release-draft` until protected
      environment verification succeeds, and do not publish until the
-     vulnerability-reporting setting/record is verified.
+     vulnerability-reporting setting/record is verified. The release
+     workflow `release-draft` preflight enforces this technically via
+     `tools/release_environment_gate.rb` (read-only), failing closed
+     before build/promote/publish-draft if the repository is private or
+     the required reviewer/admin-bypass/branch-policy protections are not
+     verified.
   3. Dispatch `release-draft` for the exact frozen version/tag/source
      commit with the exact authorization text. Its read-only
      preflight/build/verify/readiness/promote jobs stage the actual

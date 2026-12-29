@@ -69,14 +69,15 @@ independent review, not assertion alone.
   active/uncertain integration with required security measures; detailed
   evidence is held in a local restricted store outside the repository;
   and the public-surface re-audit is **PASS** on the updated tracked tree,
-  reachable history and GitHub surfaces, while repository visibility
-  change remains **BLOCKED** on carried maintainer confirmations (webhook
-  receiver security measures and release environment protection) and #73
-  final-candidate/approval. This box remains unchecked only for those
-  maintainer confirmations and the final-candidate rebuild/re-audit owned
-  by #73 preflight (same product source; final candidate does not exist
-  yet); #73 candidate freeze follows #98 closure and the explicit release
-  approvals.
+  reachable history and GitHub surfaces. Per the later #73 infrastructure
+  handoff, Track A webhook authorization improvements are **PASS**;
+  protected `release` environment configuration and GitHub private
+  vulnerability reporting (with the `SECURITY.md` fallback reporting
+  route retained if the feature is unavailable) are post-public-visibility
+  settings configured/verified immediately after Gate 1 and are not
+  Gate 1 preconditions. This box remains unchecked only for the
+  final-candidate rebuild/re-audit owned by #73 preflight and the
+  applicable Gate 1/post-visibility/Gate 2 approvals.
 - [ ] **#71 M4-E** — public documentation and examples complete: README
   quickstart on actual public API, static registration/schema/result/
   error/stdio/CRuby + pinned Spinel compile, independent multi-tool
@@ -213,7 +214,11 @@ independent review, not assertion alone.
   `shimpeiws`, `prevent_self_review: false` for the sole maintainer,
   `can_admins_bypass: false`, deployment branch policy `main` only, wait
   timer `0`, no environment secrets) and verify protection via read-only
-  API/UI. Do not execute `release-draft` before verification.
+  API/UI. Do not execute `release-draft` before verification; the release
+  workflow's `release-draft` preflight also runs
+  `tools/release_environment_gate.rb` and fails closed unless the
+  repository is public and the protected environment/branch policy are
+  verified, before build/promote/publish-draft authority runs.
 - [ ] Also immediately after public visibility, enable/verify GitHub
   private vulnerability reporting for the now-public repository and
   record the result; if GitHub reports the feature unavailable, record
