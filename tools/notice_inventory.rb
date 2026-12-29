@@ -152,12 +152,12 @@ EXPECTED_NOTICE_SHA256 = {
   "README.dist.txt" => "9600edd5bf1b7ceb5bd8c435f9db3e7b29e220dadf972f2a4a874b855d4550c2",
   "CONTRIBUTING.md" => "8e02a960f8ad809d1a070050dac741fad08e5c03a46183ce01535124f8347197",
   "AGENTS.md" => "d2f16faf8dca04074470030c814276cd0dc5841b4f7dfa4bf70401879b5f3b6e",
-  "docs/licensing.md" => "d41a75fc3d7f446dd777c35c0fa8c36ee7ded851efbcba0d59e0a954a6434471",
-  "docs/provenance-audit.md" => "8d6c1779acec6cc47100e49036dfef8514020c1395feb2ba744166df06719ef6",
+  "docs/licensing.md" => "b105995211f6686800873d5d8405843dabad988bee3545126e8dff95235dac5e",
+  "docs/provenance-audit.md" => "ee3ee8b06d0cd0801da58bb6f73f411952d5c999516fdc661c108c1026cc1e18",
   "docs/embedded-component-inventory.md" => "6d02387bbd3424b0fd23f32e2f64d0d64dc6abe1aaea5bb08de2dcf3b411c18a",
   "docs/decisions/0007-project-license-and-redistribution.md" => "8fe7ae3f62fe966190fbcdff3d9b0e93e1a5c597f603d2cf630f8a350d90a206",
-  "docs/m4-release-contract.md" => "f456f4570c92ea6acd74300540e7d128db8c9307ca92d543f5dcdb30497ddd6f",
-  "docs/roadmap.md" => "53325380fd385ddde2f47425ea7304741d766f3a22b9943e11fcc8a821f7fa5d",
+  "docs/m4-release-contract.md" => "965e6fbdad531b246074994c11122e7b1f7914270878a08dfd829f220590a1e4",
+  "docs/roadmap.md" => "7006393f5736b88fcc4613e2d7eebe1deb06d4ae9b3a879390d08863ff35e4e9",
   "README.txt" => "9600edd5bf1b7ceb5bd8c435f9db3e7b29e220dadf972f2a4a874b855d4550c2"
 }.freeze
 
@@ -167,7 +167,7 @@ ROADMAP_MARKERS = [
   "#69 resolved",
   "not a license blocker",
   "M4-C",
-  "public-visibility gate is **PASS**"
+  "public-surface re-audit is **PASS**"
 ].freeze
 
 AGENTS_MARKERS = [

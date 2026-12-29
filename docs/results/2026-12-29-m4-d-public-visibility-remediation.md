@@ -1,14 +1,14 @@
 # Result: M4-D public-visibility remediation (#98)
 
-Status: **PASS** for the updated tracked tree, reachable Git history and
-GitHub surfaces under the recorded #98 accepted-metadata policy and
-licensing grant; the final release candidate is still **NOT RUN**
-(belongs to #73 candidate freeze/rebuild). Repository visibility change
-remains **BLOCKED** on carried maintainer confirmations (webhook receiver
-security measures and release environment protection) and #73 final
-candidate/approval. Repository remains **PRIVATE**; no tag, release,
-visibility change, history rewrite, Actions log/artifact deletion,
-credential rotation or settings change was performed. No sensitive values, private webhook endpoints or
+Status: **BLOCKED** for repository visibility change/publication on
+carried pre-visibility conditions (webhook receiver security confirmation
+and release environment protection); the public-surface remediation
+re-audit itself is **PASS** for the updated tracked tree, reachable Git
+history and GitHub surfaces under the recorded #98 accepted-metadata
+policy and licensing grant, and the final release candidate is **NOT RUN**
+(belongs to #73 candidate freeze/rebuild). Repository remains **PRIVATE**;
+no tag, release, visibility change, history rewrite, Actions log/artifact
+deletion, credential rotation or settings change was performed. No sensitive values, private webhook endpoints or
 credential excerpts are recorded in this document or its tracked
 evidence; detailed evidence is held in the local restricted store
 reported directly to the maintainer.
@@ -26,15 +26,25 @@ and
 - Date: 2026-12-29; host: macOS arm64 local + read-only GitHub API.
 - Redacted scanner: [tools/public_surface_audit.rb](../../tools/public_surface_audit.rb)
   (schema `public-surface-audit/2`): still detects every metadata/secret
-  category, fails closed on secret material, sensitive path names and
-  unrecognized non-public URLs, and records explicit dispositions for
-  maintainer-accepted metadata plus exact-body-hash reviewed false
-  positives.
+  category across the working tree, reachable history blobs, commit
+  messages and GitHub text, fails closed on secret material, sensitive
+  path names, unrecognized non-public URLs and unresolved metadata
+  (including email addresses in content), and records explicit
+  dispositions for maintainer-accepted metadata plus exact-body-hash
+  reviewed false positives.
 - Commands (local paths normalized; restricted-store path omitted):
 
 ```sh
 ruby tools/public_surface_audit.rb --self-test
-ruby tools/public_surface_audit.rb --root . --out <evidence>/tracked-audit.json
+audit_root=$(mktemp -d)
+git init -q "$audit_root"
+git -C "$audit_root" fetch -q --no-tags "$PWD" \
+  "$(git rev-parse HEAD):refs/heads/issue-98-agent"
+git -C "$audit_root" fetch -q --no-tags "$PWD" \
+  'refs/remotes/origin/*:refs/remotes/origin/*'
+git -C "$audit_root" checkout -q issue-98-agent
+ruby tools/public_surface_audit.rb --root "$audit_root" \
+  --out docs/results/2026-12-29-m4-d-public-visibility-remediation/tracked-audit.json
 tmp=$(mktemp -d)
 git init -q "$tmp"
 git -C "$tmp" -c user.email=audit@example.com -c user.name=audit \
@@ -61,11 +71,11 @@ mise exec ruby@3.4.13 -- ruby tools/check.rb
 | Finding | Maintainer decision (#98) | Completed disposition / evidence | Status |
 | --- | --- | --- | --- |
 | B1 tracked tree / private-source rights | Accept non-sensitive historical metadata; approve dual licensing of the 13 TTBC-owned historical spike files under MIT OR Apache-2.0. | Applied the 13-file grant in `NOTICE`, `THIRD_PARTY.md`, `docs/provenance-audit.md`, `docs/licensing.md`, ADR 0007 and automated notice/embedded inventory checks; exact 13-file inventory and provenance preserved; secret scan clean with only accepted non-secret metadata. | ACCEPTED |
-| B2 Git history and personal commit email | Preserve existing history; accept maintainer personal author/committer email metadata. | History preserved unmodified; re-audit found 371 personal-email commits classified ACCEPTED; secret-material categories zero across reachable history and commit messages; no rewrite. | ACCEPTED |
-| B3 Issues/PRs/comments/reviews | Preserve non-sensitive discussion/decision records; re-audit for genuinely sensitive content. | Re-scanned 100 issues+PRs / 1,773 text items across GitHub surfaces; secret categories zero except 2 prose regex matches in one PR #93 review comment reviewed as exact-body-hash false positive; accepted historical metadata only; no confidential values found. | PASS |
+| B2 Git history and personal commit email | Preserve existing history; accept maintainer personal author/committer email metadata only. | History preserved unmodified; re-audit found 374 personal-email commits in author/committer metadata classified ACCEPTED; email matches in file contents, GitHub text or commit message bodies remain unresolved/fail-closed; secret-material categories zero across reachable history and commit messages; no rewrite. | ACCEPTED |
+| B3 Issues/PRs/comments/reviews | Preserve non-sensitive discussion/decision records; re-audit for genuinely sensitive content. | Re-scanned 101 issues+PRs / 1,784 text items across GitHub surfaces; secret categories zero except 2 prose regex matches in one PR #93 review comment reviewed as exact-body-hash false positive; accepted historical metadata only; no confidential values found. | PASS |
 | B4 Actions logs/artifacts | Conditionally accept retention after additional confidential-information scan; no deletion; report coverage/limitations. | Full accessible inventory fetched and scanned recursively: 269/269 retained artifact archives and 470/470 run log archives downloaded and scanned (including 4 nested archive members); 0 inaccessible, 0 capped/truncated, 0 archive/read errors. No secret/credential/private-key/auth material or unknown non-public URLs found; only accepted local-path/vendor/internal-reference metadata. No logs/artifacts deleted. | PASS |
 | B5 outbound links / CI dependency | Keep public GitHub-hosted CI/dependencies; preserve non-sensitive historical references/provenance. | Active workflows use standard GitHub-hosted `ubuntu-24.04`/`macos-15` runners, pinned actions, read-only defaults, no repository secrets, no private-runner dependency; current Scaffold/Native runs recorded below; residual historical references classified accepted metadata. | PASS |
-| B6 internal webhook / security settings | Identify purpose/ownership/dependencies; disable only if confirmed unnecessary; other security settings remain approval-gated. | One active internal webhook receives `pull_request` events and returned recent deliveries (37×200, 10×500, 1×502); receiver ownership/consumers could not be proven unnecessary, so it was **preserved**. Required receiver security measures are **not yet confirmed complete** and are carried as mandatory pre-visibility conditions (see below); no endpoint/secret recorded; release environment protection proposal awaits explicit maintainer approval. | ACCEPTED (carried pre-visibility condition) |
+| B6 internal webhook / security settings | Identify purpose/ownership/dependencies; disable only if confirmed unnecessary; other security settings remain approval-gated. | One active internal webhook receives `pull_request` events and returned recent deliveries (37×200, 10×500, 1×502); receiver ownership/consumers could not be proven unnecessary, so it was **preserved**. Required receiver security measures are **not yet confirmed complete** and are carried as mandatory pre-visibility conditions (see below); no endpoint/secret recorded; release environment protection proposal awaits explicit maintainer approval. | BLOCKED (maintainer confirmation required) |
 | B7 embedded build-host path metadata | Accept non-sensitive static build-host path metadata; recheck final candidate. | Accepted as non-sensitive static compile-path metadata (not runtime private access); final v0.1.0 candidate rebuild and metadata recheck remain **NOT RUN** and belong to #73. | ACCEPTED |
 | B8 restricted evidence storage | Use a local private directory outside the repository; never commit/post sensitive contents. | Created a local access-restricted directory outside the repository (mode 0700, files 0600) and stored detailed audit inputs/findings there; only redacted summaries/decisions are tracked in this record; location reported directly to the maintainer only. | PASS |
 
@@ -201,16 +211,15 @@ Coverage and limitations:
 
 ## Verdict for #73
 
-GO/BLOCKED verdict: **GO** for proceeding to #73
-preflight/candidate-freeze preparation, with carried pre-visibility
-conditions:
-the #98 public-visibility remediation decisions are applied, re-audited
-and evidenced; no B1–B8 unresolved confidentiality blocker remains, and
-actual standard-hosted CI plus the read-only real-artifact release
-workflow rehearsal passed. Repository visibility change remains
-**BLOCKED** until the maintainer confirms/enforces the preserved webhook
-receiver security measures, approves/configures release environment
-protection, and completes #73 exact candidate approval; this GO does not
-authorize publication, tag creation, visibility change or candidate
-freeze approval, and the final version update/rebuild/re-audit remains
-#73 work.
+GO/BLOCKED verdict: **BLOCKED** for repository visibility change and
+publication until the carried maintainer conditions are completed
+(webhook receiver security confirmation, release environment protection,
+and #73 exact candidate/approval); **GO** for #73 preflight/candidate-freeze
+preparation to build the frozen candidate and close those gates.
+The #98 remediation decisions are applied, re-audited and evidenced; no
+B1–B8 unresolved confidentiality blocker remains beyond the explicitly
+carried B6 pre-visibility condition, and actual standard-hosted CI plus
+the read-only real-artifact release workflow rehearsal passed. This does
+not authorize publication, tag creation, visibility change or candidate
+freeze approval; the final version update/rebuild/re-audit remains #73
+work.

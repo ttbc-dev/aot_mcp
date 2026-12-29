@@ -70,7 +70,7 @@ license texts shipped under [`licenses/`](../licenses/):
 | --- | --- | --- |
 | `modelcontextprotocol/ruby-sdk` | **MIT→Apache-2.0 transition.** `LICENSE` states: new code/spec contributions Apache-2.0; contributions with relicensing consent Apache-2.0; unconsented original contributions remain MIT; non-spec docs CC-BY-4.0. Gemspec declares `Apache-2.0` — that label alone does not settle every file. | File-level provenance is mandatory before copying any code or tests. Audit found no SDK files copied into this repository or product archives. |
 | `modelcontextprotocol/modelcontextprotocol` (spec, docs, schema) | Same transition text; specifications under their own terms. | Paraphrasing protocol behavior into an independent implementation is normal use; copying schema files verbatim needs the same per-file provenance check. No spec/schema files copied. |
-| `modelcontextprotocol/conformance` | Repo license reads as non-standard (`NOASSERTION`); same project family — likely the same transition text; verify per file before reuse. | Reuse requirement definitions or case data only after confirming the governing license; an alternative is re-deriving cases from the spec itself. Reuse-vs-rederive remains an open human decision under #70. |
+| `modelcontextprotocol/conformance` | Repo license reads as non-standard (`NOASSERTION`); same project family — likely the same transition text; verify per file before reuse. | No conformance files are copied; requirement definitions and cases are independently derived from the specification. Any future reuse requires per-file license/provenance review under a new decision. |
 | `@modelcontextprotocol/inspector` 2.13.0 | LICENSE states the same MIT→Apache-2.0 transition as the ruby-sdk; npm registry integrity/shasum pinned in `docs/pins/toolchain.json`. | Harness-only M3-D independent client #2, installed under `.tmp/` and never copied into or distributed with the product. |
 | json_schemer / hana / regexp_parser / simpleidn / bigdecimal | json_schemer MIT; hana MIT; regexp_parser MIT; simpleidn BSD-2-Clause; bigdecimal BSD-2-Clause (declared; re-verify at the exact versions if ever vendored). | Harness-only via the pinned ruby-sdk; not product dependencies. |
 | TTBC convention | `ttbc-dev/taisan` and `ttbc-dev/rui` ship `LICENSE-APACHE` + `LICENSE-MIT` — Rust-style dual licensing "MIT OR Apache-2.0". | Adopted for ruby-mcp; see decision record. |
@@ -101,12 +101,17 @@ license texts shipped under [`licenses/`](../licenses/):
 
 ## Remaining decisions / limits
 
-1. **Conformance-suite reuse** — whether to reuse its requirement
-   definitions under its license or re-derive cases from the spec remains
-   an open human decision under #70.
+1. **Conformance-suite reuse** — no conformance-suite files are copied
+   into this repository; requirement definitions and cases remain
+   independently derived from the specification. Any future reuse needs
+   per-file license/provenance review under a new decision.
 2. **Build-host path metadata** — compiled candidate binaries embed
    absolute build-host path strings in method/backtrace metadata (not
-   runtime file accesses). This is a public-surface hygiene item for
-   #70/#73, not a license/notice blocker.
+   runtime file accesses). The #98 decision accepts this static metadata
+   as non-sensitive; the final candidate rebuild/recheck remains #73
+   work. It is not a license/notice blocker.
 3. **Publication** — repository remains private; no tag, release,
    visibility change or publication is authorized by this document.
+   Visibility change also remains blocked on the carried #98 pre-visibility
+   conditions (webhook receiver security confirmation and release
+   environment protection) and #73 explicit approval.

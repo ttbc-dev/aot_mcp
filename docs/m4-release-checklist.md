@@ -68,10 +68,11 @@ independent review, not assertion alone.
   coverage/limitations; the active internal webhook is preserved as an
   active/uncertain integration with required security measures; detailed
   evidence is held in a local restricted store outside the repository;
-  and the public-visibility gate is **PASS** on the updated tracked tree,
-  reachable history and GitHub surfaces. Webhook receiver security
-  confirmation and release environment protection remain carried
-  pre-visibility conditions; this box remains unchecked only for those
+  and the public-surface re-audit is **PASS** on the updated tracked tree,
+  reachable history and GitHub surfaces, while repository visibility
+  change remains **BLOCKED** on carried maintainer confirmations (webhook
+  receiver security measures and release environment protection) and #73
+  final-candidate/approval. This box remains unchecked only for those
   maintainer confirmations and the final-candidate rebuild/re-audit owned
   by #73 preflight (same product source; final candidate does not exist
   yet); #73 candidate freeze follows #98 closure and the explicit release

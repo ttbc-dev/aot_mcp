@@ -258,10 +258,10 @@ non-confidential with recorded coverage/limitations; the active internal
 webhook was preserved as an active/uncertain integration with required
 security measures documented and carried as a pre-visibility confirmation;
 detailed evidence is held in a local restricted store outside the
-repository; and the public-visibility gate is **PASS** on the updated
-tracked tree, reachable history and GitHub surfaces, with final-candidate
-rebuild/recheck plus webhook/release-environment confirmations carried to
-#73 before visibility change. The
+repository; and the public-surface re-audit is **PASS** on the updated
+tracked tree, reachable history and GitHub surfaces while repository
+visibility change remains **BLOCKED** on the carried webhook/release-environment
+maintainer confirmations and #73 final-candidate/approval. The
 repository remains private; #73 candidate freeze follows this issue's
 closure and explicit maintainer release approvals.
 Release scope/claims map to issues with prerequisites and hard blockers (missing license/rights, unsafe history, unverified

@@ -208,5 +208,7 @@ completeness.
 - Unknown or conflicting rights: none identified in audited scope.
 
 Remaining non-license item: build-host absolute path metadata strings in
-compiled binary method/backtrace metadata (not runtime file access) stay
-tracked under #70/#73; they are not a license/notice blocker.
+compiled binary method/backtrace metadata (not runtime file access) are
+accepted as non-sensitive static metadata under issue #98; the final
+candidate rebuild/recheck remains #73 work. They are not a license/notice
+blocker.

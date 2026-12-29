@@ -504,11 +504,11 @@
     }
   },
   "history": {
-    "commits": 392,
-    "total_objects": 5344,
-    "total_blobs": 3040,
-    "reachable_blobs": 3038,
-    "unreachable_blobs": 2,
+    "commits": 393,
+    "total_objects": 5366,
+    "total_blobs": 3048,
+    "reachable_blobs": 3048,
+    "unreachable_blobs": 0,
     "oversized_blobs_skipped": 0,
     "categories": {
       "secret_token": {
@@ -1013,10 +1013,10 @@
         }
       },
       "internal_spike_repo_ref": {
-        "files": 105,
-        "hits": 279,
+        "files": 107,
+        "hits": 285,
         "paths": {
-          "tools/notice_inventory.rb": 71,
+          "tools/notice_inventory.rb": 75,
           "test/cruby_only/license_notice_test.rb": 52,
           "AGENTS.md": 46,
           "THIRD_PARTY.md": 26,
@@ -1024,8 +1024,8 @@
           "docs/results/2026-12-13-reference-inventory.md": 15,
           "docs/reference-implementation.md": 12,
           "test/cruby_only/dist_packaging_test.rb": 12,
+          "test/cruby_only/docs_commands_test.rb": 12,
           "docs/decisions/0005-m0-verdict-conditional-go.md": 10,
-          "test/cruby_only/docs_commands_test.rb": 10,
           "docs/licensing.md": 4,
           "experiments/toolchain/set_select_dispatch_fail.rb": 1,
           "experiments/toolchain/set_select_dispatch_include_fail.rb": 1,
@@ -1035,29 +1035,29 @@
         }
       },
       "private_org_repo_ref": {
-        "files": 79,
-        "hits": 186,
+        "files": 81,
+        "hits": 188,
         "paths": {
           "test/cruby_only/release_automation_test.rb": 102,
           "AGENTS.md": 23,
           "docs/licensing.md": 18,
-          "tools/notice_inventory.rb": 17,
+          "tools/notice_inventory.rb": 18,
           "docs/decisions/0005-m0-verdict-conditional-go.md": 10,
           "docs/reference-implementation.md": 6,
-          "docs/decisions/0004-runtime-compatibility-and-oracles.md": 5,
-          "test/cruby_only/docs_commands_test.rb": 5
+          "test/cruby_only/docs_commands_test.rb": 6,
+          "docs/decisions/0004-runtime-compatibility-and-oracles.md": 5
         }
       },
       "private_ci_vendor_ref": {
-        "files": 289,
-        "hits": 670,
+        "files": 292,
+        "hits": 680,
         "paths": {
           "docs/results/2026-12-23-m3-readiness.md": 70,
           "CONTRIBUTING.md": 65,
-          "docs/m4-release-contract.md": 59,
+          "docs/m4-release-contract.md": 65,
           ".github/workflows/native.yml": 48,
           "docs/results/2026-12-21-m1-h-integration.md": 46,
-          "docs/m4-release-checklist.md": 30,
+          "docs/m4-release-checklist.md": 33,
           "docs/results/2026-12-15-cross-platform.md": 28,
           "test/cruby_only/release_automation_test.rb": 22,
           "docs/roadmap.md": 21,
@@ -1082,11 +1082,11 @@
           "docs/results/2026-12-17-m1-runtime-migration.md": 6,
           "docs/results/2026-12-19-m1-d-envelope/darwin-arm64-ci/README.md": 6,
           "docs/results/2026-12-19-m1-d-envelope/linux-x86_64-ci/README.md": 6,
+          "test/cruby_only/docs_commands_test.rb": 6,
           "docs/decisions/0005-m0-verdict-conditional-go.md": 5,
           "docs/m3-distribution-contract.md": 5,
           "docs/results/2026-12-19-m1-d-envelope.md": 5,
           "docs/results/2026-12-22-m3-b-distribution/linux-dist-build.log": 5,
-          "test/cruby_only/docs_commands_test.rb": 5,
           "docs/results/2026-12-23-m3-f-measurement/linux-measurement-details.json": 3,
           "docs/results/2026-12-23-m3-f-measurement/macos15-measurement-details.json": 3,
           "docs/results/2026-12-18-m1-json-codec/darwin-arm64-ci/README.md": 2,
@@ -1100,14 +1100,34 @@
         }
       }
     },
+    "accepted_historical_vendor_url": {
+      "files": 0,
+      "hits": 0,
+      "paths": {
+      }
+    },
+    "non_public_url": {
+      "files": 0,
+      "hits": 0,
+      "paths": {
+      }
+    },
     "unreachable_object_category_hits": {
     }
   },
   "git_metadata": {
-    "commits": 392,
-    "personal_email_commits": 373,
+    "commits": 393,
+    "personal_email_commits": 374,
     "noreply_email_commits": 55,
     "commit_message_categories": {
+      "accepted_historical_vendor_url": {
+        "commits": 0,
+        "hits": 0
+      },
+      "non_public_url": {
+        "commits": 0,
+        "hits": 0
+      },
       "private_ci_vendor_ref": {
         "commits": 2,
         "hits": 5
@@ -1129,7 +1149,7 @@
     "has_gitmodules": false,
     "has_gitattributes": false,
     "lfs_filter_attributes": false,
-    "local_branch_count": 2,
+    "local_branch_count": 1,
     "remote_tracking_ref_count": 11,
     "tag_refs": [
 
@@ -1145,13 +1165,13 @@
     "git_metadata:personal_email_commits": {
       "status": "ACCEPTED",
       "files": 0,
-      "hits": 373,
-      "rationale": "issue #98 B2: maintainer personal author/committer email metadata retained with existing history accepted"
+      "hits": 374,
+      "rationale": "issue #98 B2: maintainer personal author/committer email metadata in existing commit metadata only accepted; email matches in file content, GitHub text or commit message bodies remain unresolved"
     },
     "history:internal_spike_repo_ref": {
       "status": "ACCEPTED",
-      "files": 105,
-      "hits": 279,
+      "files": 107,
+      "hits": 285,
       "rationale": "issue #98 B1/B3/B5: non-sensitive historical TTBC-private repository references accepted; provenance preserved"
     },
     "history:local_home_path": {
@@ -1162,14 +1182,14 @@
     },
     "history:private_ci_vendor_ref": {
       "status": "ACCEPTED",
-      "files": 289,
-      "hits": 670,
+      "files": 292,
+      "hits": 680,
       "rationale": "issue #98 B1/B3/B5: historical vendor/runner references accepted; active workflows use standard GitHub-hosted runners"
     },
     "history:private_org_repo_ref": {
       "status": "ACCEPTED",
-      "files": 79,
-      "hits": 186,
+      "files": 81,
+      "hits": 188,
       "rationale": "issue #98 B1/B3/B5: non-sensitive historical internal repository references accepted; provenance preserved"
     },
     "working_tree:internal_spike_repo_ref": {

@@ -58,12 +58,38 @@ end
 def run_case(spinel, work, name, script, session, checker)
   FileUtils.mkdir_p(File.join(work, ".tmp/native"))
   target = ".tmp/native/#{name}"
-  compile_log = ".tmp/native/#{name}.compile.log"
   compile_out, compile_err, compile_status = Open3.capture3(
     spinel, script, "-I", "lib", "-o", target, chdir: work
   )
   unless compile_status.success? && File.executable?(File.join(work, target))
-    File.write(File.join(work, compile_log), compile_out + compile_err)
+    reason = if compile_status.success?
+               "compiler exited 0 without executable #{target}"
+             else
+               "compiler exited #{compile_status.exitstatus}"
+             end
+    checkout_real = begin
+      File.realpath(work)
+    rescue SystemCallError
+      nil
+    end
+    redactions = [work, checkout_real, ENV["HOME"], Dir.tmpdir]
+                 .compact.uniq.reject(&:empty?).sort_by { |prefix| -prefix.length }
+    raw_lines = (compile_out + compile_err).lines
+    selected = if raw_lines.length > 20
+                 raw_lines.first(10) + ["  ... (diagnostics truncated) ...\n"] + raw_lines.last(10)
+               else
+                 raw_lines
+               end
+    diagnostics = selected.map do |line|
+      redacted = line.rstrip
+      redactions.each do |prefix|
+        replacement = prefix == ENV["HOME"] ? "$HOME" : (prefix == Dir.tmpdir ? "<tmp>" : "<checkout>")
+        redacted = redacted.gsub(prefix, replacement)
+      end
+      redacted
+    end
+    warn "native-quickstart: COMPILE-FAIL #{script} (#{reason})"
+    diagnostics.each { |line| warn "  #{line}" } unless diagnostics.empty?
     return "COMPILE-FAIL (#{script})"
   end
   input = File.binread(File.join(work, session))

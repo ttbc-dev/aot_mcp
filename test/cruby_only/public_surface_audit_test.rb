@@ -153,7 +153,14 @@ if File.exist?(TRACKED_REPORT)
          dispositions.key?("working_tree:local_home_path") &&
          dispositions.key?("history:private_ci_vendor_ref") &&
          dispositions.dig("git_metadata:personal_email_commits", "status") == "ACCEPTED" &&
-         tracked.dig("working_tree", "categories", "secret_token", "hits").to_i.zero?)
+         !PublicSurfaceAudit::ACCEPTED_METADATA_CATEGORIES.key?("personal_email") &&
+         tracked.dig("working_tree", "categories", "secret_token", "hits").to_i.zero? &&
+         tracked.dig("history", "non_public_url", "hits").to_i.zero?)
+  report("tracked audit records explicit history and commit-message URL counters",
+         tracked.dig("history", "accepted_historical_vendor_url", "hits") == 0 &&
+         tracked.dig("history", "non_public_url", "hits") == 0 &&
+         tracked.dig("git_metadata", "commit_message_categories", "accepted_historical_vendor_url", "hits") == 0 &&
+         tracked.dig("git_metadata", "commit_message_categories", "non_public_url", "hits") == 0)
 else
   report("remediation tracked audit report exists", false, TRACKED_REPORT)
 end
@@ -166,6 +173,8 @@ if File.exist?(GITHUB_REPORT)
          github["schema"] == "public-surface-audit/2" &&
          github["security_findings"] == [] &&
          github.dig("github", "unresolved_secret_hits").to_h.values.all? { |v| v.to_i.zero? } &&
+         github.dig("github", "categories", "personal_email", "hits").to_i.zero? &&
+         !gh_dispositions.key?("github:personal_email") &&
          github.dig("github", "reviewed_false_positive_hits", "secret_auth_header").to_i == 2 &&
          reviewed_keys.any? { |key| key.start_with?("github:secret_auth_header:") } &&
          gh_dispositions.values.none? { |entry| entry["status"] == "UNRESOLVED" } &&
@@ -205,6 +214,8 @@ if File.exist?(CI_SCAN_REPORT)
          complete_scan.call(ci["artifacts"] || {}, artifacts_total) &&
          complete_scan.call(ci["run_logs"] || {}, run_logs_total) &&
          secret_categories.none? { |cat| cat.start_with?("secret_") } &&
+         !((ci.dig("artifacts", "categories") || {}).key?("personal_email")) &&
+         !((ci.dig("run_logs", "categories") || {}).key?("personal_email")) &&
          ci.dig("artifacts", "unknown_non_public_host_classes").to_i.zero? &&
          ci.dig("run_logs", "unknown_non_public_host_classes").to_i.zero? &&
          ci.dig("inventory", "caches_total").to_i.zero? &&
@@ -224,13 +235,42 @@ if File.exist?(RECON_DOC)
          doc.include?("webhook") &&
          doc.include?("restricted") &&
          doc.include?("NOT RUN") &&
+         doc.include?("BLOCKED") &&
          doc.include?("GO/BLOCKED"))
+  licensing_doc = File.read(File.join(ROOT, "docs/licensing.md"))
+  provenance_doc = File.read(File.join(ROOT, "docs/provenance-audit.md"))
+  report("living licensing/provenance docs no longer defer closed #70 or accepted build-host metadata",
+         !licensing_doc.include?("open human decision under #70") &&
+         !licensing_doc.include?("#70/#73") &&
+         !provenance_doc.include?("#70/#73") &&
+         licensing_doc.include?("#98 decision accepts this static metadata") &&
+         provenance_doc.include?("accepted as non-sensitive static metadata under issue #98"))
+  report("remediation record keeps B6 security condition blocked before visibility change",
+         doc.include?("| B6 internal webhook / security settings |") &&
+         doc.include?("BLOCKED (maintainer confirmation required)") &&
+         doc.include?("Required receiver security measures are **not yet confirmed complete**") &&
+         doc.include?("**BLOCKED** for repository visibility change"))
   recon_evidence = ([RECON_DOC] + Dir.glob(File.join(ROOT, RECON_DIR, "**/*"))
                        .select { |path| File.file?(path) }.sort).uniq
   leaked = recon_evidence.select { |path| PublicSurfaceAudit.scan_text(File.read(path)).any? }
   report("remediation record and evidence contain no unredacted matched metadata/secret values",
          leaked.empty?,
          leaked.empty? ? nil : leaked.map { |p| p.sub("#{ROOT}/", "") }.join(","))
+  tracked_doc = File.exist?(TRACKED_REPORT) ? JSON.parse(File.read(TRACKED_REPORT)) : {}
+  github_doc = File.exist?(GITHUB_REPORT) ? JSON.parse(File.read(GITHUB_REPORT)) : {}
+  personal_commits = tracked_doc.dig("git_metadata", "personal_email_commits")
+  gh_items = github_doc.dig("github", "issues_and_pulls")
+  gh_text_items = github_doc.dig("github", "text_items_scanned")
+  grouped = lambda { |n| n.to_i.to_s.reverse.scan(/.{1,3}/).join(",").reverse }
+  report("remediation record B2/B3 totals match committed audit evidence",
+         personal_commits.to_i.positive? && gh_items.to_i.positive? && gh_text_items.to_i.positive? &&
+         doc.include?("#{personal_commits} personal-email commits") &&
+         doc.include?("#{gh_items} issues+PRs / #{grouped.call(gh_text_items)} text items"))
+  summary_path = File.join(ROOT, RECON_DIR, "tracked-summary.txt")
+  report("tracked audit summary records the documented evidence output path",
+         File.file?(summary_path) &&
+         File.read(summary_path).lines.last.to_s.strip ==
+           "wrote redacted report: docs/results/2026-12-29-m4-d-public-visibility-remediation/tracked-audit.json")
 else
   report("remediation result doc exists", false, RECON_DOC)
 end

@@ -53,10 +53,11 @@ ownership/dependency review with required security measures documented
 and carried as a pre-visibility confirmation condition; detailed evidence
 is held in a local restricted store outside the repository; and the
 redacted public-surface re-audit passes on the updated tracked tree,
-reachable history and GitHub surfaces. The final candidate
-rebuild/re-audit remains #73 preflight, and release environment protection
-remains a proposal pending explicit maintainer approval. This update does
-not authorize publication, tags, history rewrite, or visibility change.
+reachable history and GitHub surfaces. Repository visibility change
+remains **BLOCKED** on the carried webhook receiver security confirmation
+and release environment protection approval/configuration. The final
+candidate rebuild/re-audit remains #73 preflight. This update does not
+authorize publication, tags, history rewrite, or visibility change.
 
 ## 2. M3-G hand-off reconciliation
 

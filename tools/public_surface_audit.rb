@@ -54,11 +54,17 @@ module PublicSurfaceAudit
   # unrecognized non-public URLs remain fail-closed unresolved findings.
   ACCEPTED_METADATA_CATEGORIES = {
     "local_home_path" => "issue #98 B1/B3/B7: ordinary local filesystem paths in historical evidence and synthetic fixtures accepted as non-sensitive metadata",
-    "personal_email" => "issue #98 B2: maintainer personal author/committer email metadata retained with existing history accepted",
     "internal_spike_repo_ref" => "issue #98 B1/B3/B5: non-sensitive historical TTBC-private repository references accepted; provenance preserved",
     "private_org_repo_ref" => "issue #98 B1/B3/B5: non-sensitive historical internal repository references accepted; provenance preserved",
     "private_ci_vendor_ref" => "issue #98 B1/B3/B5: historical vendor/runner references accepted; active workflows use standard GitHub-hosted runners"
   }.freeze
+
+  COMMIT_METADATA_PERSONAL_EMAIL_RATIONALE =
+    "issue #98 B2: maintainer personal author/committer email metadata in existing commit metadata only accepted; email matches in file content, GitHub text or commit message bodies remain unresolved"
+  ACCEPTED_HISTORICAL_VENDOR_URL_RATIONALE =
+    "issue #98 B1/B3/B5: non-sensitive historical vendor/runner dashboard references accepted"
+  NON_PUBLIC_URL_RATIONALE =
+    "non-public URL outside the documented accepted host classes requires confidential-information review"
 
   # Narrow reviewed false-positive dispositions for GitHub text matches.
   # An entry is honored only for the exact item label, category, body
@@ -141,6 +147,22 @@ module PublicSurfaceAudit
     vendor = VENDOR_WORD + ".sh"
     return "accepted_historical_vendor" if h.end_with?(".#{vendor}")
     "non_public"
+  end
+
+  def scan_url_counts(text)
+    counts = { "allowed" => 0, "accepted_historical_vendor" => 0, "non_public" => 0 }
+    text.scan(URL_PATTERN).flatten.each do |host|
+      counts[url_host_class(host)] += 1
+    end
+    counts
+  end
+
+  def record_single_hit(container, path, count)
+    return unless count.to_i.positive?
+
+    container["files"] += 1
+    container["hits"] += count
+    container["paths"][path] = (container["paths"][path] || 0) + count
   end
 
   def empty_category_map(categories)
@@ -269,6 +291,8 @@ module PublicSurfaceAudit
   def scan_history(root)
     inv = object_inventory(root)
     stats = empty_category_map(CONTENT_CATEGORIES)
+    non_public_urls = { "files" => 0, "hits" => 0, "paths" => {} }
+    historical_vendor_urls = { "files" => 0, "hits" => 0, "paths" => {} }
     unreachable_hits = Hash.new(0)
     skipped_large = 0
     stdin, stdout, wait = Open3.popen2("git", "-C", root, "cat-file", "--batch")
@@ -297,12 +321,19 @@ module PublicSurfaceAudit
 
         path = inv["reachable_paths"][sha] || "<unreachable-object>"
         hits = scan_text(text)
-        next if hits.empty?
-
-        if path == "<unreachable-object>"
-          hits.each { |cat, count| unreachable_hits[cat] += count }
-        else
-          record_hits(stats, path, hits)
+        if !hits.empty?
+          if path == "<unreachable-object>"
+            hits.each { |cat, count| unreachable_hits[cat] += count }
+          else
+            record_hits(stats, path, hits)
+          end
+        end
+        url_counts = scan_url_counts(text)
+        if url_counts["non_public"].positive?
+          record_single_hit(non_public_urls, path, url_counts["non_public"])
+        end
+        if url_counts["accepted_historical_vendor"].positive?
+          record_single_hit(historical_vendor_urls, path, url_counts["accepted_historical_vendor"])
         end
       end
     ensure
@@ -318,6 +349,8 @@ module PublicSurfaceAudit
       "unreachable_blobs" => inv["unreachable_blobs"],
       "oversized_blobs_skipped" => skipped_large,
       "categories" => finalize_categories(stats),
+      "accepted_historical_vendor_url" => finalize_single(historical_vendor_urls),
+      "non_public_url" => finalize_single(non_public_urls),
       "unreachable_object_category_hits" => unreachable_hits.sort.to_h
     }
   end
@@ -364,6 +397,18 @@ module PublicSurfaceAudit
         message_hits[cat]["commits"] += 1
         message_hits[cat]["hits"] += count
       end
+      url_counts = scan_url_counts(scan_message)
+      if url_counts["accepted_historical_vendor"].positive?
+        message_hits["accepted_historical_vendor_url"]["commits"] += 1
+        message_hits["accepted_historical_vendor_url"]["hits"] += url_counts["accepted_historical_vendor"]
+      end
+      if url_counts["non_public"].positive?
+        message_hits["non_public_url"]["commits"] += 1
+        message_hits["non_public_url"]["hits"] += url_counts["non_public"]
+      end
+    end
+    %w[accepted_historical_vendor_url non_public_url].each do |cat|
+      message_hits[cat] ||= { "commits" => 0, "hits" => 0 }
     end
     {
       "commits" => entries.length,
@@ -686,7 +731,7 @@ module PublicSurfaceAudit
         }
       end
     end
-    [["working_tree", report["working_tree"]], ["github", report.dig("github")]].each do |label, section|
+    [["working_tree", report["working_tree"]], ["history", report.dig("history")], ["github", report.dig("github")]].each do |label, section|
       next unless section
       %w[accepted_historical_vendor_url non_public_url].each do |key|
         entry = section[key]
@@ -697,9 +742,7 @@ module PublicSurfaceAudit
           "status" => accepted ? "ACCEPTED" : "UNRESOLVED",
           "files" => entry["files"],
           "hits" => entry["hits"],
-          "rationale" => accepted ?
-            "issue #98 B1/B3/B5: non-sensitive historical vendor/runner dashboard references accepted" :
-            "non-public URL outside the documented accepted host classes requires confidential-information review"
+          "rationale" => accepted ? ACCEPTED_HISTORICAL_VENDOR_URL_RATIONALE : NON_PUBLIC_URL_RATIONALE
         }
       end
     end
@@ -719,17 +762,27 @@ module PublicSurfaceAudit
       if personal.positive?
         dispositions["git_metadata:personal_email_commits"] = {
           "status" => "ACCEPTED", "files" => 0, "hits" => personal,
-          "rationale" => ACCEPTED_METADATA_CATEGORIES["personal_email"]
+          "rationale" => COMMIT_METADATA_PERSONAL_EMAIL_RATIONALE
         }
       end
       (meta["commit_message_categories"] || {}).each do |cat, entry|
         next if SECRET_CATEGORIES.include?(cat) || entry["hits"].to_i.zero?
 
-        rationale = ACCEPTED_METADATA_CATEGORIES[cat]
+        rationale = if cat == "accepted_historical_vendor_url"
+                      ACCEPTED_HISTORICAL_VENDOR_URL_RATIONALE
+                    elsif cat == "non_public_url"
+                      nil
+                    else
+                      ACCEPTED_METADATA_CATEGORIES[cat]
+                    end
         dispositions["commit_messages:#{cat}"] = {
           "status" => rationale ? "ACCEPTED" : "UNRESOLVED",
           "files" => entry["commits"], "hits" => entry["hits"],
-          "rationale" => rationale || "unrecognized non-secret metadata category requires review"
+          "rationale" => if cat == "non_public_url"
+                           NON_PUBLIC_URL_RATIONALE
+                         else
+                           rationale || "unrecognized non-secret metadata category requires review"
+                         end
         }
       end
     end
@@ -769,11 +822,10 @@ module PublicSurfaceAudit
     end
     sensitive_paths = report.dig("paths_and_refs", "sensitive_path_findings") || []
     findings << "sensitive_path_names=#{sensitive_paths.length}" unless sensitive_paths.empty?
-    %w[working_tree github].each do |label|
-      entry = report.dig(label, "non_public_url")
-      next unless entry && entry["hits"].to_i.positive?
+    (report["metadata_dispositions"] || {}).each do |key, entry|
+      next unless entry["status"] == "UNRESOLVED"
 
-      findings << "#{label}:non_public_url=#{entry["hits"]}"
+      findings << "#{key}=#{entry["hits"]}"
     end
     findings
   end
@@ -792,6 +844,8 @@ module PublicSurfaceAudit
       hist["categories"].each do |cat, entry|
         io.puts format("  %-30s files=%d hits=%d", cat, entry["files"], entry["hits"])
       end
+      io.puts format("  %-30s files=%d hits=%d", "accepted_historical_vendor_url", hist.dig("accepted_historical_vendor_url", "files"), hist.dig("accepted_historical_vendor_url", "hits"))
+      io.puts format("  %-30s files=%d hits=%d", "non_public_url", hist.dig("non_public_url", "files"), hist.dig("non_public_url", "hits"))
     end
     if (meta = report["git_metadata"])
       io.puts "git metadata: commits=#{meta["commits"]} personal_email_commits=#{meta["personal_email_commits"]} noreply_email_commits=#{meta["noreply_email_commits"]}"
@@ -844,8 +898,9 @@ module PublicSurfaceAudit
       fake_vendor = ["blac" + "k" + "smith", "runner"].join("-")
       fake_deleted_token = ["ghp", "D" * 32].join("_")
       fake_private_url = "https://" + "private.fixture-host" + ".invalid/internal"
+      fake_other_email = ["thirdparty.audit", "@", "gmail.com"].join
       File.write(File.join(dir, "note.md"),
-                 "local #{fake_home} ref #{fake_spike} #{fake_org} #{fake_vendor} #{fake_token} #{fake_private_url}\n")
+                 "local #{fake_home} ref #{fake_spike} #{fake_org} #{fake_vendor} #{fake_token} #{fake_private_url} #{fake_other_email}\n")
       File.write(File.join(dir, ".env"), "secret=#{fake_deleted_token}\n")
       git.call("add", ".")
       git.call("commit", "-q", "-m", "add fixture")
@@ -856,7 +911,7 @@ module PublicSurfaceAudit
       git.call("commit", "-q", "-m", "Merge pull request #1 from #{fake_org}")
       File.write(File.join(dir, "clean.md"), "public link https://example.com/ok\n")
       git.call("add", "clean.md")
-      git.call("commit", "-q", "-m", "add clean note referencing #{fake_org}")
+      git.call("commit", "-q", "-m", "add clean note referencing #{fake_org} #{fake_private_url}")
 
       report = scan(dir)
       serialized = JSON.generate(report)
@@ -903,7 +958,7 @@ module PublicSurfaceAudit
       else
         failures << "fixture commit message private reference detection/exclusion wrong: #{report.dig("git_metadata", "commit_message_categories").inspect}"
       end
-      [fake_token, fake_deleted_token, fake_email, fake_home, fake_spike, fake_org, fake_vendor, fake_private_url].each do |value|
+      [fake_token, fake_deleted_token, fake_email, fake_other_email, fake_home, fake_spike, fake_org, fake_vendor, fake_private_url].each do |value|
         if serialized.include?(value)
           failures << "redaction failure: matched value leaked in report"
         end
@@ -912,11 +967,24 @@ module PublicSurfaceAudit
       if failures.none? { |failure| failure.start_with?("redaction") }
         puts "PASS self-test report omits matched values"
       end
+      personal_content_unresolved = %w[working_tree history].all? do |section|
+        report.dig("metadata_dispositions", "#{section}:personal_email", "status") == "UNRESOLVED" &&
+          report["security_findings"].any? { |item| item.include?("#{section}:personal_email") }
+      end
+      history_url_unresolved =
+        report.dig("history", "non_public_url", "hits").to_i.positive? &&
+        report.dig("metadata_dispositions", "history:non_public_url", "status") == "UNRESOLVED" &&
+        report["security_findings"].any? { |item| item.include?("history:non_public_url") }
+      commit_url_unresolved =
+        report.dig("git_metadata", "commit_message_categories", "non_public_url", "hits").to_i.positive? &&
+        report.dig("metadata_dispositions", "commit_messages:non_public_url", "status") == "UNRESOLVED" &&
+        report["security_findings"].any? { |item| item.include?("commit_messages:non_public_url") }
       if report["security_findings"].any? { |item| item.include?("working_tree:secret_token") } &&
          report.dig("metadata_dispositions", "working_tree:local_home_path", "status") == "ACCEPTED" &&
          report.dig("metadata_dispositions", "git_metadata:personal_email_commits", "status") == "ACCEPTED" &&
          report.dig("metadata_dispositions", "working_tree:non_public_url", "status") == "UNRESOLVED" &&
-         report["security_findings"].any? { |item| item.include?("working_tree:non_public_url") }
+         report["security_findings"].any? { |item| item.include?("working_tree:non_public_url") } &&
+         personal_content_unresolved && history_url_unresolved && commit_url_unresolved
         puts "PASS self-test fail-closed security finding and accepted-metadata disposition reported"
       else
         failures << "fixture security finding/metadata disposition not reported"
