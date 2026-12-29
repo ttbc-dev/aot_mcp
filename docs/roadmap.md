@@ -273,16 +273,22 @@ records Track A webhook authorization improvements **PASS** and Track B
 protected `release` environment **Decision Complete / Deferred Until
 Public Visibility** on GitHub Free (`release-draft` prohibited while
 private; approved environment protection configured/verified immediately
-after public visibility and before `release-draft`). A compact
-contract/checklist amendment separates repository-public-visibility
-approval (Gate 1) from publication approval of the actual `release-draft`
-staged artifact (Gate 2), prohibits reuse of dry-run/earlier-build
-artifact approval, and records that tag creation may occur after staging
-completes and before environment approval. Candidate freeze and
-publication remain **BLOCKED** pending maintainer approval of that
-amendment before candidate freeze, final candidate verification, GitHub
-private vulnerability reporting confirmation, and the two maintainer
-gates. Evidence:
+after public visibility and before `release-draft`). The maintainer
+approved the two-gate contract/checklist amendment direction on
+2026-12-29 with two corrections applied in PR #102: GitHub private
+vulnerability reporting enablement/verification is a post-public-
+visibility setting (not a Gate 1 precondition; the `SECURITY.md`
+fallback reporting route remains documented), and the §6 hard-blocker and
+single-approval wording is reconciled so Gate 2 or post-visibility-only
+settings never block Gate 1. The amendment separates
+repository-public-visibility approval (Gate 1) from publication
+approval of the actual `release-draft` staged artifact (Gate 2),
+prohibits reuse of dry-run/earlier-build artifact approval, and records
+that tag creation may occur after staging completes and before
+environment approval. Candidate freeze and publication remain
+**BLOCKED** pending the amendment landing in `main`, final candidate
+verification, the applicable post-visibility configuration/verification,
+and the two maintainer gates. Evidence:
 [results/2026-12-29-m4-g-release-preparation.md](results/2026-12-29-m4-g-release-preparation.md).
 Release scope/claims map to issues with prerequisites and hard blockers (missing license/rights, unsafe history, unverified
 asset/platform or unresolved required M3 condition prevents release).

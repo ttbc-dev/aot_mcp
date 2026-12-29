@@ -1,28 +1,33 @@
 # Result: M4-G v0.1.0 release preparation and preflight status (#73)
 
 Status: **BLOCKED** for Release Candidate freeze, final candidate
-verification and publication pending maintainer approval of the
-release-gate amendment, the remaining GitHub private vulnerability
-reporting check, final candidate verification and the two separate
-maintainer gates; safe reversible release-preparation changes and local
-preparation checks are **PASS**. The infrastructure handoff recorded in
-#73 reports Track A webhook authorization improvements **PASS** and Track
-B protected `release` environment **Decision Complete / Deferred Until
-Public Visibility**. The repository remains **PRIVATE**; no tag,
-release, `release-draft` execution, visibility change, history rewrite,
-package publication or Actions deletion was performed.
+verification and publication pending final candidate verification and the
+applicable maintainer gates; safe reversible release-preparation changes,
+the corrected two-gate contract/checklist amendment and local preparation
+checks are **PASS**. The infrastructure handoff recorded in #73 reports
+Track A webhook authorization improvements **PASS** and Track B protected
+`release` environment **Decision Complete / Deferred Until Public
+Visibility**. The maintainer approved the two-gate amendment direction on
+2026-12-29 with two corrections applied here: GitHub private vulnerability
+reporting enablement/verification is a post-public-visibility setting (not
+a Gate 1 precondition; the `SECURITY.md` fallback reporting route remains
+documented), and §6/old single-approval wording is reconciled with the
+two-gate model so Gate 2 or post-visibility-only settings never block
+Gate 1. The repository remains **PRIVATE**; no tag, release,
+`release-draft` execution, visibility change, history rewrite, package
+publication or Actions deletion was performed.
 
 Issue: #73 — reconcile M4-A through M4-F and M3 carried conditions, align
-the v0.1.0 release inputs, resolve the release-environment/visibility
-dependency handoff, and record an honest GO/BLOCKED preflight
-recommendation.
+the v0.1.0 release inputs, resolve the release-environment/visibility and
+private-vulnerability-reporting dependency handoffs, and record an honest
+GO/BLOCKED preflight recommendation.
 
 ## Reproduction
 
 - Date: 2026-12-29; host: macOS arm64 (local CRuby/native preparation
   checks) plus read-only GitHub API checks for repository/infrastructure
   state and the maintainer handoff recorded in issue #73 (comment
-  8170207902).
+  8170207902) plus maintainer approval/correction comment.
 - Toolchain pins are unchanged from
   [docs/pins/toolchain.json](../pins/toolchain.json): Spinel
   `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`), CRuby
@@ -59,7 +64,7 @@ gh api repos/ttbc-dev/ruby-mcp/tags
 gh api repos/ttbc-dev/ruby-mcp/releases
 ```
 
-## Release-gate amendment (pending maintainer approval before candidate freeze)
+## Release-gate amendment (maintainer-approved direction, corrections applied)
 
 The maintainer handoff resolved the earlier webhook/release-environment
 conditions as follows:
@@ -69,26 +74,33 @@ conditions as follows:
   period; no endpoint, secret or settings change was recorded here.
 - **Track B — protected `release` environment: Decision Complete /
   Deferred Until Public Visibility.** The repository is private on GitHub
-  Free, where branch/environment protections are unavailable.
-  Private-period `release-draft` execution is prohibited. Immediately
-  after the approved public visibility change, create/configure the
-  protected `release` environment (`shimpeiws` required reviewer,
-  `prevent_self_review: false` for the sole maintainer,
-  `can_admins_bypass: false`, deployment branch policy `main` only, wait
-  timer `0`, no environment secrets) and verify protection via read-only
-  API/UI before any `release-draft` run.
-- **GitHub private vulnerability reporting** remains unconfirmed
-  (read-only API returns 404) and is a remaining pre-visibility check for
-  the maintainer.
+  Free, where environment protections are unavailable. Private-period
+  `release-draft` execution is prohibited. Immediately after the approved
+  public visibility change, create/configure the protected `release`
+  environment (`shimpeiws` required reviewer, `prevent_self_review: false`
+  for the sole maintainer, `can_admins_bypass: false`, deployment branch
+  policy `main` only, wait timer `0`, no environment secrets) and verify
+  protection via read-only API/UI before any `release-draft` run.
+- **GitHub private vulnerability reporting: post-public-visibility setting.**
+  GitHub exposes this feature after the repository is public; the
+  private-period API 404 is not a Gate 1 precondition. Immediately after
+  approved public visibility, enable/verify it and record the result. If
+  GitHub reports it unavailable, record that read-only disposition and
+  retain the documented `SECURITY.md` fallback reporting route. Publication
+  requires this verification/record; Gate 1 does not.
 
-The contract/checklist amendment in this change is minimal and must be
-explicitly approved by the maintainer before candidate freeze:
+The maintainer approved the two-gate amendment direction on 2026-12-29
+subject to two corrections now applied in the contract/checklist:
 
 1. **Gate 1 — repository public visibility approval** names the exact
    frozen candidate source commit/tree/version/tag and authorizes only
-   the visibility change plus immediately following protected-environment
-   setup/verification. It does not authorize tag creation, `release-draft`
-   before protection is verified, or publication.
+   the visibility change plus immediately following post-visibility
+   configuration/verification (protected `release` environment and GitHub
+   private vulnerability reporting, with `SECURITY.md` fallback retained
+   if unavailable). It does not authorize tag creation, `release-draft`
+   before environment verification, or publication, and it is not
+   preconditioned on Gate 2 or on features available only after public
+   visibility.
 2. **Gate 2 — publication approval for the actual staged artifact** is
    recorded after the `release-draft` workflow's read-only
    build/verify/promote jobs finish staging and before protected
@@ -104,13 +116,21 @@ explicitly approved by the maintainer before candidate freeze:
    existing matching tag only when `publish-draft` executes after
    environment approval. The workflow itself does not create tags.
 4. **Execution order after approvals:** Gate 1 -> visibility change ->
-   create/verify protected `release` environment -> dispatch
+   configure/verify protected `release` environment and enable/verify
+   GitHub private vulnerability reporting (or record unavailable
+   disposition retaining the `SECURITY.md` fallback) -> dispatch
    `release-draft` for the exact frozen candidate -> staging completes ->
    Gate 2 approval -> create/push tag at exact frozen commit -> approve
    protected `release` environment -> `publish-draft` revalidates
    authorization/tag/staging and creates a draft release from exactly the
    staged bytes -> publish that approved draft without rebuild,
    substitution or retagging.
+
+The contract §6 hard blockers retain fail-closed conditions for actual
+secrets/confidential exposure, licensing/rights, verification gaps and
+artifact mismatch. Missing/settings-unavailable post-visibility controls
+block only the associated post-visibility/publication operations, never
+Gate 1; absent Gate 2 blocks tag creation/publication only.
 
 ## Release input reconciliation
 
@@ -137,9 +157,9 @@ explicitly approved by the maintainer before candidate freeze:
 | --- | --- | --- | --- |
 | Repository remains private | Repository `private: true`, `visibility: private`; no tags or releases exist | Maintainer | PASS (as required during preparation) |
 | Webhook receiver authorization (Track A) | Maintainer handoff records Track A **PASS**; active `pull_request` webhook with configured secret remains enabled | Maintainer / infrastructure session | PASS (handoff) |
-| Protected `release` environment (Track B) | Environments count is 0 while private on GitHub Free; **Decision Complete / Deferred Until Public Visibility**; private-period `release-draft` prohibited | Maintainer | DEFERRED (approved sequence) |
-| GitHub private vulnerability reporting | Repository private vulnerability reporting endpoint returns 404 (not enabled/available) | Maintainer | BLOCKED (pre-visibility check) |
-| Maintainer approval of release-gate amendment | Contract/checklist amendment prepared in this change; explicit approval required before candidate freeze | Maintainer | NOT RUN |
+| Protected `release` environment (Track B) | Environments count is 0 while private on GitHub Free; **Decision Complete / Deferred Until Public Visibility**; private-period `release-draft` prohibited | Maintainer | DEFERRED (post-visibility; does not block Gate 1) |
+| GitHub private vulnerability reporting | Private-period API returns 404 because the repository is private; moved to post-public-visibility enablement/verification with `SECURITY.md` fallback route retained | Maintainer | DEFERRED (post-visibility; does not block Gate 1) |
+| Maintainer approval of release-gate amendment | Design direction **APPROVED** with two corrections; corrections applied in PR #102; PR convergence/merge pending | Maintainer | PASS (design) / PR convergence pending |
 | Exact candidate freeze and final verification | No candidate frozen; product source/doc changes invalidated earlier candidate hashes | Maintainer / agent | NOT RUN |
 | Gate 1 repository public visibility approval | No exact frozen candidate/visibility approval recorded | Maintainer | NOT RUN |
 | Gate 2 publication approval | No actual release-draft staged artifact exists yet | Maintainer | NOT RUN |
@@ -159,12 +179,13 @@ preparation task.
 | Distribution name resolver | `mcp-example-server-0.1.0-<os>-<arch>.tar.gz` | `mcp-example-server-0.1.0-darwin-arm64.tar.gz` | PASS | [tools/dist_name.sh](../../tools/dist_name.sh) |
 | Notice inventory / license guidance | source PASS, self-test 40/0 | `notice-inventory: PASS (source)`, `40 ok / 0 bad` | PASS | [tools/notice_inventory.rb](../../tools/notice_inventory.rb) |
 | Packaging/Dist verification negative controls (local) | packed/unpacked controls pass | `dist_packaging: PASS`, `dist_verify: PASS` | PASS | local preparation run |
+| Tag timing release automation control | absent-tag preflight/staging passes; missing-tag publish fails; tag created after staging validates | control added and PASS | PASS | [test/cruby_only/release_automation_test.rb](../../test/cruby_only/release_automation_test.rb) |
 | Pinned-Spinel smoke (local macOS arm64) | compile/run smoke passes | `native smoke: PASS` | PASS (preparation local) | local preparation run |
 | Fresh-checkout native quickstart (local macOS arm64) | both documented native examples compile/run | `native-quickstart: PASS` | PASS (preparation local) | local preparation run |
 | Current preparation-tree public-surface audit | security findings none, unresolved 0 | `security_findings: NONE`, `unresolved=0` | PASS (preparation tree only) | this record |
-| Final frozen-candidate public-surface re-audit | no unresolved findings on frozen candidate | No candidate frozen | NOT RUN | blocked on amendment approval/freeze |
-| Final candidate CRuby/native/package/client/clean-runtime/measurement/notice matrix | all required gates PASS on frozen candidate | No candidate frozen; earlier M3/M4 candidate hashes invalidated by changes | NOT RUN | blocked on amendment approval/freeze |
-| Final release workflow build/verify/promote/publication rehearsal | exact 0.1.0 candidate staged via actual workflow | Dry-run rehearsal only at earlier 0.0.0 correction commit; no 0.1.0 release-draft run | NOT RUN | blocked on Amendment/Gate 1/environment |
+| Final frozen-candidate public-surface re-audit | no unresolved findings on frozen candidate | No candidate frozen | NOT RUN | blocked on amendment merge/freeze |
+| Final candidate CRuby/native/package/client/clean-runtime/measurement/notice matrix | all required gates PASS on frozen candidate | No candidate frozen; earlier M3/M4 candidate hashes invalidated by changes | NOT RUN | blocked on amendment merge/freeze |
+| Final release workflow build/verify/promote/publication rehearsal | exact 0.1.0 candidate staged via actual workflow | Dry-run rehearsal only at earlier 0.0.0 correction commit; no 0.1.0 release-draft run | NOT RUN | blocked on candidate freeze/Gate 1/environment |
 | Publication authorization | Gate 1 visibility approval and Gate 2 actual-staged-artifact approval | Absent | BLOCKED | issue #73 |
 
 ## Release inputs proposed for the frozen candidate
@@ -191,18 +212,21 @@ These values are prepared but **not frozen**:
   RubyGems publication, and harness-only client/tooling separation.
 
 The exact candidate source commit/tree and final publication asset
-sizes/SHA256 digests cannot be recorded until the amendment is approved,
-the candidate is rebuilt/verified and frozen, and the actual
-`release-draft` workflow stages the publication bytes. No earlier
-candidate hash or dry-run artifact is reused as evidence for v0.1.0.
+sizes/SHA256 digests cannot be recorded until the amendment lands, the
+candidate is rebuilt/verified and frozen, and the actual `release-draft`
+workflow stages the publication bytes. No earlier candidate hash or
+dry-run artifact is reused as evidence for v0.1.0.
 
 ## Post-release verification plan (after explicit approvals only)
 
 1. Record Gate 1 approval naming the exact frozen candidate
    source/tag/version/tree; change repository visibility to public.
 2. Immediately create/configure the protected `release` environment with
-   the approved settings and verify protection via read-only API/UI; no
-   `release-draft` run occurs before verification.
+   the approved settings and verify protection via read-only API/UI; also
+   enable/verify GitHub private vulnerability reporting (or record the
+   read-only unavailable disposition while retaining the `SECURITY.md`
+   fallback reporting route). No `release-draft` run occurs before
+   environment verification.
 3. Dispatch `release-draft` for the exact frozen candidate; wait for its
    read-only build/verify/promote jobs to stage the exact publication
    bytes. Do not reuse a dry-run or earlier-build artifact approval.
@@ -216,7 +240,9 @@ candidate hash or dry-run artifact is reused as evidence for v0.1.0.
    publish that approved draft release without rebuild/substitution/
    retagging and without any external package registry.
 5. Verify anonymous access to repository source, tag, release assets,
-   README quickstart, docs, license/NOTICE/attribution and release notes.
+   README quickstart, docs, license/NOTICE/attribution and release notes,
+   and verify GitHub private vulnerability reporting is active or the
+   recorded fallback `SECURITY.md` route is accessible.
 6. Clone from a fresh public environment and run the documented CRuby
    quickstart and source consumption commands on supported CRuby 3.4.13
    and 4.0.10 without private credentials.
@@ -241,13 +267,13 @@ Verdict for #73: **BLOCKED** for Release Candidate freeze, final
 candidate verification, repository visibility change and publication. The
 version/document release inputs are prepared and locally checked, and the
 preparation tree's public-surface audit is clean under the #98
-accepted-metadata policy. Track A is PASS; Track B is resolved as a
-deferred post-visibility configuration with private-period `release-draft`
-prohibited. Mandatory remaining gates: maintainer approval of the
-contract/checklist amendment before candidate freeze, GitHub private
-vulnerability reporting confirmation, a rebuilt/reverified frozen
-candidate with fresh evidence, Gate 1 visibility approval, verified
-protected `release` environment after visibility, and Gate 2 publication
+accepted-metadata policy. Track A is PASS; Track B and GitHub private
+vulnerability reporting are post-public-visibility settings (with
+`SECURITY.md` fallback retained for the latter) that do not block Gate 1.
+Mandatory remaining gates: the corrected amendment landing in `main`,
+final candidate rebuild/verification with fresh evidence, Gate 1
+visibility approval, post-visibility protected `release` environment and
+vulnerability-reporting verification/record, and Gate 2 publication
 approval against the actual `release-draft` staged artifact. No
 publication, tag, visibility change or `release-draft` execution was
 performed.

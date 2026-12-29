@@ -11,14 +11,16 @@ repository version constant `RubyMCP::VERSION` is `0.1.0`; the example
 archive name and `serverInfo.version` follow that single constant. No
 public tag, release archive, visibility change or publication has
 occurred. Candidate freeze and publication remain pending final
-candidate verification, the remaining GitHub private vulnerability
-reporting check, maintainer approval of the release-gate amendment, and
+candidate verification, completion of the release-gate amendment, and
 the separate maintainer approvals for (1) the repository public
 visibility change and (2) publication of the actual workflow-staged
-artifact. Protected `release` environment configuration is deferred
-until immediately after the approved visibility change on GitHub Free;
-`release-draft` execution is prohibited until that protection is
-configured and verified. See [CHANGELOG.md](CHANGELOG.md) and
+artifact. Immediately after the approved visibility change on GitHub
+Free, the protected `release` environment and GitHub private
+vulnerability reporting are configured and verified (the existing
+`SECURITY.md` fallback reporting route remains documented if the GitHub
+feature is unavailable); `release-draft` execution is prohibited while
+private and until the environment protection is verified. See
+[CHANGELOG.md](CHANGELOG.md) and
 [docs/release-notes/v0.1.0.md](docs/release-notes/v0.1.0.md).
 
 This is an independent implementation. It is not the official MCP Ruby

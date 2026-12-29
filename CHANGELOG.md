@@ -12,9 +12,9 @@ The repository version constant `RubyMCP::VERSION` is set to `0.1.0` in
 release preparation, and asset names and `serverInfo.version` follow it.
 The exact tag, release date, candidate commit and artifact digests will
 be locked in the release manifest at candidate freeze; candidate freeze
-and publication remain pending final candidate verification, the
-remaining pre-visibility checks and the separate maintainer visibility
-and publication approvals.
+and publication remain pending final candidate verification, completion
+of the release controls and the separate maintainer visibility and
+publication approvals.
 
 ### Added
 
