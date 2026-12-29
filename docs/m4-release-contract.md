@@ -89,6 +89,30 @@ deferred until public visibility). The final candidate rebuild/re-audit
 remains #73 preflight. This update does not authorize publication, tags,
 history rewrite, or visibility change.
 
+**State update (issue #104 v0.1.1 packaging amendment, 2026-12-30):**
+the frozen v0.1.0 release, tag, source and GitHub assets are unchanged.
+v0.1.1 adds a second distribution channel: a pure-Ruby RubyGem named
+`ruby-mcp` (require name `ruby_mcp`) for stock CRuby, together with the
+retained source-checkout and pinned-Spinel native example archive paths.
+This amendment **proposes** the RubyGems channel for v0.1.1 and requires
+its own explicit maintainer approval; the earlier RubyGems exclusion for
+the initial v0.1.0 release remains recorded and unchanged. The packaging
+implementation and evidence ([results/2026-12-30-rubygems-packaging.md](results/2026-12-30-rubygems-packaging.md))
+do not authorize claiming the name, publishing, changing account/
+ownership settings, tagging or creating a GitHub release. The v0.1.1
+approval package must bind the exact gem bytes/SHA256, the exact native
+archive bytes/SHA256 and the exact release-notes bytes from one common
+source commit/version/tree (including #103 Ruby 4.1 verification) and be
+published only after explicit Gate 2-style authorization for each channel.
+The stop conditions, exact-artifact binding, fail-closed staging and
+post-publication verification rules in §6–§8 apply to the RubyGems
+channel in addition to GitHub; automatic publication on arbitrary pushes
+or tags is forbidden, RubyGems versions are non-overwritable (no yank/
+retag/republish workaround), and Trusted Publishing OIDC with a protected
+GitHub environment is preferred over long-lived tokens. `lib/ruby_mcp/version.rb`
+is set to `0.1.1` for v0.1.1 preparation; the common candidate must be
+rebuilt/re-frozen with both channels' evidence before approval.
+
 ## 2. M3-G hand-off reconciliation
 
 The M3-G gate ([results/2026-12-23-m3-readiness.md](results/2026-12-23-m3-readiness.md),
@@ -440,6 +464,7 @@ artifact mismatch remain mandatory for the gate they govern.
   | Protected `release` environment | On GitHub Free, private-period environment protections are unavailable; immediately after the approved visibility change configure required reviewer `shimpeiws`, `prevent_self_review: false` (single maintainer), `can_admins_bypass: false`, deployment branch policy `main` only, wait timer `0`, no environment secrets; verify via read-only API/UI before any `release-draft` execution | Immediately after approved visibility change and before `release-draft`; absent verified protection => BLOCKED for `release-draft` (does not block Gate 1) |
   | GitHub private vulnerability reporting | Immediately after the approved visibility change, enable/verify GitHub private vulnerability reporting for the now-public repository and record the result; if GitHub reports the feature unavailable, record that read-only disposition and retain the `SECURITY.md` fallback reporting route; not a Gate 1 precondition | Immediately after approved visibility change and before publication/Gate 2; absent verification/record => BLOCKED for publication (does not block Gate 1) |
   | Publication of actual staged artifact (Gate 2) | Give separate explicit approval in #73 naming the actual `release-draft` workflow run, staged release manifest/SHA256SUMS and asset digests, exact tag target commit and publication channels, with post-visibility protected-environment verification and vulnerability-reporting verification/record complete; authorizes creating/pushing the tag at that exact commit after staging completes and before environment approval, approving the protected environment, and creating/publishing the release from exactly those staged bytes; dry-run or earlier-artifact approval never carries over | After `release-draft` promote/staging completes and before environment approval; absent approval => no tag and no release/publication |
+| v0.1.1 RubyGems channel approval (issue #104 amendment) | Give a separate explicit maintainer approval naming the exact common candidate source commit/tree/version/tag, exact `ruby-mcp` gem filename/bytes/SHA256 and manifest/install-report digests, the matching GitHub native archive digests/release notes, RubyGems name/namespace ownership and Trusted Publishing/pending trusted-publisher plus protected `release` environment configuration, and the RubyGems publication order; authorizes running the `rubygems.yml` staging and `publish-gem` job for exactly those staged bytes only. Approval of v0.1.0 GitHub publication or of a dry-run/earlier gem build never carries over. Name claiming, ownership/account changes, publication or any yank/retag/republish require explicit authorization; no push/tag trigger may publish | After common-candidate staging/verification and before any RubyGems upload; absent approval => BLOCKED, no name claim and no RubyGems publication; RubyGems version is non-overwritable |
   | Post-release verification | Review the recorded publication result and verification evidence (repo public, tag target, asset SHA256s, quickstart/entry point/package, docs/license links, public CI green); approve any follow-up release rather than mutating published assets | After authorized execution; record under `docs/results/` and update roadmap/README |
 
 - **Approval timing**:

@@ -76,6 +76,23 @@ jobs:
           bundler-cache: false
       - run: ruby -v
       - run: ruby tools/check.rb
+      - name: Build RubyGem from clean checkout and verify allowlist/public surface
+        run: |
+          version=$(sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' lib/ruby_mcp/version.rb | head -1)
+          test -n "$version"
+          ruby tools/gem_package.rb build --repo . --out .tmp/gem \
+            --version "$version" --tag "v$version"
+          ruby tools/gem_package.rb verify ".tmp/gem/ruby-mcp-${version}.gem" --repo . \
+            --version "$version" --manifest ".tmp/gem/ruby-mcp-${version}.manifest.json"
+      - name: Isolated gem install, wire contract, uninstall/reinstall and Bundler checks
+        run: |
+          version=$(sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' lib/ruby_mcp/version.rb | head -1)
+          ruby tools/gem_install_test.rb --gem ".tmp/gem/ruby-mcp-${version}.gem" --repo . \
+            --version "$version" --out ".tmp/gem/install-report-${RUBY_VERSION}.json"
+      - name: Packaging negative controls (unexpected files, version/dependency/digest mismatch)
+        run: |
+          ruby test/cruby_only/gem_packaging_test.rb
+          ruby test/cruby_only/gem_release_test.rb
 
 # This workflow stays a cheap CRuby scaffold gate: the pinned-Spinel
 # native legs (dist, toolchain repros, product tests) live in

@@ -12,6 +12,7 @@ require "json"
 require "open3"
 require "optparse"
 require "rbconfig"
+require_relative "../../lib/ruby_mcp/version"
 
 REPLY_TIMEOUT = 10.0
 WRITE_TIMEOUT = 10.0
@@ -249,7 +250,7 @@ CASES = {
     c.check(init.is_a?(Hash) && init["result"]["capabilities"] == { "tools" => {} },
             "initialize capabilities exactly tools")
     c.check(init.is_a?(Hash) &&
-            init["result"]["serverInfo"] == { "name" => "ruby-mcp-example", "version" => "0.1.0" },
+            init["result"]["serverInfo"] == { "name" => "ruby-mcp-example", "version" => RubyMCP::VERSION },
             "initialize serverInfo")
     c.check(init.is_a?(Hash) && init["result"]["instructions"] == "Provisional ruby-mcp example server",
             "initialize instructions")

@@ -216,6 +216,35 @@ def check_dist_name
          "dist_name.sh version == RubyMCP::VERSION", "resolver=#{resolver.inspect} constant=#{constant.inspect}")
 end
 
+# RubyGem specification sanity (issue #104): the gemspec must load,
+# derive the one version source, declare the explicit allowlist and keep
+# runtime/development dependencies empty with the reviewed metadata.
+def check_gemspec
+  out, status = Open3.capture2e(
+    { "RUBY" => RUBY }, RUBY,
+    "-rrubygems", "-rjson", "-e", <<~'RUBY', chdir: ROOT
+      spec = Gem::Specification.load(File.join(Dir.pwd, "ruby-mcp.gemspec"))
+      abort "gemspec failed to load" unless spec
+      version_file = File.read(File.join(Dir.pwd, "lib/ruby_mcp/version.rb"))
+      version = version_file[/^[[:space:]]*VERSION = "([^"]+)"/, 1]
+      allowlist = File.readlines(File.join(Dir.pwd, "packaging/gem_files.txt"), chomp: true)
+                      .map(&:strip).reject(&:empty?)
+      problems = []
+      problems << "name" unless spec.name == "ruby-mcp"
+      problems << "version" unless spec.version.to_s == version
+      problems << "require_paths" unless spec.require_paths == ["lib"]
+      problems << "required_ruby_version" unless spec.required_ruby_version == Gem::Requirement.new(">= 3.4")
+      problems << "licenses" unless spec.licenses.sort == %w[Apache-2.0 MIT]
+      problems << "authors" unless spec.authors == ["TTBC"]
+      problems << "dependencies" unless spec.dependencies.empty?
+      problems << "files" unless spec.files.sort == allowlist
+      problems << "metadata" unless spec.metadata["rubygems_mfa_required"] == "true"
+      abort "gemspec check failed: #{problems.join(', ')}" unless problems.empty?
+    RUBY
+  )
+  report(status.success?, "gemspec version/allowlist/metadata", status.success? ? nil : out.lines.first&.strip)
+end
+
 # Ordinary CRuby consumption of the frozen public consumer API
 # (M4-B, issue #68): a separate process with --disable-gems and only the
 # checkout lib/ on the load path drives a documented-API-only consumer,
@@ -313,7 +342,13 @@ def check_tool_selftests
     # #72): workflow least-privilege/pinned-action/standard-runner
     # checks, candidate manifest build gates, fail-closed promotion
     # negative controls and publish authorization/staging gates.
-    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/release_automation_test.rb"]
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/release_automation_test.rb"],
+    # RubyGem packaging/public-surface controls (issue #104): allowlist
+    # packaging, metadata/version/license gates and negative controls.
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/gem_packaging_test.rb"],
+    # RubyGems staging/publication gate controls (issue #104): exact
+    # artifact binding, authorization, tamper/substitution and redaction.
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/gem_release_test.rb"]
   ]
   tools.each do |entry|
     env, cmd, script, *args = entry
@@ -331,6 +366,7 @@ check_probes
 check_product_tests
 check_pins
 check_dist_name
+check_gemspec
 check_tool_selftests
 check_public_api_consumption
 check_doc_links

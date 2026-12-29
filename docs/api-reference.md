@@ -17,10 +17,13 @@ and has no stability guarantee — even when Ruby leaves it visible or
 callable. Internal methods may be removed or changed without a release
 note entry.
 
-`RubyMCP::VERSION` is `0.1.0` for the v0.1.0 release preparation and is
+`RubyMCP::VERSION` is `0.1.1` for the v0.1.1 release preparation and is
 updated before each release candidate freeze. The value is not a
 stability guarantee of this reference; the reference revision (`v0.1`)
-is.
+is. `v0.1.0` remains the published GitHub-only release; a pure-Ruby
+RubyGem (`ruby-mcp`, require `"ruby_mcp"`) is prepared for v0.1.1 and is
+not available until an authorized publication and public verification
+complete.
 
 ## Compatibility policy
 
@@ -34,8 +37,10 @@ is.
   `--enable-frozen-string-literal` language oracle per
   [ADR 0004](decisions/0004-runtime-compatibility-and-oracles.md)) and
   the pinned Spinel native targets (macOS 15 arm64 and Ubuntu 24.04
-  x86-64). No support claim is made outside those; passing on one oracle
-  never implies another.
+  x86-64). Ruby 4.1 support is verified separately in issue #103 and is
+  not claimed until that common candidate evidence and pins update. No
+  support claim is made outside those; passing on one oracle never
+  implies another.
 - **Independent implementation**: no compatibility with the official
   MCP Ruby SDK, any other MCP SDK, or an unverified Ruby runtime is
   claimed. The pinned Ruby SDK and MCP Inspector are harness-only real
@@ -66,15 +71,21 @@ is.
 ### Loading
 
 ```ruby
-# With lib/ on the load path:
+# From the installed RubyGem (v0.1.1 candidate; pending publication):
+require "ruby_mcp"
+
+# With lib/ on the load path (source checkout):
 require "ruby_mcp"
 
 # Or, in-tree/relative consumer:
 require_relative "lib/ruby_mcp"
 ```
 
+The gem package name is `ruby-mcp`; the require name is `ruby_mcp`.
 `lib/ruby_mcp.rb` is the only supported top-level entry file. Loads are
 static `require_relative` declarations plus the stdlib `json` require.
+The gem exposes only the documented public API and the public docs/legal
+files listed in `packaging/gem_files.txt`.
 
 ### `RubyMCP::VERSION`
 

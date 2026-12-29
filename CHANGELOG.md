@@ -6,6 +6,67 @@ during 0.x and are recorded with migration notes; patch releases preserve
 documented behavior. The initial public release `v0.1.0` was published
 on 2026-12-29.
 
+## v0.1.1 — draft, not published (pending maintainer approval)
+
+Status: packaging preparation for the next release. **`v0.1.1` is not
+published, the RubyGem `ruby-mcp` is not available on RubyGems.org, and no
+GitHub release has been created.** Publication requires the explicit
+v0.1.1 approval package and, for the common candidate, Ruby 4.1
+integration/verification from issue #103. The frozen `v0.1.0` release is
+unchanged. Draft notes: [docs/release-notes/v0.1.1.md](docs/release-notes/v0.1.1.md).
+
+### Added
+
+- Pure-Ruby RubyGem `ruby-mcp` (`require "ruby_mcp"`) with an explicit,
+  deterministic allowlist (`packaging/gem_files.txt`), single-source
+  version derivation from `RubyMCP::VERSION`, `required_ruby_version >=
+  3.4`, MIT OR Apache-2.0 (TTBC) metadata, repository/docs/changelog/
+  issues/security metadata, MFA-required marker and zero gem runtime
+  dependencies (Ruby stdlib `json` default gem only).
+- Fail-closed gem packaging verification
+  (`tools/gem_package.rb`: metadata, dependency, content/digest,
+  allowlist/public-surface and license/notice checks) and isolated
+  install/wire/uninstall/reinstall/Bundler verification
+  (`tools/gem_install_test.rb`).
+- RubyGems staging and publication gate (`tools/gem_release.rb`) with
+  exact artifact binding, SHA256SUMS, explicit `authorize-rubygems`
+  authorization, protected `release` environment, OIDC Trusted
+  Publishing support and token redaction; dispatch-only `rubygems.yml`
+  workflow. Existing native archive/source workflow remains independent
+  of RubyGems.
+- Packaging negative controls (unexpected files, forbidden allowlist
+  entries, version mismatch, dependency metadata mismatch, digest/content
+  tamper, manifest substitution, missing/failed install reports).
+- Installation documentation and v0.1.1 release-notes draft; RubyGems
+  name/namespace investigation (read-only) and approval package draft.
+
+### Changed
+
+- Version constant `RubyMCP::VERSION` is `0.1.1` for the v0.1.1
+  preparation (v0.1.0 tag/assets remain immutable) and the test fixtures
+  that assert the runtime version follow it.
+- Documented the distinction between gem package name `ruby-mcp` and
+  require name `ruby_mcp`; retained source checkout and pinned-Spinel
+  native example archive workflows unchanged.
+
+### Breaking changes and migration
+
+- None planned for the documented v0.x public consumer API; gem usage is
+  an additional optional distribution path. RubyGems publication is
+  pending maintainer approval and is not available until announced after
+  public verification.
+
+### Known limitations
+
+- Synchronous execution, completed-ID sender obligation, MCP 2025-11-25
+  stdio tools subset, fixed example-server scope, and platform/ABI limits
+  remain as documented for v0.1.0.
+- Ruby 4.1 support is verified only through issue #103 and the common
+  candidate; this packaging branch alone does not claim Ruby 4.1.
+- RubyGems versions are non-overwritable; yank/retag/republish is not a
+  workaround. Publication/ownership/name claim changes require explicit
+  maintainer authorization.
+
 ## v0.1.0 — published 2026-12-29
 
 Release notes: [docs/release-notes/v0.1.0.md](docs/release-notes/v0.1.0.md).

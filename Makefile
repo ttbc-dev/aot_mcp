@@ -1,4 +1,4 @@
-.PHONY: check native-probes native-smoke native-test spinel-compat spinel-compat-cruby stdio-probes slice-probes transport-test server-test wire-test sdk-smoke dist dist-inspect dist-smoke dist-verify dist-clean-runtime dist-measure m3-readiness slice-dist slice-dist-inspect slice-dist-smoke slice-dist-measure slice-dist-verify toolchain-repros clean
+.PHONY: check native-probes native-smoke native-test spinel-compat spinel-compat-cruby stdio-probes slice-probes transport-test server-test wire-test sdk-smoke dist dist-inspect dist-smoke dist-verify dist-clean-runtime dist-measure m3-readiness slice-dist slice-dist-inspect slice-dist-smoke slice-dist-measure slice-dist-verify toolchain-repros gem gem-verify gem-install-test clean
 
 RUBY ?= ruby
 # The default compiler is the pin resolved from docs/pins/toolchain.json —
@@ -12,6 +12,29 @@ PYTHON ?= python3
 # CRuby verification: syntax, smoke test, probe goldens, pins, doc links.
 check:
 	$(RUBY) tools/check.rb
+
+# RubyGem packaging (issue #104): builds ruby-mcp-<version>.gem from a
+# clean checkout using the explicit allowlist, verifies the actual built
+# gem (metadata, dependencies, file inventory, license/notice texts and
+# public surface) and emits the bound candidate manifest. Run after
+# committing the exact candidate; the gem is a pure-Ruby artifact and is
+# independent of the native pinned-Spinel archive path.
+RUBY_MCP_VERSION := $(shell sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' lib/ruby_mcp/version.rb | head -1)
+GEM_OUT ?= build/gems
+GEM_FILE := $(GEM_OUT)/ruby-mcp-$(RUBY_MCP_VERSION).gem
+GEM_MANIFEST := $(GEM_OUT)/ruby-mcp-$(RUBY_MCP_VERSION).manifest.json
+
+gem:
+	$(RUBY) tools/gem_package.rb build --repo . --out "$(GEM_OUT)" \
+		--version "$(RUBY_MCP_VERSION)" --tag "v$(RUBY_MCP_VERSION)"
+
+gem-verify: gem
+	$(RUBY) tools/gem_package.rb verify "$(GEM_FILE)" --repo . \
+		--version "$(RUBY_MCP_VERSION)" --manifest "$(GEM_MANIFEST)"
+
+gem-install-test: gem
+	$(RUBY) tools/gem_install_test.rb --gem "$(GEM_FILE)" --repo . \
+		--version "$(RUBY_MCP_VERSION)" --out "$(GEM_OUT)/install-report.json"
 
 # Native probes: compile each probe independently and diff its output
 # against the golden file. Absent toolchain reports NOT RUN — absence is

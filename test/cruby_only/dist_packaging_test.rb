@@ -39,6 +39,7 @@ require "rubygems/package"
 require "shellwords"
 require "tmpdir"
 require "zlib"
+require_relative "../../lib/ruby_mcp/version"
 
 ROOT = File.expand_path("../..", __dir__)
 BIN_SRC = "/bin/echo".freeze
@@ -307,7 +308,7 @@ if have_fake_bin
       manifest = JSON.parse(File.read(File.join(staging, "manifest.json")))
       report("build manifest: schema/version/commit/pin/source-tree",
              manifest["schema"] == "ruby-mcp-dist-manifest/1" &&
-             manifest.dig("artifact", "version") == "0.1.0" &&
+             manifest.dig("artifact", "version") == RubyMCP::VERSION &&
              manifest.dig("artifact", "name") == name &&
              manifest.dig("source", "git_commit").to_s.match?(/\A[0-9a-f]{40}\z/) &&
              manifest.dig("source", "source_tree_sha256") == source_tree_sha(staging) &&

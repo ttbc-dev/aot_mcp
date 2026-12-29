@@ -22,6 +22,18 @@ with the documented [`SECURITY.md`](SECURITY.md) fallback route. See
 [docs/release-notes/v0.1.0.md](docs/release-notes/v0.1.0.md) and
 [docs/results/2026-12-29-m4-g-release-publication.md](docs/results/2026-12-29-m4-g-release-publication.md).
 
+**Next release (v0.1.1, packaging preparation):** a pure-Ruby RubyGem
+named `ruby-mcp` (loaded with `require "ruby_mcp"`) is being prepared for
+stock CRuby alongside the retained source-checkout and pinned-Spinel
+native example archive paths. RubyGems.org publication has **not** been
+performed and requires explicit maintainer approval; do not treat
+`gem install ruby-mcp` as available until the authorized publication and
+public verification succeed. The frozen `v0.1.0` source, tag and release
+assets are unchanged. See
+[docs/installation.md](docs/installation.md),
+[docs/release-notes/v0.1.1.md](docs/release-notes/v0.1.1.md) and the
+[v0.1.1 RubyGems approval package draft](docs/results/2026-12-30-v0.1.1-rubygems-approval-package.md).
+
 This is an independent implementation. It is not the official MCP Ruby
 SDK, not a fork of it, and not affiliated with or endorsed by the MCP
 project.
@@ -36,7 +48,7 @@ project.
 | Native runtime | Pinned Spinel commit `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`): macOS 15 arm64 (`minos 15.0`) and Ubuntu 24.04 x86-64 (`glibc 2.38`, system-library allowlist only). Published release archives are built and verified on the matching target runners; a local build on a newer host inherits that host SDK's higher deployment floor (for example `minos 26.0` on macOS 26) and is not the published release artifact. No other OS, ABI, architecture or Ruby series is claimed. |
 | Public API | `RubyMCP::Server` and the documented building blocks in [docs/api-reference.md](docs/api-reference.md). Everything outside that reference is internal and may change without notice. |
 | Example consumer | `examples/stdio_server.rb` — a fixed three-tool example (`echo`, `status`, `word_count`), not a generic or dynamically discovering server. `examples/quickstart_server.rb` is an independent two-tool example. |
-| Distribution | Source checkout (no RubyGems/gem publication for v0.1.0) and GitHub release native example archives `mcp-example-server-<version>-<os>-<arch>.tar.gz`. |
+| Distribution | `v0.1.0`: source checkout and GitHub release native example archives `mcp-example-server-<version>-<os>-<arch>.tar.gz` (no gem published for `v0.1.0`). `v0.1.1` candidate (pending maintainer approval and publication): adds the pure-Ruby RubyGem `ruby-mcp` (CRuby, `require "ruby_mcp"`, no runtime gem dependencies) and retains the native example archives and source layout. |
 | License | Original ruby-mcp code: **MIT OR Apache-2.0** (dual; either license at the user's option), Copyright (c) 2026 TTBC. Third-party/embedded components keep their own terms and notices; see [NOTICE](NOTICE), [THIRD_PARTY.md](THIRD_PARTY.md), [docs/licensing.md](docs/licensing.md) and [docs/provenance-audit.md](docs/provenance-audit.md). |
 
 ## Quickstart from a fresh checkout
@@ -55,6 +67,58 @@ messages to stdout (one complete JSON envelope per line) and exits `0` on
 clean EOF or `1` on a fatal I/O failure. The authored session file covers
 `initialize`, `tools/list` and calls to `echo`, `word_count` and
 `status`; see [examples/stdio_server/session.jsonl](examples/stdio_server/session.jsonl).
+
+### Install from the RubyGem (v0.1.1 candidate; pending publication)
+
+The `v0.1.1` release candidate packages the library as a pure-Ruby gem for
+stock CRuby with zero runtime gem dependencies (Ruby standard library
+`json` only). The package name is **`ruby-mcp`** and the top-level require
+name is **`ruby_mcp`** — they are intentionally distinct (gem names use a
+hyphen, Ruby library files use an underscore). The gem is not the
+official Model Context Protocol Ruby SDK.
+
+After an authorized `v0.1.1` publication and public verification, install
+and use it as:
+
+```sh
+gem install ruby-mcp --version 0.1.1
+ruby -e 'require "ruby_mcp"; puts RubyMCP::VERSION'
+```
+
+A minimal stdio server consumer uses the documented public API with the
+installed gem (no source-tree load path):
+
+```ruby
+require "ruby_mcp"
+
+server = RubyMCP::Server.new(
+  server_info: { "name" => "my-server", "version" => RubyMCP::VERSION }
+)
+server.register(EchoTool::METADATA, EchoTool.new)
+server.seal
+exit(server.serve_stdio)
+```
+
+Before publication, verify the gem path from a clean checkout by building
+the exact candidate and running the isolated install/wire checks:
+
+```sh
+make gem                  # builds build/gems/ruby-mcp-<version>.gem + manifest from a clean tree
+make gem-verify           # verifies metadata, allowlist, content and notices
+make gem-install-test     # isolated GEM_HOME install, wire contract, uninstall/reinstall, Bundler
+```
+
+The gem packages only the public `lib/**` library source, `README.md`,
+`CHANGELOG.md`, `SECURITY.md`, `docs/api-reference.md`,
+`docs/licensing.md`, `docs/provenance-audit.md`, `LICENSE-MIT`,
+`LICENSE-APACHE`, `NOTICE`, `THIRD_PARTY.md` and the third-party license
+texts under `licenses/`, using the explicit allowlist in
+[packaging/gem_files.txt](packaging/gem_files.txt). Tests, probes,
+experiments, tooling, internal audit material, generated binaries, build
+caches and credentials are excluded. Native example archives and the
+pinned-Spinel source workflow remain independent of gem installation.
+See [docs/installation.md](docs/installation.md) for all installation
+paths, source/native equivalence and verification commands.
 
 ### Independently authored multi-tool example
 
@@ -222,7 +286,9 @@ https://github.com/ttbc-dev/ruby-mcp/releases/tag/v0.1.0 release page):
 - `mcp-example-server-0.1.0-linux-x86_64.tar.gz`
 - release checksums (`SHA256SUMS` / release manifest) and release notes
 
-No RubyGems package is published for v0.1.0. Each archive contains the
+No RubyGems package is published for v0.1.0; the v0.1.1 gem candidate is
+a separate distribution path and the v0.1.0 release assets remain
+unchanged. Each archive contains the
 fixed three-tool example server binary, the product library source, the
 reference consumer source and authored session, `README.txt`,
 `manifest.json`, `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`,
@@ -287,6 +353,9 @@ make dist                         # build the example archive (clean tree requir
 make dist-inspect                 # archive whitelist/ABI/dependency/notice gates
 make dist-verify                  # inspect + clean smoke + binding + CRuby source
 make dist-clean-runtime REQUIRE=1 # isolated runtime/embedded provenance gate
+make gem                          # build/verify the pure-Ruby gem candidate (clean tree required)
+make gem-verify                   # verify gem metadata, allowlist, content and notices
+make gem-install-test             # isolated gem install/wire/uninstall/Bundler checks
 ```
 
 CI runs the CRuby scaffold matrix on 3.4.13 and 4.0.10. The pinned-Spinel
@@ -334,14 +403,16 @@ authorization before any draft release. See
 
 ## Unsupported features
 
-Not implemented in v0.1.0: HTTP/SSE transports, OAuth or authorization
-flows, MCP client features, Resources, Prompts, sampling, tasks,
+Not implemented: HTTP/SSE transports, OAuth or authorization flows, MCP
+client features, Resources, Prompts, sampling, tasks,
 image/audio/resource content blocks, multi-page `tools/list`/cursors,
 runtime/dynamic tool discovery, server-initiated requests, newer protocol
-generations (including 2026-07-28 `server/discover`), RubyGems/gem
-publication, and other OS/architecture/ABI/Ruby-series combinations than
-the matrix above. Compatibility with the official MCP Ruby SDK or other
-MCP SDKs is not claimed.
+generations (including 2026-07-28 `server/discover`), and other
+OS/architecture/ABI/Ruby-series combinations than the matrix above.
+`v0.1.0` did not publish a RubyGem; `v0.1.1` gem publication is pending
+maintainer approval and is not available until published and publicly
+verified. Compatibility with the official MCP Ruby SDK or other MCP SDKs
+is not claimed.
 
 ## Troubleshooting
 
