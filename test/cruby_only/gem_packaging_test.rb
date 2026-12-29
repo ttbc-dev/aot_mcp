@@ -290,6 +290,62 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
          !st.success? && err.include?("required package files missing from allowlist: LICENSE-MIT"),
          err.lines.first&.strip)
 
+  # Dangling relative links inside packaged documentation fail closed.
+  link_dir = clone_dir(repo, File.join(tmp, "link-repo"))
+  File.write(File.join(link_dir, "README.md"),
+             File.read(File.join(link_dir, "README.md")) + "\n[missing](docs/not-packaged.md)\n")
+  link_commit = commit_and_retag(link_dir, fx[:version])
+  _o, err, st = run_tool(
+    "build", "--repo", link_dir, "--out", File.join(tmp, "link-out"),
+    "--version", fx[:version], "--tag", "v#{fx[:version]}",
+    "--source-commit", link_commit
+  )
+  report("dangling relative link in packaged doc rejected",
+         !st.success? && err.include?("dangling relative link in packaged doc README.md"),
+         err.lines.first&.strip)
+
+  # Install verification must accept/fail an explicit expected SHA256.
+  _o, err, st = Open3.capture3(
+    { "RUBY" => RUBY_BIN }, RUBY_BIN, File.join(ROOT, "tools/gem_install_test.rb"),
+    "--gem", gem_path, "--repo", repo, "--version", fx[:version],
+    "--sha256", "0" * 64, chdir: ROOT
+  )
+  report("gem install verification rejects mismatched --sha256 before install",
+         !st.success? && (err + _o).include?("gem sha256"), err.lines.first&.strip)
+
+  # Frozen v0.1.0 release record remains byte-identical.
+  v010_notes_sha = Digest::SHA256.file(File.join(ROOT, "docs/release-notes/v0.1.0.md")).hexdigest
+  v010_pub_sha = Digest::SHA256.file(File.join(ROOT, "docs/results/2026-12-29-m4-g-release-publication.md")).hexdigest
+  report("frozen v0.1.0 release notes and publication record unchanged",
+         v010_notes_sha == "0183e3e9a698a0fa10764da2056ac20c0f987278dabed975c518bf193695caf4" &&
+         v010_pub_sha == "509f87639886ad713b64915cf190b888ca836ecda9264cd4987a77c9ec660443",
+         "#{v010_notes_sha} / #{v010_pub_sha}")
+
+  # Public v0.1.1 docs must retain non-availability disclaimers and never
+  # make an unqualified published/available claim.
+  disclaimer_markers = ["not published", "not yet published", "not available",
+                        "not been performed", "pending maintainer approval",
+                        "pending publication", "draft"]
+  forbidden_claims = [
+    /v0\.1\.1\s+(?:is|has been)\s+(?:published|released|available)/i,
+    /ruby-mcp\s+(?:is|has been)\s+(?:published|available)\s+on\s+rubygems/i
+  ]
+  docs_to_check = %w[README.md CHANGELOG.md docs/installation.md docs/release-notes/v0.1.1.md]
+  doc_texts = docs_to_check.to_h { |rel| [rel, File.read(File.join(ROOT, rel))] }
+  docs_ok = doc_texts.all? do |rel, text|
+    disclaimer_markers.any? { |m| text.downcase.include?(m) } &&
+      forbidden_claims.none? { |re| text.match?(re) }
+  end
+  bad_sample = "v0.1.1 is published on RubyGems.org and ruby-mcp is available on RubyGems."
+  checker = lambda do |text|
+    disclaimer_markers.any? { |m| text.downcase.include?(m) } &&
+      forbidden_claims.none? { |re| text.match?(re) }
+  end
+  report("public v0.1.1 docs retain publication-pending disclaimers and reject unqualified availability claims",
+         docs_ok && !checker.call(bad_sample) &&
+         checker.call("v0.1.1 is not published; pending maintainer approval."),
+         docs_to_check.reject { |rel| doc_texts[rel].downcase.include?("not published") || doc_texts[rel].downcase.include?("draft") || doc_texts[rel].downcase.include?("pending") }.join(", "))
+
   # Native path independence: packaging/native tooling must not require
   # RubyGems or an installed ruby-mcp gem.
   package_sh = File.read(File.join(ROOT, "tools/package.sh"))

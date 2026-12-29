@@ -17,10 +17,10 @@ and `serverInfo.version` follow that single constant. The release was
 built once, verified on both required native targets and published from
 the exact staged bytes without rebuilding or asset substitution.
 Security reports use GitHub private vulnerability reporting (enabled)
-with the documented [`SECURITY.md`](SECURITY.md) fallback route. See
-[CHANGELOG.md](CHANGELOG.md),
-[docs/release-notes/v0.1.0.md](docs/release-notes/v0.1.0.md) and
-[docs/results/2026-12-29-m4-g-release-publication.md](docs/results/2026-12-29-m4-g-release-publication.md).
+with the documented [`SECURITY.md`](https://github.com/ttbc-dev/ruby-mcp/blob/main/SECURITY.md) fallback route. See
+[CHANGELOG.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/CHANGELOG.md),
+[docs/release-notes/v0.1.0.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/release-notes/v0.1.0.md) and
+[docs/results/2026-12-29-m4-g-release-publication.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/results/2026-12-29-m4-g-release-publication.md).
 
 **Next release (v0.1.1, packaging preparation):** a pure-Ruby RubyGem
 named `ruby-mcp` (loaded with `require "ruby_mcp"`) is being prepared for
@@ -30,9 +30,9 @@ performed and requires explicit maintainer approval; do not treat
 `gem install ruby-mcp` as available until the authorized publication and
 public verification succeed. The frozen `v0.1.0` source, tag and release
 assets are unchanged. See
-[docs/installation.md](docs/installation.md),
-[docs/release-notes/v0.1.1.md](docs/release-notes/v0.1.1.md) and the
-[v0.1.1 RubyGems approval package draft](docs/results/2026-12-30-v0.1.1-rubygems-approval-package.md).
+[docs/installation.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/installation.md),
+[docs/release-notes/v0.1.1.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/release-notes/v0.1.1.md) and the
+[v0.1.1 RubyGems approval package draft](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/results/2026-12-30-v0.1.1-rubygems-approval-package.md).
 
 This is an independent implementation. It is not the official MCP Ruby
 SDK, not a fork of it, and not affiliated with or endorsed by the MCP
@@ -46,10 +46,10 @@ project.
 | Tool model | Static registration at startup; bounded JSON Schema 2020-12 subset for `inputSchema` / `outputSchema`; text content blocks; single-page `tools/list`; structured content and `isError` result channels. |
 | Ruby runtime | CRuby **3.4.x** and **4.0.x** (tested patches: 3.4.13 and 4.0.10). Zero runtime dependencies beyond the Ruby standard library `json`. |
 | Native runtime | Pinned Spinel commit `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`): macOS 15 arm64 (`minos 15.0`) and Ubuntu 24.04 x86-64 (`glibc 2.38`, system-library allowlist only). Published release archives are built and verified on the matching target runners; a local build on a newer host inherits that host SDK's higher deployment floor (for example `minos 26.0` on macOS 26) and is not the published release artifact. No other OS, ABI, architecture or Ruby series is claimed. |
-| Public API | `RubyMCP::Server` and the documented building blocks in [docs/api-reference.md](docs/api-reference.md). Everything outside that reference is internal and may change without notice. |
+| Public API | `RubyMCP::Server` and the documented building blocks in [docs/api-reference.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/api-reference.md). Everything outside that reference is internal and may change without notice. |
 | Example consumer | `examples/stdio_server.rb` — a fixed three-tool example (`echo`, `status`, `word_count`), not a generic or dynamically discovering server. `examples/quickstart_server.rb` is an independent two-tool example. |
 | Distribution | `v0.1.0`: source checkout and GitHub release native example archives `mcp-example-server-<version>-<os>-<arch>.tar.gz` (no gem published for `v0.1.0`). `v0.1.1` candidate (pending maintainer approval and publication): adds the pure-Ruby RubyGem `ruby-mcp` (CRuby, `require "ruby_mcp"`, no runtime gem dependencies) and retains the native example archives and source layout. |
-| License | Original ruby-mcp code: **MIT OR Apache-2.0** (dual; either license at the user's option), Copyright (c) 2026 TTBC. Third-party/embedded components keep their own terms and notices; see [NOTICE](NOTICE), [THIRD_PARTY.md](THIRD_PARTY.md), [docs/licensing.md](docs/licensing.md) and [docs/provenance-audit.md](docs/provenance-audit.md). |
+| License | Original ruby-mcp code: **MIT OR Apache-2.0** (dual; either license at the user's option), Copyright (c) 2026 TTBC. Third-party/embedded components keep their own terms and notices; see [NOTICE](https://github.com/ttbc-dev/ruby-mcp/blob/main/NOTICE), [THIRD_PARTY.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/THIRD_PARTY.md), [docs/licensing.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/licensing.md) and [docs/provenance-audit.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/provenance-audit.md). |
 
 ## Quickstart from a fresh checkout
 
@@ -66,7 +66,7 @@ The command reads LF-delimited JSON-RPC from stdin, writes only MCP
 messages to stdout (one complete JSON envelope per line) and exits `0` on
 clean EOF or `1` on a fatal I/O failure. The authored session file covers
 `initialize`, `tools/list` and calls to `echo`, `word_count` and
-`status`; see [examples/stdio_server/session.jsonl](examples/stdio_server/session.jsonl).
+`status`; see [examples/stdio_server/session.jsonl](https://github.com/ttbc-dev/ruby-mcp/blob/main/examples/stdio_server/session.jsonl).
 
 ### Install from the RubyGem (v0.1.1 candidate; pending publication)
 
@@ -113,16 +113,16 @@ The gem packages only the public `lib/**` library source, `README.md`,
 `docs/licensing.md`, `docs/provenance-audit.md`, `LICENSE-MIT`,
 `LICENSE-APACHE`, `NOTICE`, `THIRD_PARTY.md` and the third-party license
 texts under `licenses/`, using the explicit allowlist in
-[packaging/gem_files.txt](packaging/gem_files.txt). Tests, probes,
+[packaging/gem_files.txt](https://github.com/ttbc-dev/ruby-mcp/blob/main/packaging/gem_files.txt). Tests, probes,
 experiments, tooling, internal audit material, generated binaries, build
 caches and credentials are excluded. Native example archives and the
 pinned-Spinel source workflow remain independent of gem installation.
-See [docs/installation.md](docs/installation.md) for all installation
+See [docs/installation.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/installation.md) for all installation
 paths, source/native equivalence and verification commands.
 
 ### Independently authored multi-tool example
 
-[examples/quickstart_server.rb](examples/quickstart_server.rb) registers
+[examples/quickstart_server.rb](https://github.com/ttbc-dev/ruby-mcp/blob/main/examples/quickstart_server.rb) registers
 two plain Ruby consumer classes using only the documented public API:
 
 ```ruby
@@ -199,7 +199,7 @@ exit(server.serve_stdio)
   not write to stdout; use stderr for diagnostics.
 
 The full contract (methods, schemas, errors, ownership and advanced
-building blocks) is [docs/api-reference.md](docs/api-reference.md).
+building blocks) is [docs/api-reference.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/api-reference.md).
 
 ## stdio client setup
 
@@ -243,7 +243,7 @@ printf '%s\n' \
 ## Native compilation with the pinned Spinel toolchain
 
 The same source compiles with the exact Spinel pin recorded in
-[docs/pins/toolchain.json](docs/pins/toolchain.json) (commit
+[docs/pins/toolchain.json](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/pins/toolchain.json) (commit
 `22e9582018369e9156ac36a2ccf599dede7916c3`). `tools/spinel_pin.sh`
 resolves the pinned compiler path; if it is not installed, build it from
 public upstream:
@@ -366,7 +366,7 @@ runners for the actual target architectures (`ubuntu-24.04` x86-64 and
 repository secrets for test gates; the dispatch-only release workflow
 stages exact verified bytes and requires explicit maintainer
 authorization before any draft release. See
-[CONTRIBUTING.md](CONTRIBUTING.md) for the contributor workflow.
+[CONTRIBUTING.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/CONTRIBUTING.md) for the contributor workflow.
 
 ## Execution, resource bounds and security responsibilities
 
@@ -421,7 +421,7 @@ is not claimed.
   `SPINEL=/path/to/spinel`, or use `REQUIRE=1` to make absence fail.
 - **`compiler identity does not match pin`:** a different Spinel
   checkout/binary was selected. Use the exact pin in
-  [docs/pins/toolchain.json](docs/pins/toolchain.json).
+  [docs/pins/toolchain.json](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/pins/toolchain.json).
 - **`runtime is a supported CRuby series` failure:** run with CRuby
   3.4.13/4.0.10 (or a supported 3.4.x/4.0.x patch); `tools/check.rb`
   fails loudly outside the supported series.
@@ -442,26 +442,26 @@ is not claimed.
 
 ## Development and contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, test commands, PR
+See [CONTRIBUTING.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/CONTRIBUTING.md) for setup, test commands, PR
 guidelines, bug reporting and the inbound dual-license terms, and
-[SECURITY.md](SECURITY.md) for private vulnerability reporting. Design
-and behavior references: [docs/api-reference.md](docs/api-reference.md),
-[docs/product-direction.md](docs/product-direction.md),
-[docs/protocol-core.md](docs/protocol-core.md),
-[docs/server-contract.md](docs/server-contract.md),
-[docs/reference-implementation.md](docs/reference-implementation.md) and
-[docs/pins/toolchain.json](docs/pins/toolchain.json).
+[SECURITY.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/SECURITY.md) for private vulnerability reporting. Design
+and behavior references: [docs/api-reference.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/api-reference.md),
+[docs/product-direction.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/product-direction.md),
+[docs/protocol-core.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/protocol-core.md),
+[docs/server-contract.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/server-contract.md),
+[docs/reference-implementation.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/reference-implementation.md) and
+[docs/pins/toolchain.json](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/pins/toolchain.json).
 
 ## License and attribution
 
 Original ruby-mcp code is licensed under **MIT OR Apache-2.0** (dual
 licensing; either license at the user's option), copyright holder
-**TTBC**. See [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE)
-and [NOTICE](NOTICE). Third-party and embedded components (Spinel,
+**TTBC**. See [LICENSE-MIT](https://github.com/ttbc-dev/ruby-mcp/blob/main/LICENSE-MIT), [LICENSE-APACHE](https://github.com/ttbc-dev/ruby-mcp/blob/main/LICENSE-APACHE)
+and [NOTICE](https://github.com/ttbc-dev/ruby-mcp/blob/main/NOTICE). Third-party and embedded components (Spinel,
 mruby-derived runtime portions, bundled `json` from ruby/json) keep their
-own copyright, license texts and notices under [`licenses/`](licenses/)
+own copyright, license texts and notices under [`licenses/`](https://github.com/ttbc-dev/ruby-mcp/tree/main/licenses)
 and are not dual-licensed under the project license. Contributions are
 inbound under the same dual license. See
-[docs/licensing.md](docs/licensing.md),
-[THIRD_PARTY.md](THIRD_PARTY.md) and
-[docs/provenance-audit.md](docs/provenance-audit.md).
+[docs/licensing.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/licensing.md),
+[THIRD_PARTY.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/THIRD_PARTY.md) and
+[docs/provenance-audit.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/provenance-audit.md).

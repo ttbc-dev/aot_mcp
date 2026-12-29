@@ -1,6 +1,0 @@
-78822a01118d336f092e28a3e82c2515e65b8526e2d34da6efa2015c8c08375c  gem-candidate-manifest.json
-55f04d8480bfbb36c06d1d4dab7bded2f977ae2c97a7d9f75db1994e84e89434  gem-release-manifest.json
-1070696b059aa6cfabd8ef4dc6c941128ccb5c63cce3bb4aa7c9b97212142344  install-report-3.4.13.json
-da95784892b91b44bf039de7cfa25b018e3ec7a5010235c9ae26e12cd1a565f0  install-report-4.0.10.json
-708241fbae33e040ca76f912b65c3686e4bab7624138ae7415f95fead6d5973a  install-report-4.1.0.json
-e68cd7f091cba55d22067c975ca09816d9fa4cf5ab4ac9c37f7c0fa2e20d750a  ruby-mcp-0.1.1.gem

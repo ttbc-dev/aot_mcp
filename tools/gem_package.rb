@@ -194,6 +194,26 @@ module GemPackage
     end
   end
 
+  def verify_packaged_links!(dir, allowlist)
+    allowset = allowlist.to_h { |rel| [rel, true] }
+    allowlist.each do |rel|
+      next unless rel.end_with?(".md")
+      path = File.join(dir, rel)
+      next unless File.file?(path)
+      File.read(path).scan(/\[[^\]]*\]\(([^)#\s]+)(?:#[^)]*)?\)/).flatten.each do |link|
+        next if link.match?(%r{\A[a-z][a-z0-9+.-]*://}i) || link.start_with?("mailto:", "#")
+        target = File.expand_path(link, File.dirname(File.join(dir, rel)))
+        unless target.start_with?("#{dir}/")
+          fail!("dangling relative link in packaged doc #{rel}: #{link} escapes package root")
+        end
+        target_rel = target.delete_prefix("#{dir}/")
+        unless allowset[target_rel]
+          fail!("dangling relative link in packaged doc #{rel}: #{link} -> #{target_rel} is not packaged")
+        end
+      end
+    end
+  end
+
   def verify_gem(gem_path, repo:, expected_version: nil, expected_sha256: nil)
     gem_path = File.expand_path(gem_path)
     repo = File.expand_path(repo)
@@ -268,6 +288,7 @@ module GemPackage
       end
 
       verify_notices!(tmp)
+      verify_packaged_links!(tmp, allowlist)
 
       info = {
         "schema" => SCHEMA,
@@ -302,6 +323,7 @@ module GemPackage
         "public_surface" => {
           "allowlist_exact_match" => true,
           "forbidden_absent" => true,
+          "relative_links_valid" => true,
           "library_files" => file_entries.select { |e| e["path"].start_with?("lib/") }.map { |e| e["path"] },
           "non_library_files" => file_entries.reject { |e| e["path"].start_with?("lib/") }.map { |e| e["path"] }
         },

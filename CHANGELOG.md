@@ -13,7 +13,7 @@ published, the RubyGem `ruby-mcp` is not available on RubyGems.org, and no
 GitHub release has been created.** Publication requires the explicit
 v0.1.1 approval package and, for the common candidate, Ruby 4.1
 integration/verification from issue #103. The frozen `v0.1.0` release is
-unchanged. Draft notes: [docs/release-notes/v0.1.1.md](docs/release-notes/v0.1.1.md).
+unchanged. Draft notes: [docs/release-notes/v0.1.1.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/release-notes/v0.1.1.md).
 
 ### Added
 
@@ -69,7 +69,7 @@ unchanged. Draft notes: [docs/release-notes/v0.1.1.md](docs/release-notes/v0.1.1
 
 ## v0.1.0 — published 2026-12-29
 
-Release notes: [docs/release-notes/v0.1.0.md](docs/release-notes/v0.1.0.md).
+Release notes: [docs/release-notes/v0.1.0.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/release-notes/v0.1.0.md).
 Published on GitHub at tag `v0.1.0` (source commit
 `1c701a81bbf7562d5c2d7a12ce4dab8df81179b0`, tree
 `f627738d29428907427f6072b87bd4fe05adf5c8`) from the verified
@@ -78,7 +78,7 @@ https://github.com/ttbc-dev/ruby-mcp/releases/tag/v0.1.0. The repository
 version constant `RubyMCP::VERSION` is `0.1.0`, and asset names and
 `serverInfo.version` follow it. Final published asset sizes/SHA256
 identities and post-release verification evidence are recorded in
-[docs/results/2026-12-29-m4-g-release-publication.md](docs/results/2026-12-29-m4-g-release-publication.md).
+[docs/results/2026-12-29-m4-g-release-publication.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/results/2026-12-29-m4-g-release-publication.md).
 
 ### Added
 
@@ -91,7 +91,7 @@ identities and post-release verification evidence are recorded in
   `Session::Lifecycle`, `Session::RequestTracker`,
   `Protocol::{JSONCodec, Envelope, Payload, Boundary}`,
   `Schema::{Definition, Validator}`) frozen for v0.x in
-  [docs/api-reference.md](docs/api-reference.md).
+  [docs/api-reference.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/api-reference.md).
 - Bounded JSON Schema 2020-12 subset for tool input/output declarations
   and instance validation, with explicit rejection of unsupported
   keywords/dialects and bounded evaluation.
@@ -144,6 +144,6 @@ identities and post-release verification evidence are recorded in
 - Consumers own tool authorization/access control, rate limits, result
   sizing, handler resource limits and any filesystem/network access.
 - Embedded Spinel/mruby/ruby/json components keep their own licenses and
-  notices; see [NOTICE](NOTICE) and [THIRD_PARTY.md](THIRD_PARTY.md).
+  notices; see [NOTICE](https://github.com/ttbc-dev/ruby-mcp/blob/main/NOTICE) and [THIRD_PARTY.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/THIRD_PARTY.md).
   The project is not affiliated with or endorsed by the MCP project,
   Spinel, mruby or ruby/json.

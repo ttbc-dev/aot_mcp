@@ -5,10 +5,10 @@ Status: **frozen for the v0.x line**, 2026-12-24
 Reference revision: `v0.1` (first authored version; applies to the
 `v0.1.0` release proposal and subsequent 0.x releases unless a later
 release-note migration entry says otherwise). The reviewed decision is
-[ADR 0006](decisions/0006-v0x-public-consumer-api-freeze.md). The
+[ADR 0006](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/decisions/0006-v0x-public-consumer-api-freeze.md). The
 normative wire/protocol behavior remains
-[protocol-core.md](protocol-core.md); the server behavior contract is
-[server-contract.md](server-contract.md).
+[protocol-core.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/protocol-core.md); the server behavior contract is
+[server-contract.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/server-contract.md).
 
 This file is the **authoritative list of supported public surface**.
 Every constant, class, module, method, outcome or attribute that is not
@@ -31,11 +31,11 @@ complete.
   be documented in the release notes/CHANGELOG with migration notes.
   Patch releases preserve the documented behavior of the same 0.x line;
   minor releases may contain breaking changes. This follows
-  [m4-release-contract.md](m4-release-contract.md) §4.
+  [m4-release-contract.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/m4-release-contract.md) §4.
 - **Runtime/platform support**: CRuby 3.4.x and 4.0.x (tested patches in
-  [pins/toolchain.json](pins/toolchain.json); separate CRuby 4.0.10
+  [pins/toolchain.json](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/pins/toolchain.json); separate CRuby 4.0.10
   `--enable-frozen-string-literal` language oracle per
-  [ADR 0004](decisions/0004-runtime-compatibility-and-oracles.md)) and
+  [ADR 0004](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/decisions/0004-runtime-compatibility-and-oracles.md)) and
   the pinned Spinel native targets (macOS 15 arm64 and Ubuntu 24.04
   x86-64). Ruby 4.1 support is verified separately in issue #103 and is
   not claimed until that common candidate evidence and pins update. No
@@ -169,7 +169,7 @@ String keys, absent optionals omitted).
 ### Schema representation and bounds
 
 `inputSchema` and `outputSchema` use the library's bounded JSON Schema
-2020-12 subset ([protocol-core.md](protocol-core.md) §8):
+2020-12 subset ([protocol-core.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/protocol-core.md) §8):
 
 - Accepted assertion keywords: `type` (including union arrays),
   `properties`, `required`, `additionalProperties` (boolean or
@@ -217,7 +217,7 @@ Wire channel mapping (fixed by the protocol boundary):
 | `RubyMCP::VERSION` | constant (String `x.y.z`). |
 | `RubyMCP::Server` | `.new(server_info:, instructions: nil)`, `#register(declaration, handler)`, `#seal`, `#sealed?`, `#serve_stdio(input: $stdin, output: $stdout)`; handler contract and metadata/result representations above. |
 | `RubyMCP::ToolRegistry` | `.new`, `#register`, `#seal`, `#sealed?`, `#list`, `#lookup`, `#names`, `#size`, `#list_result`; constants `MAX_TOOLS = 256`, `MAX_LIST_BYTES = 1_048_576`; error classes `Error`, `SealedError`, `DuplicateNameError`, `InvalidDeclarationError`, `UnsupportedDeclarationError`, `InvalidHandlerError`, `LimitExceededError` (`SealedError` etc. are `Error` subclasses). |
-| Example consumer pattern | [examples/stdio_server.rb](../examples/stdio_server.rb) plus [examples/stdio_server/tools/](../examples/stdio_server/tools/) (`echo`, `status`, `word_count`). Adding a tool requires a new class with `call(arguments)` and one `register` line in the consumer entry point; no protocol/transport/registry edits. |
+| Example consumer pattern | [examples/stdio_server.rb](https://github.com/ttbc-dev/ruby-mcp/blob/main/examples/stdio_server.rb) plus [examples/stdio_server/tools/](https://github.com/ttbc-dev/ruby-mcp/tree/main/examples/stdio_server/tools) (`echo`, `status`, `word_count`). Adding a tool requires a new class with `call(arguments)` and one `register` line in the consumer entry point; no protocol/transport/registry edits. |
 
 `ToolRegistry` behavior: insertion order is stable; `#list` is a frozen
 Array of canonical frozen `Payload::ToolMetadata`; `#lookup` returns
@@ -320,22 +320,22 @@ including but not limited to:
 
 - Authored public API contract test (product test set; compiled and run
   natively by the pinned Spinel gate):
-  [test/api/public_api_test.rb](../test/api/public_api_test.rb).
+  [test/api/public_api_test.rb](https://github.com/ttbc-dev/ruby-mcp/blob/main/test/api/public_api_test.rb).
 - CRuby ordinary-consumption check (`--disable-gems`, external process,
   static loading policy):
-  [test/cruby_only/public_api_consumption_test.rb](../test/cruby_only/public_api_consumption_test.rb).
+  [test/cruby_only/public_api_consumption_test.rb](https://github.com/ttbc-dev/ruby-mcp/blob/main/test/cruby_only/public_api_consumption_test.rb).
 - Release/evidence context and the reviewed freeze decision:
-  [ADR 0006](decisions/0006-v0x-public-consumer-api-freeze.md),
-  [m4-release-contract.md](m4-release-contract.md),
-  [results/2026-12-24-m4-b-api-freeze.md](results/2026-12-24-m4-b-api-freeze.md).
+  [ADR 0006](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/decisions/0006-v0x-public-consumer-api-freeze.md),
+  [m4-release-contract.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/m4-release-contract.md),
+  [results/2026-12-24-m4-b-api-freeze.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/results/2026-12-24-m4-b-api-freeze.md).
 - Behavior notes for each module remain in
-  [protocol-core.md](protocol-core.md),
-  [protocol-boundary.md](protocol-boundary.md),
-  [protocol-payloads.md](protocol-payloads.md),
-  [server-contract.md](server-contract.md),
-  [server-composition.md](server-composition.md),
-  [session-lifecycle.md](session-lifecycle.md),
-  [session-request-accounting.md](session-request-accounting.md) and
-  [tool-dispatch.md](tool-dispatch.md). Where an older implementation
+  [protocol-core.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/protocol-core.md),
+  [protocol-boundary.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/protocol-boundary.md),
+  [protocol-payloads.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/protocol-payloads.md),
+  [server-contract.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/server-contract.md),
+  [server-composition.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/server-composition.md),
+  [session-lifecycle.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/session-lifecycle.md),
+  [session-request-accounting.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/session-request-accounting.md) and
+  [tool-dispatch.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/tool-dispatch.md). Where an older implementation
   note describes a helper now classified internal, this reference and
   ADR 0006 govern the public contract.

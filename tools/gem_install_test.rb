@@ -133,10 +133,11 @@ module GemInstallTest
   end
 
   def main(argv)
-    opts = { gem: nil, repo: File.expand_path("..", __dir__), version: nil, ruby: nil, sdk_lib: nil, out: nil }
+    opts = { gem: nil, repo: File.expand_path("..", __dir__), version: nil, ruby: nil, sdk_lib: nil, out: nil, sha256: nil }
     value_flags = {
       "--gem" => :gem, "--repo" => :repo, "--version" => :version,
-      "--ruby" => :ruby, "--sdk-lib" => :sdk_lib, "--out" => :out
+      "--ruby" => :ruby, "--sdk-lib" => :sdk_lib, "--out" => :out,
+      "--sha256" => :sha256
     }
     i = 0
     while i < argv.length
