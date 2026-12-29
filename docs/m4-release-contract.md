@@ -275,7 +275,12 @@ artifact mismatch remain mandatory for the gate they govern.
    dependency, active Blacksmith runner at release, failed release
    dry-run/negative controls, or `release-draft` execution while the
    repository is private or before the protected `release` environment is
-   configured and verified. Post-visibility security controls (protected
+   configured and verified. The release workflow enforces this
+   technically in `release-draft` preflight (before build/promote) and
+   re-verifies before `publish-draft` executes `release_publish.rb` via
+   `tools/release_environment_gate.rb` (public repository, required
+   reviewer, no admin bypass, wait-timer 0, `main`-only branch policy);
+   failure blocks before any write authority runs. Post-visibility security controls (protected
    `release` environment before `release-draft`; GitHub private
    vulnerability reporting enablement/verification before publication,
    with the `SECURITY.md` fallback reporting route retained if GitHub
@@ -374,8 +379,9 @@ artifact mismatch remain mandatory for the gate they govern.
      workflow `release-draft` preflight enforces this technically via
      `tools/release_environment_gate.rb` (read-only), failing closed
      before build/promote/publish-draft if the repository is private or
-     the required reviewer/admin-bypass/branch-policy protections are not
-     verified.
+     the required reviewer/admin-bypass/wait-timer/branch-policy
+     protections are not verified; `publish-draft` re-verifies the same
+     gate before `release_publish.rb` creates the draft.
   3. Dispatch `release-draft` for the exact frozen version/tag/source
      commit with the exact authorization text. Its read-only
      preflight/build/verify/readiness/promote jobs stage the actual

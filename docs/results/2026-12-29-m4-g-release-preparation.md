@@ -83,8 +83,10 @@ conditions as follows:
   protection via read-only API/UI before any `release-draft` run. The
   release workflow `release-draft` preflight enforces this fail-closed
   via `tools/release_environment_gate.rb` (public repository required,
-  required reviewer, no admin bypass, custom branch policy `main` only)
-  before build/promote/publish-draft authority runs.
+  required reviewer, no admin bypass, wait-timer 0 protection rule,
+  custom branch policy `main` only) before build/promote/publish-draft
+  authority runs, and `publish-draft` re-verifies the same gate before
+  `release_publish.rb` creates the draft.
 - **GitHub private vulnerability reporting: post-public-visibility setting.**
   GitHub exposes this feature after the repository is public; the
   private-period API 404 is not a Gate 1 precondition. Immediately after

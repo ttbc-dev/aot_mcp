@@ -70,13 +70,13 @@ module ReleaseEnvironmentGate
     unless env_doc["can_admins_bypass"] == false
       fail!("environment #{env} can_admins_bypass must be false")
     end
-    unless (env_doc["wait_timer"] || 0) == 0
-      fail!("environment #{env} wait_timer must be 0")
-    end
-
     rules = env_doc["protection_rules"]
     unless rules.is_a?(Array) && !rules.empty?
       fail!("environment #{env} has no protection_rules")
+    end
+    wait_rules = rules.select { |entry| entry.is_a?(Hash) && entry["type"] == "wait_timer" }
+    if wait_rules.any? { |entry| entry["wait_timer"] != 0 }
+      fail!("environment #{env} wait_timer must be 0")
     end
     rule = rules.find { |entry| entry.is_a?(Hash) && entry["type"] == "required_reviewers" }
     fail!("environment #{env} missing required_reviewers protection rule") if rule.nil?

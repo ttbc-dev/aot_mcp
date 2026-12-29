@@ -410,14 +410,21 @@ report("workflows with tee'd required gates pin shell: bash (pipefail)",
 release_preflight_step = Array(release_jobs.dig("preflight", "steps")).find do |step|
   step.is_a?(Hash) && step["run"].to_s.include?("tools/release_environment_gate.rb")
 end
-report("release-draft preflight fails closed unless repository is public and release environment protected",
-       release_preflight_step &&
-       release_preflight_step["if"].to_s.include?("inputs.mode == 'release-draft'") &&
-       release_preflight_step.dig("env", "GH_TOKEN") == "${{ github.token }}" &&
-       release_preflight_step.dig("env", "GITHUB_REPOSITORY") == "${{ github.repository }}" &&
-       release_preflight_step["run"].to_s.include?("--environment release") &&
-       release_preflight_step["run"].to_s.include?("--branch main") &&
-       release_preflight_step["run"].to_s.include?("--reviewer shimpeiws") &&
+release_publish_gate_step = Array(release_jobs.dig("publish-draft", "steps")).find do |step|
+  step.is_a?(Hash) && step["run"].to_s.include?("tools/release_environment_gate.rb")
+end
+gate_step_ok = lambda do |step, conditional:|
+  step.is_a?(Hash) &&
+    (!conditional || step["if"].to_s.include?("inputs.mode == 'release-draft'")) &&
+    step.dig("env", "GH_TOKEN") == "${{ github.token }}" &&
+    step.dig("env", "GITHUB_REPOSITORY") == "${{ github.repository }}" &&
+    step["run"].to_s.include?("--environment release") &&
+    step["run"].to_s.include?("--branch main") &&
+    step["run"].to_s.include?("--reviewer shimpeiws")
+end
+report("release-draft preflight and publish-draft fail closed unless repository is public and release environment protected",
+       gate_step_ok.call(release_preflight_step, conditional: true) &&
+       gate_step_ok.call(release_publish_gate_step, conditional: false) &&
        release_text.include?("needs: preflight") &&
        release_text.include?("tools/release_publish.rb"))
 
@@ -445,7 +452,6 @@ Dir.mktmpdir("release-env-gate") do |dir|
   good_env = {
     "name" => "release",
     "can_admins_bypass" => false,
-    "wait_timer" => 0,
     "protection_rules" => [
       {
         "type" => "required_reviewers",
@@ -479,6 +485,20 @@ Dir.mktmpdir("release-env-gate") do |dir|
   ok, detail = gate_positive.call
   report("environment gate accepts public repo + protected release environment + main policy",
          ok, detail)
+
+  env_wait_zero = JSON.parse(JSON.generate(good_env))
+  env_wait_zero["protection_rules"] << { "type" => "wait_timer", "wait_timer" => 0 }
+  write_docs.call(env_doc: env_wait_zero)
+  out, err, st = run_gate.call
+  report("environment gate accepts wait_timer protection rule with value 0",
+         st.success? && out.include?("release-environment-gate: PASS"), (err + out).lines.first&.strip)
+
+  env_wait_nonzero = JSON.parse(JSON.generate(good_env))
+  env_wait_nonzero["protection_rules"] << { "type" => "wait_timer", "wait_timer" => 30 }
+  write_docs.call(env_doc: env_wait_nonzero)
+  _o, err, st = run_gate.call
+  report("environment gate rejects wait_timer protection rule with nonzero value",
+         !st.success? && err.include?("wait_timer"), err.lines.first&.strip)
 
   write_docs.call(repo_doc: good_repo.merge("private" => true, "visibility" => "private"))
   _o, err, st = run_gate.call

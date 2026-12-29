@@ -218,7 +218,9 @@ independent review, not assertion alone.
   workflow's `release-draft` preflight also runs
   `tools/release_environment_gate.rb` and fails closed unless the
   repository is public and the protected environment/branch policy are
-  verified, before build/promote/publish-draft authority runs.
+  verified, before build/promote/publish-draft authority runs;
+  `publish-draft` re-verifies the same gate before `release_publish.rb`
+  creates the draft.
 - [ ] Also immediately after public visibility, enable/verify GitHub
   private vulnerability reporting for the now-public repository and
   record the result; if GitHub reports the feature unavailable, record

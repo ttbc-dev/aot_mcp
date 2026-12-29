@@ -538,6 +538,16 @@ jobs:
         with:
           name: release-staging
           path: .tmp/release-staging
+      - name: Re-verify public repository and protected release environment
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ruby tools/release_environment_gate.rb \
+            --repository "$GITHUB_REPOSITORY" \
+            --environment release \
+            --branch main \
+            --reviewer shimpeiws
       - name: Verify staging and create draft release (explicit authorization only)
         env:
           RELEASE_VERSION: ${{ inputs.version }}

@@ -10,10 +10,13 @@ documented behavior. No public release has been published yet.
 Release notes: [docs/release-notes/v0.1.0.md](docs/release-notes/v0.1.0.md).
 The repository version constant `RubyMCP::VERSION` is set to `0.1.0` in
 release preparation, and asset names and `serverInfo.version` follow it.
-The exact tag, release date, candidate commit and artifact digests will
-be locked in the release manifest at candidate freeze; candidate freeze
-and publication remain pending final candidate verification, completion
-of the release controls and the separate maintainer visibility and
+Candidate freeze will record the candidate source commit/tree, version,
+proposed tag, artifact filenames and verification requirements; the
+exact release date and final publication asset SHA256 digests are fixed
+at Gate 2 from the actual `release-draft` workflow staging (dry-run or
+earlier-build artifact digests are never reused). Candidate freeze and
+publication remain pending final candidate verification, completion of
+the release controls and the separate maintainer visibility and
 publication approvals.
 
 ### Added
