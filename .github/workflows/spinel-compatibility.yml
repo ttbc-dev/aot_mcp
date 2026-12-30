@@ -187,6 +187,12 @@ jobs:
         run: echo "RUBY_34=$(which ruby)" >> "$GITHUB_ENV"
       - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
         with:
+          ruby-version: '4.1.0'
+          bundler-cache: false
+      - name: Record CRuby 4.1.0 path
+        run: echo "RUBY_41=$(which ruby)" >> "$GITHUB_ENV"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
           ruby-version: '4.0.10'
           bundler-cache: false
       - name: Record CRuby 4.0.10 path (default and build host)
@@ -198,7 +204,7 @@ jobs:
           mkdir -p "$SPINEL_COMPAT_RAW" "$SPINEL_COMPAT_EVIDENCE"
           mkdir -p "$RUNNER_TEMP/spinel-compat"
           echo "SPINEL_COMPAT_STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
-          echo "SPINEL_COMPAT_CRUBY_PATHS=3.4.13=$RUBY_34;4.0.10=$RUBY_40" >> "$GITHUB_ENV"
+          echo "SPINEL_COMPAT_CRUBY_PATHS=3.4.13=$RUBY_34;4.0.10=$RUBY_40;4.1.0=$RUBY_41" >> "$GITHUB_ENV"
       - name: Fetch resolved upstream Spinel commit
         id: fetch_upstream
         env:
@@ -243,9 +249,9 @@ jobs:
             --source-sha "$SOURCE_SHA" \
             --source-tree "$SOURCE_TREE" \
             --upstream-src "$RUNNER_TEMP/spinel-compat/src" \
-            --cruby-supported "3.4.13,4.0.10" \
+            --cruby-supported "3.4.13,4.0.10,4.1.0" \
             --cruby-build-host "4.0.10" \
-            --cruby-oracle "4.0.10 --enable-frozen-string-literal" \
+            --cruby-oracle "4.1.0 --enable-frozen-string-literal" \
             --out "$SPINEL_COMPAT_RAW/decision.json" \
             --github-output "$GITHUB_OUTPUT"
           )
@@ -309,7 +315,7 @@ jobs:
         run: |
           set +e
           status=0
-          for spec in "3.4.13=$RUBY_34" "4.0.10=$RUBY_40"; do
+          for spec in "3.4.13=$RUBY_34" "4.0.10=$RUBY_40" "4.1.0=$RUBY_41"; do
             version=${spec%%=*}
             ruby_path=${spec#*=}
             ruby tools/bounded_exec.rb --deadline 180 \
@@ -328,7 +334,7 @@ jobs:
           ruby tools/bounded_exec.rb --deadline 180 \
             --stdout "$SPINEL_COMPAT_RAW/cruby-oracle.stdout.log" \
             --stderr "$SPINEL_COMPAT_RAW/cruby-oracle.stderr.log" -- \
-            env "RUBYOPT=--enable-frozen-string-literal" "$RUBY_40" tools/product_test.rb
+            env "RUBYOPT=--enable-frozen-string-literal" "$RUBY_41" tools/product_test.rb
           exit $?
       - name: Run native product tests under selected upstream Spinel
         id: native_product
@@ -372,7 +378,7 @@ jobs:
         run: |
           set +e
           status=0
-          for spec in "3.4.13=$RUBY_34" "4.0.10=$RUBY_40"; do
+          for spec in "3.4.13=$RUBY_34" "4.0.10=$RUBY_40" "4.1.0=$RUBY_41"; do
             version=${spec%%=*}
             ruby_path=${spec#*=}
             ruby tools/bounded_exec.rb --deadline 300 \

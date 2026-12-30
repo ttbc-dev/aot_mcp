@@ -1,9 +1,9 @@
-tested packaging source commit: a93f6ea59e61bf4da52dd8f0b4a82c62317ed504
-gem: ruby-mcp-0.1.1.gem bytes=92672 sha256=6e50c390a69565c64da98f148eb3faf8d7311c76c754a84d1cc789c45a49e3de
-source_tree_sha256: 212b5d82e948bac040ebe5817fd7e40d24b22e1288c0d2ac270fc74e06aad49a
+tested packaging source commit: 071c6e223710df74975cc7bc71d6dbeb495c6764
+gem: ruby-mcp-0.1.1.gem bytes=93696 sha256=fe7fd04c712cf6c895505bd15f80c75195a32f42397278f083ec02f29d44432b
+source_tree_sha256: 6e634d05486e1f43c0a88c2934a747c375f94d29869b9778772bdd95a4bfa4ee
 allowlist_sha256: 0759e207222010a55321c6c08befe866b1b087bc930c8dc7d54a56bbc3f78d57
 allowlisted package files match manifest: PASS (32 files)
 gemspec sha256: 03232dcf64e6d59aef828b99ed48ae330077e0b9782a7a509017c45feae3fba5
 packaging/gem_files.txt sha256: 0759e207222010a55321c6c08befe866b1b087bc930c8dc7d54a56bbc3f78d57
 
-package input diff a93f6ea..working tree (allowlist files + gemspec/allowlist): (empty - PASS)
+package input diff 071c6e2..working tree (allowlist files + gemspec/allowlist): (empty - PASS)

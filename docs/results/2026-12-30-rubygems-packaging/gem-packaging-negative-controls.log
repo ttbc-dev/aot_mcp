@@ -13,6 +13,8 @@
   ok   content drift between gem and approved repository rejected
   ok   mutated license/notice rejected
   ok   manifest version/digest substitution rejected
+  ok   substituted homepage and summary rejected
+  ok   manifest artifact bytes/platform tamper rejected
   ok   dependency metadata mismatch rejected
   ok   unexpected file in built gem rejected
   ok   forbidden allowlist entry rejected
@@ -23,5 +25,7 @@
   ok   public v0.1.1 docs retain publication-pending disclaimers and reject unqualified availability claims
   ok   private reference in packaged doc rejected
   ok   dist wire driver default version follows RubyMCP::VERSION
+  ok   release contract toolchain claims match current pins
+  ok   packaging evidence matches current allowlisted inputs and check tooling
   ok   native packaging/CI path remains independent of RubyGems
 gem_packaging_test: PASS

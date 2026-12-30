@@ -337,6 +337,33 @@ Dir.mktmpdir("gem-release-test") do |tmp|
          !st.success? && err.include?("assets metadata mismatch") && !File.exist?(fake_log),
          (err + out).lines.first&.strip)
 
+  candidate_tamper = File.join(tmp, "candidate-tamper-staging")
+  FileUtils.cp_r(staging, candidate_tamper)
+  candidate_release = JSON.parse(File.read(File.join(candidate_tamper, "gem-release-manifest.json")))
+  candidate_name = candidate_release.dig("candidate_manifest", "name")
+  candidate_path = File.join(candidate_tamper, candidate_name)
+  candidate_doc = JSON.parse(File.read(candidate_path))
+  candidate_doc["artifact"]["bytes"] = candidate_doc["artifact"]["bytes"] + 1
+  File.write(candidate_path, JSON.pretty_generate(candidate_doc) + "\n")
+  candidate_sha = sha256_file(candidate_path)
+  candidate_bytes = File.size(candidate_path)
+  candidate_release["candidate_manifest"]["sha256"] = candidate_sha
+  candidate_release["candidate_manifest"]["bytes"] = candidate_bytes
+  candidate_asset = candidate_release["assets"].find { |a| a["name"] == candidate_name }
+  candidate_asset["sha256"] = candidate_sha
+  candidate_asset["bytes"] = candidate_bytes
+  File.write(File.join(candidate_tamper, "gem-release-manifest.json"),
+             JSON.pretty_generate(candidate_release) + "\n")
+  write_checksums(candidate_tamper)
+  out, err, st = run_tool(
+    "publish", "--staging", candidate_tamper, "--repo", repo,
+    "--version", fx[:version], "--tag", fx[:tag],
+    "--source-commit", fx[:commit], "--authorization", auth
+  )
+  report("publish rejects tampered candidate manifest artifact metadata with recomputed checksums",
+         !st.success? && err.include?("staged candidate manifest differs from actual staged gem"),
+         (err + out).lines.first&.strip)
+
   symlink_staging = File.join(tmp, "symlink-staging")
   FileUtils.cp_r(staging, symlink_staging)
   File.symlink(File.join(symlink_staging, "ruby-mcp-0.0.0.gem"),

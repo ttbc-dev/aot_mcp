@@ -11,6 +11,7 @@
   ok   publish rejects tampered staged gem before upload
   ok   publish rejects extra staged files outside the exact asset set
   ok   publish rejects tampered asset metadata even with recomputed SHA256SUMS
+  ok   publish rejects tampered candidate manifest artifact metadata with recomputed checksums
   ok   publish rejects non-plain/symlink staging entries
   ok   publish requires the existing tag at the exact source commit
 gem_release_test: PASS

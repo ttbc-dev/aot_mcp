@@ -257,6 +257,53 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
   report("manifest version/digest substitution rejected",
          !st.success? && err.include?("gem manifest"), err.lines.first&.strip)
 
+  metadata_rejections = [
+    ["homepage", 'spec.homepage = "https://github.com/ttbc-dev/ruby-mcp"',
+     'spec.homepage = "https://example.invalid/substituted"', "gem homepage"],
+    ["summary", 'spec.summary = "Independent MCP 2025-11-25 stdio tools server library for Ruby"',
+     'spec.summary = "Substituted summary"', "gem summary"]
+  ]
+  metadata_ok = true
+  metadata_rejections.each do |name, from, to, needle_text|
+    meta_dir = clone_dir(repo, File.join(tmp, "meta-#{name}-repo"))
+    gemspec_path = File.join(meta_dir, "ruby-mcp.gemspec")
+    text = File.read(gemspec_path)
+    metadata_ok &&= text.include?(from)
+    File.write(gemspec_path, text.sub(from, to))
+    meta_gem = File.join(tmp, "meta-#{name}.gem")
+    _o, _berr, bst = run_gem_build(meta_dir, meta_gem)
+    if bst.success? && File.file?(meta_gem)
+      _o, verr, vst = run_tool("verify", meta_gem, "--repo", repo, "--version", fx[:version])
+      metadata_ok &&= !vst.success? && verr.include?(needle_text)
+    else
+      metadata_ok = false
+    end
+  end
+  report("substituted homepage and summary rejected", metadata_ok)
+
+  platform_manifest = File.join(tmp, "platform-manifest.json")
+  platform_doc = JSON.parse(File.read(manifest_path))
+  platform_doc["artifact"]["platform"] = "java"
+  File.write(platform_manifest, JSON.pretty_generate(platform_doc) + "\n")
+  _o, platform_err, platform_st = run_tool(
+    "verify", gem_path, "--repo", repo, "--version", fx[:version],
+    "--manifest", platform_manifest
+  )
+  platform_rejected = !platform_st.success? && platform_err.include?("gem manifest platform")
+
+  bytes_manifest = File.join(tmp, "bytes-manifest.json")
+  bytes_doc = JSON.parse(File.read(manifest_path))
+  bytes_doc["artifact"]["bytes"] = bytes_doc["artifact"]["bytes"] + 1
+  File.write(bytes_manifest, JSON.pretty_generate(bytes_doc) + "\n")
+  _o, bytes_err, bytes_st = run_tool(
+    "verify", gem_path, "--repo", repo, "--version", fx[:version],
+    "--manifest", bytes_manifest
+  )
+  bytes_rejected = !bytes_st.success? && bytes_err.include?("gem manifest artifact metadata differs")
+  report("manifest artifact bytes/platform tamper rejected",
+         platform_rejected && bytes_rejected,
+         "platform=#{platform_err.lines.first&.strip} bytes=#{bytes_err.lines.first&.strip}")
+
   # Dependency metadata mismatch: externally built gem with a runtime dep.
   dep_dir = clone_dir(repo, File.join(tmp, "dep-repo"))
   gemspec = File.read(File.join(dep_dir, "ruby-mcp.gemspec"))
@@ -393,6 +440,130 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
   report("dist wire driver default version follows RubyMCP::VERSION",
          File.read(File.join(ROOT, "tools", "dist_wire_driver.rb")).include?('require_relative "../lib/ruby_mcp/version"') &&
          File.read(File.join(ROOT, "tools", "dist_wire_driver.rb")).include?("version: RubyMCP::VERSION"))
+
+  pins_doc = JSON.parse(File.read(File.join(ROOT, "docs/pins/toolchain.json")))
+  pin_patches = pins_doc.dig("cruby", "supported_series").map { |entry| entry["latest_patch"] }
+  pin_dev = pins_doc.dig("cruby", "development", "version")
+  pin_oracle = pins_doc.dig("cruby", "semantic_oracle", "version")
+  contract_text = File.read(File.join(ROOT, "docs/m4-release-contract.md"))
+  checklist_text = File.read(File.join(ROOT, "docs/m4-release-checklist.md"))
+  pin_values = ([pin_dev] + pin_patches + [pin_oracle]).uniq
+  contract_ok = [contract_text, checklist_text].all? do |text|
+    pin_values.all? { |value| text.include?(value) }
+  end
+  stale_contract_markers = [
+    "CRuby 4.0.10 development pin",
+    "separate 4.0.10 frozen-string-literal oracle",
+    "CRuby 3.4.x and 4.0.x (exact tested"
+  ]
+  report("release contract toolchain claims match current pins",
+         contract_ok && stale_contract_markers.none? { |marker| contract_text.include?(marker) },
+         "pins=#{pin_values.inspect}")
+
+  evidence_root = File.join(ROOT, "docs/results/2026-12-30-rubygems-packaging")
+  evidence_manifest_path = File.join(evidence_root, "gem-manifest.json")
+  evidence_manifest = JSON.parse(File.read(evidence_manifest_path))
+  expected_allowlist = File.readlines(File.join(ROOT, "packaging/gem_files.txt"), chomp: true)
+                          .map(&:strip).reject(&:empty?)
+  manifest_file_map = evidence_manifest["files"].to_h { |entry| [entry["path"], entry] }
+  files_ok = evidence_manifest["files"].map { |entry| entry["path"] }.sort == expected_allowlist.sort &&
+             expected_allowlist.all? do |rel|
+               entry = manifest_file_map[rel]
+               entry && entry["sha256"] == Digest::SHA256.file(File.join(ROOT, rel)).hexdigest &&
+                 entry["bytes"] == File.size(File.join(ROOT, rel))
+             end
+  expected_pins = {
+    "spinel_ref" => pins_doc.dig("spinel", "ref").to_s,
+    "spinel_commit" => pins_doc.dig("spinel", "commit").to_s,
+    "cruby_development" => pin_dev,
+    "cruby_minimum_series" => pin_patches.min_by { |v| v.split(".").map(&:to_i) },
+    "protocol_revision" => pins_doc["protocol_revision"].to_s
+  }
+  binding_text = File.read(File.join(evidence_root, "candidate-source-binding.txt"))
+  source_commit = evidence_manifest.dig("source", "git_commit").to_s
+  allowlist_sha = Digest::SHA256.file(File.join(ROOT, "packaging/gem_files.txt")).hexdigest
+  gemspec_sha = Digest::SHA256.file(File.join(ROOT, "ruby-mcp.gemspec")).hexdigest
+  binding_ok = source_commit.match?(/\A[0-9a-f]{40}\z/) &&
+               evidence_manifest.dig("source", "allowlist_sha256") == allowlist_sha &&
+               binding_text.include?("tested packaging source commit: #{source_commit}") &&
+               binding_text.include?("source_tree_sha256: #{evidence_manifest.dig('source', 'source_tree_sha256')}") &&
+               binding_text.include?("allowlist_sha256: #{allowlist_sha}") &&
+               binding_text.include?("gemspec sha256: #{gemspec_sha}") &&
+               binding_text.include?("package input diff #{source_commit[0, 7]}..working tree (allowlist files + gemspec/allowlist): (empty - PASS)") &&
+               binding_text.include?("allowlisted package files match manifest: PASS (#{expected_allowlist.size} files)")
+  check_logs_ok = pin_patches.all? do |version|
+    path = File.join(evidence_root, "check-cruby-#{version}.txt")
+    text = File.file?(path) ? File.read(path) : ""
+    text.include?("check: all green") &&
+      text.include?("PASS self-test tools/spinel_compat.rb --self-test") &&
+      text.include?("PASS self-test test/cruby_only/spinel_compat_test.rb") &&
+      text.include?("PASS spinel_pin.sh --bin == $HOME/.local/spinel-<ref>/bin/spinel") &&
+      text.include?("PASS runtime is a supported CRuby series (3.4.x / 4.0.x / 4.1.x) — #{version}") &&
+      !text.include?(Dir.home) && !text.match?(%r{/Users/})
+  end
+  release_manifest_path = File.join(evidence_root, "gem-release-manifest.json")
+  release_manifest = JSON.parse(File.read(release_manifest_path))
+  gem_sha = evidence_manifest.dig("artifact", "sha256")
+  gem_bytes = evidence_manifest.dig("artifact", "bytes")
+  formatted_bytes = gem_bytes.to_s.reverse.scan(/\d{1,3}/).join(",").reverse
+  results_doc = File.read(File.join(ROOT, "docs/results/2026-12-30-rubygems-packaging.md"))
+  approval_doc = File.read(File.join(ROOT, "docs/results/2026-12-30-v0.1.1-rubygems-approval-package.md"))
+  docs_ok = [results_doc, approval_doc].all? do |text|
+    text.include?(source_commit) && text.include?(gem_sha) && text.include?("#{formatted_bytes} bytes")
+  end
+  install_reports = release_manifest["install_reports"]
+  reports_ok = install_reports.is_a?(Array) && install_reports.size == pin_patches.size &&
+               install_reports.all? do |entry|
+                 report_path = File.join(evidence_root, "install-report-cruby-#{entry['ruby_version']}.json")
+                 if File.file?(report_path) && entry["sha256"] == Digest::SHA256.file(report_path).hexdigest &&
+                    entry["bytes"] == File.size(report_path)
+                   doc = JSON.parse(File.read(report_path))
+                   doc.dig("details", "gem", "sha256") == gem_sha &&
+                     doc.dig("details", "gem", "bytes") == gem_bytes &&
+                     doc.dig("checks", "real_sdk_client") == "PASS" && doc["verdict"] == "PASS"
+                 else
+                   false
+                 end
+               end
+  install_logs_ok = pin_patches.all? do |version|
+    log_path = File.join(evidence_root, "install-cruby-#{version}.log")
+    text = File.file?(log_path) ? File.read(log_path) : ""
+    text.include?("PASS    real_sdk_client") &&
+      text.include?("gem-install-test: PASS (14 checks; ruby #{version})") &&
+      text.scan(/[0-9a-f]{64}/).empty?
+  end
+  release_ok = release_manifest.dig("pins") == expected_pins &&
+               release_manifest.dig("source_git_commit") == source_commit &&
+               release_manifest.dig("gem", "sha256") == gem_sha &&
+               release_manifest.dig("gem", "bytes") == gem_bytes &&
+               release_manifest.dig("candidate_manifest", "sha256") == Digest::SHA256.file(evidence_manifest_path).hexdigest &&
+               release_manifest.dig("candidate_manifest", "bytes") == File.size(evidence_manifest_path) &&
+               release_manifest["required_ruby_series"] ==
+                 pins_doc.dig("cruby", "supported_series").map { |entry| entry["series"] }.sort
+  checksum_map = File.readlines(File.join(evidence_root, "gem-staging-SHA256SUMS.txt"), chomp: true)
+                     .map(&:strip).reject(&:empty?)
+                     .to_h { |line| sha, name = line.split("  ", 2); [name, sha] }
+  asset_map = Array(release_manifest["assets"]).to_h { |asset| [asset["name"], asset] }
+  staging_ok = checksum_map["gem-release-manifest.json"] == Digest::SHA256.file(release_manifest_path).hexdigest &&
+               checksum_map["gem-candidate-manifest.json"] == Digest::SHA256.file(evidence_manifest_path).hexdigest &&
+               checksum_map["ruby-mcp-0.1.1.gem"] == gem_sha &&
+               asset_map.dig("gem-candidate-manifest.json", "sha256") == Digest::SHA256.file(evidence_manifest_path).hexdigest &&
+               asset_map.dig("gem-candidate-manifest.json", "bytes") == File.size(evidence_manifest_path) &&
+               asset_map.dig("ruby-mcp-0.1.1.gem", "sha256") == gem_sha &&
+               asset_map.dig("ruby-mcp-0.1.1.gem", "bytes") == gem_bytes &&
+               install_reports.all? do |entry|
+                 path = File.join(evidence_root, "install-report-cruby-#{entry['ruby_version']}.json")
+                 checksum_map[entry["name"]] == entry["sha256"] &&
+                   asset_map.dig(entry["name"], "sha256") == entry["sha256"] &&
+                   asset_map.dig(entry["name"], "bytes") == File.size(path)
+               end
+  report("packaging evidence matches current allowlisted inputs and check tooling",
+         files_ok && evidence_manifest["pins"] == expected_pins &&
+         binding_ok && check_logs_ok && release_ok && docs_ok &&
+         reports_ok && install_logs_ok && staging_ok,
+         "files=#{files_ok} pins=#{evidence_manifest['pins'] == expected_pins} binding=#{binding_ok} " \
+         "check_logs=#{check_logs_ok} release=#{release_ok} docs=#{docs_ok} reports=#{reports_ok} " \
+         "install_logs=#{install_logs_ok} staging=#{staging_ok}")
 
   # Native path independence: packaging/native tooling must not require
   # RubyGems or an installed ruby-mcp gem.

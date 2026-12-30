@@ -18,8 +18,8 @@ independent review, not assertion alone.
   approval gates reviewed and committed ([contract](m4-release-contract.md)).
 - [ ] **#68 M4-B** — public consumer API frozen; public vs internal/
   experimental surface documented in ADR/reference; authored API/
-  compatibility tests pass on CRuby 3.4.13, CRuby 4.0.10 and pinned
-  Spinel native binaries; no hidden dependency/dynamic loading; changed
+  compatibility tests pass on CRuby 3.4.13, CRuby 4.0.10, CRuby 4.1.0 and
+  pinned Spinel native binaries; no hidden dependency/dynamic loading; changed
   product source has new candidate evidence.
 - [ ] **#69 M4-C** — maintainer license/copyright decisions recorded;
   `LICENSE-MIT` and `LICENSE-APACHE` added for MIT OR Apache-2.0 (TTBC)
@@ -178,8 +178,9 @@ independent review, not assertion alone.
   rebuild, re-freeze and reapproval.
 - [ ] Rebuild/reverify from frozen inputs after any source/packaging/
   license/docs/CI change; do not reuse stale M3 candidate hashes.
-- [ ] Run required CRuby 3.4.13 and 4.0.10 checks (+ separate 4.0.10
-  frozen-string-literal oracle), native product tests at pinned Spinel,
+- [ ] Run required CRuby 3.4.13, 4.0.10 and 4.1.0 checks (+ separate 4.1.0
+  frozen-string-literal oracle; Spinel compiler build host remains 4.0.10; the
+  earlier 4.0.10 oracle comparison is retained), native product tests at pinned Spinel,
   both native package targets (macOS 15 arm64 + Linux x86-64), real
   clients, clean-runtime/dependency allowlist, embedded license/notice
   inventory, measurements and evidence-bound release verification.
@@ -288,7 +289,8 @@ independent review, not assertion alone.
 ## E. v0.1.1 RubyGems packaging and dual-channel publication (issue #104)
 
 Status: packaging implementation/verification prepared; **publication is
-BLOCKED pending the common candidate with #103, the explicit maintainer
+BLOCKED pending the final v0.1.1 candidate freeze/staging (the #103 Ruby
+4.1 integration is merged on this branch), the explicit maintainer
 approval package and channel authorization.** The frozen v0.1.0 release
 assets/tags are unchanged. The earlier v0.1.0 RubyGems exclusion remains
 historical; this section is the v0.1.1 amendment.
@@ -310,7 +312,7 @@ historical; this section is the v0.1.1 amendment.
   stdlib `json` default gem review) and public surface; negative controls
   (unexpected files, forbidden allowlist entries, version/dependency/
   digest/content tamper, manifest substitution, missing/failed install
-  reports) pass on both supported CRuby series.
+  reports) pass on all supported CRuby series (3.4, 4.0, 4.1).
 - [ ] Dual-channel staging (`release.yml` native artifacts + `rubygems.yml`
   gem artifact) verifies exact bytes/SHA256SUMS and records source/tag/
   version, artifact IDs and digests before any upload; no rebuild or

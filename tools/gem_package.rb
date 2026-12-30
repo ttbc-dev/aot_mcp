@@ -63,6 +63,8 @@ module GemPackage
     "allowed_push_host" => "https://rubygems.org"
   }.freeze
   REQUIRED_LICENSES = %w[MIT Apache-2.0].freeze
+  REQUIRED_HOMEPAGE = "https://github.com/ttbc-dev/ruby-mcp"
+  REQUIRED_SUMMARY = "Independent MCP 2025-11-25 stdio tools server library for Ruby"
   REQUIRED_RUBY = ">= 3.4"
   SHA256_PATTERN = /\A[0-9a-f]{64}\z/
   COMMIT_PATTERN = /\A[0-9a-f]{40}\z/
@@ -163,6 +165,8 @@ module GemPackage
     end
     fail!("licenses #{spec.licenses.inspect} != #{REQUIRED_LICENSES.inspect}") unless spec.licenses.sort == REQUIRED_LICENSES.sort
     fail!("authors #{spec.authors.inspect} != [\"TTBC\"]") unless spec.authors == ["TTBC"]
+    fail!("gem homepage #{spec.homepage.inspect} != #{REQUIRED_HOMEPAGE.inspect}") unless spec.homepage == REQUIRED_HOMEPAGE
+    fail!("gem summary #{spec.summary.inspect} != #{REQUIRED_SUMMARY.inspect}") unless spec.summary == REQUIRED_SUMMARY
     metadata = spec.metadata || {}
     metadata_expected.each do |key, want|
       fail!("metadata[#{key.inspect}] #{metadata[key].inspect} != #{want.inspect}") unless metadata[key] == want
@@ -388,6 +392,8 @@ module GemPackage
     fail!("gem manifest version #{artifact['version'].inspect} != #{expected_version.inspect}") unless artifact["version"] == expected_version
     filename = expected_filename(expected_version)
     fail!("gem manifest filename #{artifact['filename'].inspect} != #{filename.inspect}") unless artifact["filename"] == filename
+    fail!("gem manifest platform #{artifact['platform'].inspect} != \"ruby\"") unless artifact["platform"] == "ruby"
+    fail!("gem manifest bytes malformed") unless artifact["bytes"].is_a?(Integer) && artifact["bytes"].positive?
     fail!("gem manifest sha256 malformed") unless sha256?(artifact["sha256"])
     if expected_sha256 && !expected_sha256.empty?
       unless sha256?(expected_sha256) && artifact["sha256"] == expected_sha256
@@ -549,6 +555,9 @@ module GemPackage
         end
       end
       if manifest_doc
+        unless manifest_doc["artifact"] == info["artifact"]
+          fail!("gem manifest artifact metadata differs from actual gem")
+        end
         expected_files = manifest_doc["files"]
         unless expected_files == info["files"]
           fail!("gem manifest file digests differ from actual gem contents")

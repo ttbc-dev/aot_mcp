@@ -191,6 +191,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   end
   ruby34 = fake_ruby.call("3.4.13")
   ruby40 = fake_ruby.call("4.0.10")
+  ruby41 = fake_ruby.call("4.1.0")
   pins = read_json(PINS)
   pins_commit = pins.dig("spinel", "commit")
 
@@ -457,9 +458,9 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
     "--upstream-sha", up_sha, "--upstream-tag", "v2026.12.01",
     "--upstream-ref", "refs/tags/v2026.12.01", "--upstream-repo", up_bare,
     "--source-ref", "main", "--source-sha", source_sha, "--source-tree", source_tree,
-    "--upstream-src", up_src, "--cruby-supported", "3.4.13,4.0.10",
+    "--upstream-src", up_src, "--cruby-supported", "3.4.13,4.0.10,4.1.0",
     "--cruby-build-host", "4.0.10",
-    "--cruby-oracle", "4.0.10 --enable-frozen-string-literal"
+    "--cruby-oracle", "4.1.0 --enable-frozen-string-literal"
   ]
   empty_ledger = File.join(tmp, "empty-ledger.json")
   dec_linux_out = File.join(tmp, "decide-linux.json")
@@ -481,7 +482,9 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
          dec_linux["max_age_days"] == 30 &&
          dec_linux.dig("tuple", "compiler_deps") == { "prism" => "1.9.0", "rbs" => "4.0.1" } &&
          dec_linux.dig("tuple", "platform") == "linux-x86_64" &&
-         dec_linux.dig("tuple", "cruby_supported") == %w[3.4.13 4.0.10] &&
+         dec_linux.dig("tuple", "cruby_supported") == %w[3.4.13 4.0.10 4.1.0] &&
+         dec_linux.dig("tuple", "cruby_build_host") == "4.0.10" &&
+         dec_linux.dig("tuple", "cruby_oracle").start_with?("4.1.0 ") &&
          dec_linux["tuple_sha256"].to_s.match?(/\A[0-9a-f]{64}\z/) &&
          dec_gh["status"] == "VERIFY" && dec_gh["skip"] == "false" &&
          dec_gh["stale"] == "true" && dec_gh["tuple_sha256"] == dec_linux["tuple_sha256"] &&
@@ -563,7 +566,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   puts "== record =="
   record_env = lambda do |overrides = {}|
     base = {
-      "RUBY_34" => nil, "RUBY_40" => nil,
+      "RUBY_34" => nil, "RUBY_40" => nil, "RUBY_41" => nil,
       "SPINEL_COMPAT_TRACK" => "stable",
       "SPINEL_COMPAT_UPSTREAM_REPO" => up_bare,
       "SPINEL_COMPAT_UPSTREAM_SHA" => up_sha,
@@ -577,7 +580,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
       "SPINEL_COMPAT_RUNNER_LABEL" => "ubuntu-24.04",
       "SPINEL_COMPAT_SYSTEM" => "Linux",
       "SPINEL_COMPAT_MACHINE" => "x86_64",
-      "SPINEL_COMPAT_CRUBY_PATHS" => "3.4.13=#{ruby34};4.0.10=#{ruby40}",
+      "SPINEL_COMPAT_CRUBY_PATHS" => "3.4.13=#{ruby34};4.0.10=#{ruby40};4.1.0=#{ruby41}",
       "SPINEL_COMPAT_STARTED_AT" => "2026-12-30T00:00:00Z",
       "SPINEL_COMPAT_RUN_URL" => "https://github.com/ttbc-dev/ruby-mcp/actions/runs/100",
       "SPINEL_COMPAT_DECISION" => nil
@@ -632,9 +635,10 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
          obs_l["tuple_sha256"] == dec_linux["tuple_sha256"] &&
          obs_l.dig("known_good_pin_comparison", "pinned_commit") == pins_commit &&
          obs_l.dig("known_good_pin_comparison", "same_as_pin") == false &&
-         obs_l.dig("cruby", "pinned_supported") == %w[3.4.13 4.0.10] &&
+         obs_l.dig("cruby", "pinned_supported") == %w[3.4.13 4.0.10 4.1.0] &&
+         obs_l.dig("cruby", "provided_versions") == %w[3.4.13 4.0.10 4.1.0] &&
          obs_l.dig("cruby", "build_host_version") == "4.0.10" &&
-         obs_l.dig("cruby", "oracle").include?("frozen-string-literal") &&
+         obs_l.dig("cruby", "oracle") == "4.1.0 --enable-frozen-string-literal" &&
          obs_l.dig("compiler", "version_output") == "spinel unreleased (22e95820) [fake cc]" &&
          ALL_CHECKS.all? { |c| obs_l.dig("checks", c, "status") == "PASS" } &&
          obs_l.dig("timestamps", "started_at") == "2026-12-30T00:00:00Z" &&
@@ -811,6 +815,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   report("record fails closed when a pinned supported CRuby is missing from the probe",
          !st_case.success? && obs.dig("checks", "cruby_matrix", "status") == "FAIL" &&
          obs.dig("checks", "cruby_matrix", "detail").to_s.include?("4.0.10") &&
+         obs.dig("checks", "cruby_matrix", "detail").to_s.include?("4.1.0") &&
          obs["classification"] == "ruby_mcp_or_tooling",
          "status=#{obs['status'].inspect} detail=#{obs.dig('checks', 'cruby_matrix', 'detail').inspect}")
 
@@ -842,7 +847,9 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
          last["evidence_artifact"] == "spinel-compat-evidence-100" &&
          last["targets"] == %w[darwin-arm64 linux-x86_64] &&
          last.dig("compiler_deps", "prism") == "1.9.0" &&
-         last["cruby_supported"] == %w[3.4.13 4.0.10] &&
+         last["cruby_supported"] == %w[3.4.13 4.0.10 4.1.0] &&
+         last["cruby_build_host"] == "4.0.10" &&
+         last["cruby_oracle"] == "4.1.0 --enable-frozen-string-literal" &&
          last["tuple_sha256_by_target"].keys.sort == %w[darwin-arm64 linux-x86_64] &&
          ledger_doc["evidence"].size == 2 &&
          ledger_doc["evidence"].values.all? { |e| e["status"] == "PASS" && e["track"] == "stable" } &&
@@ -1623,6 +1630,21 @@ report("probe records classified sanitized evidence even on failure",
        record_env.values.any? { |v| v.to_s.include?("steps.decide.outcome") } &&
        record_env.values.any? { |v| v.to_s.include?("steps.build_compile.outcome") },
        "if=#{record_step['if'].inspect}")
+
+report("workflow provisions and probes every pinned supported CRuby patch with the pinned build host/oracle",
+       workflow_text.include?("ruby-version: '3.4.13'") &&
+       workflow_text.include?("ruby-version: '4.0.10'") &&
+       workflow_text.include?("ruby-version: '4.1.0'") &&
+       workflow_text.include?("RUBY_34=$(which ruby)") &&
+       workflow_text.include?("RUBY_40=$(which ruby)") &&
+       workflow_text.include?("RUBY_41=$(which ruby)") &&
+       workflow_text.include?("SPINEL_COMPAT_CRUBY_PATHS=3.4.13=$RUBY_34;4.0.10=$RUBY_40;4.1.0=$RUBY_41") &&
+       workflow_text.include?("--cruby-supported \"3.4.13,4.0.10,4.1.0\"") &&
+       workflow_text.include?("--cruby-build-host \"4.0.10\"") &&
+       workflow_text.include?("--cruby-oracle \"4.1.0 --enable-frozen-string-literal\"") &&
+       workflow_text.include?("for spec in \"3.4.13=$RUBY_34\" \"4.0.10=$RUBY_40\" \"4.1.0=$RUBY_41\"; do") &&
+       workflow_text.include?("env \"RUBYOPT=--enable-frozen-string-literal\" \"$RUBY_41\" tools/product_test.rb"),
+       "missing pinned CRuby matrix provisioning/decide/oracle arguments")
 
 report("advisory lane never edits pins, mandatory gates or publishes artifacts",
        workflow_text.lines.none? do |line|

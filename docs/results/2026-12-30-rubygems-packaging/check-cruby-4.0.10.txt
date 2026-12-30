@@ -94,6 +94,7 @@ PASS syntax test/cruby_only/public_api_consumption_test.rb
 PASS syntax test/cruby_only/public_surface_audit_test.rb
 PASS syntax test/cruby_only/release_automation_test.rb
 PASS syntax test/cruby_only/sdk_client_smoke.rb
+PASS syntax test/cruby_only/spinel_compat_test.rb
 PASS syntax test/cruby_only/stdio_server_driver.rb
 PASS syntax test/cruby_only/stdio_transport_driver.rb
 PASS syntax test/cruby_only/stdio_wire_driver.rb
@@ -155,6 +156,7 @@ PASS syntax tools/release_build.rb
 PASS syntax tools/release_environment_gate.rb
 PASS syntax tools/release_promote.rb
 PASS syntax tools/release_publish.rb
+PASS syntax tools/spinel_compat.rb
 PASS syntax tools/test_discovery.rb
 PASS syntax tools/verify_session.rb
 PASS syntax tools/wire_parity_gate.rb
@@ -177,7 +179,7 @@ PASS shell syntax tools/slice_dist_name.sh
 PASS shell syntax tools/slice_dist_verify.sh
 PASS shell syntax tools/spinel_pin.sh
 PASS python syntax tools/measure.py
-PASS runtime is a supported CRuby series (3.4.x / 4.0.x) — 4.0.10
+PASS runtime is a supported CRuby series (3.4.x / 4.0.x / 4.1.x) — 4.0.10
 PASS smoke_test
 PASS probe exceptions
 PASS probe json
@@ -187,7 +189,7 @@ PASS probe registration
 PASS probe streams
     platform: arm64-darwin25
     ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
-    product tests (cruby): 21 entries discovered (15 cruby_only excluded)
+    product tests (cruby): 21 entries discovered (16 cruby_only excluded)
     test/api/public_api_test.rb: PASS (log .tmp/product-test/api/public_api_test.cruby.log)
     test/api/quickstart_example_test.rb: PASS (log .tmp/product-test/api/quickstart_example_test.cruby.log)
     test/dispatch/tool_dispatch_test.rb: PASS (log .tmp/product-test/dispatch/tool_dispatch_test.cruby.log)
@@ -250,6 +252,8 @@ PASS self-test test/cruby_only/docs_commands_test.rb
 PASS self-test test/cruby_only/release_automation_test.rb
 PASS self-test test/cruby_only/gem_packaging_test.rb
 PASS self-test test/cruby_only/gem_release_test.rb
+PASS self-test tools/spinel_compat.rb --self-test
+PASS self-test test/cruby_only/spinel_compat_test.rb
 PASS public API CRuby consumption (--disable-gems)
 PASS doc links
 

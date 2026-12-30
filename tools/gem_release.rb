@@ -168,8 +168,8 @@ module GemRelease
     )
     info = GemPackage.verify_gem(gem_path, repo: repo, expected_version: version)
     gem_sha = info.dig("artifact", "sha256")
-    unless manifest.dig("artifact", "sha256") == gem_sha &&
-           manifest.dig("artifact", "bytes") == info.dig("artifact", "bytes") &&
+    unless manifest["artifact"] == info["artifact"] &&
+           manifest.dig("artifact", "sha256") == gem_sha &&
            manifest.dig("artifact", "filename") == expected_name &&
            manifest["files"] == info["files"] &&
            manifest["gemspec"] == info["gemspec"] &&
@@ -373,7 +373,8 @@ module GemRelease
       candidate_path, repo: repo, expected_version: version,
       expected_source_commit: source_commit, expected_sha256: gem["sha256"]
     )
-    unless candidate_doc["files"] == info["files"] &&
+    unless candidate_doc["artifact"] == info["artifact"] &&
+           candidate_doc["files"] == info["files"] &&
            candidate_doc["gemspec"] == info["gemspec"] &&
            candidate_doc["public_surface"] == info["public_surface"]
       fail!("staged candidate manifest differs from actual staged gem")
