@@ -345,6 +345,7 @@ scaffold_text = workflow_texts["scaffold.yml"]
 report("scaffold runs required gem packaging/install checks and negative controls",
        scaffold_text.include?("tools/gem_package.rb build") &&
        scaffold_text.include?("tools/gem_install_test.rb") &&
+       scaffold_text.include?("--allow-incomplete") &&
        scaffold_text.include?("test/cruby_only/gem_packaging_test.rb") &&
        scaffold_text.include?("test/cruby_only/gem_release_test.rb"))
 
@@ -491,6 +492,11 @@ report("RubyGems publication is gated by exact authorization, staging evidence a
        rubygems_text.include?("tools/gem_install_test.rb") &&
        rubygems_text.include?("test/cruby_only/gem_packaging_test.rb") &&
        rubygems_text.include?("test/cruby_only/gem_release_test.rb"))
+
+report("RubyGems workflow installs pinned SDK harness dependency for all target rubies and passes sdk-lib",
+       rubygems_text.include?(%q{env -u GEM_HOME -u GEM_PATH PATH="$(dirname "$ruby"):$PATH" gem install "$(./tools/sdk_pin.sh --gem-name)" -v "$(./tools/sdk_pin.sh --gem-version)" --no-document}) &&
+       rubygems_text.include?(%q{for ruby in "$RUBY_34" "$RUBY_41" "$RUBY_40"; do}) &&
+       rubygems_text.scan(%q{--sdk-lib "$HOME/.local/src/ruby-sdk/lib"}).size == 3)
 
 # ---------------------------------------------------------------------
 # 1b. Release environment gate negative/positive controls

@@ -5,6 +5,7 @@
   ok   execute pushes exact staged gem path to RubyGems.org and never echoes token
   ok   failed upload surfaces failure with token redacted and preserves staged bytes
   ok   stage rejects missing supported Ruby series report
+  ok   stage rejects path-traversal install report ruby_version with clean validation error
   ok   stage rejects failed install/wire verification report
   ok   stage rejects install report without pinned real SDK client PASS
   ok   stage rejects install report bound to different gem digest

@@ -133,7 +133,7 @@ module GemInstallTest
   end
 
   def main(argv)
-    opts = { gem: nil, repo: File.expand_path("..", __dir__), version: nil, ruby: nil, sdk_lib: nil, out: nil, sha256: nil }
+    opts = { gem: nil, repo: File.expand_path("..", __dir__), version: nil, ruby: nil, sdk_lib: nil, out: nil, sha256: nil, allow_incomplete: false }
     value_flags = {
       "--gem" => :gem, "--repo" => :repo, "--version" => :version,
       "--ruby" => :ruby, "--sdk-lib" => :sdk_lib, "--out" => :out,
@@ -142,7 +142,10 @@ module GemInstallTest
     i = 0
     while i < argv.length
       arg = argv[i]
-      if value_flags.key?(arg)
+      if arg == "--allow-incomplete"
+        opts[:allow_incomplete] = true
+        i += 1
+      elsif value_flags.key?(arg)
         value = argv[i + 1]
         fail!("#{arg} requires a value") if value.nil? || value.empty? || value.start_with?("--")
         opts[value_flags[arg]] = value
@@ -308,8 +311,16 @@ module GemInstallTest
       # 5. Optional pinned real SDK client smoke against the same gem server.
       sdk_lib = opts[:sdk_lib] && File.expand_path(opts[:sdk_lib])
       if sdk_lib && File.directory?(sdk_lib)
+        host_gem_path = run_bounded(
+          base_env.merge("GEM_HOME" => nil, "GEM_PATH" => nil),
+          [ruby_bin, "-e", 'print Gem.path.join(File::PATH_SEPARATOR)'],
+          chdir: work, deadline: 30
+        )[0].strip
+        sdk_gem_path = ([gem_home] + host_gem_path.split(File::PATH_SEPARATOR))
+                       .reject(&:empty?).uniq.join(File::PATH_SEPARATOR)
+        sdk_env = base_env.merge("GEM_PATH" => sdk_gem_path)
         sdk_out, sdk_err, sdk_st, sdk_to = run_bounded(
-          base_env,
+          sdk_env,
           [ruby_bin, "-I", sdk_lib, File.join(repo, "test", "cruby_only", "sdk_client_smoke.rb"),
            "--runtime", "cruby", "--server", server_path, "--server-version", version],
           chdir: work, deadline: 60
@@ -407,7 +418,9 @@ module GemInstallTest
     report_doc = build_report(details, checks, ruby_bin)
     write_report(opts[:out], report_doc)
     print_summary(checks, failures, details.dig("ruby", "version"))
-    failures.empty? ? 0 : 1
+    return 1 unless failures.empty?
+    return 0 if checks.values.all? { |v| v == "PASS" }
+    opts[:allow_incomplete] ? 0 : 1
   rescue Error => e
     warn "gem-install-test: FAIL - #{e.message}"
     1
@@ -418,6 +431,13 @@ module GemInstallTest
   end
 
   def build_report(details, checks, ruby_bin)
+    verdict = if checks.values.all? { |v| v == "PASS" }
+                "PASS"
+              elsif checks.values.any? { |v| v == "FAIL" }
+                "FAIL"
+              else
+                "INCOMPLETE"
+              end
     {
       "schema" => SCHEMA,
       "kind" => "verification",
@@ -425,7 +445,7 @@ module GemInstallTest
       "ruby_bin_kind" => File.basename(ruby_bin),
       "details" => details,
       "checks" => checks,
-      "verdict" => checks.values.all? { |v| ["PASS", "NOT RUN"].include?(v) } ? "PASS" : "FAIL"
+      "verdict" => verdict
     }
   end
 
@@ -443,8 +463,13 @@ module GemInstallTest
   def print_summary(checks, failures, ruby_version)
     checks.each { |name, status| puts format("%-7s %s", status, name) }
     failures.each { |failure| warn "gem-install-test: FAIL - #{failure}" }
-    if failures.empty?
+    if failures.empty? && checks.values.all? { |v| v == "PASS" }
       puts "gem-install-test: PASS (#{checks.size} checks; ruby #{ruby_version})"
+    elsif failures.empty?
+      not_run = checks.select { |_name, status| status == "NOT RUN" }.keys
+      passed = checks.values.count("PASS")
+      puts "gem-install-test: INCOMPLETE (#{passed}/#{checks.size} checks PASS; " \
+           "NOT RUN: #{not_run.join(', ')}; ruby #{ruby_version})"
     else
       puts "gem-install-test: FAIL (#{failures.size} failure(s); ruby #{ruby_version})"
     end

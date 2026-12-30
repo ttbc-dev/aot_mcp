@@ -400,8 +400,14 @@ module GemPackage
         fail!("gem manifest sha256 #{artifact['sha256']} != expected #{expected_sha256}")
       end
     end
+    unless expected_source_commit.is_a?(String) && expected_source_commit.match?(COMMIT_PATTERN)
+      fail!("expected source commit #{expected_source_commit.inspect} is not a full 40-hex commit")
+    end
     source = manifest["source"]
     fail!("gem manifest source block malformed") unless source.is_a?(Hash)
+    unless source["git_commit"].is_a?(String) && source["git_commit"].match?(COMMIT_PATTERN)
+      fail!("gem manifest source git_commit #{source['git_commit'].inspect} is missing or not a full 40-hex commit")
+    end
     unless source["git_commit"] == expected_source_commit && source["tree_clean"] == true
       fail!("gem manifest source commit #{source['git_commit'].inspect} != #{expected_source_commit} or tree not clean")
     end
@@ -525,13 +531,11 @@ module GemPackage
       manifest_doc = nil
       expected_commit = opts[:source_commit]
       if opts[:manifest]
-        expected_commit ||= begin
-          doc = read_json(File.expand_path(opts[:manifest]), "gem manifest")
-          doc.dig("source", "git_commit")
-        end
-        expected_sha ||= begin
-          doc = read_json(File.expand_path(opts[:manifest]), "gem manifest")
-          doc.dig("artifact", "sha256")
+        manifest_preview = read_json(File.expand_path(opts[:manifest]), "gem manifest")
+        expected_commit ||= manifest_preview.dig("source", "git_commit")
+        expected_sha ||= manifest_preview.dig("artifact", "sha256")
+        unless expected_commit.is_a?(String) && expected_commit.match?(COMMIT_PATTERN)
+          fail!("gem manifest source git_commit #{expected_commit.inspect} is missing or not a full 40-hex commit")
         end
         manifest_doc = validate_manifest!(
           File.expand_path(opts[:manifest]), repo: repo,

@@ -32,9 +32,12 @@ gem-verify: gem
 	$(RUBY) tools/gem_package.rb verify "$(GEM_FILE)" --repo . \
 		--version "$(RUBY_MCP_VERSION)" --manifest "$(GEM_MANIFEST)"
 
+SDK_LIB ?=
 gem-install-test: gem
 	$(RUBY) tools/gem_install_test.rb --gem "$(GEM_FILE)" --repo . \
-		--version "$(RUBY_MCP_VERSION)" --out "$(GEM_OUT)/install-report.json"
+		--version "$(RUBY_MCP_VERSION)" \
+		$(if $(SDK_LIB),--sdk-lib "$(SDK_LIB)",--allow-incomplete) \
+		--out "$(GEM_OUT)/install-report.json"
 
 # Native probes: compile each probe independently and diff its output
 # against the golden file. Absent toolchain reports NOT RUN — absence is

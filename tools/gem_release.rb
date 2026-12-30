@@ -44,8 +44,9 @@ module GemRelease
   REQUIRED_CHECKS = %w[
     supported_cruby_series gem_package_verify isolated_install
     require_installed_gem installed_metadata minimal_stdio_server
-    wire_contract_oracle uninstall require_fails_after_uninstall
-    reinstall bundler_local_index bundler_install bundler_require
+    wire_contract_oracle real_sdk_client uninstall
+    require_fails_after_uninstall reinstall bundler_local_index
+    bundler_install bundler_require
   ].freeze
   SHA256_PATTERN = /\A[0-9a-f]{64}\z/
 
@@ -109,16 +110,15 @@ module GemRelease
     ruby = details["ruby"]
     fail!("install report #{path} ruby block missing") unless ruby.is_a?(Hash) && ruby["version"].is_a?(String)
     ruby_version = ruby["version"]
-    series = KNOWN_SUPPORTED_SERIES.find { |s| ruby_version.start_with?("#{s}.") }
-    fail!("install report #{path} ruby #{ruby_version.inspect} is not a supported series #{KNOWN_SUPPORTED_SERIES.inspect}") unless series
+    version_match = ruby_version.match(/\A(\d+\.\d+)\.\d+\z/)
+    series = version_match && version_match[1]
+    unless series && KNOWN_SUPPORTED_SERIES.include?(series) && required_series.include?(series)
+      fail!("install report #{path} ruby #{ruby_version.inspect} is not a supported series #{required_series.inspect}")
+    end
     checks = doc["checks"]
     fail!("install report #{path} checks missing") unless checks.is_a?(Hash)
     REQUIRED_CHECKS.each do |name|
       fail!("install report #{path} required check #{name} is #{checks[name].inspect} (expected PASS)") unless checks[name] == "PASS"
-    end
-    sdk = checks["real_sdk_client"]
-    unless sdk == "PASS"
-      fail!("install report #{path} real_sdk_client is #{sdk.inspect} (expected PASS; pinned real SDK client is required before publication)")
     end
     { "ruby_version" => ruby_version, "series" => series, "report" => doc }
   end
@@ -194,9 +194,13 @@ module GemRelease
         fail!("duplicate install report for Ruby series #{series}")
       end
       reports_by_series[series] = verified
+      staged_name = "install-report-#{verified['ruby_version']}.json"
+      unless staged_name.match?(/\Ainstall-report-\d+\.\d+\.\d+\.json\z/)
+        fail!("install report #{path} produced an unsafe staged asset name")
+      end
       report_entries << {
         "path" => path,
-        "name" => "install-report-#{verified['ruby_version']}.json",
+        "name" => staged_name,
         "ruby_version" => verified["ruby_version"],
         "series" => series,
         "sha256" => sha256_file(path),

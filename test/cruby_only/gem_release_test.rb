@@ -146,6 +146,8 @@ Dir.mktmpdir("gem-release-test") do |tmp|
          release_manifest["source_git_commit"] == fx[:commit] &&
          release_manifest["required_ruby_series"] == %w[3.4 4.0 4.1] &&
          release_manifest["verified_ruby_series"] == %w[3.4 4.0 4.1] &&
+         release_manifest["required_checks"] == GemRelease::REQUIRED_CHECKS &&
+         release_manifest["required_checks"].include?("real_sdk_client") &&
          release_manifest.dig("gem", "sha256") == gem_identity[:sha256] &&
          release_manifest.dig("source_tree_sha256") == M3Readiness.source_tree_digest(repo) &&
          sha256_file(File.join(staging, "ruby-mcp-0.0.0.gem")) == gem_identity[:sha256] &&
@@ -243,6 +245,21 @@ Dir.mktmpdir("gem-release-test") do |tmp|
   report("stage rejects missing supported Ruby series report",
          !st.success? && err.include?("missing install verification report(s) for Ruby series: 4.0") &&
          !File.exist?(missing),
+         err.lines.first&.strip)
+
+  traversal = install_report(File.join(tmp, "r34-traversal.json"), gem: gem_identity,
+                             series: "3.4", ruby_version: "3.4.13/../evil")
+  traversal_out = File.join(tmp, "traversal-staging")
+  out, err, st = run_tool(
+    "stage", "--repo", repo, "--gem", gem_path, "--manifest", manifest_path,
+    "--version", fx[:version], "--tag", fx[:tag], "--source-commit", fx[:commit],
+    "--install-report", traversal, "--install-report", r40, "--install-report", r41,
+    "--out", traversal_out
+  )
+  report("stage rejects path-traversal install report ruby_version with clean validation error",
+         !st.success? && err.include?("is not a supported series") &&
+         !err.include?("Errno") && !File.exist?(traversal_out) &&
+         !File.exist?(File.join(tmp, "evil.json")),
          err.lines.first&.strip)
 
   bad_check = install_report(File.join(tmp, "r34-bad.json"), gem: gem_identity,

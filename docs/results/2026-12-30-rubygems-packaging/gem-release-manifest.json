@@ -1,7 +1,7 @@
 {
   "schema": "ruby-mcp-gem-release-manifest/1",
   "kind": "gem-release-staging",
-  "recorded_at": "2026-12-30T00:50:16Z",
+  "recorded_at": "2026-12-30T02:35:37Z",
   "channel": "rubygems",
   "publish_host": "https://rubygems.org",
   "version": "0.1.1",
@@ -32,21 +32,21 @@
       "name": "install-report-3.4.13.json",
       "ruby_version": "3.4.13",
       "series": "3.4",
-      "sha256": "7015a5e9f4faddd6446556b5d232f9ffb7a4ad29b599c0fd471f7b1bd1732a4c",
+      "sha256": "6a361c7bb57c8d40dd8b2a9cb2d62a0af69d0d72b10ed5e05205b7053afd531e",
       "bytes": 1111
     },
     {
       "name": "install-report-4.0.10.json",
       "ruby_version": "4.0.10",
       "series": "4.0",
-      "sha256": "172d827dd16370486a33fa5c13c1c9e2665e57c551f9e095c69657fef5e437f9",
+      "sha256": "53fb0506b86d5ff2f88dcd3844a65c0790d54e7ad0f8f2733788736eb74f4fd7",
       "bytes": 1111
     },
     {
       "name": "install-report-4.1.0.json",
       "ruby_version": "4.1.0",
       "series": "4.1",
-      "sha256": "58a66a74da088fad6073f32e7d7622e5d115ce488bcd8882bc3b287d54e1d1d6",
+      "sha256": "df6b0cc0bd708f21cd29207b10bf395c6dcb5e63cb5138d75cb7cb3e0be65209",
       "bytes": 1109
     }
   ],
@@ -68,6 +68,7 @@
     "installed_metadata",
     "minimal_stdio_server",
     "wire_contract_oracle",
+    "real_sdk_client",
     "uninstall",
     "require_fails_after_uninstall",
     "reinstall",
@@ -85,7 +86,7 @@
     {
       "name": "install-report-3.4.13.json",
       "kind": "install-report",
-      "sha256": "7015a5e9f4faddd6446556b5d232f9ffb7a4ad29b599c0fd471f7b1bd1732a4c",
+      "sha256": "6a361c7bb57c8d40dd8b2a9cb2d62a0af69d0d72b10ed5e05205b7053afd531e",
       "bytes": 1111,
       "ruby_version": "3.4.13",
       "series": "3.4"
@@ -93,7 +94,7 @@
     {
       "name": "install-report-4.0.10.json",
       "kind": "install-report",
-      "sha256": "172d827dd16370486a33fa5c13c1c9e2665e57c551f9e095c69657fef5e437f9",
+      "sha256": "53fb0506b86d5ff2f88dcd3844a65c0790d54e7ad0f8f2733788736eb74f4fd7",
       "bytes": 1111,
       "ruby_version": "4.0.10",
       "series": "4.0"
@@ -101,7 +102,7 @@
     {
       "name": "install-report-4.1.0.json",
       "kind": "install-report",
-      "sha256": "58a66a74da088fad6073f32e7d7622e5d115ce488bcd8882bc3b287d54e1d1d6",
+      "sha256": "df6b0cc0bd708f21cd29207b10bf395c6dcb5e63cb5138d75cb7cb3e0be65209",
       "bytes": 1109,
       "ruby_version": "4.1.0",
       "series": "4.1"

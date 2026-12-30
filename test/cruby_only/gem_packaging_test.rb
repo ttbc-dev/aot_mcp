@@ -57,6 +57,8 @@ def create_fixture(dir, version: "0.0.0")
   %w[
     examples/stdio_server.rb
     examples/stdio_server/session.jsonl
+    tools/verify_session.rb
+    test/cruby_only/sdk_client_smoke.rb
   ].each { |rel| copy_file(rel, repo) }
   Dir.glob(File.join(ROOT, "examples/stdio_server/tools/*.rb")).each do |src|
     dest = File.join(repo, "examples/stdio_server/tools", File.basename(src))
@@ -304,6 +306,48 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
          platform_rejected && bytes_rejected,
          "platform=#{platform_err.lines.first&.strip} bytes=#{bytes_err.lines.first&.strip}")
 
+  missing_commit_manifest = File.join(tmp, "missing-commit-manifest.json")
+  missing_commit_doc = JSON.parse(File.read(manifest_path))
+  missing_commit_doc["source"].delete("git_commit")
+  File.write(missing_commit_manifest, JSON.pretty_generate(missing_commit_doc) + "\n")
+  _o, missing_commit_err, missing_commit_st = run_tool(
+    "verify", gem_path, "--repo", repo, "--version", fx[:version],
+    "--manifest", missing_commit_manifest
+  )
+  null_commit_manifest = File.join(tmp, "null-commit-manifest.json")
+  null_commit_doc = JSON.parse(File.read(manifest_path))
+  null_commit_doc["source"]["git_commit"] = nil
+  File.write(null_commit_manifest, JSON.pretty_generate(null_commit_doc) + "\n")
+  _o, null_commit_err, null_commit_st = run_tool(
+    "verify", gem_path, "--repo", repo, "--version", fx[:version],
+    "--manifest", null_commit_manifest
+  )
+  bad_commit_manifest = File.join(tmp, "bad-commit-manifest.json")
+  bad_commit_doc = JSON.parse(File.read(manifest_path))
+  bad_commit_doc["source"]["git_commit"] = "abc"
+  File.write(bad_commit_manifest, JSON.pretty_generate(bad_commit_doc) + "\n")
+  _o, bad_commit_err, bad_commit_st = run_tool(
+    "verify", gem_path, "--repo", repo, "--version", fx[:version],
+    "--manifest", bad_commit_manifest
+  )
+  report("manifest missing/null/non-hex source commit rejected by verify",
+         !missing_commit_st.success? && missing_commit_err.include?("source git_commit") &&
+         !null_commit_st.success? && null_commit_err.include?("source git_commit") &&
+         !bad_commit_st.success? && bad_commit_err.include?("source git_commit"),
+         [missing_commit_err, null_commit_err, bad_commit_err].map { |e| e.lines.first&.strip }.join(" | "))
+  wrong_commit_manifest = File.join(tmp, "wrong-commit-manifest.json")
+  wrong_commit_doc = JSON.parse(File.read(manifest_path))
+  wrong_commit_doc["source"]["git_commit"] = "0" * 40
+  File.write(wrong_commit_manifest, JSON.pretty_generate(wrong_commit_doc) + "\n")
+  _o, wrong_commit_err, wrong_commit_st = run_tool(
+    "verify", gem_path, "--repo", repo, "--version", fx[:version],
+    "--manifest", wrong_commit_manifest
+  )
+  report("manifest valid 40-hex commit differing from checkout HEAD rejected by verify --manifest",
+         !wrong_commit_st.success? && wrong_commit_err.include?("checkout HEAD") &&
+         wrong_commit_err.include?("expected source commit #{'0' * 40}"),
+         wrong_commit_err.lines.first&.strip)
+
   # Dependency metadata mismatch: externally built gem with a runtime dep.
   dep_dir = clone_dir(repo, File.join(tmp, "dep-repo"))
   gemspec = File.read(File.join(dep_dir, "ruby-mcp.gemspec"))
@@ -390,6 +434,101 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
   )
   report("gem install verification rejects mismatched --sha256 before install",
          !st.success? && (err + _o).include?("gem sha256"), err.lines.first&.strip)
+
+  no_sdk_report = File.join(tmp, "install-report-no-sdk.json")
+  no_sdk_out, no_sdk_err, no_sdk_st = Open3.capture3(
+    { "RUBY" => RUBY_BIN }, RUBY_BIN, File.join(ROOT, "tools/gem_install_test.rb"),
+    "--gem", gem_path, "--repo", repo, "--version", fx[:version],
+    "--out", no_sdk_report, chdir: ROOT
+  )
+  no_sdk_doc = File.file?(no_sdk_report) ? JSON.parse(File.read(no_sdk_report)) : {}
+  allow_sdk_report = File.join(tmp, "install-report-no-sdk-allowed.json")
+  allow_sdk_out, allow_sdk_err, allow_sdk_st = Open3.capture3(
+    { "RUBY" => RUBY_BIN }, RUBY_BIN, File.join(ROOT, "tools/gem_install_test.rb"),
+    "--gem", gem_path, "--repo", repo, "--version", fx[:version],
+    "--allow-incomplete", "--out", allow_sdk_report, chdir: ROOT
+  )
+  allow_sdk_doc = File.file?(allow_sdk_report) ? JSON.parse(File.read(allow_sdk_report)) : {}
+  report("gem install test reports NOT RUN SDK honestly instead of PASS",
+         !no_sdk_st.success? &&
+         no_sdk_doc.dig("checks", "real_sdk_client") == "NOT RUN" &&
+         no_sdk_doc["verdict"] == "INCOMPLETE" &&
+         no_sdk_out.include?("gem-install-test: INCOMPLETE") &&
+         no_sdk_out.include?("NOT RUN: real_sdk_client") &&
+         !no_sdk_out.include?("gem-install-test: PASS") &&
+         allow_sdk_st.success? &&
+         allow_sdk_doc["verdict"] == "INCOMPLETE" &&
+         allow_sdk_out.include?("gem-install-test: INCOMPLETE"),
+         (no_sdk_err + no_sdk_out).lines.grep(/FAIL -|: FAIL/).first&.strip || (no_sdk_err + no_sdk_out).lines.last&.strip)
+
+  sdk_repo = clone_dir(repo, File.join(tmp, "sdk-stub-repo"))
+  fake_sdk_lib = File.join(tmp, "fake-sdk-lib")
+  FileUtils.mkdir_p(fake_sdk_lib)
+  sdk_marker = File.join(tmp, "sdk-stub-called")
+  stub_smoke = <<~RUBY
+    #!/usr/bin/env ruby
+    require "fileutils"
+    gem_home = ENV.fetch("GEM_HOME")
+    paths = ENV.fetch("GEM_PATH").to_s.split(File::PATH_SEPARATOR)
+    raise "gem_home missing from GEM_PATH" unless paths.first == gem_home
+    saved_home = ENV.delete("GEM_HOME")
+    saved_path = ENV.delete("GEM_PATH")
+    Gem.clear_paths
+    baseline = Gem.path.dup
+    ENV["GEM_HOME"] = saved_home
+    ENV["GEM_PATH"] = saved_path
+    Gem.clear_paths
+    host_paths = paths.reject { |p| p == gem_home }
+    raise "host gem path mismatch: \#{host_paths.inspect} != \#{baseline.inspect}" unless host_paths.sort == baseline.sort
+    host_root = baseline.find do |dir|
+      begin
+        FileUtils.mkdir_p(File.join(dir, "specifications"))
+        FileUtils.mkdir_p(File.join(dir, "gems", "fake_harness-1.0.0", "lib"))
+        true
+      rescue StandardError
+        false
+      end
+    end
+    raise "no writable host gem path in \#{baseline.inspect}" unless host_root
+    spec_file = File.join(host_root, "specifications", "fake_harness-1.0.0.gemspec")
+    gem_dir = File.join(host_root, "gems", "fake_harness-1.0.0")
+    begin
+      File.write(spec_file, <<~SPEC)
+        Gem::Specification.new do |s|
+          s.name = "fake_harness"
+          s.version = "1.0.0"
+          s.summary = "fixture"
+          s.authors = ["fixture"]
+          s.files = []
+        end
+      SPEC
+      File.write(File.join(gem_dir, "lib", "fake_harness.rb"), "FAKE_HARNESS = true\n")
+      Gem.clear_paths
+      gem "fake_harness", "= 1.0.0"
+      require "fake_harness"
+      raise "fake harness not resolved" unless defined?(FAKE_HARNESS)
+      File.write(#{sdk_marker.inspect}, "called")
+    ensure
+      FileUtils.rm_f(spec_file)
+      FileUtils.rm_rf(gem_dir)
+    end
+    raise "fixture cleanup failed" if File.exist?(spec_file) || File.exist?(gem_dir)
+    puts '{"status":"PASS"}'
+  RUBY
+  File.write(File.join(sdk_repo, "test/cruby_only/sdk_client_smoke.rb"), stub_smoke)
+  sdk_report_path = File.join(tmp, "install-report-with-sdk.json")
+  sdk_out, sdk_err, sdk_st = Open3.capture3(
+    { "RUBY" => RUBY_BIN }, RUBY_BIN, File.join(ROOT, "tools/gem_install_test.rb"),
+    "--gem", gem_path, "--repo", sdk_repo, "--version", fx[:version],
+    "--sdk-lib", fake_sdk_lib, "--out", sdk_report_path, chdir: ROOT
+  )
+  sdk_report_doc = File.file?(sdk_report_path) ? JSON.parse(File.read(sdk_report_path)) : {}
+  report("gem install test SDK branch resolves host harness gem path and reports PASS",
+         sdk_st.success? && File.file?(sdk_marker) &&
+         sdk_report_doc.dig("checks", "real_sdk_client") == "PASS" &&
+         sdk_report_doc["verdict"] == "PASS" &&
+         sdk_out.include?("gem-install-test: PASS (14 checks"),
+         (sdk_err + sdk_out).lines.grep(/FAIL -|: FAIL/).first&.strip || (sdk_err + sdk_out).lines.last&.strip)
 
   # Frozen v0.1.0 release record remains byte-identical.
   v010_notes_sha = Digest::SHA256.file(File.join(ROOT, "docs/release-notes/v0.1.0.md")).hexdigest
@@ -532,6 +671,8 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
       text.include?("gem-install-test: PASS (14 checks; ruby #{version})") &&
       text.scan(/[0-9a-f]{64}/).empty?
   end
+  report_checks = install_reports.empty? ? [] :
+    JSON.parse(File.read(File.join(evidence_root, "install-report-cruby-#{install_reports.first['ruby_version']}.json")))["checks"].keys
   release_ok = release_manifest.dig("pins") == expected_pins &&
                release_manifest.dig("source_git_commit") == source_commit &&
                release_manifest.dig("gem", "sha256") == gem_sha &&
@@ -539,7 +680,10 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
                release_manifest.dig("candidate_manifest", "sha256") == Digest::SHA256.file(evidence_manifest_path).hexdigest &&
                release_manifest.dig("candidate_manifest", "bytes") == File.size(evidence_manifest_path) &&
                release_manifest["required_ruby_series"] ==
-                 pins_doc.dig("cruby", "supported_series").map { |entry| entry["series"] }.sort
+                 pins_doc.dig("cruby", "supported_series").map { |entry| entry["series"] }.sort &&
+               release_manifest["required_checks"].is_a?(Array) &&
+               release_manifest["required_checks"].include?("real_sdk_client") &&
+               release_manifest["required_checks"].sort == report_checks.sort
   checksum_map = File.readlines(File.join(evidence_root, "gem-staging-SHA256SUMS.txt"), chomp: true)
                      .map(&:strip).reject(&:empty?)
                      .to_h { |line| sha, name = line.split("  ", 2); [name, sha] }
