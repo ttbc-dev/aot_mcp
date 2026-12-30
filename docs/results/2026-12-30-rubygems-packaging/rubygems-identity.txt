@@ -1,0 +1,37 @@
+# RubyGems.org identity/availability check (read-only; no claim/publish)
+Date (UTC): 2026-12-29T20:09:38Z
+
+## Direct GET /api/v1/gems/<name>.json (HTTP status; 404 = not found)
+ruby-mcp: HTTP 404
+ruby-mcp-server: HTTP 404
+ruby-mcp-stdio: HTTP 404
+ttbc-ruby-mcp: HTTP 404
+ruby_mcp: HTTP 200 name=ruby_mcp version=0.1.0 authors="Niklas Häusele" downloads=618 licenses=[] info="Low-level MCP protocol sdk for Ruby."
+ruby-mcp-client: HTTP 200 name=ruby-mcp-client version=3.0.0 authors="Szymon Kurcab" downloads=474521 licenses=["MIT"] info="Ruby client library for integrating with Model Context Protocol (MCP) servers to access and invoke tools from AI assistants"
+mcp: HTTP 200 name=mcp version=1.15.0 authors="Model Context Protocol" downloads=16368740 licenses=["Apache-2.0"] info="The official Ruby SDK for Model Context Protocol servers and clients"
+
+## RubyGems.org search query=ruby-mcp (selected collisions/confusion candidates)
+ruby-mcp-client | 3.0.0 | downloads=474578 | authors=Szymon Kurcab | licenses=MIT | info=Ruby client library for integrating with Model Context Protocol (MCP) servers to access and invoke tools from AI assistants
+ruby_llm-mcp | 1.0.1 | downloads=398441 | authors=Patrick Vice | licenses=MIT | info=A Ruby client for the Model Context Protocol (MCP) that seamlessly integrates with RubyLLM.
+actionmcp | 0.301.0 | downloads=165755 | authors=Abdelkader Boudih | licenses=MIT | info=A streamlined, production-focused toolkit for building MCP servers in Rails applications. Provides essential base classes, authentication gateways, and HTTP transport with minimal dependencies.
+legionio | 1.9.52 | downloads=109736 | authors=Esity | licenses=Apache-2.0 | info=LegionIO chains tasks into dependency graphs across a RabbitMQ fleet, or fully in-process via lite mode with zero infrastructure. Optional layers install as independent gems: legion-llm adds tiered LLM routing with mid-stream failover and context curation, legion-mcp adds an MCP server, legion-rbac adds access control. All open source, no feature gates.
+mcp-rb | 0.3.3 | downloads=104260 | authors=funwarioisii | licenses=MIT | info=MCP-RB is a Ruby framework that provides a Sinatra-like DSL for implementing Model Context Protocol servers.
+mcp_ui_server | 0.1.0 | downloads=47562 | authors=Ido Salomon | licenses=Apache-2.0 | info=A Ruby server SDK for MCP UI.
+claude_code | 0.0.18 | downloads=28690 | authors=Your Name | licenses=MIT | info=Ruby SDK for Claude Code with streaming support and MCP integration. See the Claude Code SDK documentation for more information.
+rails-mcp | 0.1.4 | downloads=25761 | authors=Raja Jamwal | licenses=MIT | info=Lightweight gem, tested in large Rails codebases (20k+ Ruby files). Allows AI assistants to evaluate and verify rails/ruby code changes securely at lighting-speed access without the need to restart server or run bundler.
+ruby_event_store-mcp | 0.1.0 | downloads=16432 | authors=Arkency | licenses=MIT | info=Model Context Protocol server for Ruby Event Store
+searxng | 0.2.1 | downloads=16081 | authors=Andrei Makarov | licenses=MIT | info=Ruby gem providing a SearXNG HTTP client, CLI (search), and MCP server for web search. Integrates with Cursor IDE via Model Context Protocol.
+model-context-protocol-rb | 0.7.0 | downloads=13725 | authors=Dick Davis | licenses=MIT | info=An implementation of the Model Context Protocol (MCP) in Ruby.
+ask-ruby-harness-mcp | 0.2.1 | downloads=8062 | authors=Kaka Ruto | licenses=MIT | info=Exposes the ask-ruby-harness tools (QueryDatabase, ReadModel, ReadLog,
+ask-mcp | 0.6.1 | downloads=6992 | authors=Kaka Ruto | licenses=MIT | info=Connect to MCP servers via stdio, SSE, and Streamable HTTP transports. Run as an MCP server exposing any Ruby object as a tool. Discover tools, resources, and prompts. OAuth 2.1 authentication.
+vector_mcp | 0.7.1 | downloads=6652 | authors=Sergio Bayona | licenses=MIT | info=A Ruby gem implementing the Model Context Protocol (MCP) server-side specification. Provides a framework for creating MCP servers that expose tools, resources, prompts, and roots to LLM clients with comprehensive security features, structured logging, and production-ready capabilities.
+ruby_llm_swarm-mcp | 0.8.2 | downloads=6367 | authors=Patrick Vice | licenses=MIT | info=A Ruby client for the Model Context Protocol (MCP) that seamlessly integrates with RubyLLM.
+
+## RubyGems.org search query=mcp (selected top names)
+mcp | 1.15.0 | downloads=16370085 | authors=Model Context Protocol | licenses=Apache-2.0 | info=The official Ruby SDK for Model Context Protocol servers and clients
+mcp-rb | 0.3.3 | downloads=104260 | authors=funwarioisii | licenses=MIT | info=MCP-RB is a Ruby framework that provides a Sinatra-like DSL for implementing Model Context Protocol servers.
+fast-mcp | 1.6.0 | downloads=3317030 | authors=Yorick Jacquin | licenses=MIT | info=A flexible and powerful implementation of the MCP with multiple approaches for defining tools.
+mcp_on_ruby | 2.0.2 | downloads=5326 | authors=Nagendra Dhanakeerthi | licenses=MIT | info=MCP on Ruby exposes existing Rails controller actions as Model Context Protocol (MCP) tools. Agents call your app through the same routes, authentication, policies, params, and JSON responses your users already rely on. Built on the official mcp gem; serves Streamable HTTP and stdio.
+ruby-mcp-client | 3.0.0 | downloads=474578 | authors=Szymon Kurcab | licenses=MIT | info=Ruby client library for integrating with Model Context Protocol (MCP) servers to access and invoke tools from AI assistants
+ruby_llm-mcp | 1.0.1 | downloads=398441 | authors=Patrick Vice | licenses=MIT | info=A Ruby client for the Model Context Protocol (MCP) that seamlessly integrates with RubyLLM.
+mcp-ruby | 0.1.0.pre | downloads=1134 | authors=Wilson Silva | licenses=MIT | info=The Model Context Protocol is an open standard that enables developers to build secure, two-way connections between their data sources and AI-powered tools.

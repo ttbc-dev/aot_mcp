@@ -165,7 +165,7 @@ module ReleaseBuild
   # Validate the exact reviewed inputs (version/tag/source commit, clean
   # checkout, existing tag target when present, and optional host target
   # match). Returns a summary hash; raises Error on any mismatch.
-  def validate_common_inputs(repo:, version:, tag:, source_commit:, target: nil, require_tag: false)
+  def validate_common_inputs(repo:, version:, tag:, source_commit:, target: nil, require_tag: false, ignore_existing_tag: false)
     root = File.expand_path(repo)
     fail!("repo #{root} is not a directory") unless File.directory?(root)
     fail!("version must be a non-empty string") unless version.is_a?(String) && !version.empty?
@@ -200,7 +200,7 @@ module ReleaseBuild
     tag_present = tstatus.success?
     if tag_present
       tag_commit = tag_out.strip
-      unless tag_commit == source_commit
+      unless tag_commit == source_commit || ignore_existing_tag
         fail!("existing tag #{tag} points to #{tag_commit}, not source commit #{source_commit} — mismatched tag/commit")
       end
     elsif require_tag

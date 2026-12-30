@@ -1,0 +1,50 @@
+  ok   positive build emits gem and manifest from clean fixture
+  ok   manifest binds exact gem name/version/digest/source/pins
+  ok   gemspec metadata is exact: name, version, lib path, Ruby floor, dual license, TTBC, metadata, zero deps
+  ok   allowlist packaging contains public library/docs/licenses and excludes tests/probes/tools/private material
+  ok   verify accepts exact built gem against manifest/source/digest
+  ok   version mismatch rejected by verify
+  ok   verify rejects gem version that differs from repository RubyMCP::VERSION
+  ok   dirty checkout rejected by build and removes stale gem/manifest outputs
+  ok   version/tag mismatch rejected early and removes stale gem/manifest outputs
+  ok   build rejects manifest/gem output collision and preserves unrelated manifest paths on failure
+  ok   post-release same-version build default rejects tag mismatch and explicit non-release option builds HEAD
+  ok   build normalizes relative --out for manifest collision and stale cleanup
+  ok   build rejects unsafe version before any output cleanup
+  ok   wrong expected SHA256 rejected
+  ok   tampered gem digest/package rejected by verify
+  ok   tampered bytes with mismatched expected digest rejected
+  ok   content drift between gem and approved repository rejected
+  ok   mutated license/notice rejected
+  ok   manifest version/digest substitution rejected
+  ok   substituted homepage and summary rejected
+  ok   substituted description/extra metadata/unrecorded gemspec fields rejected
+  ok   manifest artifact bytes/platform tamper rejected
+  ok   manifest missing/null/non-hex source commit rejected by verify
+  ok   manifest valid 40-hex commit differing from checkout HEAD rejected by verify --manifest
+  ok   stale/recomputed source-tree freshness rejected by verify and evidence freshness check
+  ok   dependency metadata mismatch rejected
+  ok   unexpected file in built gem rejected
+  ok   forbidden allowlist entry rejected
+  ok   credential/git metadata allowlist entries rejected
+  ok   gemspec directly rejects credential/git metadata allowlist entries
+  ok   missing required package license rejected
+  ok   dangling relative link in packaged doc rejected
+  ok   verify with manifest/source-commit rejects dirty checkout
+  ok   dangling relative link variants (title/angle/reference) rejected
+  ok   valid title/angle/reference relative links in packaged doc accepted
+  ok   gem install verification rejects mismatched --sha256 before install
+  ok   gem install verification reports clean FAIL for missing/directory --gem and writes --out
+  ok   gem install test reports NOT RUN SDK honestly instead of PASS
+  ok   gem install test SDK branch finds user-installed harness gem under host HOME and reports PASS
+  ok   gem install test fails closed when SDK harness dependency is missing
+  ok   gem install test fails closed when supplied --sdk-lib is missing or not a directory
+  ok   gem install test runs wire oracle with target --ruby interpreter
+  ok   frozen v0.1.0 release notes and publication record unchanged
+  ok   public v0.1.1 docs retain publication-pending disclaimers and reject unqualified availability claims
+  ok   private reference in packaged doc rejected
+  ok   dist wire driver default version follows RubyMCP::VERSION
+  ok   release contract toolchain claims match current pins
+  ok   packaging evidence matches current allowlisted inputs and check tooling
+  ok   native packaging/CI path remains independent of RubyGems
+gem_packaging_test: PASS

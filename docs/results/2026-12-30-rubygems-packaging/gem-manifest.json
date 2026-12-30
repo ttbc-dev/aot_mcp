@@ -1,0 +1,272 @@
+{
+  "schema": "ruby-mcp-gem-manifest/1",
+  "kind": "candidate",
+  "recorded_at": "2026-12-30T11:44:32Z",
+  "artifact": {
+    "name": "ruby-mcp",
+    "version": "0.1.1",
+    "filename": "ruby-mcp-0.1.1.gem",
+    "sha256": "96f28d89db6d0af09f2d9032f9ead3f58222e01e53cd919425d73997372b5032",
+    "bytes": 93696,
+    "platform": "ruby"
+  },
+  "source": {
+    "git_commit": "7dd88bd1122ecf35d05c3f8c40df2ec144e6c8e5",
+    "tree_clean": true,
+    "version_source": "lib/ruby_mcp/version.rb RubyMCP::VERSION",
+    "source_tree_sha256": "6e634d05486e1f43c0a88c2934a747c375f94d29869b9778772bdd95a4bfa4ee",
+    "allowlist_path": "packaging/gem_files.txt",
+    "allowlist_sha256": "0759e207222010a55321c6c08befe866b1b087bc930c8dc7d54a56bbc3f78d57"
+  },
+  "pins": {
+    "spinel_ref": "master-22e95820",
+    "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+    "cruby_development": "4.1.0",
+    "cruby_minimum_series": "3.4.13",
+    "protocol_revision": "2025-11-25"
+  },
+  "gemspec": {
+    "name": "ruby-mcp",
+    "version": "0.1.1",
+    "platform": "ruby",
+    "require_paths": [
+      "lib"
+    ],
+    "required_ruby_version": ">= 3.4",
+    "required_rubygems_version": ">= 0",
+    "licenses": [
+      "MIT",
+      "Apache-2.0"
+    ],
+    "authors": [
+      "TTBC"
+    ],
+    "email": [],
+    "homepage": "https://github.com/ttbc-dev/ruby-mcp",
+    "summary": "Independent MCP 2025-11-25 stdio tools server library for Ruby",
+    "description": "An independent, pure-Ruby implementation of the MCP 2025-11-25 stdio tools server protocol with static tool registration, bounded JSON Schema validation and zero external runtime gem dependencies. This is not the official Model Context Protocol Ruby SDK and is not affiliated with or endorsed by the MCP project.",
+    "metadata": {
+      "source_code_uri": "https://github.com/ttbc-dev/ruby-mcp",
+      "changelog_uri": "https://github.com/ttbc-dev/ruby-mcp/blob/main/CHANGELOG.md",
+      "documentation_uri": "https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/api-reference.md",
+      "bug_tracker_uri": "https://github.com/ttbc-dev/ruby-mcp/issues",
+      "security_policy_uri": "https://github.com/ttbc-dev/ruby-mcp/blob/main/SECURITY.md",
+      "rubygems_mfa_required": "true",
+      "allowed_push_host": "https://rubygems.org"
+    },
+    "requirements": [],
+    "post_install_message": null,
+    "extra_rdoc_files": [],
+    "rdoc_options": [],
+    "test_files": [],
+    "bindir": "bin",
+    "date": "1980-01-02",
+    "extensions": [],
+    "executables": [],
+    "runtime_dependencies": [],
+    "development_dependencies": []
+  },
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "8db33d89c5c0e62bb972c2323d957781e8ebedb1e2c77be930180137a23f53c0",
+      "bytes": 9108
+    },
+    {
+      "path": "LICENSE-APACHE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358
+    },
+    {
+      "path": "LICENSE-MIT",
+      "sha256": "dca28a81932125e1cba031e716e84385aa4b8184cb25b646140432def392f8df",
+      "bytes": 1061
+    },
+    {
+      "path": "NOTICE",
+      "sha256": "886274febc96ff218025dfdd3167d9d4b40275f9884a7c2443d9a162bec3138e",
+      "bytes": 4390
+    },
+    {
+      "path": "README.md",
+      "sha256": "2ba0e69afa0e7e91f46b3eca7cf6de70a2a3d32a63c210cff93511e5af78d484",
+      "bytes": 26301
+    },
+    {
+      "path": "SECURITY.md",
+      "sha256": "facfd75e858bc082da7785c59373b3b486d8297b1df1a0eb5809f15fef8108fd",
+      "bytes": 2069
+    },
+    {
+      "path": "THIRD_PARTY.md",
+      "sha256": "d056a37d39de85be83693a1ddeb9fb9ec0bf1e94eee9367da89de6e4ca6b59b1",
+      "bytes": 11281
+    },
+    {
+      "path": "docs/api-reference.md",
+      "sha256": "7c34f3516153f85173716f244212c20231e0be3e8f506e4a43966220b7413baf",
+      "bytes": 28706
+    },
+    {
+      "path": "docs/licensing.md",
+      "sha256": "f3d9cdc40442aa79d246be79d4efeacbaf38418cebf16917b9c71b32f0fd3ac6",
+      "bytes": 9947
+    },
+    {
+      "path": "lib/ruby_mcp.rb",
+      "sha256": "3a8ae1f7e509c5382f0d8bfd0958c73021b845c75956e499fc34b1312a280fa1",
+      "bytes": 653
+    },
+    {
+      "path": "lib/ruby_mcp/protocol.rb",
+      "sha256": "20cefa4ff9db2b6a317a9ab935de14430c4c1acd851933e40225314b49d79e7b",
+      "bytes": 605
+    },
+    {
+      "path": "lib/ruby_mcp/protocol/boundary.rb",
+      "sha256": "ac8479085bd148c637be2f3835256cb5b532cc9406ce7688339a12d4b798f90e",
+      "bytes": 28911
+    },
+    {
+      "path": "lib/ruby_mcp/protocol/envelope.rb",
+      "sha256": "4802ac3357c84b3601134c283f03d24e45f67febe01a152f8f279eb7bfbb7cc0",
+      "bytes": 15324
+    },
+    {
+      "path": "lib/ruby_mcp/protocol/json_codec.rb",
+      "sha256": "8a471f7d70469629c25c945508e6ebc8d1f24bb515093fb74d2001aad23a83b2",
+      "bytes": 9110
+    },
+    {
+      "path": "lib/ruby_mcp/protocol/payload.rb",
+      "sha256": "0b3ebf5eb11056c458850865072afec7564bbd87c5e68275016cad695063c879",
+      "bytes": 64672
+    },
+    {
+      "path": "lib/ruby_mcp/schema.rb",
+      "sha256": "43d1b63b353331f9dd5d7729756e07cfb1e34e791a2c7a1e8e8e39c5544dc195",
+      "bytes": 439
+    },
+    {
+      "path": "lib/ruby_mcp/schema/definition.rb",
+      "sha256": "aede9f78ad884323d5efdd547c8dbaf173291d330fc1be0981bf81c53bfe7302",
+      "bytes": 21723
+    },
+    {
+      "path": "lib/ruby_mcp/schema/validator.rb",
+      "sha256": "f66ab3286cdf3fafb2235e8d3a3ec72c5fbea475e39efdaef21c1c9e4327b2fc",
+      "bytes": 29491
+    },
+    {
+      "path": "lib/ruby_mcp/server.rb",
+      "sha256": "6dabe85b039e74769512447467dc653ff0c8bd648f8ecc4ac386e47a2d29f8c0",
+      "bytes": 17459
+    },
+    {
+      "path": "lib/ruby_mcp/session.rb",
+      "sha256": "72de95e19e3a7972e9634ac16fa6cc6c163ea5d16472e1223bb52de404925966",
+      "bytes": 379
+    },
+    {
+      "path": "lib/ruby_mcp/session/lifecycle.rb",
+      "sha256": "f671e8043d6ba34eedb277f91cbb3f892ed9fd464719d95964cac3ade6227b6a",
+      "bytes": 13309
+    },
+    {
+      "path": "lib/ruby_mcp/session/request_tracker.rb",
+      "sha256": "a347a80465ef14f2718e7495700cdfc9f5f6e261a21bb81da3d892da8ad6ff79",
+      "bytes": 19471
+    },
+    {
+      "path": "lib/ruby_mcp/tool_dispatch.rb",
+      "sha256": "b9db81fc36eaa2bb6f857c79f2e5be15716137661ea3560e66c897c95cdbc8ca",
+      "bytes": 3374
+    },
+    {
+      "path": "lib/ruby_mcp/tool_registry.rb",
+      "sha256": "0e470a27be33321a6b3168e618e9737ef33906ff511ca5811c0f431037db2fb4",
+      "bytes": 10239
+    },
+    {
+      "path": "lib/ruby_mcp/transport.rb",
+      "sha256": "09212b6076148b6e428c2e52c05a0cc9cfad318acd2ff20c0a703689ed21440b",
+      "bytes": 241
+    },
+    {
+      "path": "lib/ruby_mcp/transport/stdio.rb",
+      "sha256": "207c0631e28d1ff8db4eead1cfb4a3fe3389b0d0750782749aa33dcacded3a56",
+      "bytes": 7994
+    },
+    {
+      "path": "lib/ruby_mcp/version.rb",
+      "sha256": "7d3ca3d5b516acda09f9453e45d75fd67c8dd8bd84e0fcdf3853a3862642c7ad",
+      "bytes": 70
+    },
+    {
+      "path": "licenses/mruby-MIT.txt",
+      "sha256": "07dc3c033f3f0ee600f76ac52211a04cbb67e722f8da44767687e86151586170",
+      "bytes": 1061
+    },
+    {
+      "path": "licenses/ruby-json-BSDL.txt",
+      "sha256": "36a9a6e7347214bbba599a412617204e65bff065dcbe5c46f5cb454c80de9eb0",
+      "bytes": 1291
+    },
+    {
+      "path": "licenses/ruby-json-COPYING.txt",
+      "sha256": "f5eb1b2956d5f7a67b2e5722a3749bc2fe86f9c580f2e3f5a08519cf073b5864",
+      "bytes": 2502
+    },
+    {
+      "path": "licenses/ruby-json-LEGAL.txt",
+      "sha256": "e888ee7fedf28a18fa722ab3fb698c4fe722b92fcbfe3d21fb338446c8edfcc7",
+      "bytes": 707
+    },
+    {
+      "path": "licenses/spinel-MIT.txt",
+      "sha256": "a5584a3689ec35004d1f33c8bc13d0495c36541bb42acae922532c3841b59f86",
+      "bytes": 1081
+    }
+  ],
+  "public_surface": {
+    "allowlist_exact_match": true,
+    "forbidden_absent": true,
+    "relative_links_valid": true,
+    "library_files": [
+      "lib/ruby_mcp.rb",
+      "lib/ruby_mcp/protocol.rb",
+      "lib/ruby_mcp/protocol/boundary.rb",
+      "lib/ruby_mcp/protocol/envelope.rb",
+      "lib/ruby_mcp/protocol/json_codec.rb",
+      "lib/ruby_mcp/protocol/payload.rb",
+      "lib/ruby_mcp/schema.rb",
+      "lib/ruby_mcp/schema/definition.rb",
+      "lib/ruby_mcp/schema/validator.rb",
+      "lib/ruby_mcp/server.rb",
+      "lib/ruby_mcp/session.rb",
+      "lib/ruby_mcp/session/lifecycle.rb",
+      "lib/ruby_mcp/session/request_tracker.rb",
+      "lib/ruby_mcp/tool_dispatch.rb",
+      "lib/ruby_mcp/tool_registry.rb",
+      "lib/ruby_mcp/transport.rb",
+      "lib/ruby_mcp/transport/stdio.rb",
+      "lib/ruby_mcp/version.rb"
+    ],
+    "non_library_files": [
+      "CHANGELOG.md",
+      "LICENSE-APACHE",
+      "LICENSE-MIT",
+      "NOTICE",
+      "README.md",
+      "SECURITY.md",
+      "THIRD_PARTY.md",
+      "docs/api-reference.md",
+      "docs/licensing.md",
+      "licenses/mruby-MIT.txt",
+      "licenses/ruby-json-BSDL.txt",
+      "licenses/ruby-json-COPYING.txt",
+      "licenses/ruby-json-LEGAL.txt",
+      "licenses/spinel-MIT.txt"
+    ]
+  }
+}

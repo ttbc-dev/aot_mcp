@@ -1,0 +1,39 @@
+{
+  "schema": "ruby-mcp-gem-install-report/1",
+  "kind": "verification",
+  "recorded_at": "2026-12-30T11:44:50Z",
+  "ruby_bin_kind": "ruby",
+  "details": {
+    "ruby": {
+      "version": "4.1.0",
+      "description": "ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [arm64-darwin25]"
+    },
+    "gem": {
+      "filename": "ruby-mcp-0.1.1.gem",
+      "version": "0.1.1",
+      "sha256": "96f28d89db6d0af09f2d9032f9ead3f58222e01e53cd919425d73997372b5032",
+      "bytes": 93696,
+      "files": 32
+    },
+    "installed_files_count": 32,
+    "stdio_server_replies": 5,
+    "wire_oracle": "PASS"
+  },
+  "checks": {
+    "supported_cruby_series": "PASS",
+    "gem_package_verify": "PASS",
+    "isolated_install": "PASS",
+    "require_installed_gem": "PASS",
+    "installed_metadata": "PASS",
+    "minimal_stdio_server": "PASS",
+    "wire_contract_oracle": "PASS",
+    "real_sdk_client": "PASS",
+    "uninstall": "PASS",
+    "require_fails_after_uninstall": "PASS",
+    "reinstall": "PASS",
+    "bundler_local_index": "PASS",
+    "bundler_install": "PASS",
+    "bundler_require": "PASS"
+  },
+  "verdict": "PASS"
+}

@@ -12,9 +12,12 @@ All workflows use standard GitHub-hosted runners for the required
 architectures (`ubuntu-24.04` Linux x86-64, `macos-15` macOS 15 arm64),
 assert the actual `uname -s`/`uname -m` architecture, pin actions to full
 commit SHAs, use least-privilege permissions with workflow-level
-`contents: read` (the only write scope is `release.yml`'s `publish-draft`
-job, which requires `contents: write` inside the protected `release`
-environment), require no repository secrets on public test gates, and
+`contents: read` (the only write scopes are `release.yml`'s
+`publish-draft` job, which requires `contents: write` inside the
+protected `release` environment, and `rubygems.yml`'s `publish-gem` job,
+which requires `id-token: write` inside the protected `release`
+environment for short-lived RubyGems trusted-publishing credentials),
+require no repository secrets on public test gates, and
 disable dependency caches.
 
 | Workflow | Triggers | Jobs (timeout) | Ruby coverage / role |
@@ -22,6 +25,7 @@ disable dependency caches.
 | `scaffold.yml` | `push` to `main`, `pull_request`; head-SHA concurrency with cancel-in-progress (#21) | `scaffold-linux` matrix (15m), `scaffold-macos` (30m), `scaffold-required` aggregate (10m) | CRuby 3.4.13 / 4.0.10 / 4.1.0; `ruby tools/check.rb`; mandatory cheap gate |
 | `native.yml` | `push` to `main` (`docs/**` ignored), `workflow_dispatch`; head-SHA concurrency with cancel-in-progress (#21) | `native` matrix `linux-x86_64`/`darwin-arm64` (45m), `m3-readiness` (10m) | Exact pinned Spinel `22e95820`, CRuby build host 4.0.10, wire parity across 3.4.13/4.0.10/4.1.0; mandatory native/distribution gate |
 | `release.yml` | `workflow_dispatch` only; per-source/version concurrency without cancellation | `preflight` (10m), `build` matrix (60m), `verify` matrix (45m), `readiness` (10m), `promote` (15m), `publish-draft` (write + protected `release` environment) | Exact reviewed source commit/tag/version, both native targets, M3 suite, readiness join and approval gating; mandatory for release authorization |
+| `rubygems.yml` | `workflow_dispatch` only; per-source/version concurrency without cancellation (#104) | `preflight` (10m), `build` (45m), `stage` (15m), `publish-gem` (`id-token: write` + protected `release` environment, 15m) | RubyGems release candidate: exact reviewed source commit, pinned ruby-sdk install/wire checks on 3.4.13/4.0.10/4.1.0, packaging negative controls, fail-closed staging and operator-authorized publication; mandatory for RubyGems publication |
 | `spinel-compatibility.yml` | Staggered schedules (`17 4 * * *` daily master, `43 6 * * 1` weekly stable) + `workflow_dispatch`; serialized concurrency without cancellation | `discover` (10m), `probe` matrix `linux-x86_64`/`darwin-arm64` (60m), `summary` (10m) | Advisory upstream Spinel probe; three-CRuby product/oracle checks (`3.4.13`/`4.0.10`/`4.1.0`, Spinel build host 4.0.10, oracle 4.1.0); never substitutes for mandatory gates |
 
 Existing deduplication/cost controls (#21) remain in place: `scaffold.yml`

@@ -14,11 +14,34 @@ frozen M3 distribution contract ([m3-distribution-contract.md](m3-distribution-c
 the actual M3-G hand-off ([results/2026-12-23-m3-readiness.md](results/2026-12-23-m3-readiness.md)),
 and the repository working agreement ([AGENTS.md](../AGENTS.md)).
 
+**Current state (2026-12-30, post-v0.1.0):** the repository is public and
+`v0.1.0` was published on GitHub on 2026-12-29 with immutable native
+assets. The next candidate is **`v0.1.1`**: Ruby 4.1 support from #103 is
+complete and merged on `main`, and the `v0.1.1` scope adds the pure-Ruby
+RubyGem channel from #104 alongside the retained GitHub Release native
+archives (**dual-channel publication**: GitHub Release + RubyGems). The
+existing protected `release` environment is reused and re-verified by the
+release environment gate before publication. Explicit maintainer approval
+must name the **actual staged artifacts** (gem bytes/manifest/install
+reports and the matching GitHub native assets/release notes) before any
+tag, GitHub release, RubyGems first name claim, ownership/account change,
+or upload. The historical v0.1.0 preparation, visibility, execution and
+audit records below are retained as provenance; sections describing the
+`v0.1.0` candidate, private-repository preparation, Gate 1 visibility
+change and the initial RubyGems exclusion are historical records and are
+not repeated for `v0.1.1`. Current `v0.1.1` procedure is the #104
+amendment in §1, the checkpoints in §8 and section E of the release
+checklist. For the first RubyGems upload the maintainer must also confirm
+the `ruby-mcp` name claim, RubyGems account ownership, MFA and Trusted
+Publishing / pending trusted publisher configuration (with the account ID
+needed for a pending publisher) before any claim or upload.
+
 ## 1. Maintainer policy inputs (decisions, not publication approval)
 
-These are recorded maintainer decisions for the initial release. They
-authorize preparation only; #73 retains the final exact-candidate
-publication approval.
+These are recorded maintainer decisions for the initial v0.1.0 release
+(retained as historical provenance) together with the v0.1.1 #104
+amendment below. They authorize preparation only; the maintainer retains
+final publication approval for the actual staged candidate artifacts.
 
 | Policy item | Decision | Source |
 | --- | --- | --- |
@@ -89,6 +112,30 @@ deferred until public visibility). The final candidate rebuild/re-audit
 remains #73 preflight. This update does not authorize publication, tags,
 history rewrite, or visibility change.
 
+**State update (issue #104 v0.1.1 packaging amendment, 2026-12-30):**
+the frozen v0.1.0 release, tag, source and GitHub assets are unchanged.
+v0.1.1 adds a second distribution channel: a pure-Ruby RubyGem named
+`ruby-mcp` (require name `ruby_mcp`) for stock CRuby, together with the
+retained source-checkout and pinned-Spinel native example archive paths.
+This amendment **proposes** the RubyGems channel for v0.1.1 and requires
+its own explicit maintainer approval; the earlier RubyGems exclusion for
+the initial v0.1.0 release remains recorded and unchanged. The packaging
+implementation and evidence ([results/2026-12-30-rubygems-packaging.md](results/2026-12-30-rubygems-packaging.md))
+do not authorize claiming the name, publishing, changing account/
+ownership settings, tagging or creating a GitHub release. The v0.1.1
+approval package must bind the exact gem bytes/SHA256, the exact native
+archive bytes/SHA256 and the exact release-notes bytes from one common
+source commit/version/tree (including #103 Ruby 4.1 verification) and be
+published only after explicit Gate 2-style authorization for each channel.
+The stop conditions, exact-artifact binding, fail-closed staging and
+post-publication verification rules in §6–§8 apply to the RubyGems
+channel in addition to GitHub; automatic publication on arbitrary pushes
+or tags is forbidden, RubyGems versions are non-overwritable (no yank/
+retag/republish workaround), and Trusted Publishing OIDC with a protected
+GitHub environment is preferred over long-lived tokens. `lib/ruby_mcp/version.rb`
+is set to `0.1.1` for v0.1.1 preparation; the common candidate must be
+rebuilt/re-frozen with both channels' evidence before approval.
+
 ## 2. M3-G hand-off reconciliation
 
 The M3-G gate ([results/2026-12-23-m3-readiness.md](results/2026-12-23-m3-readiness.md),
@@ -99,8 +146,8 @@ merged via PR #84 at `8217312`) PASSed on both required CI targets:
 | Required native targets | macOS 15 arm64 (`blacksmith-6vcpu-macos-15`, Mach-O `minos=15.0 sdk=15.5`) and Linux x86-64 (`blacksmith-2vcpu-ubuntu-2404`, ELF, max `GLIBC_2.38`, stripped), candidate source commit `fba0d6110451ff98a1200bd1c418d0d8bfadded3`, packaged source-tree SHA256 `021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2` |
 | Candidate artifacts | macOS tarball `37b5e997ac6065d2ff671c303e55e8bf65c3dd7dca02fa673dfb022272059ea0` (1,137,647 B), binary `a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d` (2,707,824 B); Linux tarball `1bfa3bce18e59aece9ccba973231dbcf4483c5d68f067dda871076d4d3e7da0a` (1,481,072 B), binary `c3d750b5ac2d1270a65678f20983e80444695308f4f4385f38c8767a7040ba5f` (3,729,320 B); local macOS 26 arm64 observation `d1dc66cc…` / `19a9fe5f…` (minos 26.0) is additional only |
 | Required gates joined | 62/62 distribution cases (verification manifest, inspect/clean-smoke/CRuby source, clean-runtime/ABI/embedded inventory, wire parity + both pinned clients, measurements, negative controls) + 19/19 native product tests per required target; M3-G readiness report PASS; CI run [51473833332](https://github.com/ttbc-dev/ruby-mcp/actions/runs/51473833332) |
-| Toolchain pins | Spinel `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`), CRuby 4.0.10 development pin / 3.4.13 compatibility series (+ separate 4.0.10 frozen-string-literal oracle), protocol `2025-11-25`, pinned ruby-sdk `87cb94cc…` v1.13.1, MCP Inspector `2.13.0` (harness-only) ([pins/toolchain.json](pins/toolchain.json)) |
-| Packaging / evidence commands | `make check` on CRuby 3.4.13/4.0.10; `make dist`; three-hook `tools/dist_verify.sh --require`; `tools/native_test.rb --require --report`; `tools/dist_evidence.rb --require`; `make m3-readiness`; full commands and tracked evidence under `docs/results/2026-12-23-m3-readiness/` |
+| Toolchain pins | Spinel `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`; compiler build host remains CRuby 4.0.10), CRuby 4.1.0 development pin / supported series 3.4.13, 4.0.10 and 4.1.0 (+ separate 4.1.0 `--enable-frozen-string-literal` oracle; earlier 4.0.10 oracle comparison retained), protocol `2025-11-25`, pinned ruby-sdk `87cb94cc…` v1.13.1, MCP Inspector `2.13.0` (harness-only) ([pins/toolchain.json](pins/toolchain.json)) |
+| Packaging / evidence commands | `make check` on CRuby 3.4.13/4.0.10/4.1.0; `make dist`; three-hook `tools/dist_verify.sh --require`; `tools/native_test.rb --require --report`; `tools/dist_evidence.rb --require`; `make m3-readiness`; full commands and tracked evidence under `docs/results/2026-12-23-m3-readiness/` |
 | Accepted M3 limitation carried forward | Synchronous single-reader/single-writer stdio execution: delayed ping during handler work, no concurrent cancellation/EOF processing during handler execution, no library-enforced handler deadline; maintainer-accepted for v0.1.0 and must be disclosed as a support limitation (not full prompt-ping/cancellation conformance) |
 | Completed-ID policy carried forward | Bounded outstanding-request accounting only (#79): client MUST NOT reuse an ID in a session; no lifetime duplicate detection, history cap or replay protection; reuse is a sender violation, not compliance or idempotence |
 | Other named limits carried forward | Only MCP 2025-11-25 stdio tools subset; no HTTP/SSE, OAuth, client features, Resources/Prompts/sampling/tasks, modern 2026-07-28 discovery; only pinned ruby-sdk legacy mode and MCP Inspector CLI legacy mode exercised; no macOS 14 or earlier claim, no glibc < 2.38, musl or other architectures; fixed three-tool reference server (not generic tool discovery); consumer owns access control, rate limits and result sizing |
@@ -115,6 +162,11 @@ final release candidate and bind new evidence to the exact approved
 commit/tree.
 
 ## 3. Release scope, artifacts and channels
+
+**Historical v0.1.0 release scope (published 2026-12-29; preserved as a
+record).** The current `v0.1.1` dual-channel scope is defined by the §1
+#104 amendment and §8; the GitHub native archive path is retained and
+the RubyGem channel is added for `v0.1.1` under separate approval.
 
 - **Release**, if and only if all gates in §5/#73 pass and the §8
   Gate 1/Gate 2 approvals are recorded:
@@ -182,8 +234,10 @@ commit/tree.
   behavior, minor releases may contain breaking changes. No implicit
   compatibility with the official MCP Ruby SDK or any unverified runtime
   is claimed.
-- **Runtime/platform support**: CRuby 3.4.x and 4.0.x (exact tested
-  patches recorded in pins; separate 4.0.10 frozen-string-literal oracle);
+- **Runtime/platform support**: CRuby 3.4.x, 4.0.x and 4.1.x (exact tested
+  patches recorded in pins: 3.4.13, 4.0.10 and 4.1.0; separate 4.1.0
+  frozen-string-literal oracle, with the earlier 4.0.10 oracle comparison
+  retained; Spinel compiler build host remains CRuby 4.0.10);
   pinned Spinel macOS 15 arm64 (minos 15.0 / system libraries only) and
   Ubuntu 24.04 x86-64 (glibc 2.38, system library allowlist). No support
   claim outside these; M4 changes require fresh evidence and #73
@@ -213,7 +267,7 @@ commit/tree.
 | Issue | Required deliverable / acceptance gate | Prerequisites | Evidence / exit condition |
 | --- | --- | --- | --- |
 | #67 M4-A | This release contract, issue graph, release checklist, freeze rules and approval gates committed | #66 closed (M3-G hand-off) | This document + [release checklist](m4-release-checklist.md) + [result record](results/2026-12-24-m4-a-contract.md); no product/test code change and no tag/release/visibility/publication change (only docs/contract/evidence and generated candidate NOTICE/inventory license-status text in `tools/package.sh` and `tools/embedded_inventory.rb` aligned with the recorded policy) |
-| #68 M4-B | Freeze and verify v0.x public Ruby consumer API: explicit public/internal surface, documented consumer API, standalone compatibility/API tests (ordinary CRuby + pinned Spinel), reviewed ADR/reference; remove/mark accidental surface through reviewed decisions | #67 | Reviewed API freeze ADR/docs + authored API/compatibility test results on CRuby 3.4.13/4.0.10 and pinned Spinel native; no hidden dependency/dynamic loading; changed lib/** requires new candidate evidence |
+| #68 M4-B | Freeze and verify v0.x public Ruby consumer API: explicit public/internal surface, documented consumer API, standalone compatibility/API tests (ordinary CRuby + pinned Spinel), reviewed ADR/reference; remove/mark accidental surface through reviewed decisions | #67 | Reviewed API freeze ADR/docs + authored API/compatibility test results on CRuby 3.4.13/4.0.10/4.1.0 and pinned Spinel native; no hidden dependency/dynamic loading; changed lib/** requires new candidate evidence |
 | #69 M4-C | Resolve licensing/copyright and complete redistribution notices: add approved LICENSE-MIT/LICENSE-APACHE, copyright/NOTICE files, per-file provenance audit (including private TTBC spike derivations and MCP/SDK transition material), reconcile embedded Spinel runtime + mruby-derived notice gap + bundled `json` provenance, include mandatory texts in archives, validate notices | #67 | Human decision + LICENSE/NOTICE/attribution files consistent with MIT OR Apache-2.0 / TTBC; complete evidence-backed provenance for every copied/distributed component; archive/source notice inventory pass and independent review separating original/third-party obligations; unknown/conflicting rights = BLOCKED |
 | #70 M4-D | Audit repository history/artifacts for safe public visibility: tracked tree/all history/branches/tags into public scope, Issues/PRs/comments, wiki/releases, Actions artifacts/logs, docs/results transcripts, archives; review private spike paths/personal identifiers/private URLs/credentials/local paths; outbound links usable without private access; restricted remediation plan; coordinate #69 | #67, #69 | Public-surface/history audit report with no unresolved exposure blocker in surfaces becoming public; sensitive details held only in a maintainer-approved private store outside surfaces becoming public (any sensitive detail in public-scope surfaces redacted/removed and re-audited); maintainer review of audit and any irreversible operation before visibility change; final candidate rechecked after remediation |
 | #71 M4-E | Public documentation/examples/onboarding: rewrite README around actual API/support matrix; quickstart, static registration/schema/result/error/stdio/CRuby+pinned Spinel compile; independent multi-tool example; document runtimes/OS/ABI, pins, install/source/tag/example binary use, build/test/checksum verification, execution/cancellation/ping/resource/security bounds, unsupported features/troubleshooting/limitations; contribution guide incl. inbound dual license (#69), bug/security route, CHANGELOG/release notes, API reference/attribution; test every command from fresh checkout/extracted package on both native targets + CRuby | #68, #69 | Public quickstart works independently with documented dependencies; same example source across runtimes; public API/compat/limitations/license match approved scope/evidence; docs/links tested and independently reviewed; CHANGELOG/release notes ready for exact version |
@@ -435,12 +489,13 @@ artifact mismatch remain mandatory for the gate they govern.
   | License / copyright / notices | Confirm the MIT OR Apache-2.0 (TTBC) decisions, copyright holder, NOTICE/attribution separation; review #69 evidence that LICENSE files, per-file provenance and embedded Spinel/mruby/json notices are complete and consistent; no unknown/conflicting rights | Before #73 preflight GO and before any archive/source publication; #69 closure is a prerequisite to #70/#71/#72 |
   | Public-history / provenance audit | Review the #70 public-surface/history/artifact audit; approve any restricted remediation and explicitly approve any irreversible history rewrite/deletion/redaction operation for that exact operation before it runs; confirm no unresolved exposure blocker remains | Before any #70 history remediation runs and before #73 candidate freeze/GO; approval/decision record kept in #70 without sensitive details, sensitive details held in a maintainer-approved private store outside surfaces becoming public (and redacted/removed from public-scope surfaces with re-audit before visibility change), never copied into public issues/evidence |
   | CI runner switch and release automation | Approve the #72 standard GitHub-hosted runner configuration (verify actual target architectures, least privilege, no secrets in public test gates) and confirm no active Blacksmith runner remains; review dry-run and negative-control evidence | Before #73 GO and before public-release execution; current #21 spend policy applies during preparation |
-  | Exact source / tag / version / release manifest | Confirm `v0.1.0` and exact tag, freeze commit/tree, version source (`RubyMCP::VERSION` in `lib/ruby_mcp/version.rb` set to `0.1.0` for v0.1.0 with asset names and `serverInfo.version` matching), asset filenames, manifest fields and verification requirements; review #73 GO/BLOCKED recommendation and independent preflight review | At #73 candidate freeze; any later input change requires new freeze/evidence and reapproval |
-  | Repository public visibility change (Gate 1) | Give explicit approval naming the exact frozen candidate source commit/tree, version and tag, and authorizing the repository visibility change plus immediate post-visibility configuration/verification of the protected `release` environment and GitHub private vulnerability reporting; does not authorize tag creation, `release-draft` before environment verification, or publication; does not depend on Gate 2 or on any feature that only exists after public visibility | After candidate freeze/final candidate verification and private-period public-surface audit; absent approval => BLOCKED and repository stays private |
-  | Protected `release` environment | On GitHub Free, private-period environment protections are unavailable; immediately after the approved visibility change configure required reviewer `shimpeiws`, `prevent_self_review: false` (single maintainer), `can_admins_bypass: false`, deployment branch policy `main` only, wait timer `0`, no environment secrets; verify via read-only API/UI before any `release-draft` execution | Immediately after approved visibility change and before `release-draft`; absent verified protection => BLOCKED for `release-draft` (does not block Gate 1) |
-  | GitHub private vulnerability reporting | Immediately after the approved visibility change, enable/verify GitHub private vulnerability reporting for the now-public repository and record the result; if GitHub reports the feature unavailable, record that read-only disposition and retain the `SECURITY.md` fallback reporting route; not a Gate 1 precondition | Immediately after approved visibility change and before publication/Gate 2; absent verification/record => BLOCKED for publication (does not block Gate 1) |
-  | Publication of actual staged artifact (Gate 2) | Give separate explicit approval in #73 naming the actual `release-draft` workflow run, staged release manifest/SHA256SUMS and asset digests, exact tag target commit and publication channels, with post-visibility protected-environment verification and vulnerability-reporting verification/record complete; authorizes creating/pushing the tag at that exact commit after staging completes and before environment approval, approving the protected environment, and creating/publishing the release from exactly those staged bytes; dry-run or earlier-artifact approval never carries over | After `release-draft` promote/staging completes and before environment approval; absent approval => no tag and no release/publication |
-  | Post-release verification | Review the recorded publication result and verification evidence (repo public, tag target, asset SHA256s, quickstart/entry point/package, docs/license links, public CI green); approve any follow-up release rather than mutating published assets | After authorized execution; record under `docs/results/` and update roadmap/README |
+  | Exact source / tag / version / release manifest | For the current `v0.1.1` candidate: confirm `v0.1.1` and exact tag `v0.1.1`, freeze commit/tree, version source (`RubyMCP::VERSION` in `lib/ruby_mcp/version.rb` set to `0.1.1` with asset names and `serverInfo.version` matching), asset filenames, manifest fields and verification requirements, common candidate with completed #103 Ruby 4.1 support and #104 gem packaging; review GO/BLOCKED recommendation and independent preflight review. The published `v0.1.0` candidate record remains immutable and is not re-frozen | At `v0.1.1` candidate freeze; any later input change requires new freeze/evidence and reapproval |
+  | Repository public visibility change (Gate 1 — historical v0.1.0, completed) | Completed for `v0.1.0` on 2026-12-29; the repository is public. Retained as audit record; not repeated for `v0.1.1`, whose preparation and publication proceed under the current checkpoints in this table | Completed before the `v0.1.0` release; no visibility change is pending for `v0.1.1` |
+  | Protected `release` environment | The existing protected `release` environment is configured and reused for both publication channels (`release.yml` `publish-draft` and `rubygems.yml` `publish-gem`): required reviewer `shimpeiws`, `prevent_self_review: false` (single maintainer), `can_admins_bypass: false`, deployment branch policy `main` only, wait timer `0`, no environment secrets. Re-verify via `tools/release_environment_gate.rb` before any `release-draft` or `publish-gem` execution | Re-verified immediately before the applicable publication job; absent verified protection => BLOCKED for that publication job |
+  | GitHub private vulnerability reporting | Enabled and verified on the public repository (`SECURITY.md` fallback reporting route retained). Re-verify/record before publication if repository settings change | Before publication; absent verification/record => BLOCKED for publication |
+  | Publication of actual staged artifacts (Gate 2 — current v0.1.1 dual-channel) | Give separate explicit approval in #104/#73 naming the actual staged artifacts: the `release-draft` workflow run/staging manifest/SHA256SUMS/GitHub asset digests and the staged RubyGems gem manifest/install-report digests, the exact common source commit/tree/version/tag, channels and publication order; authorizes creating/pushing tag `v0.1.1` at that exact commit after staging completes and before environment approval, approving the protected `release` environment for `publish-draft` and `publish-gem`, and publishing exactly those staged bytes; dry-run or earlier-artifact approval never carries over | After both channel stagings complete and before environment approval/publication; absent approval => no tag and no GitHub release/RubyGems publication |
+  | v0.1.1 RubyGems channel and first-upload approval (issue #104 amendment) | Confirm the `ruby-mcp` name/namespace claim and first-publish plan, RubyGems account ownership, MFA and Trusted Publishing / pending trusted publisher configuration (account ID for first upload), reuse of the existing protected `release` environment, exact common candidate source commit/tree/version/tag, exact `ruby-mcp` gem filename/bytes/SHA256 and manifest/install-report digests (exact pinned Ruby patches 3.4.13/4.0.10/4.1.0), matching GitHub native archive/release-notes digests, and dual-channel publication order; authorizes running `rubygems.yml` staging and `publish-gem` for exactly those staged bytes only. Approval of `v0.1.0` GitHub publication or of a dry-run/earlier gem build never carries over. Name claiming, ownership/account changes, publication or any yank/retag/republish require explicit authorization; no push/tag trigger may publish | After common-candidate staging/verification and before any RubyGems claim/upload; absent approval => BLOCKED, no name claim and no RubyGems publication; RubyGems version is non-overwritable |
+  | Post-release verification | Review the recorded publication result and verification evidence for both channels (repository public, tag target, GitHub asset SHA256s, RubyGems anonymous fetch/install/Bundler/checksum/metadata, native quickstart/entry point, docs/license links, public CI green); issue #104 remains open until both channels are published and verified; approve any follow-up release rather than mutating published assets | After authorized execution; record under `docs/results/` and update roadmap/README |
 
 - **Approval timing**:
   1. **Policy decisions** — recorded for release scope/version proposal,
@@ -448,41 +503,41 @@ artifact mismatch remain mandatory for the gate they govern.
      policy (recorded in #67/#69 comments; API freeze and license/NOTICE
      implementation and evidence recorded via #68/#69 in ADR 0006 and
      ADR 0007).
-  2. **Preflight GO/BLOCKED review** — #73 after #68, #69, #70, #71, #72
-     pass and the frozen candidate/release manifest is reviewed; any
-     unresolved blocker yields BLOCKED and no publication. This includes
-     explicit maintainer approval of any contract/checklist amendment
-     before candidate freeze.
-  3. **Gate 1 — repository public visibility approval** — explicit
-     maintainer approval in #73 naming the exact frozen candidate
-     source/tag/version/tree and authorizing the visibility change plus
-     immediately following post-visibility configuration/verification
-     (protected `release` environment and GitHub private vulnerability
-     reporting, retaining the `SECURITY.md` fallback route if the feature
-     is unavailable). It does not authorize tag creation, `release-draft`
-     before environment verification, or publication, and it is not
-     preconditioned on Gate 2 or on features available only after public
-     visibility.
-  4. **Gate 2 — publication approval for the actual staged artifact** —
-     after visibility, protected-environment verification and
-     vulnerability-reporting verification/record, the `release-draft`
-     workflow stages actual publication bytes without rebuilding them in
-     `publish-draft`; explicit maintainer approval in #73 must name that
-     exact workflow run, staged release manifest/SHA256SUMS and asset
-     digests, tag target commit and publication channels. Approval of a
-     dry-run or earlier build cannot be reused for a later build/staging
-     result. A separate approval comment must name exact values/digests;
-     blanket or implied approval is insufficient. Tag creation occurs
-     only after staging completes and before protected-environment
-     approval for `publish-draft`.
+  2. **Preflight GO/BLOCKED review** — for the current `v0.1.1`
+     candidate after the common candidate, #103 Ruby 4.1 support and #104
+     gem packaging evidence are ready; the frozen candidate/release
+     manifest is reviewed and any unresolved blocker yields BLOCKED and no
+     publication. This includes explicit maintainer approval of any
+     contract/checklist amendment before candidate freeze.
+  3. **Historical Gate 1 (v0.1.0 only, completed)** — repository public
+     visibility was approved and completed on 2026-12-29; no Gate 1
+     visibility step is pending or repeated for `v0.1.1`.
+  4. **Gate 2 — approval for the actual staged v0.1.1 artifacts** — after
+     the dual-channel staging complete, explicit maintainer approval must
+     name the actual staged GitHub release manifest/SHA256SUMS/asset
+     digests, the staged RubyGems gem/manifest/install-report digests, the
+     exact tag target commit and both publication channels (GitHub Release
+     + RubyGems). Approval of a dry-run or earlier build cannot be reused
+     for a later build/staging result. A separate approval comment must
+     name exact values/digests, the `ruby-mcp` name/ownership/MFA/Trusted
+     Publishing confirmation and the existing protected `release`
+     environment; blanket or implied approval is insufficient. Tag
+     creation occurs only after staging completes and before protected-
+     environment approval for `publish-draft` / `publish-gem`.
   5. **Execution and verification** — only after the applicable approval,
      by an authorized maintainer/operator through supported GitHub
-     mechanisms in the §7 execution order; #73 independently verifies
-     the result and records it.
-- **While preparing**: repository remains **private**; no public
-  visibility, tag, release, `release-draft` execution, package
-  publication, credential change or history rewrite occurs, except a
-  maintainer-approved restricted #70 remediation completed before #73
-  candidate freeze. Dry-run rehearsals and local verification only;
-  missing approval leaves #73 blocked and the repository private. The
-  release checklist is in [m4-release-checklist.md](m4-release-checklist.md).
+     mechanisms: publish the GitHub release from exact staged bytes via
+     the existing protected-environment flow and run `rubygems.yml`
+     `publish-gem` for the exact staged gem under the protected `release`
+     environment; verify both channels anonymously/read-only and record
+     the result. #104 stays open until both channels are published and
+     verified.
+- **While preparing the next candidate**: the repository is public and
+  `v0.1.0` is published with immutable assets; preparation of the
+  `v0.1.1` candidate (including local/CI verification and dry-run
+  rehearsals) may proceed, but no new tag, GitHub release, RubyGems name
+  claim, ownership/credential change or package publication occurs
+  without the explicit maintainer approval for the actual staged
+  artifacts described above. Missing approval leaves publication BLOCKED
+  and the frozen `v0.1.0` assets/tag unchanged. The release checklist is
+  in [m4-release-checklist.md](m4-release-checklist.md).

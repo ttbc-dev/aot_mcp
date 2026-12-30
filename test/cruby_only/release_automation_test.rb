@@ -44,6 +44,7 @@ PORTABLE_COMPILE_COMMAND = "spinel examples/stdio_server.rb -I lib -o build/bin/
 ALLOWED_ACTIONS = %w[
   actions/checkout actions/setup-node actions/upload-artifact
   actions/download-artifact ruby/setup-ruby
+  rubygems/configure-rubygems-credentials
 ].freeze
 
 def report(name, ok, detail = nil)
@@ -136,7 +137,7 @@ workflow_paths.each do |path|
   end
 end
 report("active workflows parse as YAML objects",
-       workflow_paths.size == 4 && workflow_docs.values.all? { |d| d.is_a?(Hash) },
+       workflow_paths.size == 5 && workflow_docs.values.all? { |d| d.is_a?(Hash) },
        workflow_paths.map { |p| File.basename(p) }.join(", "))
 
 report("active workflows contain no Blacksmith runner references",
@@ -194,8 +195,13 @@ workflow_docs.each do |name, doc|
     report("workflow #{name} job #{job_name} has bounded timeout-minutes",
            timeout.is_a?(Integer) && timeout.positive? && timeout <= 180, timeout.inspect)
     effective = job["permissions"] || top_perms
-    expected = (name == "release.yml" && job_name == "publish-draft") ?
-      { "contents" => "write" } : { "contents" => "read" }
+    expected = if name == "release.yml" && job_name == "publish-draft"
+      { "contents" => "write" }
+    elsif name == "rubygems.yml" && job_name == "publish-gem"
+      { "contents" => "read", "id-token" => "write" }
+    else
+      { "contents" => "read" }
+    end
     report("workflow #{name} job #{job_name} has least-privilege permissions #{expected.inspect}",
            effective == expected, effective.inspect)
   end
@@ -295,7 +301,7 @@ arch_policy_selftest =
     !architecture_assertion_errors(job, system_token: "Linux", machine_token: "x86_64").empty?
   end
 report("all workflows record actual architecture via uname assertions",
-       workflow_docs.size == 4 && workflow_arch_failures.empty? && arch_policy_selftest,
+       workflow_docs.size == 5 && workflow_arch_failures.empty? && arch_policy_selftest,
        (workflow_arch_failures.first(3) + (arch_policy_selftest ? [] : ["fail-open fixture accepted"])).join(" | "))
 report("workflows configure no dependency cache action",
        workflow_texts.values.none? { |t| t.include?("actions/cache@") || t.match?(/^\s*cache:/) })
@@ -346,6 +352,13 @@ report("scaffold preserves push-main/pull_request triggers and head-SHA dedup",
        scaffold_on.is_a?(Hash) && scaffold_on.key?("pull_request") &&
        scaffold_on.dig("push", "branches") == ["main"] &&
        scaffold_doc["concurrency"].to_s.include?("github.event.pull_request.head.sha || github.sha"))
+scaffold_text = workflow_texts["scaffold.yml"]
+report("scaffold runs required gem packaging/install checks and negative controls",
+       scaffold_text.include?("tools/gem_package.rb build") &&
+       scaffold_text.include?("tools/gem_install_test.rb") &&
+       scaffold_text.include?("--allow-incomplete") &&
+       scaffold_text.include?("test/cruby_only/gem_packaging_test.rb") &&
+       scaffold_text.include?("test/cruby_only/gem_release_test.rb"))
 
 native_doc = workflow_docs["native.yml"] || {}
 native_on = native_doc["on"] || native_doc[true]
@@ -458,6 +471,43 @@ report("release-draft preflight and publish-draft fail closed unless repository 
        gate_step_ok.call(release_publish_gate_step, conditional: false) &&
        release_text.include?("needs: preflight") &&
        release_text.include?("tools/release_publish.rb"))
+
+rubygems_doc = workflow_docs["rubygems.yml"] || {}
+rubygems_on = rubygems_doc["on"] || rubygems_doc[true]
+rubygems_jobs = rubygems_doc["jobs"] || {}
+rubygems_text = workflow_texts["rubygems.yml"]
+report("RubyGems workflow is dispatch-only (no push/tag/PR trigger)",
+       rubygems_on.is_a?(Hash) && rubygems_on.keys == ["workflow_dispatch"] &&
+       !rubygems_doc.key?("pull_request") && !rubygems_doc.key?("push"))
+rg_inputs = rubygems_on.is_a?(Hash) ? rubygems_on.dig("workflow_dispatch", "inputs") || {} : {}
+rg_mode = rg_inputs["mode"] || {}
+report("RubyGems dispatch requires exact version/tag/source commit and dry-run default",
+       %w[version tag source_commit mode].all? { |k| rg_inputs[k].is_a?(Hash) && rg_inputs[k]["required"] == true } &&
+       rg_mode["default"] == "dry-run" &&
+       (rg_mode["options"] || []) == %w[dry-run rubygems-publish] &&
+       rg_inputs.key?("authorization"))
+report("RubyGems workflow separates read-only build/stage from protected publish",
+       rubygems_jobs.dig("preflight", "permissions") == { "contents" => "read" } &&
+       rubygems_jobs.dig("build", "permissions") == { "contents" => "read" } &&
+       rubygems_jobs.dig("stage", "permissions") == { "contents" => "read" } &&
+       rubygems_jobs.dig("publish-gem", "permissions") == { "contents" => "read", "id-token" => "write" } &&
+       rubygems_jobs.dig("publish-gem", "environment") == "release")
+report("RubyGems publication is gated by exact authorization, staging evidence and trusted publishing",
+       (rubygems_jobs.dig("publish-gem", "needs") || []).sort == %w[preflight stage].sort &&
+       rubygems_jobs.dig("publish-gem", "if").to_s.include?("inputs.mode == 'rubygems-publish'") &&
+       rubygems_jobs.dig("publish-gem", "if").to_s.include?("inputs.authorization != ''") &&
+       rubygems_text.include?("tools/release_environment_gate.rb") &&
+       rubygems_text.include?("rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f") &&
+       rubygems_text.include?("tools/gem_release.rb publish") &&
+       rubygems_text.include?("--execute") &&
+       rubygems_text.include?("tools/gem_install_test.rb") &&
+       rubygems_text.include?("test/cruby_only/gem_packaging_test.rb") &&
+       rubygems_text.include?("test/cruby_only/gem_release_test.rb"))
+
+report("RubyGems workflow installs pinned SDK harness dependency for all target rubies and passes sdk-lib",
+       rubygems_text.include?(%q{env -u GEM_HOME -u GEM_PATH PATH="$(dirname "$ruby"):$PATH" gem install "$(./tools/sdk_pin.sh --gem-name)" -v "$(./tools/sdk_pin.sh --gem-version)" --no-document}) &&
+       rubygems_text.include?(%q{for ruby in "$RUBY_34" "$RUBY_41" "$RUBY_40"; do}) &&
+       rubygems_text.scan(%q{--sdk-lib "$HOME/.local/src/ruby-sdk/lib"}).size == 3)
 
 # ---------------------------------------------------------------------
 # 1b. Release environment gate negative/positive controls

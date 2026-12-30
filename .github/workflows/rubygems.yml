@@ -1,0 +1,347 @@
+name: RubyGems release candidate
+
+# Operator-approved dispatch only: never runs on pull requests, pushes or
+# tags. Build/verify/stage jobs are read-only and use no repository
+# secrets. The separate publish-gem job requires explicit authorization
+# text, the protected "release" environment and short-lived OIDC
+# credentials from rubygems/configure-rubygems-credentials; it pushes
+# only the exact staged .gem bytes with no rebuild or substitution.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact release version matching RubyMCP::VERSION (for example 0.1.1)
+        required: true
+        type: string
+      tag:
+        description: Exact release tag matching v<version> (for example v0.1.1)
+        required: true
+        type: string
+      source_commit:
+        description: Exact reviewed full 40-hex source commit
+        required: true
+        type: string
+      mode:
+        description: dry-run stages and verifies the gem only; rubygems-publish enables the separately gated publish job
+        required: true
+        default: dry-run
+        type: choice
+        options:
+          - dry-run
+          - rubygems-publish
+      authorization:
+        description: Required for rubygems-publish; exact text "authorize-rubygems <tag> <source_commit>"
+        required: false
+        default: ''
+        type: string
+      rubygems_owner_id:
+        description: Optional RubyGems.org account ID for a first publish through a pending trusted publisher
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: rubygems-${{ inputs.source_commit }}-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.source_commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "Linux" || {
+            echo "runner architecture mismatch: system $actual_system != Linux" >&2
+            exit 1
+          }
+          test "$actual_machine" = "x86_64" || {
+            echo "runner architecture mismatch: machine $actual_machine != x86_64" >&2
+            exit 1
+          }
+          echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: false
+      - name: Validate exact reviewed source commit, version and tag
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+        run: |
+          ruby tools/release_build.rb --validate-only --repo . \
+            --version "$RELEASE_VERSION" \
+            --tag "$RELEASE_TAG" \
+            --source-commit "$RELEASE_SOURCE_COMMIT"
+      - name: Verify rubygems-publish preconditions (public repository + protected release environment)
+        if: ${{ inputs.mode == 'rubygems-publish' }}
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ruby tools/release_environment_gate.rb \
+            --repository "$GITHUB_REPOSITORY" \
+            --environment release \
+            --branch main \
+            --reviewer shimpeiws
+
+  build:
+    needs: preflight
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.source_commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "Linux" || {
+            echo "runner architecture mismatch: system $actual_system != Linux" >&2
+            exit 1
+          }
+          test "$actual_machine" = "x86_64" || {
+            echo "runner architecture mismatch: machine $actual_machine != x86_64" >&2
+            exit 1
+          }
+          echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '3.4.13'
+          bundler-cache: false
+      - name: Record CRuby 3.4.13 path
+        run: echo "RUBY_34=$(which ruby)" >> "$GITHUB_ENV"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '4.1.0'
+          bundler-cache: false
+      - name: Record CRuby 4.1.0 path
+        run: echo "RUBY_41=$(which ruby)" >> "$GITHUB_ENV"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: false
+      - name: Record resolved ruby
+        run: |
+          ruby -v
+          echo "RUBY_40=$(which ruby)" >> "$GITHUB_ENV"
+      - name: Fetch pinned ruby-sdk (real client, docs/pins/toolchain.json)
+        run: |
+          mkdir -p "$HOME/.local/src"
+          git init "$HOME/.local/src/ruby-sdk"
+          git -C "$HOME/.local/src/ruby-sdk" remote add origin https://github.com/modelcontextprotocol/ruby-sdk 2>/dev/null \
+            || git -C "$HOME/.local/src/ruby-sdk" remote set-url origin https://github.com/modelcontextprotocol/ruby-sdk
+          git -C "$HOME/.local/src/ruby-sdk" fetch --depth 1 origin "$(./tools/sdk_pin.sh --commit)"
+          git -C "$HOME/.local/src/ruby-sdk" checkout FETCH_HEAD
+      - name: Install SDK harness dependency
+        # Runtime dep of the SDK's client (>= 2.4 per mcp.gemspec at the
+        # pin); harness-side only — the gem has no gem dependencies.
+        run: |
+          for ruby in "$RUBY_34" "$RUBY_41" "$RUBY_40"; do
+            env -u GEM_HOME -u GEM_PATH PATH="$(dirname "$ruby"):$PATH" gem install "$(./tools/sdk_pin.sh --gem-name)" -v "$(./tools/sdk_pin.sh --gem-version)" --no-document
+          done
+      - name: Build and verify the RubyGem candidate from the exact commit
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+        run: |
+          ruby tools/gem_package.rb build --repo . --out .tmp/rubygems-candidate \
+            --version "$RELEASE_VERSION" \
+            --tag "$RELEASE_TAG" \
+            --source-commit "$RELEASE_SOURCE_COMMIT"
+          ruby tools/gem_package.rb verify ".tmp/rubygems-candidate/ruby-mcp-${RELEASE_VERSION}.gem" \
+            --repo . --version "$RELEASE_VERSION" \
+            --source-commit "$RELEASE_SOURCE_COMMIT" \
+            --manifest ".tmp/rubygems-candidate/ruby-mcp-${RELEASE_VERSION}.manifest.json"
+      - name: Isolated install and wire checks on CRuby 3.4.13
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          ruby tools/gem_install_test.rb \
+            --gem ".tmp/rubygems-candidate/ruby-mcp-${RELEASE_VERSION}.gem" \
+            --repo . --version "$RELEASE_VERSION" --ruby "$RUBY_34" \
+            --sdk-lib "$HOME/.local/src/ruby-sdk/lib" \
+            --out ".tmp/rubygems-candidate/install-report-3.4.json"
+      - name: Isolated install and wire checks on CRuby 4.0.10
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          ruby tools/gem_install_test.rb \
+            --gem ".tmp/rubygems-candidate/ruby-mcp-${RELEASE_VERSION}.gem" \
+            --repo . --version "$RELEASE_VERSION" --ruby "$RUBY_40" \
+            --sdk-lib "$HOME/.local/src/ruby-sdk/lib" \
+            --out ".tmp/rubygems-candidate/install-report-4.0.json"
+      - name: Isolated install and wire checks on CRuby 4.1.0
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          ruby tools/gem_install_test.rb \
+            --gem ".tmp/rubygems-candidate/ruby-mcp-${RELEASE_VERSION}.gem" \
+            --repo . --version "$RELEASE_VERSION" --ruby "$RUBY_41" \
+            --sdk-lib "$HOME/.local/src/ruby-sdk/lib" \
+            --out ".tmp/rubygems-candidate/install-report-4.1.json"
+      - name: Packaging and publication negative controls
+        run: |
+          ruby test/cruby_only/gem_packaging_test.rb
+          ruby test/cruby_only/gem_release_test.rb
+      - name: Upload RubyGem candidate and install reports
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rubygems-candidate
+          path: .tmp/rubygems-candidate/
+          if-no-files-found: error
+          retention-days: 7
+
+  stage:
+    needs: build
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.source_commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "Linux" || {
+            echo "runner architecture mismatch: system $actual_system != Linux" >&2
+            exit 1
+          }
+          test "$actual_machine" = "x86_64" || {
+            echo "runner architecture mismatch: machine $actual_machine != x86_64" >&2
+            exit 1
+          }
+          echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: rubygems-candidate
+          path: .tmp/rubygems-candidate
+      - name: Stage exact verified gem bytes with install evidence (fail-closed)
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+        run: |
+          ruby tools/gem_release.rb stage --repo . \
+            --gem ".tmp/rubygems-candidate/ruby-mcp-${RELEASE_VERSION}.gem" \
+            --manifest ".tmp/rubygems-candidate/ruby-mcp-${RELEASE_VERSION}.manifest.json" \
+            --version "$RELEASE_VERSION" \
+            --tag "$RELEASE_TAG" \
+            --source-commit "$RELEASE_SOURCE_COMMIT" \
+            --install-report ".tmp/rubygems-candidate/install-report-3.4.json" \
+            --install-report ".tmp/rubygems-candidate/install-report-4.0.json" \
+            --install-report ".tmp/rubygems-candidate/install-report-4.1.json" \
+            --out .tmp/rubygems-staging
+      - name: Upload RubyGems staging (exact verified bytes, never uploaded automatically)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rubygems-staging
+          path: .tmp/rubygems-staging/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-gem:
+    # Separate publication authority: only this job has id-token: write
+    # and the protected release environment. It requires explicit
+    # operator dispatch in rubygems-publish mode with exact authorization
+    # text and only ever pushes the already staged verified .gem bytes.
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'rubygems-publish' && inputs.authorization != '' }}
+    needs:
+      - preflight
+      - stage
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.source_commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "Linux" || {
+            echo "runner architecture mismatch: system $actual_system != Linux" >&2
+            exit 1
+          }
+          test "$actual_machine" = "x86_64" || {
+            echo "runner architecture mismatch: machine $actual_machine != x86_64" >&2
+            exit 1
+          }
+          echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: rubygems-staging
+          path: .tmp/rubygems-staging
+      - name: Re-verify public repository and protected release environment
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ruby tools/release_environment_gate.rb \
+            --repository "$GITHUB_REPOSITORY" \
+            --environment release \
+            --branch main \
+            --reviewer shimpeiws
+      - name: Configure short-lived RubyGems trusted-publishing credentials (OIDC)
+        uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
+        with:
+          owner: ${{ inputs.rubygems_owner_id }}
+      - name: Re-verify staging and push exact staged gem (explicit authorization only)
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+          RELEASE_AUTHORIZATION: ${{ inputs.authorization }}
+        run: |
+          ruby tools/gem_release.rb publish \
+            --staging .tmp/rubygems-staging \
+            --repo . \
+            --version "$RELEASE_VERSION" \
+            --tag "$RELEASE_TAG" \
+            --source-commit "$RELEASE_SOURCE_COMMIT" \
+            --authorization "$RELEASE_AUTHORIZATION" \
+            --execute
+      - name: Remove ephemeral RubyGems credentials
+        if: always()
+        run: rm -f "$HOME/.gem/credentials"
