@@ -574,9 +574,14 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
     cred_dir = clone_dir(repo, File.join(tmp, "credential-repo-#{idx}"))
     cred_allow = allowlist.dup << entry
     cred_allow.sort!
-    file_path = File.join(cred_dir, entry)
-    FileUtils.mkdir_p(File.dirname(file_path))
-    File.write(file_path, "fixture\n") unless File.file?(file_path)
+    # Forbidden-entry validation runs before file existence checks. Mixed-case
+    # variants are not materialized in the fixture because case-insensitive
+    # Git protection on some platforms rejects committing paths like .GIT/...
+    if entry == entry.downcase
+      file_path = File.join(cred_dir, entry)
+      FileUtils.mkdir_p(File.dirname(file_path))
+      File.write(file_path, "fixture\n") unless File.file?(file_path)
+    end
     File.write(File.join(cred_dir, "packaging/gem_files.txt"), cred_allow.join("\n") + "\n")
     cred_commit = commit_and_retag(cred_dir, fx[:version])
     _o, cerr, cst = run_tool(
@@ -598,9 +603,11 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
     direct_allow = allowlist.dup << entry
     direct_allow.sort!
     File.write(File.join(direct_dir, "packaging/gem_files.txt"), direct_allow.join("\n") + "\n")
-    direct_path = File.join(direct_dir, entry)
-    FileUtils.mkdir_p(File.dirname(direct_path))
-    File.write(direct_path, "fixture\n") unless File.file?(direct_path)
+    if entry == entry.downcase
+      direct_path = File.join(direct_dir, entry)
+      FileUtils.mkdir_p(File.dirname(direct_path))
+      File.write(direct_path, "fixture\n") unless File.file?(direct_path)
+    end
     _o, gerr, gst = Open3.capture3(
       { "RUBYOPT" => nil, "RUBYLIB" => nil }, RUBY_BIN,
       File.join(direct_dir, "ruby-mcp.gemspec"), chdir: direct_dir
