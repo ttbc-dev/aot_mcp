@@ -200,7 +200,7 @@ Dir.mktmpdir("scaffold-matrix") do |tmp|
   ruby41 = fake_ruby(File.join(tmp, "ruby-4.1.0"), "4.1.0")
   legs = ["3.4.13=#{ruby34}", "4.0.10=#{ruby40}", "4.1.0=#{ruby41}"]
 
-  out_pass = File.join(tmp, "out-pass")
+  out_pass = File.join(stub_root, ".tmp", "out-pass")
   stdout, stderr, status = run_cli(
     RUNNER, "--root", stub_root, "--pins", PINS, "--check", "tools/check.rb",
     "--out", out_pass, "--leg-timeout", "30", *legs.flat_map { |leg| ["--leg", leg] }
@@ -230,7 +230,7 @@ Dir.mktmpdir("scaffold-matrix") do |tmp|
          "exit=#{status.exitstatus} stderr=#{stderr.lines.first&.strip}")
 
   failing34 = fake_ruby(File.join(tmp, "ruby-fail-3.4.13"), "3.4.13", behavior: "fail")
-  out_fail = File.join(tmp, "out-fail")
+  out_fail = File.join(stub_root, ".tmp", "out-fail")
   stdout, _stderr, status = run_cli(
     RUNNER, "--root", stub_root, "--pins", PINS, "--check", "tools/check.rb",
     "--out", out_fail, "--leg-timeout", "30",
@@ -247,7 +247,7 @@ Dir.mktmpdir("scaffold-matrix") do |tmp|
          end,
          "exit=#{status.exitstatus}")
 
-  out_missing = File.join(tmp, "out-missing")
+  out_missing = File.join(stub_root, ".tmp", "out-missing")
   stdout, _stderr, status = run_cli(
     RUNNER, "--root", stub_root, "--pins", PINS, "--check", "tools/check.rb",
     "--out", out_missing, "--leg-timeout", "30",
@@ -263,7 +263,7 @@ Dir.mktmpdir("scaffold-matrix") do |tmp|
          "exit=#{status.exitstatus}")
 
   missing_exe = File.join(tmp, "does-not-exist-ruby")
-  out_missing_exe = File.join(tmp, "out-missing-exe")
+  out_missing_exe = File.join(stub_root, ".tmp", "out-missing-exe")
   _stdout, _stderr, status = run_cli(
     RUNNER, "--root", stub_root, "--pins", PINS, "--check", "tools/check.rb",
     "--out", out_missing_exe, "--leg-timeout", "30",
@@ -276,7 +276,7 @@ Dir.mktmpdir("scaffold-matrix") do |tmp|
          missing_exe_doc["aggregate"] == "FAIL")
 
   mismatched40 = fake_ruby(File.join(tmp, "ruby-mismatch-4.0.10"), "4.0.10", reported_version: "4.0.99")
-  out_mismatch = File.join(tmp, "out-mismatch")
+  out_mismatch = File.join(stub_root, ".tmp", "out-mismatch")
   _stdout, _stderr, status = run_cli(
     RUNNER, "--root", stub_root, "--pins", PINS, "--check", "tools/check.rb",
     "--out", out_mismatch, "--leg-timeout", "30",
@@ -290,7 +290,7 @@ Dir.mktmpdir("scaffold-matrix") do |tmp|
          mismatch_doc["aggregate"] == "FAIL")
 
   slow40 = fake_ruby(File.join(tmp, "ruby-sleep-4.0.10"), "4.0.10", behavior: "sleep")
-  out_timeout = File.join(tmp, "out-timeout")
+  out_timeout = File.join(stub_root, ".tmp", "out-timeout")
   _stdout, _stderr, status = run_cli(
     RUNNER, "--root", stub_root, "--pins", PINS, "--check", "tools/check.rb",
     "--out", out_timeout, "--leg-timeout", "1",
@@ -304,7 +304,7 @@ Dir.mktmpdir("scaffold-matrix") do |tmp|
          timeout_doc["aggregate"] == "FAIL")
 
   unexpected_ruby = fake_ruby(File.join(tmp, "ruby-unexpected"), "2.6.10")
-  out_unexpected = File.join(tmp, "out-unexpected")
+  out_unexpected = File.join(stub_root, ".tmp", "out-unexpected")
   _stdout, _stderr, status = run_cli(
     RUNNER, "--root", stub_root, "--pins", PINS, "--check", "tools/check.rb",
     "--out", out_unexpected, "--leg-timeout", "30",
@@ -316,6 +316,36 @@ Dir.mktmpdir("scaffold-matrix") do |tmp|
          !status.success? &&
          unexpected_doc["aggregate"] == "FAIL" &&
          unexpected_doc["errors"].any? { |e| e.include?("unexpected CRuby leg") && e.include?("2.6.10") })
+
+  bad_shebang_ruby = File.join(tmp, "ruby-bad-shebang")
+  File.write(bad_shebang_ruby, "#!/nonexistent/ruby-interpreter\n")
+  File.chmod(0o755, bad_shebang_ruby)
+  out_spawn_failed = File.join(stub_root, ".tmp", "out-spawn-failed")
+  _stdout, _stderr, status = run_cli(
+    RUNNER, "--root", stub_root, "--pins", PINS, "--check", "tools/check.rb",
+    "--out", out_spawn_failed, "--leg-timeout", "30",
+    "--leg", "3.4.13=#{ruby34}", "--leg", "4.0.10=#{bad_shebang_ruby}", "--leg", "4.1.0=#{ruby41}"
+  )
+  spawn_failed_doc = JSON.parse(File.read(File.join(out_spawn_failed, "results.json"))) rescue {}
+  report("spawn failure is recorded and later legs still execute",
+         !status.success? &&
+         spawn_failed_doc["legs"].map { |l| [l["version"], l["status"]] } ==
+           [["3.4.13", "PASS"], ["4.0.10", "SPAWN_FAILED"], ["4.1.0", "PASS"]] &&
+         spawn_failed_doc["aggregate"] == "FAIL")
+
+  outside_out = File.join(tmp, "outside-marker-out")
+  FileUtils.mkdir_p(outside_out)
+  marker = File.join(outside_out, "keep.txt")
+  File.write(marker, "keep\n")
+  _stdout, stderr, status = run_cli(
+    RUNNER, "--root", stub_root, "--pins", PINS, "--check", "tools/check.rb",
+    "--out", outside_out, "--leg-timeout", "30",
+    *legs.flat_map { |leg| ["--leg", leg] }
+  )
+  report("runner refuses output directories outside repo .tmp without deleting them",
+         !status.success? && status.exitstatus == 2 &&
+         stderr.include?("--out must be a dedicated directory under") &&
+         File.file?(marker) && File.read(marker) == "keep\n")
 
   # --- ci_aggregate.rb fail-closed behavior ---------------------------
   puts "== ci_aggregate.rb fail-closed behavior =="
@@ -468,7 +498,11 @@ report("advisory upstream probe covers current CRuby series with separate 4.0.10
        spinel_text.include?('--cruby-build-host "4.0.10"') &&
        spinel_text.include?('--cruby-oracle "4.1.0 --enable-frozen-string-literal"') &&
        spinel_text.scan('for spec in "3.4.13=$RUBY_34" "4.0.10=$RUBY_40" "4.1.0=$RUBY_41"; do').size == 2 &&
-       spinel_text.include?('env "PATH=$(dirname "$RUBY_40"):$PATH" make -j1') &&
+       spinel_text.include?('env -u GEM_HOME -u GEM_PATH "PATH=$(dirname "$RUBY_40"):$PATH" make -j1') &&
+       spinel_text.include?('test "$build_version" = "4.0.10"') &&
+       spinel_text.include?('test "$build_ruby" = "$RUBY_40"') &&
+       spinel_text.include?('env -u GEM_HOME -u GEM_PATH "PATH=$(dirname "$RUBY_40"):$PATH" make deps') &&
+       spinel_text.include?('env -u GEM_HOME -u GEM_PATH "PATH=$(dirname "$RUBY_40"):$PATH" make install PREFIX="$RUNNER_TEMP/spinel-compat/prefix"') &&
        spinel_text.include?('"$RUBY_41" tools/native_test.rb --require'),
        "probe_versions=#{spinel_setup_versions.inspect}")
 

@@ -12,6 +12,39 @@ macOS coverage removed; v0.1.0 frozen assets, Spinel pin, product
 semantics, release authorization and native/packaging/clean-runtime/wire
 parity gates unchanged; no plan/larger/self-hosted runner change.
 
+## Reproduction
+
+- Date: 2026-12-30 (UTC in GitHub Actions timestamps); local host
+  macOS arm64 (`arm64-darwin25`).
+- Base/head: base `origin/main` `bd20a03`; code commit `999f6f6` on PR
+  #122 branch `issue-109-agent`; final docs-only evidence commit
+  `e65d62a`.
+- Pins ([docs/pins/toolchain.json](../pins/toolchain.json)): CRuby
+  supported exact patches `3.4.13`/`4.0.10`/`4.1.0`, development pin
+  `4.1.0`; Spinel `22e9582018369e9156ac36a2ccf599dede7916c3` with CRuby
+  `4.0.10` build host; protocol `2025-11-25`.
+- Exact local commands:
+
+```sh
+mise exec ruby@3.4.13 -- ruby tools/check.rb
+mise exec ruby@4.0.10 -- ruby tools/check.rb
+mise exec ruby@4.1.0 -- ruby tools/check.rb
+mise exec ruby@4.1.0 -- ruby test/cruby_only/scaffold_matrix_test.rb
+mise exec ruby@4.1.0 -- ruby test/cruby_only/release_automation_test.rb
+```
+
+- CI/reproduction inputs: GitHub-hosted `ubuntu-24.04` x86-64 (Linux
+  matrix) and `macos-15` arm64 (consolidated `scaffold-macos` job),
+  workflow `.github/workflows/scaffold.yml` at commit `999f6f6`. Baseline
+  and after-job observations were read via read-only `gh run view` /
+  `gh api` and the `scaffold-macos-results` artifact via read-only
+  `gh run download 52651355689 --name scaffold-macos-results`
+  (`results.json`: aggregate PASS, per-version log paths
+  `logs/3.4.13.log`, `logs/4.0.10.log`, `logs/4.1.0.log` present).
+- Fixture provenance: `test/cruby_only/scaffold_matrix_test.rb` uses
+  local fake exact-version Ruby executables and fabricated aggregate
+  JSON; no network or external credentials.
+
 ## Baseline
 
 Inventory of the active workflows before this change (2026-12-30,
@@ -51,10 +84,13 @@ tens of minutes and capacity cancellations before any step executed.
 - `tools/cruby_matrix_runner.rb`: exact version/executable verification
   per leg, isolated `GEM_HOME`/`GEM_PATH`/Bundler/`TMPDIR`/`RUBY`/`PATH`
   state, per-version logs and `results.json`, all legs attempt even after
-  an earlier failure/timeout, nonzero aggregate unless all expected
-  patches from `docs/pins/toolchain.json` PASS exactly once.
+  an earlier failure/timeout/spawn error, nonzero aggregate unless all
+  expected patches from `docs/pins/toolchain.json` PASS exactly once,
+  and `--out` constrained to a non-symlinked dedicated directory under
+  `<repo>/.tmp/` before any cleanup.
 - `tools/ci_aggregate.rb`: rejects failed/cancelled/skipped/missing job
-  results and missing/incomplete/malformed/non-PASS macOS leg records.
+  results and missing/incomplete/malformed/non-PASS macOS leg records,
+  including missing/empty/unsafe per-version log file references.
 - `test/cruby_only/scaffold_matrix_test.rb` and updated
   `test/cruby_only/release_automation_test.rb`: pins-driven matrix,
   workflow contract, per-version isolation/failure/timeout and
@@ -62,10 +98,12 @@ tens of minutes and capacity cancellations before any step executed.
   authorization negative controls remain in the suite.
 - #103/#105 coordination: the advisory `spinel-compatibility.yml` was
   aligned with the current supported CRuby matrix (3.4.13/4.0.10/4.1.0),
-  keeping the recorded CRuby 4.0.10 Spinel build host and using the
-  4.1.0 frozen-string-literal oracle; its schedules remain staggered and
-  serialized. `tools/spinel_compat.rb` derives pinned supported versions
-  generically from pins instead of a stale hardcoded list.
+  keeping the recorded CRuby 4.0.10 Spinel build host (now explicitly
+  asserted with `RUBY_VERSION == 4.0.10` and cleared GEM env on build
+  steps) and using the 4.1.0 frozen-string-literal oracle; its schedules
+  remain staggered and serialized. `tools/spinel_compat.rb` derives
+  pinned supported versions generically from pins and verifies the
+  `ruby -v` reported patch matches each pinned version.
 - Docs: `docs/ci-runner-policy.md` documents the inventory, mandatory vs
   advisory split, required contexts, timeout vs acquisition
   classification, #103/#105 schedule coordination and manual retry
@@ -91,7 +129,9 @@ tens of minutes and capacity cancellations before any step executed.
 | Runner all-pass / early fail / missing / mismatch / timeout | isolated state, later legs execute, aggregate fail closed | fixture tests PASS | PASS | `test/cruby_only/scaffold_matrix_test.rb` |
 | Aggregate tool negative controls | failed/skipped/cancelled/missing/incomplete rejected | all rejected | PASS | `test/cruby_only/scaffold_matrix_test.rb` |
 | Release/native/packaging gates and authorization | unchanged and fail closed on missing/failed evidence | existing release automation negative controls PASS | PASS | `test/cruby_only/release_automation_test.rb` |
-| GitHub-hosted CI on PR run `52651355689` (code commit `999f6f6`) | all supported CRuby versions PASS on Linux + macOS, aggregate PASS | Linux matrix: 3.4.13 (3m28s), 4.0.10 (3m45s), 4.1.0 (2m39s) all PASS; `scaffold-macos` PASS (11m24s execution after ~10m05s queue) with artifact `results.json` aggregate PASS and per-version 3.4.13/4.0.10/4.1.0 PASS logs; `scaffold-required` PASS (9s); run total 21m43s | PASS | [run](https://github.com/ttbc-dev/ruby-mcp/actions/runs/52651355689), [macOS job](https://github.com/ttbc-dev/ruby-mcp/actions/runs/52651355689/job/162937145552), [aggregate job](https://github.com/ttbc-dev/ruby-mcp/actions/runs/52651355689/job/162947431677) |
+| GitHub-hosted Linux CI on PR run `52651355689` (code commit `999f6f6`) | CRuby 3.4.13/4.0.10/4.1.0 parallel matrix PASS | 3.4.13 PASS (3m28s), 4.0.10 PASS (3m45s), 4.1.0 PASS (2m39s) | PASS | [run](https://github.com/ttbc-dev/ruby-mcp/actions/runs/52651355689), [Linux jobs](https://github.com/ttbc-dev/ruby-mcp/actions/runs/52651355689) |
+| GitHub-hosted macOS CI on PR run `52651355689` (code commit `999f6f6`) | one macOS arm64 acquisition runs 3.4.13/4.0.10/4.1.0 sequentially PASS with artifact logs/results | `scaffold-macos` PASS (11m24s execution after ~10m05s queue); artifact `results.json` aggregate PASS, per-version 3.4.13/4.0.10/4.1.0 PASS logs present | PASS | [macOS job](https://github.com/ttbc-dev/ruby-mcp/actions/runs/52651355689/job/162937145552) |
+| GitHub-hosted scaffold aggregate on PR run `52651355689` | required aggregate fails closed unless both jobs + all per-version records PASS | `scaffold-required` PASS (9s); run total 21m43s | PASS | [aggregate job](https://github.com/ttbc-dev/ruby-mcp/actions/runs/52651355689/job/162947431677) |
 
 ## Compatibility and maintenance cost
 

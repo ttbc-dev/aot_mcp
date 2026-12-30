@@ -816,6 +816,18 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
          obs["classification"] == "ruby_mcp_or_tooling",
          "status=#{obs['status'].inspect} detail=#{obs.dig('checks', 'cruby_matrix', 'detail').inspect}")
 
+  ruby41_wrong = fake_ruby.call("4.1.1")
+  st_case, obs, _err = record_case.call(
+    "cruby_mismatch", {},
+    env_extra: { "SPINEL_COMPAT_CRUBY_PATHS" => "3.4.13=#{ruby34};4.0.10=#{ruby40};4.1.0=#{ruby41_wrong}" }
+  )
+  report("record fails closed when a pinned CRuby path reports the wrong patch",
+         !st_case.success? && obs.dig("checks", "cruby_matrix", "status") == "FAIL" &&
+         obs.dig("checks", "cruby_matrix", "detail").to_s.include?("4.1.0") &&
+         obs.dig("checks", "cruby_matrix", "detail").to_s.include?("4.1.1") &&
+         obs["classification"] == "ruby_mcp_or_tooling",
+         "status=#{obs['status'].inspect} detail=#{obs.dig('checks', 'cruby_matrix', 'detail').inspect}")
+
   # --- update-ledger and status --------------------------------------
   puts "== update-ledger and status =="
   ledger_path = File.join(tmp, "ledger.json")

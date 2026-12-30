@@ -92,9 +92,10 @@ The intended required scaffold status-check contexts are:
 - `scaffold-required` (aggregate context that rejects missing/failed/skipped/cancelled evidence)
 
 The existing native contexts (`native (...)` and `m3-readiness`) and
-release job contexts are unchanged. The previous three per-version macOS
-`scaffold (macos-15, ...)` contexts are intentionally replaced by the
-single `scaffold-macos` context plus `scaffold-required`; replace them
+release job contexts are unchanged. The previous per-leg contexts `scaffold (ubuntu-24.04, ...)` (Linux)
+and `scaffold (macos-15, ...)` (macOS) are intentionally replaced by the
+new `scaffold-linux (ubuntu-24.04, ...)` contexts plus the single
+`scaffold-macos` context and `scaffold-required`; replace them
 deliberately wherever branch protection is configured. At the 2026-12-30
 read-only repository audit, `main` had no branch protection or rulesets
 configured, so no server-side required-status-check setting was changed
@@ -152,8 +153,9 @@ When supported CRuby series or exact patches change:
 1. Update [pins/toolchain.json](pins/toolchain.json) and the support
    policy/result documentation.
 2. Update the exact `ruby/setup-ruby` provisioning steps in
-   `scaffold.yml`, `native.yml` and `release.yml` (keeping the separate
-   Spinel build host recorded in the pins).
+   `scaffold.yml`, `native.yml`, `release.yml` and
+   `spinel-compatibility.yml` (keeping the separate Spinel build host
+   recorded in the pins).
 3. Update `tools/cruby_matrix_runner.rb` expected list only through the
    pins file; update the Linux matrix, the macOS consolidated `--leg`
    arguments, and `tools/ci_aggregate.rb --expected-versions` together.

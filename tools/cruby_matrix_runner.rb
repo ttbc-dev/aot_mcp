@@ -161,6 +161,23 @@ module CrubyMatrixRunner
     File.write(path, text)
   end
 
+  def safe_out_dir!(root, out_dir)
+    tmp_root = File.join(root, ".tmp")
+    unless out_dir.start_with?("#{tmp_root}/")
+      raise UsageError, "--out must be a dedicated directory under #{tmp_root}: #{out_dir}"
+    end
+    rel_parts = out_dir.delete_prefix("#{root}/").split("/")
+    cursor = root
+    rel_parts.each do |part|
+      cursor = File.join(cursor, part)
+      next unless File.exist?(cursor) || File.symlink?(cursor)
+      if File.symlink?(cursor)
+        raise UsageError, "--out must not traverse symlinked path component: #{cursor}"
+      end
+    end
+    out_dir
+  end
+
   def run_leg(version, raw_path, expected: nil, root:, check_path:, out_dir:, leg_timeout:)
     log_rel = File.join("logs", "#{version}.log")
     log_abs = File.join(out_dir, log_rel)
@@ -193,18 +210,33 @@ module CrubyMatrixRunner
     entry.merge!(isolation)
 
     version_log_abs = File.join(out_dir, "logs", "#{version}.ruby.log")
-    version_result = BoundedRun.run(
-      [expanded, "-v"], env: env, log: version_log_abs, deadline: 30, chdir: root
-    )
+    begin
+      version_result = BoundedRun.run(
+        [expanded, "-v"], env: env, log: version_log_abs, deadline: 30, chdir: root
+      )
+    rescue SystemCallError => e
+      entry["status"] = "SPAWN_FAILED"
+      entry["error"] = "could not execute #{expanded}: #{e.class}: #{e.message}"
+      write_log(log_abs, "CRuby #{version}: SPAWN_FAILED - #{entry['error']}\n")
+      return entry
+    end
     version_output = File.file?(version_log_abs) ? File.read(version_log_abs).strip : ""
     entry["ruby_version_output"] = version_output
     entry["ruby_version_probe_exit"] = version_result.status.exitstatus
 
     probe_log_abs = File.join(out_dir, "logs", "#{version}.probe.log")
-    probe_result = BoundedRun.run(
-      [expanded, "-e", "print RUBY_VERSION"],
-      env: env, log: probe_log_abs, deadline: 30, chdir: root
-    )
+    begin
+      probe_result = BoundedRun.run(
+        [expanded, "-e", "print RUBY_VERSION"],
+        env: env, log: probe_log_abs, deadline: 30, chdir: root
+      )
+    rescue SystemCallError => e
+      entry["status"] = "VERSION_PROBE_FAILED"
+      entry["error"] = "could not resolve Ruby version from #{expanded}: #{e.class}: #{e.message}"
+      write_log(log_abs, "CRuby #{version}: VERSION_PROBE_FAILED - #{entry['error']}\n" \
+                         "ruby -v output:\n#{version_output}\n")
+      return entry
+    end
     probe_output = File.file?(probe_log_abs) ? File.read(probe_log_abs).strip : ""
     entry["resolved_version"] = probe_output
     probe_failed = probe_result.timed_out && probe_result.status.signaled? ||
@@ -224,9 +256,17 @@ module CrubyMatrixRunner
       return entry
     end
 
-    result = BoundedRun.run(
-      [expanded, check_path], env: env, log: log_abs, deadline: leg_timeout, chdir: root
-    )
+    begin
+      result = BoundedRun.run(
+        [expanded, check_path], env: env, log: log_abs, deadline: leg_timeout, chdir: root
+      )
+    rescue SystemCallError => e
+      entry["status"] = "SPAWN_FAILED"
+      entry["error"] = "could not execute check under #{expanded}: #{e.class}: #{e.message}"
+      entry["timed_out"] = false
+      write_log(log_abs, "CRuby #{version}: SPAWN_FAILED - #{entry['error']}\n")
+      return entry
+    end
     status = result.status
     entry["timed_out"] = result.timed_out
     entry["exit_status"] = status.exitstatus
@@ -247,10 +287,8 @@ module CrubyMatrixRunner
     pins_path = File.expand_path(options[:pins], root)
     check_path = File.expand_path(options[:check], root)
     out_dir = File.expand_path(options[:out], root)
-    if out_dir == File.expand_path("/") || out_dir == root
-      raise UsageError, "--out must be a dedicated result directory, not #{out_dir.inspect}"
-    end
     raise UsageError, "root directory not found: #{root}" unless File.directory?(root)
+    safe_out_dir!(root, out_dir)
     raise UsageError, "check script not found: #{check_path}" unless File.file?(check_path)
 
     expected = expected_versions(pins_path)

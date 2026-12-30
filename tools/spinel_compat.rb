@@ -1057,10 +1057,15 @@ module SpinelCompat
     paths.keys.sort.each do |version|
       path = paths[version]
       r = run_bounded([path, "-v"], deadline: 15)
+      output = command_ok?(r) ? r["stdout"].strip : "unresolved"
+      reported = output[/\Aruby\s+(\d+\.\d+\.\d+)/, 1]
+      matches = command_ok?(r) && reported == version
       details[version] = {
         "path" => path,
-        "version_output" => command_ok?(r) ? r["stdout"].strip : "unresolved",
-        "present" => command_ok?(r)
+        "version_output" => output,
+        "reported_version" => reported,
+        "version_matches" => matches,
+        "present" => matches
       }
     end
     {
@@ -1166,11 +1171,28 @@ module SpinelCompat
 
     cruby = probe_cruby_details
     missing_cruby = cruby["pinned_supported"] - cruby["provided_versions"]
+    mismatched_cruby = cruby["pinned_supported"].select do |version|
+      cruby["provided_versions"].include?(version) &&
+        !cruby.dig("details", version, "present")
+    end
+    cruby_ok = missing_cruby.empty? && mismatched_cruby.empty?
+    cruby_detail = if cruby_ok
+                     "all pinned supported CRuby versions provided and version-verified"
+                   else
+                     parts = []
+                     parts << "missing from probe: #{missing_cruby.join(', ')}" unless missing_cruby.empty?
+                     unless mismatched_cruby.empty?
+                       mism = mismatched_cruby.map do |version|
+                         "#{version}=#{cruby.dig('details', version, 'reported_version').inspect}"
+                       end
+                       parts << "version mismatch: #{mism.join(', ')}"
+                     end
+                     "pinned supported CRuby not verified: #{parts.join('; ')}"
+                   end
     checks["cruby_matrix"] = {
-      "status" => missing_cruby.empty? ? "PASS" : "FAIL",
-      "outcome" => missing_cruby.empty? ? "success" : "failure",
-      "detail" => missing_cruby.empty? ? "all pinned supported CRuby versions provided" :
-        "pinned supported CRuby missing from probe: #{missing_cruby.join(', ')}"
+      "status" => cruby_ok ? "PASS" : "FAIL",
+      "outcome" => cruby_ok ? "success" : "failure",
+      "detail" => cruby_detail
     }
     # If the workflow skipped verification on current evidence, mark verification
     # checks explicitly SKIPPED (skipped is never a new PASS).
