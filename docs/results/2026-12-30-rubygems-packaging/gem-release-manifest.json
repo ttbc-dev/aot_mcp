@@ -1,7 +1,7 @@
 {
   "schema": "ruby-mcp-gem-release-manifest/1",
   "kind": "gem-release-staging",
-  "recorded_at": "2026-12-30T02:35:37Z",
+  "recorded_at": "2026-12-30T04:05:45Z",
   "channel": "rubygems",
   "publish_host": "https://rubygems.org",
   "version": "0.1.1",
@@ -32,21 +32,21 @@
       "name": "install-report-3.4.13.json",
       "ruby_version": "3.4.13",
       "series": "3.4",
-      "sha256": "6a361c7bb57c8d40dd8b2a9cb2d62a0af69d0d72b10ed5e05205b7053afd531e",
+      "sha256": "55fdc18f46396cfc79e65c02092e4370613cb8ca4dfb2e11f9e16f55b8c60f65",
       "bytes": 1111
     },
     {
       "name": "install-report-4.0.10.json",
       "ruby_version": "4.0.10",
       "series": "4.0",
-      "sha256": "53fb0506b86d5ff2f88dcd3844a65c0790d54e7ad0f8f2733788736eb74f4fd7",
+      "sha256": "7e5b72db479a9e73420922192f25c44ba5ad10c3744ac30a177878f02f3fe041",
       "bytes": 1111
     },
     {
       "name": "install-report-4.1.0.json",
       "ruby_version": "4.1.0",
       "series": "4.1",
-      "sha256": "df6b0cc0bd708f21cd29207b10bf395c6dcb5e63cb5138d75cb7cb3e0be65209",
+      "sha256": "2b0f75c33a09e86fbd47fd3a8434ed55278b835b853fa8d1e2409709b01639b7",
       "bytes": 1109
     }
   ],
@@ -86,7 +86,7 @@
     {
       "name": "install-report-3.4.13.json",
       "kind": "install-report",
-      "sha256": "6a361c7bb57c8d40dd8b2a9cb2d62a0af69d0d72b10ed5e05205b7053afd531e",
+      "sha256": "55fdc18f46396cfc79e65c02092e4370613cb8ca4dfb2e11f9e16f55b8c60f65",
       "bytes": 1111,
       "ruby_version": "3.4.13",
       "series": "3.4"
@@ -94,7 +94,7 @@
     {
       "name": "install-report-4.0.10.json",
       "kind": "install-report",
-      "sha256": "53fb0506b86d5ff2f88dcd3844a65c0790d54e7ad0f8f2733788736eb74f4fd7",
+      "sha256": "7e5b72db479a9e73420922192f25c44ba5ad10c3744ac30a177878f02f3fe041",
       "bytes": 1111,
       "ruby_version": "4.0.10",
       "series": "4.0"
@@ -102,7 +102,7 @@
     {
       "name": "install-report-4.1.0.json",
       "kind": "install-report",
-      "sha256": "df6b0cc0bd708f21cd29207b10bf395c6dcb5e63cb5138d75cb7cb3e0be65209",
+      "sha256": "2b0f75c33a09e86fbd47fd3a8434ed55278b835b853fa8d1e2409709b01639b7",
       "bytes": 1109,
       "ruby_version": "4.1.0",
       "series": "4.1"

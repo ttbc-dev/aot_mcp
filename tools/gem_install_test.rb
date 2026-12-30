@@ -300,7 +300,7 @@ module GemInstallTest
       File.write(response_path, out)
       verify_out, verify_err, verify_st, verify_to = run_bounded(
         base_env,
-        [rbconfig_ruby, File.join(repo, "tools", "verify_session.rb"),
+        [ruby_bin, File.join(repo, "tools", "verify_session.rb"),
          "--profile", "product", File.join(app_dir, "session.jsonl"), response_path],
         chdir: work, deadline: 30
       )
@@ -424,10 +424,6 @@ module GemInstallTest
   rescue Error => e
     warn "gem-install-test: FAIL - #{e.message}"
     1
-  end
-
-  def rbconfig_ruby
-    ENV["RUBY"] && !ENV["RUBY"].empty? ? ENV["RUBY"] : RbConfig.ruby
   end
 
   def build_report(details, checks, ruby_bin)

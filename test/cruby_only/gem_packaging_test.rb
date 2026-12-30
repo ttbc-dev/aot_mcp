@@ -345,7 +345,8 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
   )
   report("manifest valid 40-hex commit differing from checkout HEAD rejected by verify --manifest",
          !wrong_commit_st.success? && wrong_commit_err.include?("checkout HEAD") &&
-         wrong_commit_err.include?("expected source commit #{'0' * 40}"),
+         wrong_commit_err.include?("source commit #{'0' * 40}") &&
+         wrong_commit_err.include?("mismatched candidate"),
          wrong_commit_err.lines.first&.strip)
 
   # Dependency metadata mismatch: externally built gem with a runtime dep.
@@ -425,6 +426,59 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
   report("dangling relative link in packaged doc rejected",
          !st.success? && err.include?("dangling relative link in packaged doc CHANGELOG.md"),
          err.lines.first&.strip)
+
+  # verify --manifest / --source-commit must reject a dirty checkout.
+  dirty_verify = clone_dir(repo, File.join(tmp, "dirty-verify-repo"))
+  File.write(File.join(dirty_verify, "README.md"),
+             File.read(File.join(dirty_verify, "README.md")) + "\ndirty\n")
+  _o, dirty_verify_err, dirty_verify_st = run_tool(
+    "verify", gem_path, "--repo", dirty_verify, "--version", fx[:version],
+    "--source-commit", fx[:commit], "--manifest", manifest_path
+  )
+  report("verify with manifest/source-commit rejects dirty checkout",
+         !dirty_verify_st.success? && dirty_verify_err.include?("dirty git tree"),
+         dirty_verify_err.lines.first&.strip)
+
+  # Markdown relative link variants all fail closed (title, angle, reference definition).
+  link_variants = [
+    ["title", "[missing](docs/not-packaged.md \"Title\")"],
+    ["angle", "[missing](<docs/not-packaged.md>)"],
+    ["reference", "[missing]: docs/not-packaged.md \"Title\""],
+    ["reference-angle", "[missing]: <docs/not-packaged.md>"]
+  ]
+  variant_ok = true
+  variant_details = []
+  link_variants.each do |name, markdown|
+    variant_dir = clone_dir(repo, File.join(tmp, "link-variant-#{name}"))
+    File.write(File.join(variant_dir, "CHANGELOG.md"),
+               File.read(File.join(variant_dir, "CHANGELOG.md")) + "\n#{markdown}\n")
+    variant_commit = commit_and_retag(variant_dir, fx[:version])
+    _o, verr, vst = run_tool(
+      "build", "--repo", variant_dir, "--out", File.join(tmp, "link-variant-#{name}-out"),
+      "--version", fx[:version], "--tag", "v#{fx[:version]}",
+      "--source-commit", variant_commit
+    )
+    ok = !vst.success? && verr.include?("dangling relative link in packaged doc CHANGELOG.md")
+    variant_ok &&= ok
+    variant_details << "#{name}=#{ok}"
+  end
+  report("dangling relative link variants (title/angle/reference) rejected",
+         variant_ok, variant_details.join(" "))
+
+  valid_link_dir = clone_dir(repo, File.join(tmp, "valid-link-variants-repo"))
+  File.write(File.join(valid_link_dir, "CHANGELOG.md"),
+             File.read(File.join(valid_link_dir, "CHANGELOG.md")) + "\n" \
+             "[ok](LICENSE-MIT \"Title\")\n" \
+             "[ok](<README.md>)\n" \
+             "[ok]: docs/licensing.md \"Title\"\n")
+  valid_link_commit = commit_and_retag(valid_link_dir, fx[:version])
+  _o, valid_link_err, valid_link_st = run_tool(
+    "build", "--repo", valid_link_dir, "--out", File.join(tmp, "valid-link-variants-out"),
+    "--version", fx[:version], "--tag", "v#{fx[:version]}",
+    "--source-commit", valid_link_commit
+  )
+  report("valid title/angle/reference relative links in packaged doc accepted",
+         valid_link_st.success?, valid_link_err.lines.first&.strip)
 
   # Install verification must accept/fail an explicit expected SHA256.
   _o, err, st = Open3.capture3(
@@ -529,6 +583,29 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
          sdk_report_doc["verdict"] == "PASS" &&
          sdk_out.include?("gem-install-test: PASS (14 checks"),
          (sdk_err + sdk_out).lines.grep(/FAIL -|: FAIL/).first&.strip || (sdk_err + sdk_out).lines.last&.strip)
+
+  wrapper_bin = File.join(tmp, "wrapper-ruby-bin")
+  FileUtils.mkdir_p(wrapper_bin)
+  wrapper_marker = File.join(tmp, "wrapper-ruby.log")
+  wrapper_ruby = File.join(wrapper_bin, "ruby")
+  real_ruby_dir = File.dirname(RUBY_BIN)
+  File.write(wrapper_ruby, "#!/bin/sh\nprintf '%s\\n' \"$*\" >> #{wrapper_marker.inspect}\nexec #{RUBY_BIN.inspect} \"$@\"\n")
+  File.chmod(0o755, wrapper_ruby)
+  File.symlink(File.join(real_ruby_dir, "gem"), File.join(wrapper_bin, "gem"))
+  File.symlink(File.join(real_ruby_dir, "bundle"), File.join(wrapper_bin, "bundle"))
+  wrapper_report = File.join(tmp, "install-report-wrapper.json")
+  wrapper_out, wrapper_err, wrapper_st = Open3.capture3(
+    { "RUBY" => RUBY_BIN }, RUBY_BIN, File.join(ROOT, "tools/gem_install_test.rb"),
+    "--gem", gem_path, "--repo", repo, "--version", fx[:version],
+    "--ruby", wrapper_ruby, "--allow-incomplete", "--out", wrapper_report, chdir: ROOT
+  )
+  wrapper_doc = File.file?(wrapper_report) ? JSON.parse(File.read(wrapper_report)) : {}
+  marker_text = File.file?(wrapper_marker) ? File.read(wrapper_marker) : ""
+  report("gem install test runs wire oracle with target --ruby interpreter",
+         wrapper_st.success? &&
+         wrapper_doc.dig("checks", "wire_contract_oracle") == "PASS" &&
+         marker_text.include?("verify_session.rb"),
+         (wrapper_err + wrapper_out).lines.grep(/FAIL -|: FAIL/).first&.strip || "marker_missing")
 
   # Frozen v0.1.0 release record remains byte-identical.
   v010_notes_sha = Digest::SHA256.file(File.join(ROOT, "docs/release-notes/v0.1.0.md")).hexdigest

@@ -199,14 +199,30 @@ module GemPackage
     end
   end
 
+  def packaged_markdown_links(text)
+    links = []
+    text.each_line do |line|
+      line.scan(/!?\[[^\]]*\]\(\s*(?:<([^>\n]+)>|([^\s)]+))(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/) do |angle, plain|
+        links << (angle || plain)
+      end
+      if line =~ /\A\s{0,3}\[[^\]]+\]:\s*(?:<([^>\n]+)>|(\S+))(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\z/
+        links << ($1 || $2)
+      end
+    end
+    links
+  end
+
   def verify_packaged_links!(dir, allowlist)
     allowset = allowlist.to_h { |rel| [rel, true] }
     allowlist.each do |rel|
       next unless rel.end_with?(".md")
       path = File.join(dir, rel)
       next unless File.file?(path)
-      File.read(path).scan(/\[[^\]]*\]\(([^)#\s]+)(?:#[^)]*)?\)/).flatten.each do |link|
-        next if link.match?(%r{\A[a-z][a-z0-9+.-]*://}i) || link.start_with?("mailto:", "#")
+      packaged_markdown_links(File.read(path)).each do |raw_link|
+        link = raw_link.to_s.strip
+        next if link.empty? || link.match?(%r{\A[a-z][a-z0-9+.-]*://}i) || link.start_with?("mailto:", "#")
+        link = link.split("#", 2).first.to_s
+        next if link.empty?
         target = File.expand_path(link, File.dirname(File.join(dir, rel)))
         unless target.start_with?("#{dir}/")
           fail!("dangling relative link in packaged doc #{rel}: #{link} escapes package root")
@@ -543,14 +559,8 @@ module GemPackage
           expected_source_commit: expected_commit, expected_sha256: expected_sha
         )
       end
-      version = opts[:version] || (manifest_doc && manifest_doc.dig("artifact", "version")) || read_version(repo)
-      info = verify_gem(gem_path, repo: repo, expected_version: version, expected_sha256: expected_sha)
       if expected_commit
-        head_out, herr, hst = Open3.capture3("git", "-C", repo, "rev-parse", "HEAD")
-        raise Error, "cannot resolve checkout HEAD: #{herr.strip}" unless hst.success?
-        unless head_out.strip == expected_commit
-          fail!("checkout HEAD #{head_out.strip} != expected source commit #{expected_commit}")
-        end
+        clean_checkout_commit!(repo, expected_commit)
         tree = M3Readiness.source_tree_digest(repo)
         if manifest_doc
           unless manifest_doc.dig("source", "source_tree_sha256") == tree
@@ -558,6 +568,8 @@ module GemPackage
           end
         end
       end
+      version = opts[:version] || (manifest_doc && manifest_doc.dig("artifact", "version")) || read_version(repo)
+      info = verify_gem(gem_path, repo: repo, expected_version: version, expected_sha256: expected_sha)
       if manifest_doc
         unless manifest_doc["artifact"] == info["artifact"]
           fail!("gem manifest artifact metadata differs from actual gem")

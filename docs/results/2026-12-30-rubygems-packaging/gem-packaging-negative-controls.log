@@ -22,9 +22,13 @@
   ok   forbidden allowlist entry rejected
   ok   missing required package license rejected
   ok   dangling relative link in packaged doc rejected
+  ok   verify with manifest/source-commit rejects dirty checkout
+  ok   dangling relative link variants (title/angle/reference) rejected
+  ok   valid title/angle/reference relative links in packaged doc accepted
   ok   gem install verification rejects mismatched --sha256 before install
   ok   gem install test reports NOT RUN SDK honestly instead of PASS
   ok   gem install test SDK branch resolves host harness gem path and reports PASS
+  ok   gem install test runs wire oracle with target --ruby interpreter
   ok   frozen v0.1.0 release notes and publication record unchanged
   ok   public v0.1.1 docs retain publication-pending disclaimers and reject unqualified availability claims
   ok   private reference in packaged doc rejected
