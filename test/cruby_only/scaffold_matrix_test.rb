@@ -50,7 +50,7 @@ def write_json(path, doc)
 end
 
 def fake_ruby(path, version, behavior: "pass", reported_version: version,
-              description_version: reported_version)
+              description_version: reported_version, version_probe_behavior: "ok")
   FileUtils.mkdir_p(File.dirname(path))
   File.write(path, <<~SH)
     #!/bin/sh
@@ -58,12 +58,16 @@ def fake_ruby(path, version, behavior: "pass", reported_version: version,
     reported_version="#{reported_version}"
     description_version="#{description_version}"
     behavior="#{behavior}"
+    version_probe_behavior="#{version_probe_behavior}"
     if [ "$1" = "-e" ]; then
       printf '%s' "$reported_version"
       exit 0
     fi
     if [ "$1" = "-v" ]; then
       printf 'ruby %s (fake) [arm64-darwin25]\\n' "$description_version"
+      if [ "$version_probe_behavior" = "fail" ]; then
+        exit 1
+      fi
       exit 0
     fi
     echo "leg-check version=$version"
@@ -354,6 +358,23 @@ Dir.mktmpdir("scaffold-matrix") do |tmp|
          desc_doc["aggregate"] == "FAIL" &&
          File.read(File.join(out_desc, "logs", "4.0.10.log")).include?("VERSION_DESCRIPTION_MISMATCH"))
 
+  version_probe_fail = fake_ruby(File.join(tmp, "ruby-version-probe-fail-4.0.10"), "4.0.10",
+                                 version_probe_behavior: "fail")
+  out_version_probe_fail = File.join(stub_root, ".tmp", "out-version-probe-fail")
+  _stdout, _stderr, status = run_cli(
+    RUNNER, "--root", stub_root, "--pins", PINS, "--check", "tools/check.rb",
+    "--out", out_version_probe_fail, "--leg-timeout", "30",
+    "--leg", "3.4.13=#{ruby34}", "--leg", "4.0.10=#{version_probe_fail}", "--leg", "4.1.0=#{ruby41}"
+  )
+  version_probe_fail_doc = JSON.parse(File.read(File.join(out_version_probe_fail, "results.json"))) rescue {}
+  report("failed ruby -v probe fails the leg and later legs still execute",
+         !status.success? &&
+         version_probe_fail_doc["legs"].map { |l| [l["version"], l["status"]] } ==
+           [["3.4.13", "PASS"], ["4.0.10", "VERSION_PROBE_FAILED"], ["4.1.0", "PASS"]] &&
+         version_probe_fail_doc["aggregate"] == "FAIL" &&
+         File.read(File.join(out_version_probe_fail, "logs", "4.0.10.log")).include?("VERSION_PROBE_FAILED"),
+         "exit=#{status.exitstatus}")
+
   bad_shebang_ruby = File.join(tmp, "ruby-bad-shebang")
   File.write(bad_shebang_ruby, "#!/nonexistent/ruby-interpreter\n")
   File.chmod(0o755, bad_shebang_ruby)
@@ -493,6 +514,22 @@ Dir.mktmpdir("scaffold-matrix") do |tmp|
            !st.success? && doc["verdict"] == "FAIL" && !doc["failures"].empty?)
   end
 
+  stdout_required, _e, st = run_cli(
+    AGGREGATE,
+    "--require-job", "scaffold-linux=success",
+    "--require-job", "scaffold-macos=success",
+    "--expected-versions", expected_versions.join(",")
+  )
+  report("aggregate requires macOS results evidence even when job results pass",
+         !st.success? && !stdout_required.include?("ci-aggregate: PASS"))
+  stdout_versions, _e, st = run_cli(
+    AGGREGATE,
+    "--require-job", "scaffold-linux=success",
+    "--require-job", "scaffold-macos=success",
+    "--macos-results", valid_macos_path
+  )
+  report("aggregate requires expected versions alongside macOS results",
+         !st.success? && !stdout_versions.include?("ci-aggregate: PASS"))
   _o, _e, st = run_cli(AGGREGATE, "--require-job", "scaffold-linux=")
   report("aggregate rejects blank required job result", !st.success?)
   _o, _e, st = run_cli(AGGREGATE, "--help")

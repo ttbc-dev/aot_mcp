@@ -31,7 +31,7 @@ module CiAggregate
 
   def usage
     warn "usage: ci_aggregate.rb --require-job NAME=RESULT [--require-job ...] " \
-         "[--macos-results PATH --expected-versions V1,V2,...] [--out PATH]"
+         "--macos-results PATH --expected-versions V1,V2,... [--out PATH]"
   end
 
   def parse_args(argv)
@@ -66,11 +66,10 @@ module CiAggregate
       end
     end
     raise UsageError, "at least one --require-job is required" if options[:required_jobs].empty?
-    if options[:expected_versions] && options[:expected_versions].uniq.size != options[:expected_versions].size
+    raise UsageError, "--macos-results is required" if options[:macos_results].to_s.empty?
+    raise UsageError, "--expected-versions is required" if options[:expected_versions].nil?
+    if options[:expected_versions].uniq.size != options[:expected_versions].size
       raise UsageError, "--expected-versions contains duplicates"
-    end
-    if options[:macos_results] && options[:expected_versions].nil?
-      raise UsageError, "--macos-results requires --expected-versions"
     end
     options
   end
@@ -168,12 +167,9 @@ module CiAggregate
       failures << "required job #{name} result is #{result.inspect}, required #{REQUIRED_STATUS.inspect}"
     end
 
-    macos_doc = nil
-    if options[:macos_results]
-      macos_doc = validate_macos_results(
-        File.expand_path(options[:macos_results]), options[:expected_versions], failures
-      )
-    end
+    macos_doc = validate_macos_results(
+      File.expand_path(options[:macos_results]), options[:expected_versions], failures
+    )
 
     verdict = failures.empty? ? "PASS" : "FAIL"
     output = {

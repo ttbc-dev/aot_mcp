@@ -229,6 +229,15 @@ module CrubyMatrixRunner
     version_output = File.file?(version_log_abs) ? File.read(version_log_abs).strip : ""
     entry["ruby_version_output"] = version_output
     entry["ruby_version_probe_exit"] = version_result.status.exitstatus
+    entry["ruby_version_probe_timed_out"] = version_result.timed_out
+    if version_result.timed_out || !version_result.status.success?
+      entry["status"] = "VERSION_PROBE_FAILED"
+      entry["error"] = "ruby -v probe failed for #{expanded} (exit #{version_result.status.exitstatus.inspect}, " \
+                       "timed_out=#{version_result.timed_out})"
+      write_log(log_abs, "CRuby #{version}: VERSION_PROBE_FAILED - #{entry['error']}\n" \
+                         "ruby -v output:\n#{version_output}\n")
+      return entry
+    end
 
     probe_log_abs = File.join(out_dir, "logs", "#{version}.probe.log")
     begin
@@ -245,8 +254,7 @@ module CrubyMatrixRunner
     end
     probe_output = File.file?(probe_log_abs) ? File.read(probe_log_abs).strip : ""
     entry["resolved_version"] = probe_output
-    probe_failed = probe_result.timed_out && probe_result.status.signaled? ||
-                   !probe_result.status.success?
+    probe_failed = probe_result.timed_out || !probe_result.status.success?
     if probe_failed
       entry["status"] = "VERSION_PROBE_FAILED"
       entry["error"] = "could not resolve Ruby version from #{expanded} (exit #{probe_result.status.exitstatus.inspect})"
