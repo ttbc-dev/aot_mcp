@@ -304,7 +304,9 @@ named the actual `release-draft` run `52510912383` / staging artifact
 `18143735773` and all 14 asset digests. Tag `v0.1.0` was created at
 `1c701a81bbf7562d5c2d7a12ce4dab8df81179b0`; `publish-draft` created
 and the approved draft was published on 2026-12-29T12:21:16Z as
-https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.1.0 without rebuild,
+https://github.com/ttbc-dev/ruby-mcp/releases/tag/v0.1.0 (historical
+publication URL; canonical destination after the operator-owned rename is
+`ttbc-dev/aot_mcp`) without rebuild,
 substitution or retagging. Post-release anonymous access, tag target,
 14-asset SHA256 re-download, macOS arm64 and Linux x86-64 native archive
 execution, CRuby 3.4.13/4.0.10 public quickstarts, docs/license links and

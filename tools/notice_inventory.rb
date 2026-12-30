@@ -157,7 +157,7 @@ EXPECTED_NOTICE_SHA256 = {
   "docs/embedded-component-inventory.md" => "343fccdd1b1167f1192ff0fd30fc462f834e78d619b3fb002265da9db85bf12b",
   "docs/decisions/0007-project-license-and-redistribution.md" => "8fe7ae3f62fe966190fbcdff3d9b0e93e1a5c597f603d2cf630f8a350d90a206",
   "docs/m4-release-contract.md" => "23d876c329bfb723f373bc0ebb672ac4e1180b86d10679c3f400f4b15af576b1",
-  "docs/roadmap.md" => "93395506d20804ff1e413d3b58569b6bbbd20fc837009c5f9c4b14a65df26bf8",
+  "docs/roadmap.md" => "a769afc2bcbdaee6d23882afef89bec1788d307c2ea84a7d2d3ceae7a46a96cd",
   "README.txt" => "dfc345e5b4695f21d830b207defbef5eab1f433c65277faf8404b0a205a4dc5c"
 }.freeze
 

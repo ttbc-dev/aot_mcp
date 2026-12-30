@@ -1116,11 +1116,16 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
       snapshot_pins_ok = false
     end
   end
-  snapshot_ok = rename_structure_ok &&
+  rename_pinned_ok = rename_manifest.is_a?(Hash) && rename_release.is_a?(Hash) &&
+                     Digest::SHA256.file(rename_manifest_path).hexdigest ==
+                       "fc0281d40abd236f64413dfcc90bf5397ce429800baa8f6e12d884d3883fe27b" &&
+                     Digest::SHA256.file(rename_release_path).hexdigest ==
+                       "0dc803cb0d66ed87fcb1215792e2cb695aff17530e59b3865ed661c40ec36ad0"
+  snapshot_ok = rename_structure_ok && rename_pinned_ok &&
                 (!git_commit_available || (snapshot_files_ok && snapshot_tree_ok && snapshot_pins_ok && snapshot_allowlist_ok))
   report("rename packaging evidence manifest matches its recorded source commit snapshot",
          snapshot_ok,
-         "commit_available=#{git_commit_available} structure=#{rename_structure_ok} files=#{snapshot_files_ok} tree=#{snapshot_tree_ok} pins=#{snapshot_pins_ok} allowlist=#{snapshot_allowlist_ok}")
+         "pinned=#{rename_pinned_ok} commit_available=#{git_commit_available} structure=#{rename_structure_ok} files=#{snapshot_files_ok} tree=#{snapshot_tree_ok} pins=#{snapshot_pins_ok} allowlist=#{snapshot_allowlist_ok}")
 
   # Cross-validate the rename release manifest, install reports, staging
   # checksums and check logs against that same recorded gem identity.

@@ -232,12 +232,15 @@ Remaining limitations/blockers (not claimed PASS):
   record the issue #124 maintainer-approved exception for the v0.1.1
   patch-release breaking name/require/namespace change while preserving
   all other behavior.
-- Rename evidence snapshot binding: `gem_packaging_test.rb` validates
-  `gem-manifest.json` and `gem-release-manifest.json` against the
-  manifest's recorded source commit snapshot (recorded tree/file hashes,
-  allowlist and pins), not live checkout files, so future valid edits or
-  version/pin bumps cannot break it; release manifest/install
-  reports/checksums/check logs are cross-validated to the same identity.
+- Rename evidence snapshot binding: `gem_packaging_test.rb` verifies
+  `gem-manifest.json`/`gem-release-manifest.json` against their pinned
+  SHA256 digests and internal identity bindings (fail closed even if the
+  recorded commit object is absent in a shallow/tarball checkout), and
+  when the recorded commit snapshot is available also validates its
+  allowlist/file hashes, source-tree digest and pins — not live checkout
+  files, so future valid edits or version/pin bumps cannot break it;
+  release manifest, install reports, staging checksums and check logs are
+  cross-validated to the same recorded identity.
 - Active evidence-case inventory: the current-schema copy
   [evidence-inventory.json](2026-12-30-aot-mcp-rename/evidence-inventory.json)
   (`aot_mcp-evidence-inventory/1`, same 74 required cases) is used by
@@ -245,9 +248,10 @@ Remaining limitations/blockers (not claimed PASS):
   `make m3-readiness`; the historical
   `docs/results/2026-12-30-ruby-41-support/evidence-inventory.json`
   (`ruby-mcp-evidence-inventory/1`) remains untouched and is no longer
-  passed to current-schema tools. The rename evidence test also binds
-  `gem-manifest.json` and `gem-release-manifest.json` source commit/tree
-  SHA/pins to the current authoritative pins and tree.
+  passed to current-schema tools. The rename evidence test verifies the
+  recorded snapshot hashes/allowlist/tree/pins of `gem-manifest.json` and
+  `gem-release-manifest.json` (with pinned manifest digests fail-closed
+  when git history is shallow) rather than live checkout files.
 
 - External manifest cross-check review (pi packet-only reviewer, 2026-12-30):
   no findings.
