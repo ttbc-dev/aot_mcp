@@ -102,25 +102,25 @@ only.
 
 The supported product CRuby matrix is read from
 [pins/toolchain.json](pins/toolchain.json) (`cruby.supported_series` plus
-the development pin; currently 3.4.13 and 4.0.10). The workflow provisions
-the exact pinned patches and fails closed if the pinned matrix and probed
-patch paths do not match. The separate frozen-string-literal oracle is
-`4.0.10 --enable-frozen-string-literal`.
+the development pin; currently 3.4.13, 4.0.10 and 4.1.0). The workflow
+provisions the exact pinned patches and fails closed if the pinned matrix
+and probed patch paths do not match. The separate frozen-string-literal
+oracle is `4.1.0 --enable-frozen-string-literal`.
 
 Building upstream Spinel has a distinct host requirement: the Spinel
 `Makefile` performs Ruby shell-outs, so the build host must provide the
-pinned CRuby development runtime (currently 4.0.10; recorded separately
-as `cruby.build_host_version`) together with a C compiler, `make`, `curl`
+recorded CRuby build host (currently 4.0.10; separate from the 4.1.0
+product development pin and recorded as `cruby.build_host_version`)
+together with a C compiler, `make`, `curl`
 and `tar`. That build-host requirement is not the product support matrix
 and is recorded separately in every observation.
 
-**Coordination note (#103):** Ruby 4.1 support is being implemented in
-#103; until its final supported CRuby matrix lands, this lane provisions
-the current pinned `3.4.13`/`4.0.10` matrix. When #103 changes the pins
-matrix, update the workflow's Ruby provisioning steps and the `decide`
-`--cruby-supported` value/list alongside it; the record step fails closed
-with `cruby_matrix` failure rather than claiming a PASS for a missing
-series.
+**Coordination note (#103, landed):** Ruby 4.1 support is recorded in
+the pins matrix; this lane provisions the current pinned
+`3.4.13`/`4.0.10`/`4.1.0` matrix, uses the 4.1.0 frozen-string-literal
+oracle, and retains the recorded 4.0.10 Spinel build host. The record
+step fails closed with `cruby_matrix` failure rather than claiming a
+PASS for a missing series.
 
 Full packaging, distribution and release validation remains required for
 pin promotion and any publication; this lane is lighter than `make dist` /
@@ -303,8 +303,8 @@ ruby tools/spinel_compat.rb decide \
   --upstream-sha <full-40hex-sha> --upstream-ref master \
   --source-ref main --source-sha <full-40hex-sha> \
   --source-tree <git-tree-sha> --upstream-src /path/to/spinel-src \
-  --cruby-supported 3.4.13,4.0.10 --cruby-build-host 4.0.10 \
-  --cruby-oracle "4.0.10 --enable-frozen-string-literal" \
+  --cruby-supported 3.4.13,4.0.10,4.1.0 --cruby-build-host 4.0.10 \
+  --cruby-oracle "4.1.0 --enable-frozen-string-literal" \
   --out .tmp/decision.json
 ruby tools/spinel_compat.rb standalone \
   --root . --spinel /path/to/experimental/spinel
