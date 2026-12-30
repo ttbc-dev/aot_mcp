@@ -1,7 +1,7 @@
 # Post-v0.1.0 feature gap analysis
 
 Status: research record, 2026-12-30. This document compares ruby-mcp
-v0.1.0 / current main (`bd20a03`) with the MCP specification and the
+v0.1.0 / current main (`ba31f45`) with the MCP specification and the
 official Ruby SDK. It is planning input, not a compatibility claim and
 not a decision to implement any item. The roadmap is
 [post-v010-roadmap.md](post-v010-roadmap.md).
@@ -13,7 +13,7 @@ not a decision to implement any item. The roadmap is
 | MCP specification | Stable release tag **`2026-07-28`** (published 2026-07-28, `modelcontextprotocol/modelcontextprotocol` tag `2026-07-28`); repo `main` at `b01915d4bbce59b39f65a36a89282f40e72921a4` (2026-12-29) was inspected for draft/current context | Latest published stable protocol revision at investigation time |
 | MCP specification (target) | **`2025-11-25`**, pinned in [pins/toolchain.json](pins/toolchain.json) as spec repo `f440e1ea5997b8d47a736435652f99ccb7b5eeed` | Revision ruby-mcp currently targets |
 | Official MCP Ruby SDK | Latest release **v1.15.0** (2026-12-25), checkout tag `v1.15.0`; repo `main` at `6d116af07c5bf200634af8961563aedcbdc76ac2` (2026-12-29). ruby-mcp's research pin remains **v1.13.1** (`87cb94cc…`, 2026-12-08) | Behavior reference and harness-only real client; not a compile target ([ADR 0001](decisions/0001-independent-implementation.md)) |
-| ruby-mcp | `origin/main` `bd20a038450c2d7130d7f76fe7eaf366a9015458` (2026-12-30), v0.1.0 published 2026-12-29 | Current product |
+| ruby-mcp | `origin/main` `ba31f4572d55cf6aede447025e14b7c3fb734cc0` (2026-12-30), v0.1.0 published 2026-12-29 | Current product |
 
 `modelcontextprotocol.io` was not reachable from the investigation
 host; the specification files were read directly from the tagged

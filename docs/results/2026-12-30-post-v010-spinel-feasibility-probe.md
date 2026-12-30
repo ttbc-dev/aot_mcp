@@ -30,44 +30,61 @@ milestone plan (no product issue; planning input).
   [2026-12-30-post-v010-spinel-feasibility-probe/inputs/](2026-12-30-post-v010-spinel-feasibility-probe/inputs/).
   No third-party code was copied. No repository source, pins, product
   tests, or release artifacts were modified by the probe.
-- Exact commands (run from the repository root; binaries and logs went to
-  `/tmp` and are not tracked):
+- Exact commands (run from the repository root; native binaries stayed in
+  `/tmp`, while the compile/run logs, CRuby comparison outputs and exit
+  status summary are tracked under
+  [2026-12-30-post-v010-spinel-feasibility-probe/logs/](2026-12-30-post-v010-spinel-feasibility-probe/logs/)):
 
 ```sh
 SPINEL=$HOME/.local/spinel-master-22e95820/bin/spinel
 INPUTS=docs/results/2026-12-30-post-v010-spinel-feasibility-probe/inputs
+LOGS=docs/results/2026-12-30-post-v010-spinel-feasibility-probe/logs
 OUT=/tmp/post-v010-spinel-probe
-rm -rf "$OUT" && mkdir -p "$OUT"
-"$SPINEL" --version
-uname -srm
-for f in "$INPUTS"/*.rb; do
-  name=$(basename "$f" .rb)
-  perl -e 'alarm 120; exec @ARGV' -- "$SPINEL" "$f" -o "$OUT/$name.bin" \
-    > "$OUT/$name.compile.log" 2>&1
-  cst=$?
-  cat "$OUT/$name.compile.log"; echo "compile_status=$cst"
-  if [ -x "$OUT/$name.bin" ]; then
-    perl -e 'alarm 15; exec @ARGV' -- "$OUT/$name.bin" \
-      > "$OUT/$name.run.log" 2>&1
-    rst=$?
-    cat "$OUT/$name.run.log"; echo "run_status=$rst"
-  fi
-done
+rm -rf "$OUT" && mkdir -p "$OUT" "$LOGS"
+{
+  "$SPINEL" --version
+  uname -srm
+  mise exec ruby@4.1.0 -- ruby -v
+  for f in "$INPUTS"/*.rb; do
+    name=$(basename "$f" .rb)
+    perl -e 'alarm 120; exec @ARGV' -- "$SPINEL" "$f" -o "$OUT/$name.bin" \
+      > "$LOGS/$name.compile.log" 2>&1
+    cst=$?
+    cat "$LOGS/$name.compile.log"; echo "compile_status=$cst"
+    if [ -x "$OUT/$name.bin" ]; then
+      perl -e 'alarm 15; exec @ARGV' -- "$OUT/$name.bin" \
+        > "$LOGS/$name.run.log" 2>&1
+      rst=$?
+      cat "$LOGS/$name.run.log"; echo "run_status=$rst"
+    else
+      rst=missing
+      echo "run_status=$rst"
+    fi
+    mise exec ruby@4.1.0 -- ruby "$f" > "$LOGS/$name.cruby.log" 2>&1
+    crst=$?
+    cat "$LOGS/$name.cruby.log"; echo "cruby_status=$crst"
+    if [ "$rst" = 0 ] && cmp -s "$LOGS/$name.run.log" "$LOGS/$name.cruby.log"; then
+      echo "stdout_match=yes"
+    else
+      echo "stdout_match=no"
+    fi
+  done
+} | tee "$LOGS/summary.log"
 ```
 
 ## Observations
 
 | Check (input) | Expected | Actual | Result | Evidence path |
 | --- | --- | --- | --- | --- |
-| Thread + Mutex + Queue (`thread_mutex_queue.rb`) | compile; worker updates counter and pushes to Queue | `thread=worker counter=1`, exit 0 | PASS | [inputs/thread_mutex_queue.rb](2026-12-30-post-v010-spinel-feasibility-probe/inputs/thread_mutex_queue.rb) |
-| IO.pipe + IO.select + read (`io_select_pipe.rb`) | compile; ready is true; line read | `ready=true line="hello\n"`, exit 0 | PASS | [inputs/io_select_pipe.rb](2026-12-30-post-v010-spinel-feasibility-probe/inputs/io_select_pipe.rb) |
-| Monotonic clock (`process_clock.rb`) | compile; elapsed positive | `elapsed_positive=true`, exit 0 | PASS | [inputs/process_clock.rb](2026-12-30-post-v010-spinel-feasibility-probe/inputs/process_clock.rb) |
-| TCP server/client (`tcp_socket.rb`) | compile; loopback connect and read | `socket="hi\n"`, exit 0 | PASS | [inputs/tcp_socket.rb](2026-12-30-post-v010-spinel-feasibility-probe/inputs/tcp_socket.rb) |
-| OpenSSL context + SHA256 (`openssl_context.rb`) | compile; SSLContext constructs; digest matches known value | `ctx=true digest_ok=true`, exit 0 | PASS | [inputs/openssl_context.rb](2026-12-30-post-v010-spinel-feasibility-probe/inputs/openssl_context.rb) |
-| `require "net/http"` loads (`net_http_load.rb`) | compile; require succeeds | `nethttp=ok`, exit 0 | PASS | [inputs/net_http_load.rb](2026-12-30-post-v010-spinel-feasibility-probe/inputs/net_http_load.rb) |
-| Regexp construction + match (`regexp_match.rb`) | compile; ASCII pattern match/reject | `match=true reject=false`, exit 0 | PASS | [inputs/regexp_match.rb](2026-12-30-post-v010-spinel-feasibility-probe/inputs/regexp_match.rb) |
-| Reader thread + IO.select timeout + cancellation flag with wake pipe (`concurrent_cancel_poll.rb`) | compile; timeout path exercised; reader observes Mutex-guarded cancellation flag after pipe wake | `timeout_seen=true cancel_seen=true`, exit 0 | PASS | [inputs/concurrent_cancel_poll.rb](2026-12-30-post-v010-spinel-feasibility-probe/inputs/concurrent_cancel_poll.rb) |
-| CRuby 4.1.0 comparison (all 8 inputs) | same stdout and exit 0 as the native probe | identical stdout for all 8 inputs, exit 0 | PASS | Inputs above; command in Reproduction |
+| Thread + Mutex + Queue (`thread_mutex_queue.rb`) | compile; worker updates counter and pushes to Queue | `thread=worker counter=1`, exit 0 | PASS | [input](2026-12-30-post-v010-spinel-feasibility-probe/inputs/thread_mutex_queue.rb), [compile](2026-12-30-post-v010-spinel-feasibility-probe/logs/thread_mutex_queue.compile.log), [run](2026-12-30-post-v010-spinel-feasibility-probe/logs/thread_mutex_queue.run.log), [CRuby](2026-12-30-post-v010-spinel-feasibility-probe/logs/thread_mutex_queue.cruby.log) |
+| IO.pipe + IO.select + read (`io_select_pipe.rb`) | compile; ready is true; line read | `ready=true line="hello\n"`, exit 0 | PASS | [input](2026-12-30-post-v010-spinel-feasibility-probe/inputs/io_select_pipe.rb), [compile](2026-12-30-post-v010-spinel-feasibility-probe/logs/io_select_pipe.compile.log), [run](2026-12-30-post-v010-spinel-feasibility-probe/logs/io_select_pipe.run.log), [CRuby](2026-12-30-post-v010-spinel-feasibility-probe/logs/io_select_pipe.cruby.log) |
+| Monotonic clock (`process_clock.rb`) | compile; elapsed positive | `elapsed_positive=true`, exit 0 | PASS | [input](2026-12-30-post-v010-spinel-feasibility-probe/inputs/process_clock.rb), [compile](2026-12-30-post-v010-spinel-feasibility-probe/logs/process_clock.compile.log), [run](2026-12-30-post-v010-spinel-feasibility-probe/logs/process_clock.run.log), [CRuby](2026-12-30-post-v010-spinel-feasibility-probe/logs/process_clock.cruby.log) |
+| TCP server/client (`tcp_socket.rb`) | compile; loopback connect and read | `socket="hi\n"`, exit 0 | PASS | [input](2026-12-30-post-v010-spinel-feasibility-probe/inputs/tcp_socket.rb), [compile](2026-12-30-post-v010-spinel-feasibility-probe/logs/tcp_socket.compile.log), [run](2026-12-30-post-v010-spinel-feasibility-probe/logs/tcp_socket.run.log), [CRuby](2026-12-30-post-v010-spinel-feasibility-probe/logs/tcp_socket.cruby.log) |
+| OpenSSL context + SHA256 (`openssl_context.rb`) | compile; SSLContext constructs; digest matches known value | `ctx=true digest_ok=true`, exit 0 | PASS | [input](2026-12-30-post-v010-spinel-feasibility-probe/inputs/openssl_context.rb), [compile](2026-12-30-post-v010-spinel-feasibility-probe/logs/openssl_context.compile.log), [run](2026-12-30-post-v010-spinel-feasibility-probe/logs/openssl_context.run.log), [CRuby](2026-12-30-post-v010-spinel-feasibility-probe/logs/openssl_context.cruby.log) |
+| `require "net/http"` loads (`net_http_load.rb`) | compile; require succeeds | `nethttp=ok`, exit 0 | PASS | [input](2026-12-30-post-v010-spinel-feasibility-probe/inputs/net_http_load.rb), [compile](2026-12-30-post-v010-spinel-feasibility-probe/logs/net_http_load.compile.log), [run](2026-12-30-post-v010-spinel-feasibility-probe/logs/net_http_load.run.log), [CRuby](2026-12-30-post-v010-spinel-feasibility-probe/logs/net_http_load.cruby.log) |
+| Regexp construction + match (`regexp_match.rb`) | compile; ASCII pattern match/reject | `match=true reject=false`, exit 0 | PASS | [input](2026-12-30-post-v010-spinel-feasibility-probe/inputs/regexp_match.rb), [compile](2026-12-30-post-v010-spinel-feasibility-probe/logs/regexp_match.compile.log), [run](2026-12-30-post-v010-spinel-feasibility-probe/logs/regexp_match.run.log), [CRuby](2026-12-30-post-v010-spinel-feasibility-probe/logs/regexp_match.cruby.log) |
+| Reader thread + IO.select timeout + cancellation flag with wake pipe (`concurrent_cancel_poll.rb`) | compile; timeout path exercised; reader observes Mutex-guarded cancellation flag after pipe wake | `timeout_seen=true cancel_seen=true`, exit 0 | PASS | [input](2026-12-30-post-v010-spinel-feasibility-probe/inputs/concurrent_cancel_poll.rb), [compile](2026-12-30-post-v010-spinel-feasibility-probe/logs/concurrent_cancel_poll.compile.log), [run](2026-12-30-post-v010-spinel-feasibility-probe/logs/concurrent_cancel_poll.run.log), [CRuby](2026-12-30-post-v010-spinel-feasibility-probe/logs/concurrent_cancel_poll.cruby.log) |
+| CRuby 4.1.0 comparison (all 8 inputs) | same stdout and exit 0 as the native probe | identical stdout for all 8 inputs, exit 0 | PASS | [summary.log](2026-12-30-post-v010-spinel-feasibility-probe/logs/summary.log); per-input logs above |
 
 Not exercised by this probe (unverified, must not be reported as PASS):
 
