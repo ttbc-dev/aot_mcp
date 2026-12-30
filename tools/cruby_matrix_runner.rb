@@ -156,6 +156,12 @@ module CrubyMatrixRunner
     }]
   end
 
+  def version_description_matches?(output, version)
+    output.to_s.lines.any? do |line|
+      line.strip.match?(/\Aruby\s+#{Regexp.escape(version)}(?:\s|\z)/)
+    end
+  end
+
   def write_log(path, text)
     FileUtils.mkdir_p(File.dirname(path))
     File.write(path, text)
@@ -252,6 +258,13 @@ module CrubyMatrixRunner
       entry["status"] = "VERSION_MISMATCH"
       entry["error"] = "expected CRuby #{version}, resolved #{probe_output.inspect}"
       write_log(log_abs, "CRuby #{version}: VERSION_MISMATCH - #{entry['error']}\n" \
+                         "ruby -v output:\n#{version_output}\n")
+      return entry
+    end
+    unless version_description_matches?(version_output, version)
+      entry["status"] = "VERSION_DESCRIPTION_MISMATCH"
+      entry["error"] = "expected ruby -v to report exact CRuby #{version}, got #{version_output.lines.first.to_s.strip.inspect}"
+      write_log(log_abs, "CRuby #{version}: VERSION_DESCRIPTION_MISMATCH - #{entry['error']}\n" \
                          "ruby -v output:\n#{version_output}\n")
       return entry
     end

@@ -49,19 +49,21 @@ def write_json(path, doc)
   path
 end
 
-def fake_ruby(path, version, behavior: "pass", reported_version: version)
+def fake_ruby(path, version, behavior: "pass", reported_version: version,
+              description_version: reported_version)
   FileUtils.mkdir_p(File.dirname(path))
   File.write(path, <<~SH)
     #!/bin/sh
     version="#{version}"
     reported_version="#{reported_version}"
+    description_version="#{description_version}"
     behavior="#{behavior}"
     if [ "$1" = "-e" ]; then
       printf '%s' "$reported_version"
       exit 0
     fi
     if [ "$1" = "-v" ]; then
-      printf 'ruby %s (fake) [arm64-darwin25]\\n' "$reported_version"
+      printf 'ruby %s (fake) [arm64-darwin25]\\n' "$description_version"
       exit 0
     fi
     echo "leg-check version=$version"
@@ -188,6 +190,25 @@ report("scaffold workflow never masks failures with continue-on-error, pipelines
        !scaffold_text.include?("|| true") &&
        !scaffold_text.include?("| tee") &&
        !scaffold_text.match?(/^\s*if:\s*success\(\)/))
+
+checkout_depth = lambda do |job|
+  step = Array(job["steps"]).find do |candidate|
+    candidate.is_a?(Hash) && candidate["uses"].to_s.start_with?("actions/checkout@")
+  end
+  step && step.dig("with", "fetch-depth")
+end
+scaffold_parse_ok = begin
+  Open3.capture3(RbConfig.ruby, "-ryaml", "-e",
+                 'doc = YAML.safe_load(File.read(ARGV[0]), aliases: true); abort unless doc.is_a?(Hash)',
+                 SCAFFOLD)[2].success?
+rescue StandardError
+  false
+end
+report("scaffold checkouts used by tools/check.rb jobs keep full history exactly once",
+       scaffold_parse_ok &&
+       checkout_depth.call(linux_job) == 0 &&
+       checkout_depth.call(macos_job) == 0 &&
+       scaffold_text.scan("fetch-depth: 0").size == 2)
 
 # --- consolidated runner behavior -------------------------------------
 puts "== cruby_matrix_runner.rb behavior =="
@@ -316,6 +337,22 @@ Dir.mktmpdir("scaffold-matrix") do |tmp|
          !status.success? &&
          unexpected_doc["aggregate"] == "FAIL" &&
          unexpected_doc["errors"].any? { |e| e.include?("unexpected CRuby leg") && e.include?("2.6.10") })
+
+  dev40 = fake_ruby(File.join(tmp, "ruby-dev-4.0.10"), "4.0.10",
+                    description_version: "4.0.10dev")
+  out_desc = File.join(stub_root, ".tmp", "out-description-mismatch")
+  _stdout, _stderr, status = run_cli(
+    RUNNER, "--root", stub_root, "--pins", PINS, "--check", "tools/check.rb",
+    "--out", out_desc, "--leg-timeout", "30",
+    "--leg", "3.4.13=#{ruby34}", "--leg", "4.0.10=#{dev40}", "--leg", "4.1.0=#{ruby41}"
+  )
+  desc_doc = JSON.parse(File.read(File.join(out_desc, "results.json"))) rescue {}
+  report("dev/preview ruby -v description fails exact patch check and later legs still run",
+         !status.success? &&
+         desc_doc["legs"].map { |l| [l["version"], l["status"]] } ==
+           [["3.4.13", "PASS"], ["4.0.10", "VERSION_DESCRIPTION_MISMATCH"], ["4.1.0", "PASS"]] &&
+         desc_doc["aggregate"] == "FAIL" &&
+         File.read(File.join(out_desc, "logs", "4.0.10.log")).include?("VERSION_DESCRIPTION_MISMATCH"))
 
   bad_shebang_ruby = File.join(tmp, "ruby-bad-shebang")
   File.write(bad_shebang_ruby, "#!/nonexistent/ruby-interpreter\n")
@@ -517,12 +554,25 @@ report("CI runner policy documents mandatory gates, advisory probe, contexts and
        policy_text.include?("not a compatibility PASS") &&
        policy_text.include?("three-CRuby product/oracle checks (`3.4.13`/`4.0.10`/`4.1.0`"))
 ci_link_present = result_text.match?(%r{github\.com/ttbc-dev/ruby-mcp/actions/runs/\d+})
+cited_commit = result_text[/Verified code\/evidence commit: `([0-9a-f]{7,40})`/, 1]
+cited_run = result_text[/Verified code\/evidence commit: `[0-9a-f]{7,40}` \(PR run `(\d+)`/, 1]
+commit_binding_ok = false
+if cited_commit && cited_run
+  git_dir_out, _git_err, git_dir_st = Open3.capture3("git", "-C", ROOT, "rev-parse", "--git-dir")
+  if git_dir_st.success? && !git_dir_out.strip.empty?
+    _out, _err, ancestor_st = Open3.capture3("git", "-C", ROOT, "merge-base", "--is-ancestor", cited_commit, "HEAD")
+    commit_binding_ok = ancestor_st.success?
+  else
+    commit_binding_ok = cited_commit.match?(/\A[0-9a-f]{7,40}\z/)
+  end
+end
 result_consistency = if result_text.include?("pending PR CI run")
   result_text.include?("NOT RUN") && !result_text.include?("observed on PR CI run recorded below")
 else
-  result_text.include?("observed on PR CI run") && ci_link_present && !result_text.include?("NOT RUN")
+  result_text.include?("observed on PR CI run") && ci_link_present && !result_text.include?("NOT RUN") &&
+    commit_binding_ok
 end
-report("consolidation result doc records baseline and honest pending/observed CI evidence",
+report("consolidation result doc records baseline and bound pending/observed CI evidence",
        !result_text.empty? &&
        result_text.include?("Baseline") &&
        result_text.include?("acquisition") &&

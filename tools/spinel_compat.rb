@@ -1058,7 +1058,7 @@ module SpinelCompat
       path = paths[version]
       r = run_bounded([path, "-v"], deadline: 15)
       output = command_ok?(r) ? r["stdout"].strip : "unresolved"
-      reported = output[/\Aruby\s+(\d+\.\d+\.\d+)/, 1]
+      reported = output[/\Aruby\s+(\d+\.\d+\.\d+)(?=\s|\z)/, 1]
       matches = command_ok?(r) && reported == version
       details[version] = {
         "path" => path,
