@@ -250,8 +250,19 @@ Remaining limitations/blockers (not claimed PASS):
 
 ## CI and follow-up references
 
-- PR/branch: `issue-124-agent`; implementation commits `f3c278d`/`7f59ff9`/`55a60f7`; exact
-  PR CI run URL(s) are recorded here after push (Scaffold CRuby matrix
-  and Native macOS/Linux workflows).
+- PR/branch: `issue-124-agent` (PR #125); implementation commits
+  `f3c278d`, `7f59ff9`, `55a60f7`, evidence refresh `789e1eb`, plus the
+  final review-hardening commit on this branch.
+- PR Scaffold CI run
+  [52772320698](https://github.com/ttbc-dev/ruby-mcp/actions/runs/52772320698)
+  at `789e1eb` **PASS**: Linux CRuby 3.4.13 / 4.0.10 / 4.1.0, macOS
+  consolidated matrix (3.4.13 / 4.0.10 / 4.1.0), and `scaffold-required`
+  all PASS. PR-triggered CI is the CRuby Scaffold matrix; the pinned-Spinel
+  `native.yml` workflow is main-push/workflow_dispatch-only and is not
+  triggered by this PR, so **Linux x86-64 native remains NOT RUN for this
+  PR/workspace** and must be executed/recorded under the required
+  post-merge/freeze gate. Local macOS arm64 native evidence is recorded
+  above. Final review-hardening commit CI run is reported in PR #125
+  checks/final summary.
 - Downstream migration issue: https://github.com/ttbc-dev/dan/issues/98
 - Rename decision/execution plan: [ADR 0008](../decisions/0008-rename-to-aot-mcp.md)

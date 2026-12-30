@@ -1012,6 +1012,14 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
   historical_ok = historical_sha_ok &&
                   historical_doc.include?("gem-manifest.json") &&
                   historical_doc.include?("ruby-mcp-0.1.1.gem")
+  historical_doc_expected = {
+    "docs/results/2026-12-30-rubygems-packaging.md" => "049f0f9c94b0ef52c2a06fc952a59c409e8ff4e2553fe4248ec634e391dbfec8",
+    "docs/results/2026-12-30-v0.1.1-rubygems-approval-package.md" => "81fada0d5343511a4494758d515766ef9cde190f6e2a56814b4882bedabaa6e0"
+  }
+  historical_ok &&= historical_doc_expected.all? do |rel, sha|
+    path = File.join(TEST_ROOT, rel)
+    File.file?(path) && Digest::SHA256.file(path).hexdigest == sha
+  end
   report("historical #104 pre-rename packaging evidence remains bit-identical",
          historical_ok, "pinned SHA256 mismatch or historical record drift")
 
@@ -1049,6 +1057,66 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
   report("rename packaging evidence manifest matches current allowlisted source tree and files",
          rename_ok,
          "files=#{rename_files_ok} schema=#{rename_manifest && rename_manifest['schema'].inspect}")
+
+  # Bind the complete rename evidence bundle (release manifest, install
+  # reports, staging SHA256SUMS, check logs) to the same gem identity and
+  # authoritative tree.
+  rename_release_path = File.join(rename_root, "gem-release-manifest.json")
+  rename_release = File.file?(rename_release_path) ? JSON.parse(File.read(rename_release_path)) : nil
+  rename_sums_path = File.join(rename_root, "gem-staging-SHA256SUMS.txt")
+  rename_sums = File.file?(rename_sums_path) ? File.readlines(rename_sums_path, chomp: true).to_h do |line|
+    sha, name = line.split(/\s+/, 2)
+    [name, sha]
+  end : {}
+  rename_release_ok = rename_manifest.is_a?(Hash) && rename_release.is_a?(Hash) &&
+                      rename_release["schema"] == "aot_mcp-gem-release-manifest/1" &&
+                      rename_release.dig("gem", "name") == "aot_mcp" &&
+                      rename_release.dig("gem", "version") == rename_manifest.dig("artifact", "version") &&
+                      rename_release.dig("gem", "filename") == rename_manifest.dig("artifact", "filename") &&
+                      rename_release.dig("gem", "sha256") == rename_manifest.dig("artifact", "sha256") &&
+                      rename_release.dig("gem", "bytes") == rename_manifest.dig("artifact", "bytes") &&
+                      rename_release.dig("candidate_manifest", "sha256") == Digest::SHA256.file(rename_manifest_path).hexdigest &&
+                      rename_release.dig("candidate_manifest", "bytes") == File.size(rename_manifest_path) &&
+                      rename_release["required_checks"].is_a?(Array) &&
+                      rename_release["required_checks"].include?("unrelated_ruby_mcp_coexistence") &&
+                      rename_release["verified_ruby_versions"] == %w[3.4.13 4.0.10 4.1.0] &&
+                      rename_release["required_ruby_versions"] == %w[3.4.13 4.0.10 4.1.0]
+  rename_reports_ok = rename_release_ok && %w[3.4.13 4.0.10 4.1.0].all? do |version|
+    name = "install-report-#{version}.json"
+    path = File.join(rename_root, "install-report-cruby-#{version}.json")
+    next false unless File.file?(path)
+    doc = JSON.parse(File.read(path))
+    entry = rename_release["install_reports"].find { |r| r["name"] == name }
+    entry && entry["ruby_version"] == version &&
+      entry["sha256"] == Digest::SHA256.file(path).hexdigest &&
+      entry["bytes"] == File.size(path) &&
+      doc["schema"] == "aot_mcp-gem-install-report/1" &&
+      doc["verdict"] == "PASS" &&
+      doc.dig("details", "gem", "filename") == rename_manifest.dig("artifact", "filename") &&
+      doc.dig("details", "gem", "sha256") == rename_manifest.dig("artifact", "sha256") &&
+      doc.dig("details", "gem", "bytes") == rename_manifest.dig("artifact", "bytes") &&
+      doc.dig("details", "ruby", "version") == version &&
+      doc["checks"] == rename_release["required_checks"].to_h { |c| [c, "PASS"] }
+  end
+  rename_checksums_ok = rename_release_ok && begin
+    listed = rename_sums.keys.sort
+    expected = (rename_release["assets"].map { |a| a["name"] } + ["gem-release-manifest.json"]).sort
+    listed == expected &&
+      rename_sums[rename_manifest.dig("artifact", "filename")] == rename_manifest.dig("artifact", "sha256") &&
+      rename_sums["gem-candidate-manifest.json"] == Digest::SHA256.file(rename_manifest_path).hexdigest &&
+      rename_sums["gem-release-manifest.json"] == Digest::SHA256.file(rename_release_path).hexdigest &&
+      rename_release["install_reports"].all? do |r|
+        rename_sums[r["name"]] == r["sha256"] &&
+          File.size(File.join(rename_root, "install-report-cruby-#{r['ruby_version']}.json")) == r["bytes"]
+      end
+  end
+  rename_check_logs_ok = %w[3.4.13 4.0.10 4.1.0].all? do |version|
+    path = File.join(rename_root, "check-cruby-#{version}.txt")
+    File.file?(path) && File.read(path).include?("check: all green")
+  end
+  report("rename evidence release manifest, install reports, staging checksums and check logs are bound",
+         rename_release_ok && rename_reports_ok && rename_checksums_ok && rename_check_logs_ok,
+         "release=#{rename_release_ok} reports=#{rename_reports_ok} checksums=#{rename_checksums_ok} check_logs=#{rename_check_logs_ok}")
 
   # Native path independence: packaging/native tooling must not require
   # RubyGems or an installed aot_mcp gem.
