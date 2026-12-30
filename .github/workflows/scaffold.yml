@@ -20,21 +20,18 @@ permissions:
   contents: read
 
 jobs:
-  scaffold:
+  scaffold-linux:
+    name: scaffold-linux (${{ matrix.os }}, ${{ matrix.system }}, ${{ matrix.machine }}, ${{ matrix.ruby }})
     timeout-minutes: 15
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        # Public repository runner policy (CONTRIBUTING.md): standard
-        # GitHub-hosted runners for the actual required architectures —
-        # ubuntu-24.04 is x86_64 and macos-15 is arm64 (verified by the
-        # explicit uname step below, never assumed from the label).
-        # Every matrix entry pairs the runner label with its expected
-        # architecture and every supported CRuby series (#23/#31, #103):
-        # 3.4.13 / 4.0.10 compatibility legs and the 4.1.0 primary
-        # development pin.
+        # Linux CRuby coverage stays parallel (one leg per supported
+        # series, issue #103/#109). Public repository runner policy
+        # (CONTRIBUTING.md): standard GitHub-hosted ubuntu-24.04 is
+        # x86_64, verified explicitly by uname below.
         include:
           - os: ubuntu-24.04
             system: Linux
@@ -44,21 +41,9 @@ jobs:
             system: Linux
             machine: x86_64
             ruby: "4.0.10"
-          - os: macos-15
-            system: Darwin
-            machine: arm64
-            ruby: "3.4.13"
-          - os: macos-15
-            system: Darwin
-            machine: arm64
-            ruby: "4.0.10"
           - os: ubuntu-24.04
             system: Linux
             machine: x86_64
-            ruby: "4.1.0"
-          - os: macos-15
-            system: Darwin
-            machine: arm64
             ruby: "4.1.0"
     runs-on: ${{ matrix.os }}
     steps:
@@ -86,6 +71,138 @@ jobs:
           bundler-cache: false
       - run: ruby -v
       - run: ruby tools/check.rb
+
+  scaffold-macos:
+    # One macOS arm64 acquisition runs every supported CRuby patch
+    # sequentially (3.4.13 / 4.0.10 / 4.1.0) instead of one acquisition
+    # per version (issue #109). The timeout bounds executing-job time for
+    # three ~3-4 minute legs plus provisioning; it is not an acquisition
+    # queue fix. A runner acquisition/capacity cancellation shows as a
+    # cancelled/queued job with zero executed steps and is classified as
+    # infrastructure/unverified, never a compatibility PASS.
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Verify and record runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "Darwin" || {
+            echo "runner architecture mismatch: system $actual_system != Darwin" >&2
+            exit 1
+          }
+          test "$actual_machine" = "arm64" || {
+            echo "runner architecture mismatch: machine $actual_machine != arm64" >&2
+            exit 1
+          }
+          echo "runner=macos-15 system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: "3.4.13"
+          bundler-cache: false
+      - name: Record CRuby 3.4.13 path
+        run: |
+          ruby -v
+          echo "SCAFFOLD_RUBY_34=$(which ruby)" >> "$GITHUB_ENV"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: "4.0.10"
+          bundler-cache: false
+      - name: Record CRuby 4.0.10 path
+        run: |
+          ruby -v
+          echo "SCAFFOLD_RUBY_40=$(which ruby)" >> "$GITHUB_ENV"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: "4.1.0"
+          bundler-cache: false
+      - name: Record CRuby 4.1.0 path
+        run: |
+          ruby -v
+          echo "SCAFFOLD_RUBY_41=$(which ruby)" >> "$GITHUB_ENV"
+      - name: Run consolidated CRuby compatibility matrix
+        # Exact version/executable verification, isolated GEM_HOME/GEM_PATH,
+        # Bundler paths and per-version temp state, per-version logs/records,
+        # and fail-closed aggregation live in tools/cruby_matrix_runner.rb and
+        # are regression-tested by test/cruby_only/scaffold_matrix_test.rb.
+        run: |
+          ruby tools/cruby_matrix_runner.rb \
+            --root . \
+            --pins docs/pins/toolchain.json \
+            --check tools/check.rb \
+            --out .tmp/scaffold-macos \
+            --leg-timeout 480 \
+            --leg "3.4.13=$SCAFFOLD_RUBY_34" \
+            --leg "4.0.10=$SCAFFOLD_RUBY_40" \
+            --leg "4.1.0=$SCAFFOLD_RUBY_41"
+      - name: Upload consolidated macOS per-version results
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: scaffold-macos-results
+          path: .tmp/scaffold-macos/
+          if-no-files-found: error
+          retention-days: 7
+
+  scaffold-required:
+    # Required aggregate context: fails closed unless both required
+    # scaffold jobs succeeded and the consolidated macOS artifact records
+    # a PASS for every supported CRuby patch exactly once. Missing,
+    # failed, skipped or cancelled evidence never passes this gate.
+    name: scaffold-required
+    needs:
+      - scaffold-linux
+      - scaffold-macos
+    if: always()
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Verify and record runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "Linux" || {
+            echo "runner architecture mismatch: system $actual_system != Linux" >&2
+            exit 1
+          }
+          test "$actual_machine" = "x86_64" || {
+            echo "runner architecture mismatch: machine $actual_machine != x86_64" >&2
+            exit 1
+          }
+          echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: "4.1.0"
+          bundler-cache: false
+      - run: ruby -v
+      - name: Download consolidated macOS per-version results
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: always()
+        with:
+          name: scaffold-macos-results
+          path: .tmp/scaffold-macos-results
+      - name: Aggregate required scaffold checks (fail closed)
+        if: always()
+        env:
+          SCAFFOLD_LINUX_RESULT: ${{ needs.scaffold-linux.result }}
+          SCAFFOLD_MACOS_RESULT: ${{ needs.scaffold-macos.result }}
+        run: |
+          ruby tools/ci_aggregate.rb \
+            --require-job "scaffold-linux=$SCAFFOLD_LINUX_RESULT" \
+            --require-job "scaffold-macos=$SCAFFOLD_MACOS_RESULT" \
+            --macos-results .tmp/scaffold-macos-results/results.json \
+            --expected-versions "3.4.13,4.0.10,4.1.0" \
+            --out .tmp/scaffold-aggregate/results.json
 
 # This workflow stays a cheap CRuby scaffold gate: the pinned-Spinel
 # native legs (dist, toolchain repros, product tests) live in

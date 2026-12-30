@@ -679,15 +679,20 @@ module SpinelCompat
     sha256_text(entries.join)
   end
 
-  def supported_cruby_versions(repo)
+  def pinned_cruby_versions(repo)
     path = File.join(repo, "docs/pins/toolchain.json")
     raise Failure, "pins file absent: #{path}" unless File.file?(path)
     pins = JSON.parse(File.read(path))
     dev = pins.dig("cruby", "development", "version").to_s
     series = (pins.dig("cruby", "supported_series") || []).map { |s| s["latest_patch"].to_s }
-    ([dev] + series).reject(&:empty?).uniq.sort_by { |v| v.split(".").map(&:to_i) }
+    supported = ([dev] + series).reject(&:empty?).uniq.sort_by { |v| v.split(".").map(&:to_i) }
+    [supported, dev]
   rescue JSON::ParserError => e
     raise Failure, "pins file invalid: #{e.message}"
+  end
+
+  def supported_cruby_versions(repo)
+    pinned_cruby_versions(repo).first
   end
 
   def build_tuple(repo:, source:, upstream:, target:, cruby_supported:, cruby_build_host:,
@@ -800,7 +805,7 @@ module SpinelCompat
       target: nil, upstream_sha: nil, upstream_tag: nil, upstream_ref: nil,
       upstream_repo: UPSTREAM_REPO_URL, source_ref: nil, source_sha: nil, source_tree: nil,
       upstream_src: nil, cruby_supported: nil, cruby_build_host: "4.0.10",
-      cruby_oracle: "4.0.10 --enable-frozen-string-literal",
+      cruby_oracle: "4.1.0 --enable-frozen-string-literal",
       force: false, now: nil, out: nil, github_output: nil, track: nil
     }
     until argv.empty?
@@ -1034,9 +1039,9 @@ module SpinelCompat
   end
 
   def probe_cruby_details
-    supported = supported_cruby_versions(ROOT)
+    supported, development = pinned_cruby_versions(ROOT)
     paths = {}
-    %w[3.4.13 4.0.10].each do |version|
+    supported.each do |version|
       key = "RUBY_#{version.split('.')[0, 2].join('')}"
       value = ENV[key].to_s
       paths[version] = value unless value.empty?
@@ -1065,7 +1070,7 @@ module SpinelCompat
       "details" => details,
       "build_host_version" => ENV.fetch("SPINEL_COMPAT_BUILD_HOST_RUBY_VERSION", "4.0.10"),
       "build_host_requirement" => "CRuby host (Makefile ruby shell-outs) + C compiler, make, curl, tar; distinct from the product CRuby compatibility matrix",
-      "oracle" => ENV.fetch("SPINEL_COMPAT_ORACLE", "4.0.10 --enable-frozen-string-literal")
+      "oracle" => ENV.fetch("SPINEL_COMPAT_ORACLE", "#{development} --enable-frozen-string-literal")
     }
   end
 
