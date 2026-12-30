@@ -18,13 +18,14 @@ milestone plan (no product issue; planning input).
   `master-22e95820` / `22e9582018369e9156ac36a2ccf599dede7916c3`,
   `spinel --version` printed
   `spinel unreleased (22e95820) [apple clang 21.0.0 (cc)]`.
-- CRuby baseline check on the same checkout: `make check` under CRuby
-  4.1.0 (development pin) passed 203 checks / 0 failures (21/21 product
-  test entries). The same supported CRuby 4.1.0 interpreter was run on
-  each probe input (`mise exec ruby@4.1.0 -- ruby <input>`), producing
-  identical stdout and exit 0 for all 8 inputs. CRuby 3.4.13 / 4.0.10
-  probe comparisons were **NOT RUN**. The probe binaries are standalone
-  native executables and were run outside CRuby.
+- CRuby baseline check on the PR checkout (after merging `main` at
+  `ba31f45`): `make check` under CRuby 4.0.10 passed 225 checks /
+  0 failures (21/21 product test entries, `check: all green`). The same
+  supported CRuby 4.1.0 interpreter was run on each probe input
+  (`mise exec ruby@4.1.0 -- ruby <input>`), producing identical stdout
+  and exit 0 for all 8 inputs. CRuby 3.4.13 / 4.0.10 probe comparisons
+  were **NOT RUN**. The probe binaries are standalone native executables
+  and were run outside CRuby.
 - Probe inputs are original authored plain-Ruby files under
   [2026-12-30-post-v010-spinel-feasibility-probe/inputs/](2026-12-30-post-v010-spinel-feasibility-probe/inputs/).
   No third-party code was copied. No repository source, pins, product
