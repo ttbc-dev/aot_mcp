@@ -1,0 +1,2 @@
+Ignoring bigdecimal-4.1.4 because its extensions are not built. Try: gem pristine bigdecimal --version 4.1.4
+mcp_version=1.10.0

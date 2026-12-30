@@ -772,3 +772,315 @@ already reduced/minimal in the existing #96/#19976 evidence.
 >
 > Logs/commands are in ttbc-dev/ruby-mcp,
 > `docs/results/2026-12-27-mcp-gem-spinel-compat/logs/verify-20119/`.
+
+## Follow-up verification (2026-12-30): Spinel #20119 at `11fa5ec5c6` and master `bc88886874`
+
+Status: `json_schemer` **PASS** at `11fa5ec5c6` on macOS arm64; `mcp`
+1.13.1 **COMPILE-FAIL** (analysis completes, 8 codegen refusals, no C
+written); `json_schemer` **COMPILE-FAIL** (C compile error) at master
+`bc88886874`. Linux x86-64 and `mcp` 1.10.0: **NOT RUN**.
+
+### Inputs, environment, and options
+
+- Host: macOS 26.7.1 (Darwin 25.6.0) arm64, Apple A18 Pro, 8 GB RAM,
+  6 cores, shared with other active agents (host load averages 48–166
+  observed during the runs). Apple clang 21.0.0
+  (clang-2100.1.1.101); CRuby 4.0.10 (2026-11-19 revision
+  `a704b7cd95`) +PRISM.
+- Spinel worktrees (detached, no local patches):
+  - `~/.herdr/worktrees/spinel/verify-20119-mac` @
+    `bc8888687420a793e7c342c9feedb97dcc79d4fa` (origin/master observed
+    2026-12-30; 62 commits ahead of `11fa5ec5c6`), `spinel
+    2026.12.22+8493`.
+  - `~/.herdr/worktrees/spinel/verify-20119-mat` @
+    `11fa5ec5c643f6a521e7ffbd78d4c02d720c1357` (Matz-reported SHA, an
+    ancestor of `bc88886874`), `spinel 2026.12.22+8431`.
+  - Build provenance, compiler sha256s, and exact build timings are in
+    [provenance.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/provenance.txt)
+    and [build/](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/build/).
+- Gems (unmodified, same gem homes as the previous runs):
+  `/tmp/mcp-gemhome113` (`mcp` 1.13.1) and `/tmp/mcp-gemhome110`
+  (`mcp` 1.10.0), each with `json_schemer` 2.5.0, `hana` 1.3.7,
+  `regexp_parser` 2.14.0, `simpleidn` 0.3.0, and `bigdecimal` 4.1.4.
+  The external `bigdecimal` gem `lib` directory is excluded from every
+  Spinel `-I` list so Spinel's bundled bigdecimal is used.
+  `GEM_HOME`/`GEM_PATH`/`BUNDLE_GEMFILE`/`RUBYOPT` are unset for every
+  Spinel compile and run.
+- Compile options: `--timing --jobs=2 --split-parts=32` (default
+  optimization), under `caffeinate -i /usr/bin/time -l` with a 7200 s
+  per-invocation budget enforced by `/tmp/run_bounded.py` (process-group
+  SIGTERM then SIGKILL on timeout).
+- Inputs: [json_schemer_matz_probe.rb](2026-12-27-mcp-gem-spinel-compat/inputs/json_schemer_matz_probe.rb)
+  (Matz's four-line probe), [require_mcp.rb](2026-12-27-mcp-gem-spinel-compat/inputs/require_mcp.rb),
+  [server_new.rb](2026-12-27-mcp-gem-spinel-compat/inputs/server_new.rb),
+  [minimal_server.rb](2026-12-27-mcp-gem-spinel-compat/inputs/minimal_server.rb),
+  [call.txt](2026-12-27-mcp-gem-spinel-compat/inputs/call.txt).
+- CRuby references (this run): the four-line probe prints
+  `true`/`false`/`true`/`false`; `require_mcp.rb` prints
+  `mcp_version=1.13.1` / `1.10.0`; `server_new.rb` prints
+  `server_name=probe server_version=1.0.0`; `minimal_server.rb` emits
+  the three JSON-RPC frames with `sum=5` (identical for both gem
+  versions; logs under [mcp/cruby/](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/mcp/cruby/)).
+
+### Observations
+
+| Check | Revision | Expected | Actual | Result | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| CRuby `json_schemer_matz_probe.rb` | CRuby 4.0.10 | `true`,`false`,`true`,`false` | matched, exit 0 (stderr has the pre-existing bigdecimal-extensions-not-built notice) | PASS | [matz.cruby.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/json_schemer/matz.cruby.log) |
+| Spinel AOT `json_schemer` 4-line probe compile | `11fa5ec5c6` | compiles and emits C/binary | exit 0, no timeout; 835.78 s; binary `/tmp/js_matz_11fa5ec5c6` (38,949,616 bytes, sha256 `921abeeb…`) | PASS | [compile log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/json_schemer/matz-11fa5ec5c6.compile.log), [runner.out](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/json_schemer/matz-11fa5ec5c6.runner.out), [binary sha256](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/json_schemer/matz-11fa5ec5c6.binary.sha256.txt) |
+| Spinel AOT `json_schemer` 4-line probe run | `11fa5ec5c6` | match CRuby `true`/`false`/`true`/`false` | exit 0, exact match | PASS | [run log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/json_schemer/matz-11fa5ec5c6.run.log), [run rc](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/json_schemer/matz-11fa5ec5c6.run.rc) |
+| Spinel AOT `json_schemer` 4-line probe compile | `bc88886874` | compiles and emits C/binary | analysis 312.4 s, codegen reaches `cg_finish`, then C compile fails with 1 error: `applicator.rb:208: error: assigning to 'sp_RbVal' from incompatible type 'sp_PolyArray *'`; exit 1; no binary produced (171 MB generated C retained only at `/var/folders/.../spinel_out_99825_0.c`) | COMPILE-FAIL (C compile error) | [compile log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/json_schemer/matz.compile.log), [runner.out](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/json_schemer/matz.runner.out), [generated-C excerpt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/json_schemer/applicator_208_excerpt.txt) |
+| Spinel AOT `require "mcp"` 1.13.1 compile | `11fa5ec5c6` | compile to binary | analysis completes at 4006.2 s; codegen runs to `cg_write_barriers` then stops with **8 refusals, nothing written**; exit 1; no C emitted; no timeout | COMPILE-FAIL (codegen refusals) | [compile log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/mcp/require_mcp_113.aot.compile.log), [runner.out](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/mcp/require_mcp_113.runner.out) |
+| Spinel AOT `require "mcp"` 1.13.1 run | `11fa5ec5c6` | print `mcp_version=1.13.1` | no binary (compile failed) | NOT RUN | same compile log |
+| Spinel AOT `MCP::Server.new` 1.13.1 | `11fa5ec5c6` | compile then print server name/version | skipped after `require` compile failure | NOT RUN | rationale above |
+| Spinel AOT minimal stdio server 1.13.1 | `11fa5ec5c6` | compile then 3 frames incl. `sum=5` | skipped after `require` compile failure | NOT RUN | rationale above |
+| Spinel AOT `mcp` 1.10.0 all stages | — | compile/run parity | skipped because `mcp` 1.13.1 did not pass all stages (gate in plan) | NOT RUN | rationale above |
+| Linux x86-64 | both SHAs | compile/run parity | not executed | NOT RUN | — |
+
+### Codegen refusals for `require "mcp"` 1.13.1 at `11fa5ec5c6`
+
+All 8 refusal diagnostics (in log order; warnings such as uninitialized
+`JWT`, `Rack`, `Faraday`, `EventStreamParser`, `Ractor`, `I18n` are
+non-fatal and not counted):
+
+1. `mcp-1.13.1/lib/mcp/prompt.rb:96`: `Class.new` with a non-constant superclass
+2. `mcp-1.13.1/lib/mcp/resource.rb:128`: `Class.new` with a non-constant superclass
+3. `mcp-1.13.1/lib/mcp/resource_template.rb:169`: `Class.new` with a non-constant superclass
+4. `mcp-1.13.1/lib/mcp/server/oauth/jwt_verifier.rb:103`: unsupported call
+   `node 55280 (CallNode decode) recv=-/ty-1 argc=1 arg0ty49`
+5. `mcp-1.13.1/lib/mcp/server/oauth/jwt_verifier.rb:177`: unsupported call
+   `node 55587 (CallNode unverified_segments) recv=-/ty-1 argc=1 arg0ty49`
+6. `mcp-1.13.1/lib/mcp/tool.rb:130`: `Class.new` with a non-constant superclass
+7. `mcp-1.13.1/lib/mcp/protocol_deprecations.rb:44`: unsupported
+   `warn(uplevel:)` in a lambda / class body / block or with a non-Integer-literal level
+   (`node 299160 (AssocNode)`)
+8. `regexp_parser-2.14.0/lib/regexp_parser/expression/methods/match_length.rb:80`:
+   a `def` under a run-time-only condition for a name another method answers
+
+Because nothing was written, C compilation and execution were not
+reached. The two refusals from the previous `3c05fc64f3` run
+(`const_set` in `regexp_parser/syntax/version_lookup.rb:64` and
+`class_eval` in `regexp_parser/expression/quantifier.rb:32`) are no
+longer present in the `json_schemer` graph at `11fa5ec5c6`: that
+compile emits C and runs successfully.
+
+### Timings and memory
+
+Phase timings are as emitted by `--timing`; note that
+`phase=codegen_program` is cumulative through code generation
+(`analysis` + codegen), so `codegen_program + cc_total` approximates
+the `/usr/bin/time` real time. `/usr/bin/time -l`'s maximum RSS and
+peak memory footprint apply to the **spinel driver process alone** (not
+clang children, not the process tree). The separate sampler
+(`run_bounded.py`) sums process-group RSS every 3 s; its peak includes
+spinel + clang children.
+
+| Run | Wall (`/usr/bin/time` real) | Phase breakdown | `/usr/bin/time -l` max RSS | peak memory footprint | sampler peak tree RSS |
+| --- | --- | --- | --- | --- | --- |
+| `json_schemer` @ `bc88886874` | 549.15 s (runner 550.89 s) | analysis 312.4 s (`fixpoint` 237.3 s, 20 rounds); codegen done by 388.3 s; `cc_compile` 133.9 s (jobs=2, parts=32) then C compile error; `cc_total` 160.0 s | 1,000,488,960 B (~954 MiB) | 3,091,451,072 B (~2.88 GiB) | 899,472 KiB (~878 MiB) |
+| `json_schemer` @ `11fa5ec5c6` | 834.96 s (runner 835.78 s) | analysis 370.9 s (`fixpoint` 292.1 s, 20 rounds; `renarrow` 21.9 s); codegen done by 445.7 s; `cc_compile` 381.2 s (jobs=2, parts=32); `cc_total` 388.1 s | 889,143,296 B (~848 MiB) | 3,080,277,160 B (~2.87 GiB) | 1,380,032 KiB (~1.32 GiB) |
+| `require "mcp"` 1.13.1 @ `11fa5ec5c6` | 4375.08 s (runner 4376.79 s) | analysis 4006.2 s (`fixpoint` 3483.2 s, 25 rounds / 47 total; `renarrow` 343.3 s, 3 rounds; `an_post_fixpoint` 199.6 s); codegen: `cg_prepare` 8.0 s, `cg_preamble` 20.1 s, `cg_methods` 333.6 s (18,895 methods), `cg_dispatch` 0.7 s, `cg_assemble` 2.1 s, `cg_write_barriers` 1.9 s; 8 refusals, nothing written | 1,549,434,880 B (~1.44 GiB) | 7,130,339,760 B (~6.64 GiB) | 1,386,752 KiB (~1.32 GiB) |
+
+Both runs used `--jobs=2` unchanged; the host was heavily loaded
+(load average up to 166 from other agents), which inflated wall times
+relative to earlier runs, but all `spinel-timing` phase values above
+are the compiler's own measurements. No run hit the 7200 s timeout and
+none was killed for memory pressure.
+
+### Comparison with the previous macOS verification (`3c05fc64f3`, 2026-12-29)
+
+| Stage | 2026-12-29 @ `3c05fc64f3` | 2026-12-30 @ `11fa5ec5c6` | 2026-12-30 @ `bc88886874` |
+| --- | --- | --- | --- |
+| `json_schemer` analysis | completed in 187.9 s (clean run) | completed in 370.9 s | completed in 312.4 s |
+| `json_schemer` codegen | 2 refusals (`const_set`, `class_eval`), no C | **PASS**, no refusals, emits C | **PASS**, emits C |
+| `json_schemer` C compile | NOT RUN (no C) | **PASS** (381.2 s) | **FAIL** (1 C type error at `applicator.rb:208`) |
+| `json_schemer` run | NOT RUN | **PASS** (matches CRuby) | NOT RUN (no binary) |
+| `require "mcp"` 1.13.1 | TIMEOUT at 1800 s during analysis | analysis **completes** (4006.2 s), then **8 codegen refusals**, no C | not run (only `11fa5ec5c6` used for mcp) |
+| `MCP::Server.new` / minimal stdio | NOT RUN | NOT RUN | NOT RUN |
+| `mcp` 1.10.0 | skipped as duplicate analysis | skipped (1.13.1 gate not passed) | NOT RUN |
+
+Progress: the `mcp` analysis stall and the `json_schemer` analysis
+timeout from #20119 are resolved at `11fa5ec5c6` (within the 7200 s
+budget on this loaded host), and both `regexp_parser` codegen refusals
+from `3c05fc64f3` are gone. The 4-line `json_schemer` probe now
+compiles and runs correctly at `11fa5ec5c6`. Two new blockers remain:
+(a) a regression between `11fa5ec5c6` and master `bc88886874` makes
+`json_schemer` fail C compilation at `applicator.rb:208`; (b) `mcp`
+1.13.1 hits 8 different codegen refusals before writing C.
+
+### New failure at `bc88886874`: `applicator.rb:208` generated-C type error
+
+Ruby source (`json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb:208`):
+
+```ruby
+nested.each_with_index do |nested_result, index|
+  annotation << index if nested_result.valid
+end
+```
+
+The generated C at `bc88886874` (`spinel_out_99825_0.c`, 171 MB) has:
+
+- `sp_RbVal _t40 = {0};`
+- fast branch: `_t40 = ({ sp_PolyArray * _t27 = lv___enumrecv_...; ... for (...) { ... } _t27; });`
+  — returns the unboxed `sp_PolyArray *` directly into `sp_RbVal _t40`
+  without `sp_box_nullable_obj`;
+- slow branch: `_t40 = sp___enum_each_with_index__4(sp_box_nullable_obj(...), _t33);`
+- the guard is 337 identical `((void)(lv___enumrecv_...), 0)` OR terms
+  (constant false), so the slow path is the only live runtime arm while
+  the fast path still fails to type-check.
+
+This is a regression after `11fa5ec5c6` on the same macOS host (the same
+probe compiles and runs at `11fa5ec5c6`), not a macOS-specific
+difference. The 62 commits between the two SHAs include the
+`oqueue-enum-own-rest` / enum-machinery merges (`a0484a5a1a` etc.).
+No standalone minimal reproducer was isolated in this run:
+small `each_with_index` programs (including captured locals, a
+predicate method, `include Enumerable`, an overriding
+`each_with_index`, and a required-file layout) compiled cleanly at both
+SHAs. The generated-C excerpt was saved as
+[applicator_208_excerpt.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/json_schemer/applicator_208_excerpt.txt)
+(not the 171 MB generated C). CRuby 4.0.10 runs the probe and prints
+`true`/`false`/`true`/`false`.
+
+Issue deduplication (read-only `gh issue list --repo matz/spinel
+--state all --search ...` for `applicator.rb`, `sp_PolyArray`,
+`incompatible type`, `C type`, `json_schemer`): no existing issue
+matches this `each_with_index` unboxed-`sp_PolyArray`-to-`sp_RbVal`
+generated-C error. Related older closed issues (#16569, #15855, #19048)
+concern different `sp_PolyArray` dispatch shapes. #20119 is the only
+open `json_schemer`/`mcp` issue. This is a candidate new issue.
+
+### Reproduction
+
+Exact commands and environment are in [commands.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/commands.txt)
+and [provenance.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/provenance.txt).
+In short:
+
+```sh
+SPINEL_MAT=~/.herdr/worktrees/spinel/verify-20119-mat/bin/spinel
+SPINEL_BC=~/.herdr/worktrees/spinel/verify-20119-mac/bin/spinel
+INPUTS=docs/results/2026-12-27-mcp-gem-spinel-compat/inputs
+G113=/tmp/mcp-gemhome113/gems
+INC_JSON="-I $G113/json_schemer-2.5.0/lib -I $G113/hana-1.3.7/lib -I $G113/regexp_parser-2.14.0/lib -I $G113/simpleidn-0.3.0/lib"
+INC_113="-I $G113/mcp-1.13.1/lib $INC_JSON"
+
+# json_schemer probe (11fa5ec5c6 passes; bc88886874 fails C compile)
+env -u GEM_HOME -u GEM_PATH -u BUNDLE_GEMFILE -u RUBYOPT \
+  $SPINEL_MAT --timing --jobs=2 --split-parts=32 "$INPUTS/json_schemer_matz_probe.rb" $INC_JSON -o /tmp/js_matz
+/tmp/js_matz
+
+env -u GEM_HOME -u GEM_PATH -u BUNDLE_GEMFILE -u RUBYOPT \
+  $SPINEL_BC --timing --jobs=2 --split-parts=32 "$INPUTS/json_schemer_matz_probe.rb" $INC_JSON -o /tmp/js_matz_bc
+
+# mcp 1.13.1 require (analysis completes; 8 codegen refusals)
+env -u GEM_HOME -u GEM_PATH -u BUNDLE_GEMFILE -u RUBYOPT \
+  $SPINEL_MAT --timing --jobs=2 --split-parts=32 "$INPUTS/require_mcp.rb" $INC_113 -o /tmp/require_mcp_113
+
+# CRuby reference
+GEM_HOME=$G113 GEM_PATH=$G113 ruby "$INPUTS/json_schemer_matz_probe.rb"
+```
+
+Runs were wrapped in `python3 /tmp/run_bounded.py 7200 <log> ...` with
+`caffeinate -i /usr/bin/time -l` as recorded in `commands.txt`.
+All logs for this follow-up are under
+[logs/verify-20119-2/](2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/).
+Large intermediates (171 MB generated C, 38.9 MB test binary) are not
+committed.
+
+### Remaining blockers and unverified items
+
+- **New C compile regression at master `bc88886874`**: the
+  `json_schemer` probe no longer builds because of the
+  `applicator.rb:208` `sp_RbVal`/`sp_PolyArray *` mismatch. Needs a
+  minimal reproducer and a fix before master can compile the probe.
+- **`mcp` 1.13.1 codegen refusals at `11fa5ec5c6`**: analysis completes,
+  but 8 refusals block C emission (`Class.new` with non-constant
+  superclass ×4, `jwt_verifier.rb` two unsupported calls,
+  `warn(uplevel:)`, `def` under a runtime condition in
+  `regexp_parser`). `MCP::Server.new` and the minimal stdio exchange
+  remain unreached.
+- **`mcp` 1.10.0**: not verified (gated on 1.13.1 passing all stages).
+- **Linux x86-64**: not run; platform parity unknown.
+- The previous `const_set` / `class_eval` refusals are resolved for the
+  `json_schemer` graph at `11fa5ec5c6`, but `mcp` reaches different
+  refusals first; full `mcp` soundness is therefore unproven.
+
+### Draft comment for #20119 (not posted)
+
+> macOS arm64 follow-up with unmodified gems (external bigdecimal gem
+> excluded from `-I`), `--timing --jobs=2 --split-parts=32`, 7200 s
+> budget per compile:
+>
+> - At `11fa5ec5c6`: the 4-line `json_schemer` probe **compiles in
+>   835.8 s** (analysis 370.9 s; C compile 381.2 s; no refusals) and
+>   its binary prints `true`/`false`/`true`/`false`, matching CRuby
+>   4.0.10. The `const_set` and `class_eval` codegen refusals seen at
+>   `3c05fc64f3` are gone.
+> - At `11fa5ec5c6`: `require "mcp"` 1.13.1 **completes analysis**
+>   (4006.2 s: fixpoint 3483.2 s / 25 rounds, renarrow 343.3 s, post
+>   fixpoint 199.6 s) within the 7200 s budget, so the analysis stall is
+>   gone. Codegen then stops with **8 refusals, nothing written**:
+>   `Class.new` with non-constant superclass in `prompt.rb:96`,
+>   `resource.rb:128`, `resource_template.rb:169`, `tool.rb:130`;
+>   unsupported calls `decode`/`unverified_segments` in
+>   `server/oauth/jwt_verifier.rb:103,177`; unsupported
+>   `warn(uplevel:)` in `protocol_deprecations.rb:44`; and a `def`
+>   under a runtime condition in
+>   `regexp_parser/expression/methods/match_length.rb:80`.
+>   `MCP::Server.new` and the minimal stdio exchange were not reached;
+>   `mcp` 1.10.0 was not run (gated on 1.13.1).
+> - Regression between `11fa5ec5c6` and origin/master `bc88886874`:
+>   the same `json_schemer` probe now fails **C compilation** with
+>   `json_schemer/draft202012/vocab/applicator.rb:208: error: assigning
+>   to 'sp_RbVal' from incompatible type 'sp_PolyArray *'`. The
+>   generated C assigns the fast-path `sp_PolyArray *` result of an
+>   inlined `each_with_index` directly to a `sp_RbVal` temp (the fallback
+>   arm uses `sp___enum_each_with_index__4` with a boxed receiver). No
+>   standalone minimal reproducer yet; small `each_with_index` variants
+>   compile at both SHAs. No existing issue found for this error; a new
+>   issue seems appropriate.
+>
+> Peak memory from `/usr/bin/time -l` on the spinel process:
+> `json_schemer` 848 MiB max RSS / 2.87 GiB footprint (11fa5ec5c6),
+> `mcp` 1.13.1 1.44 GiB max RSS / 6.64 GiB footprint. Logs and commands
+> are in ttbc-dev/ruby-mcp,
+> `docs/results/2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/`.
+
+### Draft new issue (for `matz/spinel`; not created)
+
+Title: `json_schemer at master bc88886874: C build fails assigning sp_RbVal from sp_PolyArray * in each_with_index (applicator.rb:208)`
+
+Body draft:
+
+> Compiling the unmodified `json_schemer` 2.5.0 four-line probe
+> (`JSONSchemer.schema(...).valid?`) succeeds and runs correctly at
+> `11fa5ec5c643f6a521e7ffbd78d4c02d720c1357`, but fails at
+> `bc8888687420a793e7c342c9feedb97dcc79d4fa` (macOS arm64, Apple clang
+> 21.0.0) with `--timing --jobs=2 --split-parts=32`:
+>
+> ```
+> /private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb:208: error: assigning to 'sp_RbVal' from incompatible type 'sp_PolyArray *'
+> ```
+>
+> The Ruby line is:
+>
+> ```ruby
+> nested.each_with_index do |nested_result, index|
+>   annotation << index if nested_result.valid
+> end
+> ```
+>
+> Generated C declares `sp_RbVal _t40`, then the inlined fast arm does
+> `_t40 = ({ sp_PolyArray * _t27 = lv___enumrecv_...; ...; _t27; });`
+> while the slow arm assigns
+> `_t40 = sp___enum_each_with_index__4(sp_box_nullable_obj(...), _t33);`.
+> The guard before the `if` is 337 repeated `((void)(recv), 0)` OR
+> terms. The fast arm's `sp_PolyArray *` is not boxed before assignment
+> to the `sp_RbVal` temporary.
+>
+> CRuby 4.0.10 on the same probe prints `true`, `false`, `true`,
+> `false`. The run takes 550.9 s wall at `bc88886874` vs 835.8 s at
+> `11fa5ec5c6` (shared, heavily loaded host). No minimal standalone
+> reproducer yet; small `each_with_index` programs with captured
+> locals/predicate method compiled at both SHAs. Evidence:
+> ttbc-dev/ruby-mcp `docs/results/2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/json_schemer/`.

@@ -1,0 +1,22 @@
+Fetching prism v1.9.0 from https://rubygems.org...
+Fetching rbs v4.3.0 from https://rubygems.org...
+prism v1.9.0 ready at vendor/prism
+rbs v4.3.0 ready at vendor/rbs
+        2.02 real         0.57 user         0.68 sys
+            53018624  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               67633  page reclaims
+                5157  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                  44  messages sent
+                 690  messages received
+                  39  signals received
+                2108  voluntary context switches
+                4479  involuntary context switches
+           264859618  instructions retired
+            92426456  cycles elapsed
+             3473672  peak memory footprint

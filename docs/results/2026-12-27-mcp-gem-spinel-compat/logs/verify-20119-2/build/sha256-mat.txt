@@ -1,0 +1,2 @@
+a64d0f3c2a422298b1b516a9b3398daf9174e89acddfd6f3865c30156f3e7ef4  bin/spinel
+891c338aa6afbb122a09c8bbc450fb7d7e48f02f9888ba7f6bace5a67fb365a0  lib/libspinel_rt.a

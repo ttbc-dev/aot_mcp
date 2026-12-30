@@ -1,0 +1,65 @@
+date: 2026-12-30 (UTC) / 2026-12-30 morning JST
+host: Darwin 25.6.0 arm64, macOS 26.7.1 (Build 25G241), Apple A18 Pro, 8 GB RAM, 6 cores
+host load at verification start: see `uptime` output in report (shared host with other agents active)
+compiler:
+Apple clang version 21.0.0 (clang-2100.1.1.101)
+Target: arm64-apple-darwin25.6.0
+cruby:
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+spinel worktrees (detached, no local patches):
+  /Users/shin/.herdr/worktrees/spinel/verify-20119-mac  @ bc8888687420a793e7c342c9feedb97dcc79d4fa (origin/master observed 2026-12-30)
+     contains 11fa5ec5c643f6a521e7ffbd78d4c02d720c1357 as ancestor (62 commits behind master)
+  /Users/shin/.herdr/worktrees/spinel/verify-20119-mat  @ 11fa5ec5c643f6a521e7ffbd78d4c02d720c1357 (matz-reported revision)
+build commands (CRuby 4.0.10 on PATH):
+  make deps        # prism v1.9.0, rbs v4.3.0
+  make -j1
+  make fluxpinel
+build timings (from /usr/bin/time -l on the make process itself; peak memory footprint is the make process, not children):
+  bc88886874: make -j1 149.67s real, 589.18s user, 34.51s sys; fluxpinel 20.22s real
+  bin/spinel --version: spinel 2026.12.22+8493 (bc88886874) [apple clang 21.0.0 (cc)]
+  bin/spinel sha256: 1b459ac599365021f56d5ac1ecb620973aaa670918bbb44cbd7de08dc38607a4
+  lib/libspinel_rt.a sha256: 6eaeea797bdc03073b8ff4b5579d5629e680a3cc1c33a18711f9fc48f6eba5f5
+  bin/fluxpinel sha256: c7547de85f1cb611a3b61a370f54aad20ff0e773f9e8b57f81d6fa8dee67b4ed
+  11fa5ec5c6: make -j1 178.82s real; fluxpinel 30.01s real
+  bin/spinel --version: spinel 2026.12.22+8431 (11fa5ec5c6) [apple clang 21.0.0 (cc)]
+  bin/spinel sha256: a64d0f3c2a422298b1b516a9b3398daf9174e89acddfd6f3865c30156f3e7ef4
+  lib/libspinel_rt.a sha256: 891c338aa6afbb122a09c8bbc450fb7d7e48f02f9888ba7f6bace5a67fb365a0
+gem inputs (unmodified, same gem homes as #96/#19976/#20119):
+  /tmp/mcp-gemhome113: mcp 1.13.1, json_schemer 2.5.0, hana 1.3.7, regexp_parser 2.14.0, simpleidn 0.3.0, bigdecimal 4.1.4 (NOT on -I)
+  /tmp/mcp-gemhome110: mcp 1.10.0, json_schemer 2.5.0, hana 1.3.7, regexp_parser 2.14.0, simpleidn 0.3.0, bigdecimal 4.1.4 (NOT on -I)
+  gem archive sha256s: see docs/results/2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/dependencies.txt
+bigdecimal handling:
+  external bigdecimal gem lib directory is excluded from every Spinel -I list;
+  GEM_HOME/GEM_PATH/BUNDLE_GEMFILE/RUBYOPT are unset for every Spinel compile/run.
+  Spinel uses its bundled packages/bigdecimal.
+options used (verified available at both SHAs in src/main.c):
+  --timing --jobs=2 --split-parts=32 ; default optimization
+compile timeout budget: 7200 s per AOT compile invocation, enforced by /tmp/run_bounded.py
+  (setsid process group; SIGTERM then SIGKILL on timeout)
+caffeinate: `caffeinate -i` wraps each compile command
+memory measurement:
+  - `/usr/bin/time -l` wraps the spinel process itself: "maximum resident set size"/"peak memory footprint"
+    values apply to the spinel driver process only (not clang children, not the whole tree).
+  - /tmp/run_bounded.py additionally samples the process-group RSS sum every 3 s
+    (`[sampler] ... peak_tree_kb=`), which includes spinel + clang children.
+
+compile results observed 2026-12-30 (JST):
+  bc88886874 json_schemer_matz_probe.rb: rc=1, elapsed=550.89s, timeout=False, peak_tree_kb=899472
+    /usr/bin/time -l: 549.15 real 623.95 user 24.13 sys; max RSS 1000488960 bytes; peak memory footprint 3091451072 bytes
+    phases: analysis 312.3715s, codegen_program 388.3041s, write_c 0.1784s, cc_preprocess 3.6015s, cc_split 1.2192s,
+            cc_compile 133.9142s (jobs=2 parts=32), cc_link 0.0s, cc_total 160.0309s
+    result: C compile error at json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb:208:
+            assigning to 'sp_RbVal' from incompatible type 'sp_PolyArray *'
+  11fa5ec5c6 json_schemer_matz_probe.rb: rc=0, elapsed=835.78s, timeout=False, peak_tree_kb=1380032
+    /usr/bin/time -l: 834.96 real 1033.62 user 39.58 sys; max RSS 889143296 bytes; peak memory footprint 3080277160 bytes
+    phases: analysis 370.9007s, codegen_program 445.7254s, write_c 0.1982s, cc_preprocess 4.5147s, cc_split 1.3448s,
+            cc_compile 381.1969s (jobs=2 parts=32), cc_link 0.8490s, cc_total 388.0976s
+    binary sha256 and run result: see json_schemer/ (run printed true,false,true,false; rc=0)
+  11fa5ec5c6 require_mcp.rb (mcp 1.13.1): rc=1, elapsed=4376.79s, timeout=False, peak_tree_kb=1386752
+    /usr/bin/time -l: 4375.08 real 2600.44 user 301.76 sys; max RSS 1549434880 bytes; peak memory footprint 7130339760 bytes
+    phases: analysis 4006.1670s (analysis_fixpoint 3483.1818s rounds=25 total_rounds=47, analysis_renarrow 343.3054s rounds=3,
+            an_post_fixpoint 199.6422s), codegen_program stages: cg_prepare 7.9634s, cg_preamble 20.0822s, cg_classes 0.1285s,
+            cg_methods 333.5790s methods=18895, cg_dispatch 0.7336s, cg_main 0.0104s, cg_assemble 2.0633s, cg_write_barriers 1.9273s
+    result: 8 codegen refusals, nothing written (no C emitted; C compile/run not reached)
+  host load during runs was high (shared 8 GB host; load average observed 48-166); wall/progress times include that contention.
+  sampler peak_tree_kb is the sum of RSS over the process group (spinel + clang children), sampled every 3s.

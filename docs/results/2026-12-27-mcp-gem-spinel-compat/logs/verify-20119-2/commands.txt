@@ -1,0 +1,18 @@
+SPINEL_BC=/Users/shin/.herdr/worktrees/spinel/verify-20119-mac/bin/spinel
+SPINEL_MAT=/Users/shin/.herdr/worktrees/spinel/verify-20119-mat/bin/spinel
+INPUTS=docs/results/2026-12-27-mcp-gem-spinel-compat/inputs
+G113=/tmp/mcp-gemhome113/gems
+INC_JSONSCHEMER="-I $G113/json_schemer-2.5.0/lib -I $G113/hana-1.3.7/lib -I $G113/regexp_parser-2.14.0/lib -I $G113/simpleidn-0.3.0/lib"
+INC_113="-I $G113/mcp-1.13.1/lib $INC_JSONSCHEMER"
+INC_110="-I /tmp/mcp-gemhome110/gems/mcp-1.10.0/lib -I /tmp/mcp-gemhome110/gems/json_schemer-2.5.0/lib -I /tmp/mcp-gemhome110/gems/hana-1.3.7/lib -I /tmp/mcp-gemhome110/gems/regexp_parser-2.14.0/lib -I /tmp/mcp-gemhome110/gems/simpleidn-0.3.0/lib"
+# no bigdecimal lib on -I; GEM_HOME/GEM_PATH/BUNDLE_GEMFILE/RUBYOPT unset for every Spinel compile/run
+python3 /tmp/run_bounded.py 7200 <log> env -u GEM_HOME -u GEM_PATH -u BUNDLE_GEMFILE -u RUBYOPT caffeinate -i /usr/bin/time -l $SPINEL_BC --timing --jobs=2 --split-parts=32 "$INPUTS/json_schemer_matz_probe.rb" $INC_JSONSCHEMER -o /tmp/js_matz_bc88886874
+python3 /tmp/run_bounded.py 7200 <log> env -u GEM_HOME -u GEM_PATH -u BUNDLE_GEMFILE -u RUBYOPT caffeinate -i /usr/bin/time -l $SPINEL_MAT --timing --jobs=2 --split-parts=32 "$INPUTS/json_schemer_matz_probe.rb" $INC_JSONSCHEMER -o /tmp/js_matz_11fa5ec5c6
+/tmp/js_matz_11fa5ec5c6
+env -u GEM_HOME -u GEM_PATH -u BUNDLE_GEMFILE -u RUBYOPT GEM_HOME=/tmp/mcp-gemhome113 GEM_PATH=/tmp/mcp-gemhome113 ruby "$INPUTS/json_schemer_matz_probe.rb"
+python3 /tmp/run_bounded.py 7200 <log> env -u GEM_HOME -u GEM_PATH -u BUNDLE_GEMFILE -u RUBYOPT caffeinate -i /usr/bin/time -l $SPINEL_MAT --timing --jobs=2 --split-parts=32 "$INPUTS/require_mcp.rb" $INC_113 -o /tmp/require_mcp_113_20119_11fa
+GEM_HOME=/tmp/mcp-gemhome<113|110> GEM_PATH=/tmp/mcp-gemhome<113|110> ruby "$INPUTS/require_mcp.rb"
+GEM_HOME=/tmp/mcp-gemhome<113|110> GEM_PATH=/tmp/mcp-gemhome<113|110> ruby "$INPUTS/server_new.rb"
+GEM_HOME=/tmp/mcp-gemhome<113|110> GEM_PATH=/tmp/mcp-gemhome<113|110> ruby "$INPUTS/minimal_server.rb" < "$INPUTS/call.txt"
+# minimal-repro attempts at bc88886874 (all compiled cleanly; not reproducing the applicator.rb:208 C error):
+$SPINEL_BC --timing --jobs=2 --split-parts=32 /tmp/repro_enum_208*.rb -o /tmp/repro_...

@@ -1,0 +1,59 @@
+Source: json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb lines 200-215
+(nested.each_with_index at line 208; generated-C excerpt from bc88886874 run, temp path spinel_out_99825_0.c)
+
+guard OR terms: 337 (all identical `((void)(lv___enumrecv_...), 0)` false terms)
+
+427787:   { __typeof__(_cell_annotation) _wc1 = _cell_annotation; (*_wc1) = sp_PolyArray_new(); sp_gc_wb((void *)_wc1); }
+427788: #line 208 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427789:   ({ lv___enumrecv_p11JSONSchemer_d_e8b450ba_44 = lv_nested;
+427790: #line 208 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427791: ({ sp_RbVal _t40 = {0}; if ((((void)(lv___enumrecv_p11JSONSchemer_d_e8b450ba_44), 0) || (((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((( ... <20182 chars elided> ... 8b450ba_44), 0)) || ((void)(lv___enumrecv_p11JSONSchemer_d_e8b450ba_44), 0)) || ((void)(lv___enumrecv_p11JSONSchemer_d_e8b450ba_44), 0)) || ((void)(lv___enumrecv_p11JSONSchemer_d_e8b450ba_44), 0)))) {
+427792: #line 208 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427793:  _t40 = ({ sp_PolyArray * _t27 = lv___enumrecv_p11JSONSchemer_d_e8b450ba_44; SP_GC_ROOT(_t27); sp_RbVal _t29 = lv_B28_p11JSONSchemer_d_e8b450ba_46_nested_result;
+427794: #line 208 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427795: sp_RbVal _t30 = lv_B28_p11JSONSchemer_d_e8b450ba_46_index;
+427796: #line 208 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427797: for (sp_int _t28 = 0; _t28 < sp_PolyArray_length(_t27); _t28++) {
+427798: #line 208 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427799:   lv_B28_p11JSONSchemer_d_e8b450ba_46_nested_result = sp_PolyArray_get(_t27, _t28);
+427800: #line 208 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427801:   lv_B28_p11JSONSchemer_d_e8b450ba_46_index = sp_box_int(_t28);
+427802: #line 208 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427803:   if (SP_UNLIKELY(SP_SAFEPOINT_POLL())) sp_safepoint();
+427804: #line 209 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427805:   if (sp_poly_truthy(({ sp_RbVal _t31 = lv_B28_p11JSONSchemer_d_e8b450ba_46_nested_result; sp_RbVal _t32 = sp_box_nil(); switch ((_t31.tag == SP_TAG_OBJ ? _t31.cls_id : 0x7fffffff)) { case 468: _t32 = ((sp_Result *)_t31.v.p)->iv_valid; break; default: sp_raise_nomethod(sp_nomethod_msg("valid", _t31)); break; } _t32; }))) {
+427806: #line 209 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427807:     sp_PolyArray_push((*_cell_annotation), lv_B28_p11JSONSchemer_d_e8b450ba_46_index);
+427808: #line 209 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427809:   }
+427810: #line 209 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427811: }
+427812: #line 209 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427813: lv_B28_p11JSONSchemer_d_e8b450ba_46_nested_result = _t29;
+427814: #line 209 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427815: lv_B28_p11JSONSchemer_d_e8b450ba_46_index = _t30;
+427816: #line 209 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427817:  _t27; });
+427818: #line 209 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427819: }
+427820: #line 209 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427821: else {
+427822: #line 209 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427823:   _proc_cap_Contains_validate_1 *_pcv39 = (_proc_cap_Contains_validate_1 *)sp_gc_alloc(sizeof(_proc_cap_Contains_validate_1), NULL, _proc_cap_scan_Contains_validate_1);
+427824: #line 209 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427825:   SP_GC_ROOT(_pcv39);
+427826: #line 209 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427827:   _pcv39->c_annotation = _cell_annotation;
+427828: #line 209 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427829:   sp_Proc *_t33 = sp_proc_at(sp_proc_new_meta((void *)_proc_Contains_validate_1, _pcv39, _proc_cap_scan_Contains_validate_1, 2, FALSE, 2, _proc_kinds_Contains_validate_1, _proc_names_Contains_validate_1), ((char *)_fzl_1d2743b6.d), (sp_int)208);
+427830: #line 209 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427831:   SP_GC_ROOT(_t33);
+427832: #line 209 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427833:  _t40 = sp___enum_each_with_index__4(sp_box_nullable_obj((void *)(lv___enumrecv_p11JSONSchemer_d_e8b450ba_44), SP_BUILTIN_POLY_ARRAY), _t33);
+427834: #line 209 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427835: } _t40; }); });
+427836: #line 212 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427837:   sp_RbVal _sn42 = ({ _gcf.v[0] = ({ sp_RbVal _t44 = self->iv_schema; sp_RbVal _t45 = sp_pd_971df501(_t44); _t45; });
+427838: #line 212 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
+427839: (_gcf.v[0].tag == SP_TAG_CLASS && (sp_rtclass_site(_gcf.v[0].cls_id) == -104 || sp_rtclass_site(_gcf.v[0].cls_id) == -105)) ? sp_builtin_class_aref(sp_rtclass_site(_gcf.v[0].cls_id) == -104 ? 'A' : 'H ... <473 chars elided> ... 3].cls_id == 468 || _gcf.v[3].cls_id == 579 || _gcf.v[3].cls_id == 582)) ? (({ sp_RbVal _t50 = _gcf.v[3]; _gcf.v[4] = sp_strface_box_h(_t49); sp_RbVal _t51 = sp_dnew_0(_t50, _gcf.v[4]); _t51; })) : ({
+427840: #line 212 "/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/draft202012/vocab/applicator.rb"
