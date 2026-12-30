@@ -26,7 +26,7 @@ v0.1.1 approval package without publishing.
 - Version source: `lib/ruby_mcp/version.rb` `RubyMCP::VERSION = "0.1.1"`
   (v0.1.0 tag/assets untouched).
 - Tested packaging source commit:
-  `e84de13fecd5bcab1afdc7c93336837e8d4a2d18` (clean checkout of the
+  `7dd88bd1122ecf35d05c3f8c40df2ec144e6c8e5` (clean checkout of the
   remediation commit; #103 Ruby 4.1 support, #105 advisory Spinel lane
   and #109 consolidated macOS scaffold runner integrations are merged).
   Evidence docs/results and non-allowlist tooling/test fixes after the
@@ -43,9 +43,9 @@ v0.1.1 approval package without publishing.
 ```sh
 ruby tools/gem_package.rb build --repo . --out build/gems \
   --version 0.1.1 --tag v0.1.1 \
-  --source-commit e84de13fecd5bcab1afdc7c93336837e8d4a2d18
+  --source-commit 7dd88bd1122ecf35d05c3f8c40df2ec144e6c8e5
 ruby tools/gem_package.rb verify build/gems/ruby-mcp-0.1.1.gem --repo . \
-  --version 0.1.1 --source-commit e84de13fecd5bcab1afdc7c93336837e8d4a2d18 \
+  --version 0.1.1 --source-commit 7dd88bd1122ecf35d05c3f8c40df2ec144e6c8e5 \
   --manifest build/gems/ruby-mcp-0.1.1.manifest.json \
   --sha256 96f28d89db6d0af09f2d9032f9ead3f58222e01e53cd919425d73997372b5032
 ruby tools/gem_install_test.rb --gem build/gems/ruby-mcp-0.1.1.gem \
@@ -59,7 +59,7 @@ ruby tools/gem_release.rb stage --repo . \
   --gem build/gems/ruby-mcp-0.1.1.gem \
   --manifest build/gems/ruby-mcp-0.1.1.manifest.json \
   --version 0.1.1 --tag v0.1.1 \
-  --source-commit e84de13fecd5bcab1afdc7c93336837e8d4a2d18 \
+  --source-commit 7dd88bd1122ecf35d05c3f8c40df2ec144e6c8e5 \
   --install-report build/gems/install-report-3.4.13.json \
   --install-report build/gems/install-report-4.0.10.json \
   --install-report build/gems/install-report-4.1.0.json \

@@ -1,7 +1,7 @@
 {
   "schema": "ruby-mcp-gem-manifest/1",
   "kind": "candidate",
-  "recorded_at": "2026-12-30T09:59:01Z",
+  "recorded_at": "2026-12-30T11:44:32Z",
   "artifact": {
     "name": "ruby-mcp",
     "version": "0.1.1",
@@ -11,7 +11,7 @@
     "platform": "ruby"
   },
   "source": {
-    "git_commit": "e84de13fecd5bcab1afdc7c93336837e8d4a2d18",
+    "git_commit": "7dd88bd1122ecf35d05c3f8c40df2ec144e6c8e5",
     "tree_clean": true,
     "version_source": "lib/ruby_mcp/version.rb RubyMCP::VERSION",
     "source_tree_sha256": "6e634d05486e1f43c0a88c2934a747c375f94d29869b9778772bdd95a4bfa4ee",
