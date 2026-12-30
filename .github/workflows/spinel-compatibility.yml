@@ -271,7 +271,7 @@ jobs:
         if: success() && steps.decide.outputs.skip != 'true'
         run: |
           [ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }
-          build_ruby="$(env -u GEM_HOME -u GEM_PATH PATH="$(dirname "$RUBY_40"):$PATH" command -v ruby)"
+          build_ruby="$(PATH="$(dirname "$RUBY_40"):$PATH" command -v ruby)"
           test "$build_ruby" = "$RUBY_40" || {
             echo "Spinel build ruby $build_ruby != recorded build host $RUBY_40" >&2
             exit 1

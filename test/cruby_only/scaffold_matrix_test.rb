@@ -538,10 +538,27 @@ report("advisory upstream probe covers current CRuby series with separate 4.0.10
        spinel_text.include?('env -u GEM_HOME -u GEM_PATH "PATH=$(dirname "$RUBY_40"):$PATH" make -j1') &&
        spinel_text.include?('test "$build_version" = "4.0.10"') &&
        spinel_text.include?('test "$build_ruby" = "$RUBY_40"') &&
+       spinel_text.include?('build_ruby="$(PATH="$(dirname "$RUBY_40"):$PATH" command -v ruby)"') &&
+       !spinel_text.match?(/env\s+-u\s+GEM_HOME[^\n]*command\s+-v\s+ruby/) &&
+       'build_ruby="$(env -u GEM_HOME -u GEM_PATH PATH="$(dirname "$RUBY_40"):$PATH" command -v ruby)"'.match?(/env\s+-u\s+GEM_HOME[^\n]*command\s+-v\s+ruby/) &&
        spinel_text.include?('env -u GEM_HOME -u GEM_PATH "PATH=$(dirname "$RUBY_40"):$PATH" make deps') &&
        spinel_text.include?('env -u GEM_HOME -u GEM_PATH "PATH=$(dirname "$RUBY_40"):$PATH" make install PREFIX="$RUNNER_TEMP/spinel-compat/prefix"') &&
        spinel_text.include?('"$RUBY_41" tools/native_test.rb --require'),
        "probe_versions=#{spinel_setup_versions.inspect}")
+
+build_host_resolution_ok = Dir.mktmpdir("spinel-build-host") do |host_tmp|
+  fake = File.join(host_tmp, "ruby")
+  File.write(fake, "#!/bin/sh\necho 'ruby 4.0.10 (fake) [arm64-darwin25]'\n")
+  File.chmod(0o755, fake)
+  out, err, st = Open3.capture3(
+    "bash", "-c",
+    'build_ruby="$(PATH="$1:$PATH" command -v ruby)"; printf "%s" "$build_ruby"',
+    "bash", host_tmp
+  )
+  st.success? && out.strip == fake && err.empty?
+end
+report("advisory build-host resolution uses shell builtin (not env command) and resolves exact path",
+       build_host_resolution_ok)
 
 policy_text = File.file?(POLICY_DOC) ? File.read(POLICY_DOC) : ""
 result_text = File.file?(RESULT_DOC) ? File.read(RESULT_DOC) : ""
