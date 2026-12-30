@@ -679,15 +679,20 @@ module SpinelCompat
     sha256_text(entries.join)
   end
 
-  def supported_cruby_versions(repo)
+  def pinned_cruby_versions(repo)
     path = File.join(repo, "docs/pins/toolchain.json")
     raise Failure, "pins file absent: #{path}" unless File.file?(path)
     pins = JSON.parse(File.read(path))
     dev = pins.dig("cruby", "development", "version").to_s
     series = (pins.dig("cruby", "supported_series") || []).map { |s| s["latest_patch"].to_s }
-    ([dev] + series).reject(&:empty?).uniq.sort_by { |v| v.split(".").map(&:to_i) }
+    supported = ([dev] + series).reject(&:empty?).uniq.sort_by { |v| v.split(".").map(&:to_i) }
+    [supported, dev]
   rescue JSON::ParserError => e
     raise Failure, "pins file invalid: #{e.message}"
+  end
+
+  def supported_cruby_versions(repo)
+    pinned_cruby_versions(repo).first
   end
 
   def build_tuple(repo:, source:, upstream:, target:, cruby_supported:, cruby_build_host:,
@@ -1034,7 +1039,7 @@ module SpinelCompat
   end
 
   def probe_cruby_details
-    supported = supported_cruby_versions(ROOT)
+    supported, development = pinned_cruby_versions(ROOT)
     paths = {}
     supported.each do |version|
       key = "RUBY_#{version.split('.')[0, 2].join('')}"
@@ -1052,10 +1057,15 @@ module SpinelCompat
     paths.keys.sort.each do |version|
       path = paths[version]
       r = run_bounded([path, "-v"], deadline: 15)
+      output = command_ok?(r) ? r["stdout"].strip : "unresolved"
+      reported = output[/\Aruby\s+(\d+\.\d+\.\d+)(?=\s|\z)/, 1]
+      matches = command_ok?(r) && reported == version
       details[version] = {
         "path" => path,
-        "version_output" => command_ok?(r) ? r["stdout"].strip : "unresolved",
-        "present" => command_ok?(r)
+        "version_output" => output,
+        "reported_version" => reported,
+        "version_matches" => matches,
+        "present" => matches
       }
     end
     {
@@ -1065,7 +1075,7 @@ module SpinelCompat
       "details" => details,
       "build_host_version" => ENV.fetch("SPINEL_COMPAT_BUILD_HOST_RUBY_VERSION", "4.0.10"),
       "build_host_requirement" => "CRuby host (Makefile ruby shell-outs) + C compiler, make, curl, tar; distinct from the product CRuby compatibility matrix",
-      "oracle" => ENV.fetch("SPINEL_COMPAT_ORACLE", "4.1.0 --enable-frozen-string-literal")
+      "oracle" => ENV.fetch("SPINEL_COMPAT_ORACLE", "#{development} --enable-frozen-string-literal")
     }
   end
 
@@ -1161,11 +1171,28 @@ module SpinelCompat
 
     cruby = probe_cruby_details
     missing_cruby = cruby["pinned_supported"] - cruby["provided_versions"]
+    mismatched_cruby = cruby["pinned_supported"].select do |version|
+      cruby["provided_versions"].include?(version) &&
+        !cruby.dig("details", version, "present")
+    end
+    cruby_ok = missing_cruby.empty? && mismatched_cruby.empty?
+    cruby_detail = if cruby_ok
+                     "all pinned supported CRuby versions provided and version-verified"
+                   else
+                     parts = []
+                     parts << "missing from probe: #{missing_cruby.join(', ')}" unless missing_cruby.empty?
+                     unless mismatched_cruby.empty?
+                       mism = mismatched_cruby.map do |version|
+                         "#{version}=#{cruby.dig('details', version, 'reported_version').inspect}"
+                       end
+                       parts << "version mismatch: #{mism.join(', ')}"
+                     end
+                     "pinned supported CRuby not verified: #{parts.join('; ')}"
+                   end
     checks["cruby_matrix"] = {
-      "status" => missing_cruby.empty? ? "PASS" : "FAIL",
-      "outcome" => missing_cruby.empty? ? "success" : "failure",
-      "detail" => missing_cruby.empty? ? "all pinned supported CRuby versions provided" :
-        "pinned supported CRuby missing from probe: #{missing_cruby.join(', ')}"
+      "status" => cruby_ok ? "PASS" : "FAIL",
+      "outcome" => cruby_ok ? "success" : "failure",
+      "detail" => cruby_detail
     }
     # If the workflow skipped verification on current evidence, mark verification
     # checks explicitly SKIPPED (skipped is never a new PASS).

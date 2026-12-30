@@ -105,24 +105,27 @@ The supported product CRuby matrix is read from
 the development pin; currently 3.4.13, 4.0.10 and 4.1.0). The workflow
 provisions the exact pinned patches and fails closed if the pinned matrix
 and probed patch paths do not match. The separate frozen-string-literal
-oracle is `4.1.0 --enable-frozen-string-literal`.
+oracle is `4.1.0 --enable-frozen-string-literal`. The Spinel build host
+stays CRuby 4.0.10.
 
 Building upstream Spinel has a distinct host requirement: the Spinel
 `Makefile` performs Ruby shell-outs, so the build host must provide the
-recorded CRuby build host (currently 4.0.10; separate from the 4.1.0
-product development pin and recorded as `cruby.build_host_version`).
-Each Spinel build step prepends `dirname "$RUBY_40"` to PATH, clears
+recorded CRuby Spinel build host (currently 4.0.10; kept separate from
+the 4.1.0 product development pin and recorded as
+`cruby.build_host_version`). Each Spinel build step verifies the resolved
+`ruby` is that executable, prepends `dirname "$RUBY_40"` to PATH, clears
 `GEM_HOME`/`GEM_PATH`, and asserts `RUBY_VERSION == "4.0.10"` before
 running `make`. The build host must also provide a C compiler, `make`,
-`curl` and `tar`. That build-host requirement is not the product support matrix
-and is recorded separately in every observation.
+`curl` and `tar`. That build-host requirement is not the product support
+matrix and is recorded separately in every observation.
 
-**Coordination note (#103, landed):** Ruby 4.1 support is recorded in
-the pins matrix; this lane provisions the current pinned
-`3.4.13`/`4.0.10`/`4.1.0` matrix, uses the 4.1.0 frozen-string-literal
-oracle, and retains the recorded 4.0.10 Spinel build host. The record
-step fails closed with `cruby_matrix` failure rather than claiming a
-PASS for a missing series.
+**Matrix maintenance (#103/#109):** the lane provisions the current
+pinned `3.4.13`/`4.0.10`/`4.1.0` matrix, matching the #103 support policy
+and the #109 consolidated scaffold coverage. When the pins matrix changes,
+update the workflow's Ruby provisioning steps, the `decide`
+`--cruby-supported` value/list and the fake-Ruby fixtures alongside it;
+the record step fails closed with `cruby_matrix` failure rather than
+claiming a PASS for a missing series.
 
 Full packaging, distribution and release validation remains required for
 pin promotion and any publication; this lane is lighter than `make dist` /
@@ -194,8 +197,13 @@ summary artifact. A cancelled macOS job is reported as `CANCELLED` rather
 than a test failure. GitHub-hosted macOS arm64 acquisition can still delay
 or cancel a scheduled run; timeouts are bounded, upstream network lookup
 retries are bounded (three attempts), and a manual dispatch can be retried
-after a capacity cancellation. No unbounded retry or automatic upstream
-issue posting exists.
+after a capacity cancellation. A queued/cancelled/not-run scheduled run
+is infrastructure/unverified and never a compatibility PASS. No unbounded
+retry or automatic upstream issue posting exists. See
+[ci-runner-policy.md](ci-runner-policy.md) for the shared workflow
+inventory, stagger/retry guidance and the mandatory-vs-advisory split
+(scaffold/native/release gates remain mandatory; this probe stays
+advisory and is not a required status check).
 
 Failure behavior: a discovery failure fails the discovery job with
 `infrastructure_setup`; a real target failure fails the probe job after

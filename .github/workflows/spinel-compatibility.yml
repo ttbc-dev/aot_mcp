@@ -271,6 +271,11 @@ jobs:
         if: success() && steps.decide.outputs.skip != 'true'
         run: |
           [ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }
+          build_ruby="$(PATH="$(dirname "$RUBY_40"):$PATH" command -v ruby)"
+          test "$build_ruby" = "$RUBY_40" || {
+            echo "Spinel build ruby $build_ruby != recorded build host $RUBY_40" >&2
+            exit 1
+          }
           env -u GEM_HOME -u GEM_PATH "PATH=$(dirname "$RUBY_40"):$PATH" \
             ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"' || exit 1
           set +e
@@ -426,6 +431,8 @@ jobs:
           SPINEL_COMPAT_SOURCE_TREE: ${{ needs.discover.outputs.source_tree }}
           SPINEL_COMPAT_DISCOVERED_AT: ${{ needs.discover.outputs.discovered_at }}
           SPINEL_COMPAT_TARGET: ${{ matrix.target }}
+          SPINEL_COMPAT_BUILD_HOST_RUBY_VERSION: "4.0.10"
+          SPINEL_COMPAT_ORACLE: "4.1.0 --enable-frozen-string-literal"
           SPINEL_COMPAT_RUNNER_LABEL: ${{ matrix.os }}
           SPINEL_COMPAT_SYSTEM: ${{ matrix.system }}
           SPINEL_COMPAT_MACHINE: ${{ matrix.machine }}

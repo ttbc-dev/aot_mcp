@@ -130,6 +130,13 @@ path counts recorded for that candidate). The notice gate is unchanged;
 `status` remains PASS with 0 release blockers. Historical #69/#71/#98
 candidate rows remain preserved.
 
+**Evidence refresh note (2026-12-30, #109 macOS scaffold consolidation):**
+the pinned notice digest for the living `CONTRIBUTING.md` was updated
+after #109 added the CI runner policy pointer and consolidated macOS
+scaffold description (the notice gate pins the living file digest).
+Source notice inventory and self-test remain PASS; no license/notice
+conclusion changed. Historical evidence rows above remain preserved.
+
 **Post-#98 clarification (2026-12-29):** the historical observation above
 that build-host path metadata remains a #70/#73 public-surface item is
 superseded for policy purposes by the #98 decision accepting it as

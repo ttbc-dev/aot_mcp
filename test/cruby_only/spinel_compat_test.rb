@@ -812,8 +812,24 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   report("record fails closed when a pinned supported CRuby is missing from the probe",
          !st_case.success? && obs.dig("checks", "cruby_matrix", "status") == "FAIL" &&
          obs.dig("checks", "cruby_matrix", "detail").to_s.include?("4.0.10") &&
+         obs.dig("checks", "cruby_matrix", "detail").to_s.include?("4.1.0") &&
          obs["classification"] == "ruby_mcp_or_tooling",
          "status=#{obs['status'].inspect} detail=#{obs.dig('checks', 'cruby_matrix', 'detail').inspect}")
+
+  ["4.1.1", "4.1.0dev", "4.1.0p1"].each do |wrong_version|
+    ruby41_wrong = fake_ruby.call(wrong_version)
+    st_case, obs, _err = record_case.call(
+      "cruby_mismatch_#{wrong_version}", {},
+      env_extra: { "SPINEL_COMPAT_CRUBY_PATHS" => "3.4.13=#{ruby34};4.0.10=#{ruby40};4.1.0=#{ruby41_wrong}" }
+    )
+    expected_reported = wrong_version == "4.1.1" ? %q{"4.1.1"} : "nil"
+    report("record fails closed when pinned CRuby reports #{wrong_version} instead of 4.1.0",
+           !st_case.success? && obs.dig("checks", "cruby_matrix", "status") == "FAIL" &&
+           obs.dig("checks", "cruby_matrix", "detail").to_s.include?("4.1.0") &&
+           obs.dig("checks", "cruby_matrix", "detail").to_s.include?("4.1.0=#{expected_reported}") &&
+           obs["classification"] == "ruby_mcp_or_tooling",
+           "status=#{obs['status'].inspect} detail=#{obs.dig('checks', 'cruby_matrix', 'detail').inspect}")
+  end
 
   # --- update-ledger and status --------------------------------------
   puts "== update-ledger and status =="

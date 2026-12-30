@@ -130,13 +130,20 @@ GitHub Actions runs on standard GitHub-hosted runners for the actual
 required target architectures: `ubuntu-24.04` (Linux x86-64) and
 `macos-15` (macOS 15 arm64). Every leg asserts `uname -s`/`uname -m`
 against its expected architecture instead of assuming a label. The
-CRuby scaffold matrix runs CRuby 3.4.13, 4.0.10 and 4.1.0
-(`ruby tools/check.rb`) on both targets; the pinned-Spinel native and
-package verification legs run on both native targets in the native
-workflow on main merges and manual dispatch (issue #21 dedup and
-heavy-leg spend policy preserved). The Spinel build steps retain the
-recorded CRuby 4.0.10 build host while verification/wire parity covers
-3.4.13, 4.0.10 and 4.1.0.
+CRuby 3.4.13, 4.0.10 and 4.1.0 scaffold checks (`ruby tools/check.rb`)
+run as a parallel Linux matrix and one consolidated macOS arm64 job that
+verifies each exact version sequentially with isolated per-version
+state, per-version logs/results and fail-closed aggregation
+(`scaffold-required`). The pinned-Spinel native and package verification
+legs run on both native targets in the native workflow on main merges
+and manual dispatch (issue #21 dedup and heavy-leg spend policy
+preserved). The Spinel build steps retain the recorded CRuby 4.0.10
+build host while verification/wire parity covers 3.4.13, 4.0.10 and
+4.1.0. See [docs/ci-runner-policy.md](docs/ci-runner-policy.md) for the
+workflow inventory, required contexts, schedule coordination and manual
+retry/classification guidance (queued/cancelled/not-run is
+infrastructure/unverified, never a compatibility PASS; the upstream
+Spinel probe is advisory, not a substitute for mandatory gates).
 
 Workflow security policy:
 
