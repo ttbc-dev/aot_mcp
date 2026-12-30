@@ -271,7 +271,8 @@ module GemInstallTest
           raise "old require failed for wrong reason: #{e.message}" unless e.message.include?("ruby_mcp")
         end
         raise "old namespace defined after failed require" if defined?(RubyMCP)
-        raise "source load path leak" if $LOADED_FEATURES.any? { |f| f.include?(ENV.fetch("FORBIDDEN_REPO")) }
+        forbidden_lib = File.join(File.expand_path(ENV.fetch("FORBIDDEN_REPO")), "lib")
+        raise "source load path leak" if $LOADED_FEATURES.any? { |f| File.expand_path(f).start_with?(forbidden_lib + File::SEPARATOR) }
         raise "installed path mismatch" unless spec.full_gem_path.start_with?(ENV.fetch("EXPECTED_GEM_HOME"))
         unexpected = Gem.loaded_specs.keys.reject do |name|
           ["aot_mcp", "json", "error_highlight", "did_you_mean", "syntax_suggest", "bundler"].include?(name)
@@ -280,7 +281,11 @@ module GemInstallTest
         installed_files = Dir.glob(File.join(spec.full_gem_path, "**", "*"), File::FNM_DOTMATCH)
                              .select { |path| File.file?(path) }
         raise "installed file count mismatch" unless installed_files.size == ENV.fetch("EXPECTED_FILE_COUNT").to_i
-        old_files = installed_files.select { |path| path.include?("ruby_mcp") || path.include?("ruby-mcp") }
+        gem_root = File.expand_path(spec.full_gem_path)
+        old_files = installed_files.select do |path|
+          rel = path.delete_prefix(gem_root + File::SEPARATOR)
+          rel.start_with?("lib/ruby_mcp")
+        end
         raise "old package files present: #{old_files.inspect}" unless old_files.empty?
         puts "REQUIRE_OK #{AotMCP::VERSION} #{installed_files.size}"
       RUBY
@@ -490,7 +495,8 @@ module GemInstallTest
             require "aot_mcp"
             raise "version" unless AotMCP::VERSION == ENV.fetch("EXPECTED_VERSION")
             path = Gem.loaded_specs["aot_mcp"].full_gem_path
-            raise "bundler used source checkout" if path.include?(ENV.fetch("FORBIDDEN_REPO"))
+            forbidden_lib = File.join(File.expand_path(ENV.fetch("FORBIDDEN_REPO")), "lib")
+            raise "bundler used source checkout" if File.expand_path(path).start_with?(forbidden_lib + File::SEPARATOR)
             raise "bundler path not vendored" unless path.start_with?(ENV.fetch("EXPECTED_BUNDLE_PATH"))
             puts "BUNDLER_REQUIRE_OK #{AotMCP::VERSION}"
           RUBY

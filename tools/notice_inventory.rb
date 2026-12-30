@@ -148,7 +148,7 @@ THIRD_PARTY_MARKERS = [
 EXPECTED_NOTICE_SHA256 = {
   "NOTICE" => "023de0665e4f4753ca4d2c9f7ffc44e1f559d6ffd0bcc01356aac446c8d947dd",
   "THIRD_PARTY.md" => "951905df5508d99707fbbf05fc471341144baf729ce597c3788dbd6630656433",
-  "README.md" => "639042bca73fe4f1fe58f20143543c65ddfe0a2a32e416047b4c677dbf84d060",
+  "README.md" => "a831b6861e8f31561fb7ae2044d1938e88d3df40b876777922adbbfe1a0b8efc",
   "README.dist.txt" => "dfc345e5b4695f21d830b207defbef5eab1f433c65277faf8404b0a205a4dc5c",
   "CONTRIBUTING.md" => "3cb5b36cf16d10ae7310d9032a745faab04003f3bb4f2bd3015e8a8e513a3bcb",
   "AGENTS.md" => "c1177145ae62b741fa62625e6bd6c15bf41317ba6b89e9ba0d237d0845e29411",
@@ -157,7 +157,7 @@ EXPECTED_NOTICE_SHA256 = {
   "docs/embedded-component-inventory.md" => "343fccdd1b1167f1192ff0fd30fc462f834e78d619b3fb002265da9db85bf12b",
   "docs/decisions/0007-project-license-and-redistribution.md" => "8fe7ae3f62fe966190fbcdff3d9b0e93e1a5c597f603d2cf630f8a350d90a206",
   "docs/m4-release-contract.md" => "97b1073c5fb5216836f9efbb765e0d832fbe610cf7c76ec92a3f8cd5f4eb7500",
-  "docs/roadmap.md" => "76c2217b5e3c49a7e64744bfbf55d33ef2fb33fc1ba1686c9db6236d340bd92c",
+  "docs/roadmap.md" => "93395506d20804ff1e413d3b58569b6bbbd20fc837009c5f9c4b14a65df26bf8",
   "README.txt" => "dfc345e5b4695f21d830b207defbef5eab1f433c65277faf8404b0a205a4dc5c"
 }.freeze
 

@@ -328,8 +328,9 @@ immutable. Evidence: [results/2026-12-30-ruby-41-support.md](results/2026-12-30-
 Project identity rename (2026-12-30, issue #124): the project, RubyGem
 name, repository destination and public Ruby namespace are `aot_mcp` /
 `AotMCP` (`require "aot_mcp"`, `lib/aot_mcp.rb`, `aot_mcp.gemspec`),
-renamed in place from `ruby-mcp` / `ruby_mcp` / `RubyMCP` before the first
-RubyGems release. MCP wire identifiers/protocol `2025-11-25` are
+with a planned in-place rename from `ruby-mcp` / `ruby_mcp` / `RubyMCP`
+before the first RubyGems release (live repository rename operator-owned
+and pending authorization). MCP wire identifiers/protocol `2025-11-25` are
 unchanged; historical v0.1.0 release notes/assets/evidence and prior
 `ruby-mcp` identifiers are retained. The live GitHub repository rename,
 infrastructure/webhook/Trusted-Publisher settings and downstream Dan

@@ -11,10 +11,11 @@ dependencies, a small single binary, and a statically auditable design.
 `1c701a81bbf7562d5c2d7a12ce4dab8df81179b0`) with verified native macOS
 arm64 and Linux x86-64 example archives plus release manifest,
 `SHA256SUMS`, license/NOTICE texts and release notes:
-https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.1.0 (the repository was
-renamed in place from `ttbc-dev/ruby-mcp`; the v0.1.0 tag, assets and
-archives are unchanged). The v0.1.0 source used the pre-rename constant
-`RubyMCP::VERSION` = `0.1.0`; its historical release notes remain
+https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.1.0 (the live
+repository is being renamed in place from `ttbc-dev/ruby-mcp` to
+`ttbc-dev/aot_mcp` by the operator after authorization; the v0.1.0 tag,
+assets and archives are unchanged). The v0.1.0 source used the pre-rename
+constant `RubyMCP::VERSION` = `0.1.0`; its historical release notes remain
 unchanged. Current main uses `AotMCP::VERSION` = `0.1.1` (pending
 publication). Each release's example archive names and
 `serverInfo.version` follow that single constant. The release was
@@ -36,11 +37,17 @@ public verification succeed. The frozen `v0.1.0` source, tag and release
 assets are unchanged. See
 [docs/installation.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/installation.md),
 [docs/release-notes/v0.1.1.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.1.1.md) and the
-[v0.1.1 RubyGems approval package draft](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2026-12-30-v0.1.1-rubygems-approval-package.md).
+[historical pre-rename v0.1.1 RubyGems approval package draft](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2026-12-30-v0.1.1-rubygems-approval-package.md) (superseded for identity/approval purposes by #124; the final approval package must be regenerated/re-bound for `aot_mcp` under #104).
 
-**Project rename (issue #124):** the project, repository, RubyGem and public
-namespace were renamed from `ruby-mcp` / `ruby_mcp` / `RubyMCP` to
+**Project rename (issue #124):** this source tree and the planned canonical
+identity are renamed from `ruby-mcp` / `ruby_mcp` / `RubyMCP` to
 `aot_mcp` / `aot_mcp` / `AotMCP` before the first RubyGems release. The
+live GitHub repository rename to `ttbc-dev/aot_mcp` is operator-owned and
+pending explicit maintainer authorization; until it executes, the live
+repository/clone URL remains `https://github.com/ttbc-dev/ruby-mcp.git`,
+and the canonical URL after the rename is
+`https://github.com/ttbc-dev/aot_mcp.git` (old URLs should redirect, but
+OIDC/webhooks/external consumers must not rely on redirects). The
 unrelated published `ruby_mcp` gem already owns `require "ruby_mcp"` and
 the `RubyMCP` constant, so no compatibility alias, old require shim or
 old package files are shipped. The `v0.1.0` release predates the rename
@@ -79,7 +86,10 @@ Requirements: CRuby 3.4.13, 4.0.10 or 4.1.0 (or a compatible 3.4.x/4.0.x/4.1.x p
 No gems, service accounts or private access are needed.
 
 ```sh
-git clone https://github.com/ttbc-dev/aot_mcp.git
+# Live repository until the coordinated operator rename executes; after
+# the rename the old URL redirects and the canonical URL is
+# https://github.com/ttbc-dev/aot_mcp.git
+git clone https://github.com/ttbc-dev/ruby-mcp.git aot_mcp
 cd aot_mcp
 ruby examples/stdio_server.rb < examples/stdio_server/session.jsonl
 ```

@@ -132,7 +132,9 @@ imports no runtime gem dependency and coexists with its load path.
 ## Source checkout
 
 ```sh
-git clone https://github.com/ttbc-dev/aot_mcp.git
+# Live repository until the operator-coordinated rename executes; after the
+# rename the old URL redirects and canonical is https://github.com/ttbc-dev/aot_mcp.git
+git clone https://github.com/ttbc-dev/ruby-mcp.git aot_mcp
 cd aot_mcp
 ruby examples/stdio_server.rb < examples/stdio_server/session.jsonl
 ruby examples/quickstart_server.rb < examples/quickstart/session.jsonl
@@ -144,9 +146,10 @@ on CRuby 3.4.13, 4.0.10 and 4.1.0.
 ## Native example archives (GitHub release)
 
 The published `v0.1.0` GitHub release
-(https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.1.0; originally
-published from `ttbc-dev/ruby-mcp` before the issue #124 in-place rename,
-with the tag, assets and archives unchanged) provides:
+(https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.1.0 after the
+operator-coordinated rename; currently live at
+https://github.com/ttbc-dev/ruby-mcp/releases/tag/v0.1.0; the tag, assets
+and archives are unchanged) provides:
 
 - `mcp-example-server-0.1.0-darwin-arm64.tar.gz`
 - `mcp-example-server-0.1.0-linux-x86_64.tar.gz`

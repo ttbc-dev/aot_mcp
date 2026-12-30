@@ -995,35 +995,60 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
          contract_ok && stale_contract_markers.none? { |marker| contract_text.include?(marker) },
          "pins=#{pin_values.inspect}")
 
-  # Historical pre-rename #104 packaging evidence is retained unchanged.
-  # The current renamed inputs are exercised by the positive/negative
-  # controls above and the rename verification evidence under
-  # docs/results/2026-12-30-aot-mcp-rename.*; do not rewrite the
-  # historical candidate record to appear renamed retrospectively.
+  # Historical pre-rename #104 packaging evidence is retained byte-identical.
+  # Pin exact SHA256 digests so the historical record cannot drift silently.
   historical_root = File.join(TEST_ROOT, "docs/results/2026-12-30-rubygems-packaging")
-  historical_manifest_path = File.join(historical_root, "gem-manifest.json")
-  historical_release_path = File.join(historical_root, "gem-release-manifest.json")
-  historical_binding_path = File.join(historical_root, "candidate-source-binding.txt")
-  historical_ok = false
-  historical_detail = nil
-  begin
-    historical_manifest = JSON.parse(File.read(historical_manifest_path))
-    historical_release = JSON.parse(File.read(historical_release_path))
-    historical_binding = File.read(historical_binding_path)
-    historical_ok = historical_manifest["schema"] == "ruby-mcp-gem-manifest/1" &&
-                    historical_manifest.dig("artifact", "name") == "ruby-mcp" &&
-                    historical_manifest.dig("artifact", "filename") == "ruby-mcp-0.1.1.gem" &&
-                    historical_manifest["files"].is_a?(Array) &&
-                    historical_manifest["files"].any? { |entry| entry["path"] == "lib/ruby_mcp.rb" } &&
-                    historical_release["schema"] == "ruby-mcp-gem-release-manifest/1" &&
-                    historical_release.dig("gem", "name") == "ruby-mcp" &&
-                    historical_release.dig("gem", "filename") == "ruby-mcp-0.1.1.gem" &&
-                    historical_binding.include?("ruby-mcp-0.1.1.gem")
-  rescue StandardError => e
-    historical_detail = e.message
+  historical_expected = {
+    "gem-manifest.json" => "66ac5d6ebaa3c18c73f5dd8ed19e4dc0275b9f27c01c1154c25f7c0a81892cd0",
+    "gem-release-manifest.json" => "298780a3d1aad9c8c91666b412d3fde3df5e1531d9bcb26aa06b2e09f86fc6ca",
+    "candidate-source-binding.txt" => "5fabe7f6c767c498700895b81b990639d545ad9ccd25087c457109d0d780a336",
+    "gem-staging-SHA256SUMS.txt" => "b088d2cd057516a0a9028a1842f9edf83a7f039d9b3518275c6e41fd1b943b68"
+  }
+  historical_sha_ok = historical_expected.all? do |name, sha|
+    path = File.join(historical_root, name)
+    File.file?(path) && Digest::SHA256.file(path).hexdigest == sha
   end
-  report("historical #104 pre-rename packaging evidence remains preserved unchanged",
-         historical_ok, historical_detail)
+  historical_doc = File.read(File.join(TEST_ROOT, "docs/results/2026-12-30-rubygems-packaging.md"))
+  historical_ok = historical_sha_ok &&
+                  historical_doc.include?("ruby-mcp-gem-manifest/1") &&
+                  historical_doc.include?("ruby-mcp-0.1.1.gem")
+  report("historical #104 pre-rename packaging evidence remains bit-identical",
+         historical_ok, "pinned SHA256 mismatch or historical record drift")
+
+  # The new rename evidence manifest is bound to the current authoritative
+  # allowlist/source tree and must match every packaged file's actual bytes.
+  rename_root = File.join(TEST_ROOT, "docs/results/2026-12-30-aot-mcp-rename")
+  rename_manifest_path = File.join(rename_root, "gem-manifest.json")
+  rename_manifest = File.file?(rename_manifest_path) ? JSON.parse(File.read(rename_manifest_path)) : nil
+  current_allowlist = File.readlines(File.join(TEST_ROOT, "packaging/gem_files.txt"), chomp: true)
+                          .map(&:strip).reject(&:empty?)
+  manifest_entries = rename_manifest.is_a?(Hash) ? Array(rename_manifest["files"]) : []
+  manifest_by_path = manifest_entries.to_h { |e| [e["path"], e] }
+  rename_files_ok = manifest_entries.map { |e| e["path"] }.sort == current_allowlist.sort &&
+                    current_allowlist.all? do |rel|
+                      entry = manifest_by_path[rel]
+                      path = File.join(TEST_ROOT, rel)
+                      entry && File.file?(path) &&
+                        entry["sha256"] == Digest::SHA256.file(path).hexdigest &&
+                        entry["bytes"] == File.size(path)
+                    end
+  current_spec = Gem::Specification.load(File.join(TEST_ROOT, "aot_mcp.gemspec"))
+  rename_ok = rename_manifest.is_a?(Hash) &&
+              rename_manifest["schema"] == "aot_mcp-gem-manifest/1" &&
+              rename_manifest.dig("artifact", "name") == "aot_mcp" &&
+              rename_manifest.dig("artifact", "filename") == "aot_mcp-#{rename_manifest.dig('artifact', 'version')}.gem" &&
+              rename_manifest.dig("source", "version_source") == "lib/aot_mcp/version.rb AotMCP::VERSION" &&
+              rename_manifest.dig("source", "tree_clean") == true &&
+              rename_manifest.dig("source", "source_tree_sha256") == M3Readiness.source_tree_digest(TEST_ROOT) &&
+              rename_manifest.dig("source", "allowlist_sha256") ==
+                Digest::SHA256.file(File.join(TEST_ROOT, "packaging/gem_files.txt")).hexdigest &&
+              rename_manifest.dig("gemspec", "name") == "aot_mcp" &&
+              rename_manifest.dig("gemspec", "homepage") == "https://github.com/ttbc-dev/aot_mcp" &&
+              current_spec && current_spec.name == "aot_mcp" && current_spec.files.sort == current_allowlist.sort &&
+              rename_files_ok
+  report("rename packaging evidence manifest matches current allowlisted source tree and files",
+         rename_ok,
+         "files=#{rename_files_ok} schema=#{rename_manifest && rename_manifest['schema'].inspect}")
 
   # Native path independence: packaging/native tooling must not require
   # RubyGems or an installed aot_mcp gem.
