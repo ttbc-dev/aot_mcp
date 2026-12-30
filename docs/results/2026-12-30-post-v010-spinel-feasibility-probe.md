@@ -66,13 +66,14 @@ done
 | OpenSSL context + SHA256 (`openssl_context.rb`) | compile; SSLContext constructs; digest matches known value | `ctx=true digest_ok=true`, exit 0 | PASS | [inputs/openssl_context.rb](2026-12-30-post-v010-spinel-feasibility-probe/inputs/openssl_context.rb) |
 | `require "net/http"` loads (`net_http_load.rb`) | compile; require succeeds | `nethttp=ok`, exit 0 | PASS | [inputs/net_http_load.rb](2026-12-30-post-v010-spinel-feasibility-probe/inputs/net_http_load.rb) |
 | Regexp construction + match (`regexp_match.rb`) | compile; ASCII pattern match/reject | `match=true reject=false`, exit 0 | PASS | [inputs/regexp_match.rb](2026-12-30-post-v010-spinel-feasibility-probe/inputs/regexp_match.rb) |
-| Reader thread + IO.select poll + cancellation signal (`concurrent_cancel_poll.rb`) | compile; main loop observes cancellation event | `cancel_seen=true`, exit 0 | PASS | [inputs/concurrent_cancel_poll.rb](2026-12-30-post-v010-spinel-feasibility-probe/inputs/concurrent_cancel_poll.rb) |
+| Reader thread + IO.select timeout + cancellation flag with wake pipe (`concurrent_cancel_poll.rb`) | compile; timeout path exercised; reader observes Mutex-guarded cancellation flag after pipe wake | `timeout_seen=true cancel_seen=true`, exit 0 | PASS | [inputs/concurrent_cancel_poll.rb](2026-12-30-post-v010-spinel-feasibility-probe/inputs/concurrent_cancel_poll.rb) |
 | CRuby 4.1.0 comparison (all 8 inputs) | same stdout and exit 0 as the native probe | identical stdout for all 8 inputs, exit 0 | PASS | Inputs above; command in Reproduction |
 
 Not exercised by this probe (unverified, must not be reported as PASS):
 
 - Fiber / non-blocking socket APIs / `IO#read_nonblock` / `IO.select`
-  across multiple sockets and a live signal.
+  across multiple sockets and OS signal handlers (the cancellation flag
+  in `concurrent_cancel_poll.rb` is in-process, not a signal handler).
 - A real `Net::HTTP` request (loopback plain HTTP or HTTPS handshake)
   and certificate verification; only library load and SSL context/digest
   construction were exercised.
@@ -102,7 +103,8 @@ Not exercised by this probe (unverified, must not be reported as PASS):
 ## Bounded conclusion
 
 On local macOS arm64, the pinned Spinel compiles and runs isolated
-probes for threads/mutex/queue, IO.select over pipes, monotonic time,
+probes for threads/mutex/queue, IO.select over pipes with a timeout
+and cooperative cancellation flag, monotonic time,
 loopback TCP sockets, basic OpenSSL context/digest, loading `net/http`,
 and a simple regular expression. This lowers the "basic primitive
 absent" risk for progress/cancellation and remote-transport planning,

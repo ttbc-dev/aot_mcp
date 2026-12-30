@@ -14,10 +14,11 @@ existing milestone history is in [roadmap.md](roadmap.md).
   `1c701a8`: independent MCP 2025-11-25 stdio tools server, zero runtime
   dependencies, CRuby 3.4.x/4.0.x (v0.1.0 artifacts), pinned Spinel
   native example archives for macOS 15 arm64 and Ubuntu 24.04 x86-64.
-- Current main (`bd20a03`) includes Ruby 4.1.0 support (#103, merged)
-  and the advisory Spinel upstream compatibility lane (#105, merged).
-  Open post-v0.1.0 work: #104 (RubyGems packaging + v0.1.1, PR #107),
-  #109 (macOS CI consolidation), #110 (#103 post-merge docs).
+- Current main (`ba31f45`) includes Ruby 4.1.0 support (#103, merged),
+  the advisory Spinel upstream compatibility lane (#105, merged) and
+  the #103 post-merge docs fix (PR #110, merged). Open post-v0.1.0
+  work: #104 (RubyGems packaging + v0.1.1, PR #107) and #109 (macOS CI
+  consolidation).
 - Latest published MCP protocol revision is **2026-07-28**; ruby-mcp
   currently targets **2025-11-25** only.
 - The official Ruby SDK v1.15.0 is a behavior/interop reference, not a
@@ -27,7 +28,7 @@ existing milestone history is in [roadmap.md](roadmap.md).
 
 | Milestone | Focus | GitHub milestone | Issue state |
 | --- | --- | --- | --- |
-| v0.1.1 — Ecosystem Readiness | Finish existing release/channel readiness work; no new feature surface | [#6](https://github.com/ttbc-dev/ruby-mcp/milestone/6) | Existing issues #103/#104/#105/#109/#110; no new feature issues created here |
+| v0.1.1 — Ecosystem Readiness | Finish existing release/channel readiness work; no new feature surface | [#6](https://github.com/ttbc-dev/ruby-mcp/milestone/6) | Existing issues #104/#109 (#103/#105 completed, PR #110 merged); no new feature issues created here |
 | v0.2.0 — Server Core Expansion | Complete 2025-11-25 tools-server core and settle execution/transport/client boundaries | [#7](https://github.com/ttbc-dev/ruby-mcp/milestone/7) | Issues #111–#120 created |
 | v0.3.0 — Server Capability Expansion | Resources, Prompts, subscriptions/list changes, completion, capability advertisement | [#8](https://github.com/ttbc-dev/ruby-mcp/milestone/8) | Milestone-level plan only |
 | v0.4.0 — MCP Client Foundation | Shared protocol core + independent stdio MCP Client | [#9](https://github.com/ttbc-dev/ruby-mcp/milestone/9) | Milestone-level plan only |
@@ -73,13 +74,13 @@ reassigning them (existing issues are not edited by this roadmap work).
 - **Scope:** #103 Ruby 4.1.x support (merged), #104 RubyGem packaging +
   dual-channel release contract/approval (PR #107 open), #105 advisory
   Spinel upstream compatibility lane (merged), #109 macOS hosted-runner
-  consolidation, #110 #103 post-merge docs; release notes/CHANGELOG and
-  support matrix for v0.1.1.
+  consolidation, PR #110 #103 post-merge docs (merged); release
+  notes/CHANGELOG and support matrix for v0.1.1.
 - **Non-goals:** No new MCP protocol features, no v0.2 API changes, no
   Spinel pin update, no changes to immutable v0.1.0 assets, no HTTP/
   OAuth/client/resources/prompts/tasks.
-- **Dependencies:** Existing issues #103/#105 done; #104/#109/#110 open;
-  explicit maintainer approval for RubyGems name/namespace and
+- **Dependencies:** Existing issues #103/#105 done; #104/#109 open;
+  PR #110 merged; explicit maintainer approval for RubyGems name/namespace and
   dual-channel publication. Coordinates with v0.2 planning but does not
   block design decisions #111/#112/#113 from starting.
 - **Deliverables:** Verified v0.1.1 `.gem` and GitHub release assets,
@@ -134,7 +135,7 @@ reassigning them (existing issues are not edited by this roadmap work).
 - **Verification:** `make check` on all CRuby series; 4.1.0 oracle;
   `make native-test REQUIRE=1`, `native-smoke`; `server-test`,
   `wire-test`, `sdk-smoke`; Inspector gate; fresh `make dist`/
-  `dist-verify`/clean-runtime/measurement on both targets; authored
+  `dist-verify`/`dist-clean-runtime`/`dist-measure` on both targets; authored
   race/boundary tests for progress/cancellation.
 
 ### v0.2.0 issue graph
