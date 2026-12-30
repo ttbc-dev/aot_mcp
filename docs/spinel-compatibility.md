@@ -316,13 +316,27 @@ Local reproduction of the full probe follows the same build/tool commands
 used by the workflow:
 
 ```sh
+set -eu
 SRC=$HOME/.local/src/spinel-upstream
 PREFIX=$HOME/.local/spinel-upstream
+RUBY_40=${RUBY_40-$HOME/.local/share/mise/installs/ruby/4.0.10/bin/ruby}
 git init "$SRC"
 git -C "$SRC" remote add origin https://github.com/matz/spinel.git
 git -C "$SRC" fetch --depth 1 origin <resolved-40hex-sha>
 git -C "$SRC" checkout FETCH_HEAD
-(cd "$SRC" && make deps && make -j1 && make install PREFIX="$PREFIX")
+# Mirror the workflow build steps: isolate the recorded CRuby 4.0.10
+# build host (unset GEM env, prepend its bin to PATH, fail closed).
+[ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }
+(
+  set -eu
+  unset GEM_HOME GEM_PATH
+  export PATH="$(dirname "$RUBY_40"):$PATH"
+  ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"'
+  cd "$SRC"
+  make deps
+  make -j1
+  make install PREFIX="$PREFIX"
+) || exit 1
 SPINEL="$PREFIX/bin/spinel"
 ruby tools/product_test.rb
 RUBYOPT=--enable-frozen-string-literal ruby tools/product_test.rb

@@ -102,6 +102,8 @@ report("Ruby 4.1 result separates completed 6-leg CI from final-head queue cance
        result_doc.include?("Final-head Scaffold PR CI run `52632893380`") &&
        result_doc.include?("cancelled in runner queue") &&
        result_doc.include?("not claimed as PASS") &&
+       result_doc.include?("| NOT RUN |") &&
+       !result_doc.include?("PARTIAL / macOS queue-cancelled") &&
        !result_doc.include?("PASS via retries (see PR checks)") &&
        !result_doc.include?("PR #108 checks"))
 
