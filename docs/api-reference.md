@@ -36,7 +36,13 @@ unrelated published `ruby_mcp` gem is a separate package.
 - **v0.x stability**: breaking changes are permitted during 0.x but must
   be documented in the release notes/CHANGELOG with migration notes.
   Patch releases preserve the documented behavior of the same 0.x line;
-  minor releases may contain breaking changes. This follows
+  minor releases may contain breaking changes. **Explicit exception:**
+  the maintainer decision in issue #124 explicitly approves the
+  comprehensive `ruby-mcp`/`ruby_mcp`/`RubyMCP` -> `aot_mcp`/`AotMCP`
+  name/require/namespace rename in the v0.1.1 patch release as a
+  documented breaking 0.x change with migration notes; all other
+  documented behavior is preserved and patch stability applies otherwise.
+  This follows
   [m4-release-contract.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/m4-release-contract.md) §4.
 - **Runtime/platform support**: CRuby 3.4.x, 4.0.x and 4.1.x (tested
   patches in

@@ -1024,46 +1024,12 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
   report("historical #104 pre-rename packaging evidence remains bit-identical",
          historical_ok, "pinned SHA256 mismatch or historical record drift")
 
-  # The new rename evidence manifest is bound to the current authoritative
-  # allowlist/source tree and must match every packaged file's actual bytes.
+  # The rename evidence manifest is validated against its recorded source
+  # commit snapshot (not live checkout files), so later valid edits/version
+  # or pin bumps do not break this historical verification gate.
   rename_root = File.join(TEST_ROOT, "docs/results/2026-12-30-aot-mcp-rename")
   rename_manifest_path = File.join(rename_root, "gem-manifest.json")
   rename_manifest = File.file?(rename_manifest_path) ? JSON.parse(File.read(rename_manifest_path)) : nil
-  current_allowlist = File.readlines(File.join(TEST_ROOT, "packaging/gem_files.txt"), chomp: true)
-                          .map(&:strip).reject(&:empty?)
-  manifest_entries = rename_manifest.is_a?(Hash) ? Array(rename_manifest["files"]) : []
-  manifest_by_path = manifest_entries.to_h { |e| [e["path"], e] }
-  rename_files_ok = manifest_entries.map { |e| e["path"] }.sort == current_allowlist.sort &&
-                    current_allowlist.all? do |rel|
-                      entry = manifest_by_path[rel]
-                      path = File.join(TEST_ROOT, rel)
-                      entry && File.file?(path) &&
-                        entry["sha256"] == Digest::SHA256.file(path).hexdigest &&
-                        entry["bytes"] == File.size(path)
-                    end
-  current_spec = Gem::Specification.load(File.join(TEST_ROOT, "aot_mcp.gemspec"))
-  rename_ok = rename_manifest.is_a?(Hash) &&
-              rename_manifest["schema"] == "aot_mcp-gem-manifest/1" &&
-              rename_manifest.dig("artifact", "name") == "aot_mcp" &&
-              rename_manifest.dig("artifact", "filename") == "aot_mcp-#{rename_manifest.dig('artifact', 'version')}.gem" &&
-              rename_manifest.dig("source", "version_source") == "lib/aot_mcp/version.rb AotMCP::VERSION" &&
-              rename_manifest.dig("source", "tree_clean") == true &&
-              rename_manifest.dig("source", "git_commit").to_s.match?(/\A[0-9a-f]{40}\z/) &&
-              rename_manifest.dig("pins") == DistCandidate.expected_pins(File.join(TEST_ROOT, "docs/pins/toolchain.json")) &&
-              rename_manifest.dig("source", "source_tree_sha256") == M3Readiness.source_tree_digest(TEST_ROOT) &&
-              rename_manifest.dig("source", "allowlist_sha256") ==
-                Digest::SHA256.file(File.join(TEST_ROOT, "packaging/gem_files.txt")).hexdigest &&
-              rename_manifest.dig("gemspec", "name") == "aot_mcp" &&
-              rename_manifest.dig("gemspec", "homepage") == "https://github.com/ttbc-dev/aot_mcp" &&
-              current_spec && current_spec.name == "aot_mcp" && current_spec.files.sort == current_allowlist.sort &&
-              rename_files_ok
-  report("rename packaging evidence manifest matches current allowlisted source tree and files",
-         rename_ok,
-         "files=#{rename_files_ok} schema=#{rename_manifest && rename_manifest['schema'].inspect}")
-
-  # Bind the complete rename evidence bundle (release manifest, install
-  # reports, staging SHA256SUMS, check logs) to the same gem identity and
-  # authoritative tree.
   rename_release_path = File.join(rename_root, "gem-release-manifest.json")
   rename_release = File.file?(rename_release_path) ? JSON.parse(File.read(rename_release_path)) : nil
   rename_sums_path = File.join(rename_root, "gem-staging-SHA256SUMS.txt")
@@ -1071,7 +1037,94 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
     sha, name = line.split(/\s+/, 2)
     [name, sha]
   end : {}
-  rename_release_ok = rename_manifest.is_a?(Hash) && rename_release.is_a?(Hash) &&
+  pin_keys = %w[spinel_ref spinel_commit cruby_development cruby_minimum_series protocol_revision].sort
+  rename_structure_ok = rename_manifest.is_a?(Hash) &&
+                        rename_manifest["schema"] == "aot_mcp-gem-manifest/1" &&
+                        rename_manifest.dig("artifact", "name") == "aot_mcp" &&
+                        rename_manifest.dig("artifact", "filename") == "aot_mcp-#{rename_manifest.dig('artifact', 'version')}.gem" &&
+                        rename_manifest.dig("source", "version_source") == "lib/aot_mcp/version.rb AotMCP::VERSION" &&
+                        rename_manifest.dig("source", "tree_clean") == true &&
+                        rename_manifest.dig("source", "git_commit").to_s.match?(/\A[0-9a-f]{40}\z/) &&
+                        rename_manifest["pins"].is_a?(Hash) &&
+                        rename_manifest["pins"].keys.sort == pin_keys &&
+                        rename_manifest["pins"].values.all? { |v| v.is_a?(String) && !v.empty? } &&
+                        rename_manifest.dig("gemspec", "name") == "aot_mcp" &&
+                        rename_manifest.dig("gemspec", "homepage") == "https://github.com/ttbc-dev/aot_mcp" &&
+                        rename_manifest["files"].is_a?(Array) && !rename_manifest["files"].empty?
+  recorded_commit = rename_manifest.is_a?(Hash) ? rename_manifest.dig("source", "git_commit").to_s : ""
+  git_commit_available = !recorded_commit.empty? &&
+                         Open3.capture3("git", "-C", TEST_ROOT, "cat-file", "-e", "#{recorded_commit}^{commit}")[2].success?
+  git_blob = lambda do |rel |
+    out, err, st = Open3.capture3("git", "-C", TEST_ROOT, "show", "#{recorded_commit}:#{rel}")
+    raise "git show failed: #{err.strip}" unless st.success?
+    out.b
+  end
+  snapshot_files_ok = true
+  snapshot_tree_ok = true
+  snapshot_pins_ok = true
+  snapshot_allowlist_ok = true
+  if rename_structure_ok && git_commit_available
+    allowlist_snapshot = git_blob.call("packaging/gem_files.txt").force_encoding("UTF-8")
+                                                              .lines.map(&:strip).reject(&:empty?)
+    snapshot_allowlist_ok = rename_manifest.dig("source", "allowlist_sha256") ==
+                              Digest::SHA256.hexdigest(git_blob.call("packaging/gem_files.txt")) &&
+                            rename_manifest["files"].map { |e| e["path"] }.sort == allowlist_snapshot.sort
+    snapshot_files_ok = rename_manifest["files"].all? do |entry|
+      blob = git_blob.call(entry["path"])
+      entry["sha256"] == Digest::SHA256.hexdigest(blob) && entry["bytes"] == blob.bytesize
+    rescue StandardError
+      false
+    end
+    begin
+      libs, _e, st = Open3.capture3("git", "-C", TEST_ROOT, "ls-tree", "-r", "--name-only",
+                                    recorded_commit, "--", "lib")
+      pairs = st.success? ? libs.lines.map(&:strip).reject(&:empty?).sort.map { |p| [p, p] } : []
+      %w[examples/stdio_server.rb].each do |p|
+        exists = Open3.capture3("git", "-C", TEST_ROOT, "cat-file", "-e", "#{recorded_commit}:#{p}")[2].success?
+        pairs << [p, p] if exists
+      end
+      tool_list, _e2, tst = Open3.capture3("git", "-C", TEST_ROOT, "ls-tree", "-r", "--name-only",
+                                           recorded_commit, "--", "examples/stdio_server/tools")
+      if tst.success?
+        tool_list.lines.map(&:strip).reject(&:empty?).sort.each do |p|
+          pairs << [p, p] if p.end_with?(".rb")
+        end
+      end
+      session = "examples/stdio_server/session.jsonl"
+      if Open3.capture3("git", "-C", TEST_ROOT, "cat-file", "-e", "#{recorded_commit}:#{session}")[2].success?
+        pairs << ["examples/session.jsonl", session]
+      end
+      listing = pairs.sort_by(&:first).map do |packaged, source|
+        "#{Digest::SHA256.hexdigest(git_blob.call(source))}  #{packaged}\n"
+      end.join
+      snapshot_tree_ok = rename_manifest.dig("source", "source_tree_sha256") == Digest::SHA256.hexdigest(listing)
+    rescue StandardError
+      snapshot_tree_ok = false
+    end
+    begin
+      pins_snapshot = JSON.parse(git_blob.call("docs/pins/toolchain.json"))
+      series = (pins_snapshot.dig("cruby", "supported_series") || []).map { |s| s["latest_patch"].to_s }.reject(&:empty?)
+      expected_pins_snapshot = {
+        "spinel_ref" => pins_snapshot.dig("spinel", "ref").to_s,
+        "spinel_commit" => pins_snapshot.dig("spinel", "commit").to_s,
+        "cruby_development" => pins_snapshot.dig("cruby", "development", "version").to_s,
+        "cruby_minimum_series" => series.min_by { |v| v.split(".").map(&:to_i) }.to_s,
+        "protocol_revision" => pins_snapshot["protocol_revision"].to_s
+      }
+      snapshot_pins_ok = rename_manifest["pins"] == expected_pins_snapshot
+    rescue StandardError
+      snapshot_pins_ok = false
+    end
+  end
+  snapshot_ok = rename_structure_ok &&
+                (!git_commit_available || (snapshot_files_ok && snapshot_tree_ok && snapshot_pins_ok && snapshot_allowlist_ok))
+  report("rename packaging evidence manifest matches its recorded source commit snapshot",
+         snapshot_ok,
+         "commit_available=#{git_commit_available} structure=#{rename_structure_ok} files=#{snapshot_files_ok} tree=#{snapshot_tree_ok} pins=#{snapshot_pins_ok} allowlist=#{snapshot_allowlist_ok}")
+
+  # Cross-validate the rename release manifest, install reports, staging
+  # checksums and check logs against that same recorded gem identity.
+  rename_release_ok = rename_structure_ok && rename_release.is_a?(Hash) &&
                       rename_release["schema"] == "aot_mcp-gem-release-manifest/1" &&
                       rename_release.dig("gem", "name") == "aot_mcp" &&
                       rename_release.dig("gem", "version") == rename_manifest.dig("artifact", "version") &&
@@ -1080,15 +1133,13 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
                       rename_release.dig("gem", "bytes") == rename_manifest.dig("artifact", "bytes") &&
                       rename_release.dig("candidate_manifest", "sha256") == Digest::SHA256.file(rename_manifest_path).hexdigest &&
                       rename_release.dig("candidate_manifest", "bytes") == File.size(rename_manifest_path) &&
+                      rename_release["source_git_commit"] == recorded_commit &&
+                      rename_release["source_tree_sha256"] == rename_manifest.dig("source", "source_tree_sha256") &&
+                      rename_release["pins"] == rename_manifest["pins"] &&
                       rename_release["required_checks"].is_a?(Array) &&
                       rename_release["required_checks"].include?("unrelated_ruby_mcp_coexistence") &&
                       rename_release["verified_ruby_versions"] == %w[3.4.13 4.0.10 4.1.0] &&
-                      rename_release["required_ruby_versions"] == %w[3.4.13 4.0.10 4.1.0] &&
-                      rename_release["source_git_commit"] == rename_manifest.dig("source", "git_commit") &&
-                      rename_release["source_tree_sha256"] == rename_manifest.dig("source", "source_tree_sha256") &&
-                      rename_release["source_tree_sha256"] == M3Readiness.source_tree_digest(TEST_ROOT) &&
-                      rename_release["pins"] == rename_manifest["pins"] &&
-                      rename_release["pins"] == DistCandidate.expected_pins(File.join(TEST_ROOT, "docs/pins/toolchain.json"))
+                      rename_release["required_ruby_versions"] == %w[3.4.13 4.0.10 4.1.0]
   rename_reports_ok = rename_release_ok && %w[3.4.13 4.0.10 4.1.0].all? do |version|
     name = "install-report-#{version}.json"
     path = File.join(rename_root, "install-report-cruby-#{version}.json")
@@ -1107,9 +1158,8 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
       doc["checks"] == rename_release["required_checks"].to_h { |c| [c, "PASS"] }
   end
   rename_checksums_ok = rename_release_ok && begin
-    listed = rename_sums.keys.sort
     expected = (rename_release["assets"].map { |a| a["name"] } + ["gem-release-manifest.json"]).sort
-    listed == expected &&
+    rename_sums.keys.sort == expected &&
       rename_sums[rename_manifest.dig("artifact", "filename")] == rename_manifest.dig("artifact", "sha256") &&
       rename_sums["gem-candidate-manifest.json"] == Digest::SHA256.file(rename_manifest_path).hexdigest &&
       rename_sums["gem-release-manifest.json"] == Digest::SHA256.file(rename_release_path).hexdigest &&

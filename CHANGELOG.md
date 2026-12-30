@@ -3,7 +3,9 @@
 All notable changes to aot_mcp are documented here. The project follows
 semantic versioning for the 0.x line: breaking changes are permitted
 during 0.x and are recorded with migration notes; patch releases preserve
-documented behavior. The initial public release `v0.1.0` was published
+documented behavior, except an explicitly maintainer-approved and
+migration-documented breaking change (the v0.1.1 issue #124 rename). The
+initial public release `v0.1.0` was published
 on 2026-12-29 under the pre-rename `ruby-mcp` project name; its historical
 record below is retained unchanged.
 
@@ -99,7 +101,11 @@ The frozen `v0.1.0` release is unchanged. Draft notes:
 
 ### Breaking changes and migration
 
-- **Deliberate breaking 0.x API/name change (issue #124):** update
+- **Deliberate breaking 0.x API/name change (issue #124, explicit
+  maintainer-approved exception for this patch release):** although
+  v0.1.1 is a patch release, issue #124 explicitly approves this one-time
+  comprehensive rename as a documented breaking change with migration
+  notes; all other documented API behavior is preserved. Update
   `require "ruby_mcp"` / `require_relative "lib/ruby_mcp"` to
   `require "aot_mcp"` / `require_relative "lib/aot_mcp"`, replace
   `RubyMCP::` with `AotMCP::` (including `VERSION`), update pinned source

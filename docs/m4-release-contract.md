@@ -249,9 +249,14 @@ the RubyGem channel is added for `v0.1.1` under separate approval.
 - **v0.x stability / breaking changes**: breaking changes are permitted
   during 0.x but MUST be documented in release notes/CHANGELOG with
   migration notes; patch releases preserve the same 0.x line's documented
-  behavior, minor releases may contain breaking changes. No implicit
-  compatibility with the official MCP Ruby SDK or any unverified runtime
-  is claimed.
+  behavior, minor releases may contain breaking changes. **Explicit
+  maintainer-approved exception (issue #124):** the v0.1.1 patch release
+  carries the comprehensive `ruby-mcp`/`ruby_mcp`/`RubyMCP` ->
+  `aot_mcp`/`AotMCP` rename as a documented breaking name/require/
+  namespace change with migration notes; all other documented behavior
+  is preserved and this exception does not relax patch stability
+  generally. No implicit compatibility with the official MCP Ruby SDK or
+  any unverified runtime is claimed.
 - **Runtime/platform support**: CRuby 3.4.x, 4.0.x and 4.1.x (exact tested
   patches recorded in pins: 3.4.13, 4.0.10 and 4.1.0; separate 4.1.0
   frozen-string-literal oracle, with the earlier 4.0.10 oracle comparison
