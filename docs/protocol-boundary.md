@@ -1,7 +1,7 @@
 # Protocol boundary and M2 hand-off (M1-H)
 
 Status: M1 implementation notes for
-[issue #30](https://github.com/ttbc-dev/ruby-mcp/issues/30), 2026-12-21.
+[issue #30](https://github.com/ttbc-dev/aot_mcp/issues/30), 2026-12-21.
 This document describes `AotMCP::Protocol::Boundary`
 (`lib/aot_mcp/protocol/boundary.rb`) — the transport-independent
 composition of the M1 protocol core — pins the channel choices the
@@ -21,7 +21,7 @@ registry and no public server API yet (M2).
 | --- | --- |
 | `Boundary.handle_text(text, surface)` | One wire text frame in: `JSONCodec` decode + `Envelope.process` classification + boundary handling. Unparseable text (bad JSON, invalid UTF-8, non-String) is `-32700` with no `id` member. |
 | `Boundary.handle_value(value, surface)` | Same pipeline for an already-decoded JSON value (`Envelope.classify`). Non-object values are `-32600`. |
-| `Boundary.handle_classified(classified, surface)` | Public classified-frame seam ([#51](https://github.com/ttbc-dev/ruby-mcp/issues/51)): one `Envelope` outcome in (`Envelope.process` / `Envelope.classify` result — `Invalid`, `InboundResponse`, `Notification` or `Request`) and the same boundary outcome out, without re-running decoding or classification. M2 session routing uses it to route `Invalid` / `InboundResponse` / `Notification` itself before handing `Request` to this one call. A value that is not an `Envelope` outcome fails closed as sanitized `-32603` with no `id` member. |
+| `Boundary.handle_classified(classified, surface)` | Public classified-frame seam ([#51](https://github.com/ttbc-dev/aot_mcp/issues/51)): one `Envelope` outcome in (`Envelope.process` / `Envelope.classify` result — `Invalid`, `InboundResponse`, `Notification` or `Request`) and the same boundary outcome out, without re-running decoding or classification. M2 session routing uses it to route `Invalid` / `InboundResponse` / `Notification` itself before handing `Request` to this one call. A value that is not an `Envelope` outcome fails closed as sanitized `-32603` with no `id` member. |
 | `Boundary::Reply` | `#envelope` (deeply frozen module-owned JSON object), `#json` (the only sanctioned serialization path, `Envelope.reply_json`), `#error?`. Every reply carries `jsonrpc: "2.0"`, the request `id` echoed byte-exact (a module-owned plain String copy for String ids, or the Integer; the member absent — never `null` — when the id was unreadable/invalid or not encodable as wire JSON, e.g. an ASCII-8BIT String passed through `handle_value` or an `Envelope.classify`-produced Request handed to `handle_classified`), and exactly one of `result`/`error`. |
 | `Boundary::Silence` | `#reason` (local diagnostic string, not wire output: `"notification"` or `"inbound-response"`). Nothing is written for this frame. |
 | `Boundary::Surface` | Frozen, pre-validated server view: `server_info` (Implementation), optional `instructions`, `tools` (frozen Array of validated `Payload::ToolMetadata` — `#name`/`#input_schema`/`#meta` accessors, not the declaration Hashes the constructor accepts), `handler` (a `Boundary::Handler`). |

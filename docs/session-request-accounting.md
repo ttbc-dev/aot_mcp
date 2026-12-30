@@ -1,8 +1,8 @@
 # Session request accounting and notification routing (M2-C)
 
 Status: implementation notes for
-[issue #42](https://github.com/ttbc-dev/ruby-mcp/issues/42), 2026-12-21;
-amended 2026-12-23 by [issue #79](https://github.com/ttbc-dev/ruby-mcp/issues/79)
+[issue #42](https://github.com/ttbc-dev/aot_mcp/issues/42), 2026-12-21;
+amended 2026-12-23 by [issue #79](https://github.com/ttbc-dev/aot_mcp/issues/79)
 to bounded outstanding-request accounting only (the lifetime
 4,096-ID / 4 MiB history cap and completed-ID rejection are removed).
 This document describes `AotMCP::Session::RequestTracker`

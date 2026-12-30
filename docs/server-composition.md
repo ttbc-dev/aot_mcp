@@ -1,7 +1,7 @@
 # Product stdio server composition (M2-G)
 
 Status: implementation notes for
-[issue #46](https://github.com/ttbc-dev/ruby-mcp/issues/46), 2026-12-21.
+[issue #46](https://github.com/ttbc-dev/aot_mcp/issues/46), 2026-12-21.
 This document describes `AotMCP::Server`
 (`lib/aot_mcp/server.rb`) — the M2-G composition that owns one
 authoritative serving loop, outcome ordering, write/transition commit

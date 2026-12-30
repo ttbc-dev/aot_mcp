@@ -1,6 +1,6 @@
 # M2 stdio server and session contract
 
-Status: **Accepted for M2 implementation**, 2026-12-21 ([issue #40](https://github.com/ttbc-dev/ruby-mcp/issues/40), PR [#50](https://github.com/ttbc-dev/ruby-mcp/pull/50), merged at `0b20257`).
+Status: **Accepted for M2 implementation**, 2026-12-21 ([issue #40](https://github.com/ttbc-dev/aot_mcp/issues/40), PR [#50](https://github.com/ttbc-dev/aot_mcp/pull/50), merged at `0b20257`).
 Issue #40 was closed on 2026-12-21 after the independent `pr-review-v2 quick`
 review pass on PR #50 (7 findings fixed at `ded0708` and their threads
 resolved). The decisions below describe observable behavior for the M2
@@ -10,7 +10,7 @@ explicit disposition before M2 sign-off. The API is provisional until M4.
 ## Basis and prerequisites
 
 The reviewed source is M1-H candidate
-`373bdcd0c7dcb6c514d98d5b9d7a2cb03b263bbc` (PR [#48](https://github.com/ttbc-dev/ruby-mcp/pull/48),
+`373bdcd0c7dcb6c514d98d5b9d7a2cb03b263bbc` (PR [#48](https://github.com/ttbc-dev/aot_mcp/pull/48),
 base `665d7d4e034e5f76d6215abdcb97c1377723e505`).
 Evidence was refreshed at `7c4678923b4b7bc173d86e1d54e0bb79aaf0b0c8`;
 `lib/` and `test/` are identical between the two revisions.
@@ -23,7 +23,7 @@ Verification and review disposition are recorded in [M2-A results](results/2026-
 | Evidence | Status at the reviewed revision | Consequence |
 | --- | --- | --- |
 | [M1-H integration report](results/2026-12-21-m1-h-integration.md) | CRuby 3.4.13 and 4.0.10 PASS in the report. Final-head scaffold CI passes on both series and both platforms. | Carry the actual core interfaces and wire policies forward. |
-| M1 native product tests | Both platforms PASS at `0ce24e4b72a85b6b1793917f7d8ed76cf6534c94` ([run 50693253088](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50693253088)). `lib/` and `test/` changed at `373bdcd`; final-source [run 50695495196](https://github.com/ttbc-dev/ruby-mcp/actions/runs/50695495196) records 10/10 native product tests PASS on both platforms, harvested at `7c46789` with per-platform provenance in the M1-H report. | M1 gate awaited #30 closure or explicit hand-off; #30 closed on 2026-12-21. No native M2 results inferred. |
+| M1 native product tests | Both platforms PASS at `0ce24e4b72a85b6b1793917f7d8ed76cf6534c94` ([run 50693253088](https://github.com/ttbc-dev/aot_mcp/actions/runs/50693253088)). `lib/` and `test/` changed at `373bdcd`; final-source [run 50695495196](https://github.com/ttbc-dev/aot_mcp/actions/runs/50695495196) records 10/10 native product tests PASS on both platforms, harvested at `7c46789` with per-platform provenance in the M1-H report. | M1 gate awaited #30 closure or explicit hand-off; #30 closed on 2026-12-21. No native M2 results inferred. |
 | CRuby frozen-string-literal oracle | PASS in the M1-H report. #30 must confirm the local oracle provenance at final approval. | Separate from the two compatibility checks. |
 | External schema oracle | NOT RUN (optional harness dependency absent). | Authored M1 cases govern; no external-oracle claim. |
 | [M0-C framing](results/2026-12-14-stdio-transport.md) (#4) | 16/16 on CRuby and historical native pin. | Case seeds for #45. |
@@ -57,7 +57,7 @@ M2 adds state and I/O around existing outcomes.
 | --- | --- |
 | M1 codec/envelope | `Protocol::JSONCodec.decode` / `encode`, `Envelope.process(text)` / `classify(value)`, `Envelope::Request`, `Notification`, `InboundResponse`, `Invalid#reply`, `result_envelope`, `error_envelope`, `reply_json` |
 | M1 payload/schema | `Payload.contract_for`, method-specific validators/builders, `Schema::Definition.declare_tool_root`, `Schema::Validator.validate_tool`; bounded typed outcomes |
-| M1 composition | `Boundary.handle_text` / `handle_value` and the public classified-frame seam `Boundary.handle_classified(classified, surface)` ([#51](https://github.com/ttbc-dev/ruby-mcp/issues/51)), returning `Reply#envelope`, `#json`, `#error?` or `Silence#reason`; `Surface.new(server_info:, tools:, handler:, instructions: nil)` and `Handler#invoke(name, arguments)`. |
+| M1 composition | `Boundary.handle_text` / `handle_value` and the public classified-frame seam `Boundary.handle_classified(classified, surface)` ([#51](https://github.com/ttbc-dev/aot_mcp/issues/51)), returning `Reply#envelope`, `#json`, `#error?` or `Silence#reason`; `Surface.new(server_info:, tools:, handler:, instructions: nil)` and `Handler#invoke(name, arguments)`. |
 | Lifecycle (#41) | Own state and validated client info, capabilities and negotiated version. Return admission/transition outcomes. |
 | Request accounting (#42) | Own typed IDs, active work and tokens. Route validated notifications and consume responses. |
 | Registry (#43) | Own startup declarations, handler instances and sealed lookup/list view. |
@@ -70,7 +70,7 @@ Handle `Invalid` before session admission, and route `InboundResponse`
 and `Notification` independently from requests. For a request, apply
 session admission and call the public classified-frame boundary seam
 `Boundary.handle_classified(classified, surface)` (exposed by
-[#51](https://github.com/ttbc-dev/ruby-mcp/issues/51)) with the sealed
+[#51](https://github.com/ttbc-dev/aot_mcp/issues/51)) with the sealed
 surface. Use existing payload validators when lifecycle or token state
 needs typed params; do not dispatch until validation succeeds. Reuse
 M1-H through the registry-backed `Boundary::Handler` adapter, which
@@ -204,7 +204,7 @@ at the payload level, since the server has no outbound active requests.
 An ID-bearing progress method is unknown (`-32601`).
 
 The M1 discrepancy identified by #40 was corrected by
-[#49](https://github.com/ttbc-dev/ruby-mcp/issues/49):
+[#49](https://github.com/ttbc-dev/aot_mcp/issues/49):
 `Payload.check_request_meta` now accepts only a string or integer
 (including `0`, negative and large integers) and rejects fractional or
 floating-point numbers, `null`, booleans, arrays and objects as

@@ -360,15 +360,19 @@ v0.1.0 RubyGems exclusion remains a historical record in sections A–D.
   pending trusted publisher configured for the first upload;
   least-privilege OIDC `id-token: write` only on `publish-gem`; no
   long-lived API token in logs or repository files.
-- [ ] Issue #124 operator-owned rename preparations completed/verified: the
-  live repository rename `ttbc-dev/ruby-mcp` -> `ttbc-dev/aot_mcp` is
-  coordinated with the maintainer/operator using
-  [ADR 0008/rename plan](decisions/0008-rename-to-aot-mcp.md); old
-  redirects, clone/fetch, Issues/PRs, historical v0.1.0 release/tag/assets,
-  protected `release` environment, webhooks (same-repo fail-closed), branch
-  protections/rulesets and Trusted Publisher configuration are verified;
-  downstream Dan migration is linked. No live setting change is performed
-  by the agent PR.
+- [x] Issue #124 repository rename and infrastructure migration executed and
+  verified (2026-12-30): the live repository was renamed in place
+  `ttbc-dev/ruby-mcp` -> `ttbc-dev/aot_mcp`; canonical URL/old redirects,
+  clone/fetch, Issues/PRs, historical v0.1.0 release/tag/assets, protected
+  `release` environment, webhooks (same-repo fail-closed) and branch
+  protections/rulesets were verified; downstream Dan hand-off is linked.
+  See [ADR 0008/rename plan](decisions/0008-rename-to-aot-mcp.md) and
+  [migration evidence](results/2026-12-30-aot-mcp-repository-migration.md).
+- [ ] RubyGems Trusted Publisher configured (or pending trusted publisher
+  with the account ID) for canonical owner `ttbc-dev`, repository
+  `aot_mcp`, workflow `.github/workflows/rubygems.yml` and environment
+  `release` before the first authorized `publish-gem` run
+  ([migration evidence](results/2026-12-30-aot-mcp-repository-migration.md)).
 - [ ] Maintainer gives explicit approval naming the **actual staged
   artifacts** for `v0.1.1`: exact common source commit/tree/version/tag,
   exact gem filename/bytes/SHA256 plus manifest and install-report

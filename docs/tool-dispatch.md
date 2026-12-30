@@ -1,7 +1,7 @@
 # Registry-backed tool dispatch (M2-E)
 
 Status: implementation notes for
-[issue #44](https://github.com/ttbc-dev/ruby-mcp/issues/44), 2026-12-21.
+[issue #44](https://github.com/ttbc-dev/aot_mcp/issues/44), 2026-12-21.
 This document describes `AotMCP::ToolDispatch`
 (`lib/aot_mcp/tool_dispatch.rb`) — the transport- and
 lifecycle-independent M2 dispatch layer connecting the sealed product

@@ -25,13 +25,14 @@ shipped; the unrelated `ruby_mcp` gem keeps its own identity.
 
 **Availability:** `aot_mcp` has not been published to RubyGems.org. A
 direct read-only RubyGems.org API/search check on 2026-12-30 found no
-`aot_mcp` (or confusing `aot-mcp`/`aotmcp`/`AotMCP`) package and the
-GitHub destination `ttbc-dev/aot_mcp` was unoccupied; first publication
-and ownership claim still require explicit maintainer approval, a public
-package-owner configuration (MFA and Trusted Publishing/pending trusted
-publisher bound to the new canonical owner/repository/workflow/environment)
-and post-publication verification. Do not announce or rely on `gem
-install aot_mcp` until that gate completes.
+`aot_mcp` (or confusing `aot-mcp`/`aotmcp`/`AotMCP`) package; the GitHub
+destination `ttbc-dev/aot_mcp` is the renamed repository (in-place from
+`ttbc-dev/ruby-mcp` on 2026-12-30). First publication and ownership claim
+still require explicit maintainer approval, a public package-owner
+configuration (MFA and Trusted Publishing/pending trusted publisher bound
+to the canonical owner/repository/workflow/environment) and
+post-publication verification. Do not announce or rely on `gem install
+aot_mcp` until that gate completes.
 
 Once an authorized `v0.1.1` publication is verified:
 
@@ -132,9 +133,8 @@ imports no runtime gem dependency and coexists with its load path.
 ## Source checkout
 
 ```sh
-# Live repository until the operator-coordinated rename executes; after the
-# rename the old URL redirects and canonical is https://github.com/ttbc-dev/aot_mcp.git
-git clone https://github.com/ttbc-dev/ruby-mcp.git aot_mcp
+# Canonical repository after the in-place rename (old URLs redirect)
+git clone https://github.com/ttbc-dev/aot_mcp.git aot_mcp
 cd aot_mcp
 ruby examples/stdio_server.rb < examples/stdio_server/session.jsonl
 ruby examples/quickstart_server.rb < examples/quickstart/session.jsonl
@@ -145,11 +145,9 @@ on CRuby 3.4.13, 4.0.10 and 4.1.0.
 
 ## Native example archives (GitHub release)
 
-The published `v0.1.0` GitHub release (currently live at
-https://github.com/ttbc-dev/ruby-mcp/releases/tag/v0.1.0; canonical
-destination after the operator-coordinated rename is
-https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.1.0; the tag, assets
-and archives are unchanged) provides:
+The published `v0.1.0` GitHub release
+(https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.1.0; old repository
+URLs redirect; the tag, assets and archives are unchanged) provides:
 
 - `mcp-example-server-0.1.0-darwin-arm64.tar.gz`
 - `mcp-example-server-0.1.0-linux-x86_64.tar.gz`

@@ -1,6 +1,6 @@
 # M4 initial OSS release contract and approval gates
 
-Status: **frozen for M4 preparation**, 2026-12-24 ([issue #67](https://github.com/ttbc-dev/ruby-mcp/issues/67)).
+Status: **frozen for M4 preparation**, 2026-12-24 ([issue #67](https://github.com/ttbc-dev/aot_mcp/issues/67)).
 This contract defines the bounded first public release prepared from M3's
 verified candidate distribution and the explicit maintainer approval
 gates. It separates release preparation from final public execution; it
@@ -38,7 +38,9 @@ canonical owner/repository `ttbc-dev/aot_mcp`, workflow `rubygems.yml` and
 environment `release` (with the account ID needed for a pending publisher)
 before any claim or upload. The repository rename plan and operator-owned
 infrastructure checklist are recorded in
-[ADR 0008](decisions/0008-rename-to-aot-mcp.md) and the #124 results.
+[ADR 0008](decisions/0008-rename-to-aot-mcp.md) and the #124 results; the
+executed in-place rename and migration verification are recorded in
+[results/2026-12-30-aot-mcp-repository-migration.md](results/2026-12-30-aot-mcp-repository-migration.md).
 
 ## 1. Maintainer policy inputs (decisions, not publication approval)
 
@@ -146,12 +148,15 @@ repository destination and public Ruby namespace were renamed from
 `ruby-mcp` / `ruby_mcp` / `RubyMCP` to `aot_mcp` / `aot_mcp` / `AotMCP`
 before the first RubyGems release. The frozen `v0.1.0` release, tag,
 assets and historical evidence keep their original identifiers. The
-live GitHub repository rename, branch protections/rulesets/environments,
-webhooks, org profile links, downstream consumer migrations and RubyGems
-Trusted Publisher binding are operator-coordinated per the rename plan;
-no credential, name claim, tag, release or publication is authorized by
-this code change. Final v0.1.1 candidate artifact generation and
-publication approvals remain under #104.
+GitHub repository was renamed in place to `ttbc-dev/aot_mcp` on
+2026-12-30 (same repository ID/history; old URLs redirect), and the
+branch protections/rulesets/environments, webhooks/same-repo policy and
+downstream hand-off are verified in
+[results/2026-12-30-aot-mcp-repository-migration.md](results/2026-12-30-aot-mcp-repository-migration.md).
+The organization profile PR merge and RubyGems Trusted Publisher binding
+remain owner/maintainer actions; no credential, name claim, tag, release
+or publication is authorized by this code change. Final v0.1.1 candidate
+artifact generation and publication approvals remain under #104.
 
 ## 2. M3-G hand-off reconciliation
 
@@ -162,7 +167,7 @@ merged via PR #84 at `8217312`) PASSed on both required CI targets:
 | --- | --- |
 | Required native targets | macOS 15 arm64 (`blacksmith-6vcpu-macos-15`, Mach-O `minos=15.0 sdk=15.5`) and Linux x86-64 (`blacksmith-2vcpu-ubuntu-2404`, ELF, max `GLIBC_2.38`, stripped), candidate source commit `fba0d6110451ff98a1200bd1c418d0d8bfadded3`, packaged source-tree SHA256 `021212ef0fc3594878945e9a28249245d917535ffa6d7115d20679df3b975ea2` |
 | Candidate artifacts | macOS tarball `37b5e997ac6065d2ff671c303e55e8bf65c3dd7dca02fa673dfb022272059ea0` (1,137,647 B), binary `a3f1ebee7b246dddc0160feb1058b0a11b47df9bf5d9992013fbf0c257a3475d` (2,707,824 B); Linux tarball `1bfa3bce18e59aece9ccba973231dbcf4483c5d68f067dda871076d4d3e7da0a` (1,481,072 B), binary `c3d750b5ac2d1270a65678f20983e80444695308f4f4385f38c8767a7040ba5f` (3,729,320 B); local macOS 26 arm64 observation `d1dc66cc…` / `19a9fe5f…` (minos 26.0) is additional only |
-| Required gates joined | 62/62 distribution cases (verification manifest, inspect/clean-smoke/CRuby source, clean-runtime/ABI/embedded inventory, wire parity + both pinned clients, measurements, negative controls) + 19/19 native product tests per required target; M3-G readiness report PASS; CI run [51473833332](https://github.com/ttbc-dev/ruby-mcp/actions/runs/51473833332) |
+| Required gates joined | 62/62 distribution cases (verification manifest, inspect/clean-smoke/CRuby source, clean-runtime/ABI/embedded inventory, wire parity + both pinned clients, measurements, negative controls) + 19/19 native product tests per required target; M3-G readiness report PASS; CI run [51473833332](https://github.com/ttbc-dev/aot_mcp/actions/runs/51473833332) |
 | Toolchain pins | Spinel `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`; compiler build host remains CRuby 4.0.10), CRuby 4.1.0 development pin / supported series 3.4.13, 4.0.10 and 4.1.0 (+ separate 4.1.0 `--enable-frozen-string-literal` oracle; earlier 4.0.10 oracle comparison retained), protocol `2025-11-25`, pinned ruby-sdk `87cb94cc…` v1.13.1, MCP Inspector `2.13.0` (harness-only) ([pins/toolchain.json](pins/toolchain.json)) |
 | Packaging / evidence commands | `make check` on CRuby 3.4.13/4.0.10/4.1.0; `make dist`; three-hook `tools/dist_verify.sh --require`; `tools/native_test.rb --require --report`; `tools/dist_evidence.rb --require`; `make m3-readiness`; full commands and tracked evidence under `docs/results/2026-12-23-m3-readiness/` |
 | Accepted M3 limitation carried forward | Synchronous single-reader/single-writer stdio execution: delayed ping during handler work, no concurrent cancellation/EOF processing during handler execution, no library-enforced handler deadline; maintainer-accepted for v0.1.0 and must be disclosed as a support limitation (not full prompt-ping/cancellation conformance) |

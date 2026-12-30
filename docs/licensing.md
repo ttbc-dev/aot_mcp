@@ -6,14 +6,14 @@ decisions from issue #67/#69 and the #69 implementation/evidence; updated
 TTBC-owned spike-derived files under the project dual license.
 Embedded third-party components and pinned research/reference sources
 below are at the revisions recorded in
-[pins/toolchain.json](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/pins/toolchain.json). Harness-only gems without an
+[pins/toolchain.json](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/pins/toolchain.json). Harness-only gems without an
 individual pin (hana, regexp_parser, simpleidn, bigdecimal) and the
 internal TTBC convention row are not product dependencies; any harness
 gem or vendored source is re-verified at its exact version before reuse
 (json_schemer resolves the pinned SDK harness version). Copied or
 derived material and TTBC-owned spike-derived files are recorded in
-[THIRD_PARTY.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/THIRD_PARTY.md) and
-[docs/provenance-audit.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/provenance-audit.md).
+[THIRD_PARTY.md](https://github.com/ttbc-dev/aot_mcp/blob/main/THIRD_PARTY.md) and
+[docs/provenance-audit.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/provenance-audit.md).
 
 ## Adopted project license
 
@@ -22,14 +22,14 @@ all original aot_mcp code and the 13 TTBC-owned spike-derived files
 listed in provenance section 2 (maintainer decision in issue #98).
 
 - Copyright notice: `Copyright (c) 2026 TTBC`.
-- License files: [LICENSE-MIT](https://github.com/ttbc-dev/ruby-mcp/blob/main/LICENSE-MIT),
-  [LICENSE-APACHE](https://github.com/ttbc-dev/ruby-mcp/blob/main/LICENSE-APACHE).
+- License files: [LICENSE-MIT](https://github.com/ttbc-dev/aot_mcp/blob/main/LICENSE-MIT),
+  [LICENSE-APACHE](https://github.com/ttbc-dev/aot_mcp/blob/main/LICENSE-APACHE).
 - Decision record:
-  [ADR 0007](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/decisions/0007-project-license-and-redistribution.md) and
-  [m4-release-contract.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/m4-release-contract.md) §1.
+  [ADR 0007](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0007-project-license-and-redistribution.md) and
+  [m4-release-contract.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/m4-release-contract.md) §1.
 - README states "MIT OR Apache-2.0" explicitly as either license at the
   user's option; contributions are inbound under the same dual license
-  (see [CONTRIBUTING.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/CONTRIBUTING.md)).
+  (see [CONTRIBUTING.md](https://github.com/ttbc-dev/aot_mcp/blob/main/CONTRIBUTING.md)).
 - The initial `v0.1.0` release excluded RubyGems publication and shipped
   no gemspec/gem artifact. The `v0.1.1` preparation adds `aot_mcp.gemspec`
   and pure-Ruby gem packaging under the same **MIT OR Apache-2.0**
@@ -57,9 +57,9 @@ Third-party and bundled/distributed components keep their own copyright
 and license terms; the project NOTICE does not override them and does
 not imply that third-party material is dual-licensed. The NOTICE/
 attribution policy and per-file provenance are recorded in
-[NOTICE](https://github.com/ttbc-dev/ruby-mcp/blob/main/NOTICE), [THIRD_PARTY.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/THIRD_PARTY.md) and
-[docs/provenance-audit.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/provenance-audit.md), with exact upstream
-license texts shipped under [`licenses/`](https://github.com/ttbc-dev/ruby-mcp/tree/main/licenses):
+[NOTICE](https://github.com/ttbc-dev/aot_mcp/blob/main/NOTICE), [THIRD_PARTY.md](https://github.com/ttbc-dev/aot_mcp/blob/main/THIRD_PARTY.md) and
+[docs/provenance-audit.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/provenance-audit.md), with exact upstream
+license texts shipped under [`licenses/`](https://github.com/ttbc-dev/aot_mcp/tree/main/licenses):
 
 | Component | Upstream / revision | Governing license / notice | Resolution |
 | --- | --- | --- | --- |
@@ -97,7 +97,7 @@ license texts shipped under [`licenses/`](https://github.com/ttbc-dev/ruby-mcp/t
   wording, and non-endorsement/non-dual-licensing separation. Product
   archives stage the reviewed files from the repository and
   `tools/inspect_package.sh` runs the package gate.
-- Embedded inventory: [embedded-component-inventory.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/embedded-component-inventory.md);
+- Embedded inventory: [embedded-component-inventory.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/embedded-component-inventory.md);
   the M3-E mruby-notice and bundled-`json` blockers are resolved by the
   shipped notices/provenance above. Historical M3 candidate artifacts
   remain at their original revisions; a new candidate must be rebuilt and
