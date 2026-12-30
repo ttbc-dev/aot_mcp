@@ -1,9 +1,10 @@
 # Result: consolidate macOS CRuby scaffold acquisitions (#109)
 
-Status: **PASS for local contract regression tests; GitHub-hosted CI
-evidence is recorded below after push.** Baseline observations are from
-existing read-only `gh run view` records; no runner availability or
-unmeasured cost savings are claimed.
+Status: **PASS on local checks and GitHub-hosted Linux + macOS CI**
+(PR run `52651355689` at code commit `999f6f6`; macOS consolidated job
+PASS with all three CRuby legs and `scaffold-required` PASS). Baseline
+observations are from existing read-only `gh run view` records; no runner
+availability or unmeasured cost savings are claimed.
 
 Issue: #109 — Reduce macOS hosted-runner acquisitions by consolidating
 CRuby compatibility CI. Non-goals observed: no supported Ruby series or
@@ -76,11 +77,11 @@ tens of minutes and capacity cancellations before any step executed.
 
 | Metric | Before (#103 matrix on main) | After (#109 consolidated) |
 | --- | --- | --- |
-| macOS scaffold acquisitions per workflow run | 3 | 1 (pending PR CI run; NOT RUN until after push) |
+| macOS scaffold acquisitions per workflow run | 3 | 1 (observed on PR CI run `52651355689`; one `scaffold-macos` job, 11m24s execution after ~10m05s queue) |
 | Supported CRuby patch coverage | 3.4.13, 4.0.10, 4.1.0 | unchanged |
 | Linux scaffold parallel legs | 3 | 3 unchanged |
 | Consolidated macOS job timeout | per-leg 15m | 30m job / 480s per-leg executing-job bound (not an acquisition fix) |
-| Queue behavior | observed queued/cancelled before steps | observed behavior recorded below (no availability guarantee) |
+| Queue behavior | observed queued/cancelled before steps | observed ~10m05s queue before the single macOS job started; no availability guarantee |
 
 ## Verification observations
 
@@ -90,7 +91,7 @@ tens of minutes and capacity cancellations before any step executed.
 | Runner all-pass / early fail / missing / mismatch / timeout | isolated state, later legs execute, aggregate fail closed | fixture tests PASS | PASS | `test/cruby_only/scaffold_matrix_test.rb` |
 | Aggregate tool negative controls | failed/skipped/cancelled/missing/incomplete rejected | all rejected | PASS | `test/cruby_only/scaffold_matrix_test.rb` |
 | Release/native/packaging gates and authorization | unchanged and fail closed on missing/failed evidence | existing release automation negative controls PASS | PASS | `test/cruby_only/release_automation_test.rb` |
-| GitHub-hosted Linux + macOS CI on PR/final commit | all supported CRuby versions PASS | recorded after push | NOT RUN | pending PR CI run link |
+| GitHub-hosted CI on PR run `52651355689` (code commit `999f6f6`) | all supported CRuby versions PASS on Linux + macOS, aggregate PASS | Linux matrix: 3.4.13 (3m28s), 4.0.10 (3m45s), 4.1.0 (2m39s) all PASS; `scaffold-macos` PASS (11m24s execution after ~10m05s queue) with artifact `results.json` aggregate PASS and per-version 3.4.13/4.0.10/4.1.0 PASS logs; `scaffold-required` PASS (9s); run total 21m43s | PASS | [run](https://github.com/ttbc-dev/ruby-mcp/actions/runs/52651355689), [macOS job](https://github.com/ttbc-dev/ruby-mcp/actions/runs/52651355689/job/162937145552), [aggregate job](https://github.com/ttbc-dev/ruby-mcp/actions/runs/52651355689/job/162947431677) |
 
 ## Compatibility and maintenance cost
 
@@ -107,6 +108,8 @@ macOS jobs.
 Local contract and fixture verification proves exact per-version
 execution, state isolation, non-masking failure aggregation and preserved
 gates. Baseline records show 3 macOS scaffold acquisitions/run plus
-observed queue/capacity cancellations; the consolidated 1-acquisition
-CI behavior remains pending until the PR run is recorded below. Queue availability and
+observed queue/capacity cancellations; PR run `52651355689` observed one
+macOS acquisition/run (target met) with a ~10m05s queue before the
+executing job and 11m24s consolidated job duration. Queue behavior remains
+environment-dependent and is not guaranteed. Queue availability and
 unmeasured cost savings are not guaranteed.
