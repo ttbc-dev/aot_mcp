@@ -47,7 +47,7 @@ require_relative "m3_readiness_gate"
 require_relative "notice_inventory"
 
 module ReleasePromote
-  MANIFEST_SCHEMA = "ruby-mcp-release-manifest/1"
+  MANIFEST_SCHEMA = "aot_mcp-release-manifest/1"
   RELEASE_MANIFEST_NAME = "release-manifest.json"
   CHECKSUMS_NAME = "SHA256SUMS"
   RELEASE_NOTES_NAME = "RELEASE_NOTES.md"
@@ -999,7 +999,7 @@ module ReleasePromote
     end
     opts[:readiness] = nil if opts[:readiness] == ""
     raise ArgumentError, "--readiness is required" if opts[:readiness].nil?
-    opts[:inventory] ||= File.join(opts[:repo], "docs/results/2026-12-30-ruby-41-support/evidence-inventory.json")
+    opts[:inventory] ||= File.join(opts[:repo], "docs/results/2026-12-30-aot-mcp-rename/evidence-inventory.json")
     result = promote(opts)
     m = result["manifest"]
     puts "release-promote: PASS (mode #{m['mode']}, #{m['tag']} @ #{m['source_git_commit'][0, 12]}, #{m['targets'].size} targets, staging #{result['staging']})"

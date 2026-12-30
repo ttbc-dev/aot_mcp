@@ -38,16 +38,16 @@ end
 
 def check_reference(replies)
   replies.length == 5 &&
-    replies[0].dig("result", "serverInfo", "name") == "ruby-mcp-example" &&
+    replies[0].dig("result", "serverInfo", "name") == "aot_mcp-example" &&
     replies[1].dig("result", "tools").map { |t| t["name"] } == %w[echo status word_count] &&
     replies[2].dig("result", "content", 0, "text") == "echo:clean-smoke" &&
     replies[3].dig("result", "content", 0, "text") == "words:3" &&
-    replies[4].dig("result", "structuredContent") == { "status" => "ok", "server" => "ruby-mcp-example" }
+    replies[4].dig("result", "structuredContent") == { "status" => "ok", "server" => "aot_mcp-example" }
 end
 
 def check_quickstart(replies)
   replies.length == 5 &&
-    replies[0].dig("result", "serverInfo", "name") == "ruby-mcp-quickstart" &&
+    replies[0].dig("result", "serverInfo", "name") == "aot_mcp-quickstart" &&
     replies[1].dig("result", "tools").map { |t| t["name"] } == %w[add repeat] &&
     replies[2].dig("result", "structuredContent") == { "sum" => 5 } &&
     replies[3].dig("result", "content", 0, "text") == "repeat:ababab" &&
@@ -132,7 +132,7 @@ unless spinel && File.executable?(spinel)
   exit 0
 end
 
-Dir.mktmpdir("ruby-mcp-quickstart") do |tmp|
+Dir.mktmpdir("aot_mcp-quickstart") do |tmp|
   archive = File.join(tmp, "source.tar")
   out, err, status = Open3.capture3("git", "-C", ROOT, "archive", "--format=tar",
                                     "--output=#{archive}", options[:ref])

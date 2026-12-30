@@ -2,7 +2,7 @@
 
 Seed-level behavior probes shared by the CRuby and Spinel verification
 paths — **product verification**: they pin the primitive behaviors
-ruby-mcp itself relies on. Each `*.rb` is a self-contained program with
+aot_mcp itself relies on. Each `*.rb` is a self-contained program with
 deterministic output; optional `*.in` provides stdin and `*.out` is the
 expected stdout. Files under `support/` are consumer-side fixtures
 loaded by probes via `require_relative` — not probes themselves: they

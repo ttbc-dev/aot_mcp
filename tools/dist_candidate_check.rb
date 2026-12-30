@@ -4,7 +4,7 @@
 # issue #62; frozen contract docs/m3-distribution-contract.md).
 #
 # A candidate manifest is the external JSON record of one candidate
-# artifact's identity (schema ruby-mcp-dist-manifest/1, kind
+# artifact's identity (schema aot_mcp-dist-manifest/1, kind
 # "verification" or "candidate"): tarball/binary/source-tree SHA256,
 # artifact source commit, version, platform and pins. Verification
 # accepts it explicitly and refuses any archive whose actual identity
@@ -27,7 +27,7 @@
 require "json"
 
 module DistCandidate
-  SCHEMA = "ruby-mcp-dist-manifest/1"
+  SCHEMA = "aot_mcp-dist-manifest/1"
   KIND_ALLOWED = %w[verification candidate].freeze
   TOP_KEYS = %w[
     schema kind recorded_at platform version pins build_command

@@ -304,7 +304,9 @@ named the actual `release-draft` run `52510912383` / staging artifact
 `18143735773` and all 14 asset digests. Tag `v0.1.0` was created at
 `1c701a81bbf7562d5c2d7a12ce4dab8df81179b0`; `publish-draft` created
 and the approved draft was published on 2026-12-29T12:21:16Z as
-https://github.com/ttbc-dev/ruby-mcp/releases/tag/v0.1.0 without rebuild,
+https://github.com/ttbc-dev/ruby-mcp/releases/tag/v0.1.0 (historical
+publication URL; canonical destination after the operator-owned rename is
+`ttbc-dev/aot_mcp`) without rebuild,
 substitution or retagging. Post-release anonymous access, tag target,
 14-asset SHA256 re-download, macOS arm64 and Linux x86-64 native archive
 execution, CRuby 3.4.13/4.0.10 public quickstarts, docs/license links and
@@ -324,6 +326,19 @@ series are CRuby 3.4.x / 4.0.x / 4.1.x (tested 3.4.13 / 4.0.10 / 4.1.0).
 The pinned Spinel compiler `22e95820` and its CRuby 4.0.10 build host are
 unchanged, and the published v0.1.0 tag/assets/release notes remain
 immutable. Evidence: [results/2026-12-30-ruby-41-support.md](results/2026-12-30-ruby-41-support.md).
+
+Project identity rename (2026-12-30, issue #124): the project, RubyGem
+name, repository destination and public Ruby namespace are `aot_mcp` /
+`AotMCP` (`require "aot_mcp"`, `lib/aot_mcp.rb`, `aot_mcp.gemspec`),
+with a planned in-place rename from `ruby-mcp` / `ruby_mcp` / `RubyMCP`
+before the first RubyGems release (live repository rename operator-owned
+and pending authorization). MCP wire identifiers/protocol `2025-11-25` are
+unchanged; historical v0.1.0 release notes/assets/evidence and prior
+`ruby-mcp` identifiers are retained. The live GitHub repository rename,
+infrastructure/webhook/Trusted-Publisher settings and downstream Dan
+migration are operator-coordinated; see
+[decisions/0008-rename-to-aot-mcp.md](decisions/0008-rename-to-aot-mcp.md)
+and [results/2026-12-30-aot-mcp-rename.md](results/2026-12-30-aot-mcp-rename.md).
 
 ## Post-v0.1.0 roadmap (2026-12-30)
 

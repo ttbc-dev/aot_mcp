@@ -54,7 +54,7 @@ Dir.mktmpdir("docs-commands") do |dir|
          replies[1].dig("result", "tools").map { |t| t["name"] } == %w[echo status word_count] &&
          replies[2].dig("result", "content", 0, "text") == "echo:clean-smoke" &&
          replies[3].dig("result", "content", 0, "text") == "words:3" &&
-         replies[4].dig("result", "structuredContent") == { "status" => "ok", "server" => "ruby-mcp-example" },
+         replies[4].dig("result", "structuredContent") == { "status" => "ok", "server" => "aot_mcp-example" },
          "exit=#{status.exitstatus} err=#{err.lines.first&.strip}")
 
   out, err, status = run_server("examples/quickstart_server.rb",
@@ -62,7 +62,7 @@ Dir.mktmpdir("docs-commands") do |dir|
   replies = out.lines.map { |line| JSON.parse(line) } rescue []
   report("README quickstart: independent multi-tool example from fresh copy serves tools/results/errors",
          status.success? && err.empty? && replies.length == 5 &&
-         replies[0].dig("result", "serverInfo", "name") == "ruby-mcp-quickstart" &&
+         replies[0].dig("result", "serverInfo", "name") == "aot_mcp-quickstart" &&
          replies[1].dig("result", "tools").map { |t| t["name"] } == %w[add repeat] &&
          replies[2].dig("result", "structuredContent") == { "sum" => 5 } &&
          replies[3].dig("result", "content", 0, "text") == "repeat:ababab" &&
@@ -239,7 +239,7 @@ evidence_dir = File.join(ROOT, "docs/results/2026-12-26-m4-e-public-docs")
 evidence_files = Dir.glob(File.join(evidence_dir, "*")).select { |path| File.file?(path) }.sort
 local_patterns = [
   %r{/Users/}, %r{/home/}, %r{/var/folders/}, %r{/private/var/},
-  %r{/private/tmp}, %r{/tmp/}, %r{\$HOME/}, %r{~/}, %r{ruby-mcp-issue-}
+  %r{/private/tmp}, %r{/tmp/}, %r{\$HOME/}, %r{~/}, %r{aot_mcp-issue-}
 ]
 evidence_leaks = evidence_files.filter_map do |path|
   text = File.read(path)
@@ -290,7 +290,7 @@ Dir.mktmpdir("native-quickstart-diag") do |tmp|
          !combined.include?("noise line 15") &&
          !combined.include?(tmp) &&
          !combined.include?(real_tmp) &&
-         !combined.include?("/ruby-mcp-quickstart"))
+         !combined.include?("/aot_mcp-quickstart"))
 end
 
 puts

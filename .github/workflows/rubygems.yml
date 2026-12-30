@@ -6,11 +6,14 @@ name: RubyGems release candidate
 # text, the protected "release" environment and short-lived OIDC
 # credentials from rubygems/configure-rubygems-credentials; it pushes
 # only the exact staged .gem bytes with no rebuild or substitution.
+# Trusted Publisher/OIDC identity must be bound to the canonical
+# owner ttbc-dev, repository aot_mcp, workflow rubygems.yml and
+# environment release; the publish job fails closed outside that repo.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Exact release version matching RubyMCP::VERSION (for example 0.1.1)
+        description: Exact release version matching AotMCP::VERSION (for example 0.1.1)
         required: true
         type: string
       tag:
@@ -171,16 +174,16 @@ jobs:
             --version "$RELEASE_VERSION" \
             --tag "$RELEASE_TAG" \
             --source-commit "$RELEASE_SOURCE_COMMIT"
-          ruby tools/gem_package.rb verify ".tmp/rubygems-candidate/ruby-mcp-${RELEASE_VERSION}.gem" \
+          ruby tools/gem_package.rb verify ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.gem" \
             --repo . --version "$RELEASE_VERSION" \
             --source-commit "$RELEASE_SOURCE_COMMIT" \
-            --manifest ".tmp/rubygems-candidate/ruby-mcp-${RELEASE_VERSION}.manifest.json"
+            --manifest ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.manifest.json"
       - name: Isolated install and wire checks on CRuby 3.4.13
         env:
           RELEASE_VERSION: ${{ inputs.version }}
         run: |
           ruby tools/gem_install_test.rb \
-            --gem ".tmp/rubygems-candidate/ruby-mcp-${RELEASE_VERSION}.gem" \
+            --gem ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.gem" \
             --repo . --version "$RELEASE_VERSION" --ruby "$RUBY_34" \
             --sdk-lib "$HOME/.local/src/ruby-sdk/lib" \
             --out ".tmp/rubygems-candidate/install-report-3.4.json"
@@ -189,7 +192,7 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
         run: |
           ruby tools/gem_install_test.rb \
-            --gem ".tmp/rubygems-candidate/ruby-mcp-${RELEASE_VERSION}.gem" \
+            --gem ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.gem" \
             --repo . --version "$RELEASE_VERSION" --ruby "$RUBY_40" \
             --sdk-lib "$HOME/.local/src/ruby-sdk/lib" \
             --out ".tmp/rubygems-candidate/install-report-4.0.json"
@@ -198,7 +201,7 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
         run: |
           ruby tools/gem_install_test.rb \
-            --gem ".tmp/rubygems-candidate/ruby-mcp-${RELEASE_VERSION}.gem" \
+            --gem ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.gem" \
             --repo . --version "$RELEASE_VERSION" --ruby "$RUBY_41" \
             --sdk-lib "$HOME/.local/src/ruby-sdk/lib" \
             --out ".tmp/rubygems-candidate/install-report-4.1.json"
@@ -254,8 +257,8 @@ jobs:
           RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
         run: |
           ruby tools/gem_release.rb stage --repo . \
-            --gem ".tmp/rubygems-candidate/ruby-mcp-${RELEASE_VERSION}.gem" \
-            --manifest ".tmp/rubygems-candidate/ruby-mcp-${RELEASE_VERSION}.manifest.json" \
+            --gem ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.gem" \
+            --manifest ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.manifest.json" \
             --version "$RELEASE_VERSION" \
             --tag "$RELEASE_TAG" \
             --source-commit "$RELEASE_SOURCE_COMMIT" \
@@ -276,6 +279,8 @@ jobs:
     # and the protected release environment. It requires explicit
     # operator dispatch in rubygems-publish mode with exact authorization
     # text and only ever pushes the already staged verified .gem bytes.
+    # OIDC Trusted Publisher binding: owner ttbc-dev, repository aot_mcp,
+    # workflow .github/workflows/rubygems.yml, environment release.
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'rubygems-publish' && inputs.authorization != '' }}
     needs:
       - preflight
@@ -323,6 +328,15 @@ jobs:
             --environment release \
             --branch main \
             --reviewer shimpeiws
+      - name: Verify canonical repository identity for Trusted Publishing
+        env:
+          EXPECTED_REPOSITORY: ttbc-dev/aot_mcp
+        run: |
+          test "$GITHUB_REPOSITORY" = "$EXPECTED_REPOSITORY" || {
+            echo "publish-gem: FAIL - canonical repository identity mismatch (expected $EXPECTED_REPOSITORY, got $GITHUB_REPOSITORY)" >&2
+            exit 1
+          }
+          echo "publish-gem: canonical repository $GITHUB_REPOSITORY, workflow rubygems.yml, environment release"
       - name: Configure short-lived RubyGems trusted-publishing credentials (OIDC)
         uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
         with:

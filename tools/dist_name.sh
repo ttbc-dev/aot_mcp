@@ -6,16 +6,16 @@
 #
 # Shared by package.sh, the Makefile dist-* targets, and CI so there is
 # never a glob/head -1 artifact pick. The one authoritative version
-# source is RubyMCP::VERSION in lib/ruby_mcp/version.rb — the same
+# source is AotMCP::VERSION in lib/aot_mcp/version.rb — the same
 # constant the reference server reports as serverInfo.version.
-# tools/check.rb cross-validates this resolver against RubyMCP::VERSION.
+# tools/check.rb cross-validates this resolver against AotMCP::VERSION.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-version_file=lib/ruby_mcp/version.rb
+version_file=lib/aot_mcp/version.rb
 version=$(sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' "$version_file" | head -1)
 [ -n "$version" ] || {
-    echo "dist_name: could not read RubyMCP::VERSION from $version_file" >&2
+    echo "dist_name: could not read AotMCP::VERSION from $version_file" >&2
     exit 1
 }
 os=$(uname -s | tr '[:upper:]' '[:lower:]')

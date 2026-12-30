@@ -15,7 +15,7 @@
 #     [--candidate-manifest PATH --candidate-system S --candidate-machine M]
 #
 # Checks (each must hold, else exit 1 with a named reason):
-#   - manifest schema is ruby-mcp-dist-manifest/1, kind "build", with
+#   - manifest schema is aot_mcp-dist-manifest/1, kind "build", with
 #     the full required field set and no unexpected top-level fields
 #   - artifact.name == <tarball basename minus .tar.gz> and internally
 #     consistent with artifact.version/target os/arch
@@ -110,7 +110,7 @@ fail_with("package manifest missing field(s): #{missing_top.join(', ')}") unless
 extra_top = pkg.keys - required_top
 fail_with("package manifest has unexpected field(s): #{extra_top.sort.join(', ')}") unless extra_top.empty?
 
-fail_with("schema #{pkg['schema'].inspect} is not ruby-mcp-dist-manifest/1") unless pkg["schema"] == "ruby-mcp-dist-manifest/1"
+fail_with("schema #{pkg['schema'].inspect} is not aot_mcp-dist-manifest/1") unless pkg["schema"] == "aot_mcp-dist-manifest/1"
 fail_with("kind #{pkg['kind'].inspect} is not \"build\"") unless pkg["kind"] == "build"
 expect_string(pkg["recorded_at"], "recorded_at")
 

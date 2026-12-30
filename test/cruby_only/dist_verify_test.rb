@@ -145,13 +145,13 @@ end
 def fabricate_package(base_dir, binary_src, missing_binary: false, cruby_body: nil)
   pkg = File.join(base_dir, PKG_NAME)
   FileUtils.mkdir_p(File.join(pkg, "bin"))
-  FileUtils.mkdir_p(File.join(pkg, "lib/ruby_mcp"))
+  FileUtils.mkdir_p(File.join(pkg, "lib/aot_mcp"))
   FileUtils.mkdir_p(File.join(pkg, "examples"))
   FileUtils.cp(binary_src, File.join(pkg, "bin/mcp-example-server")) unless missing_binary
   FileUtils.chmod(0o755, File.join(pkg, "bin/mcp-example-server")) unless missing_binary
-  File.write(File.join(pkg, "lib/ruby_mcp.rb"), "# stub\n")
-  File.write(File.join(pkg, "lib/ruby_mcp/version.rb"),
-             "module RubyMCP\n  VERSION = \"#{EXPECTED_VERSION}\"\nend\n")
+  File.write(File.join(pkg, "lib/aot_mcp.rb"), "# stub\n")
+  File.write(File.join(pkg, "lib/aot_mcp/version.rb"),
+             "module AotMCP\n  VERSION = \"#{EXPECTED_VERSION}\"\nend\n")
   File.write(File.join(pkg, "examples/session.jsonl"), SESSION_BYTES)
   FileUtils.cp(File.join(ROOT, "README.dist.txt"), File.join(pkg, "README.txt"))
   copy_legal_files(pkg)
@@ -164,11 +164,11 @@ def fabricate_package(base_dir, binary_src, missing_binary: false, cruby_body: n
   bin_bytes = missing_binary ? 0 : File.size(bin_path)
   pins = pins_values
   manifest = {
-    "schema" => "ruby-mcp-dist-manifest/1",
+    "schema" => "aot_mcp-dist-manifest/1",
     "kind" => "build",
     "recorded_at" => "2026-12-22T00:00:00Z",
     "artifact" => {"name" => PKG_NAME, "version" => EXPECTED_VERSION,
-                   "version_source" => "lib/ruby_mcp/version.rb RubyMCP::VERSION"},
+                   "version_source" => "lib/aot_mcp/version.rb AotMCP::VERSION"},
     "source" => {"git_commit" => HEAD_COMMIT, "tree_clean" => true,
                  "server_source" => "examples/stdio_server.rb",
                  "library_sources" => "lib/**/*.rb",
@@ -203,7 +203,7 @@ end
 def candidate_doc(pkg, tarball)
   pins = pins_values
   {
-    "schema" => "ruby-mcp-dist-manifest/1",
+    "schema" => "aot_mcp-dist-manifest/1",
     "kind" => "verification",
     "recorded_at" => "2026-12-22T00:00:00Z",
     "platform" => {"system" => run_cmd({}, "uname", "-s")[0].strip,
@@ -307,7 +307,7 @@ Dir.mktmpdir("dist-verify-positive") do |dir|
 
   # Final evidence join path: verification manifest + inventory.
   inv = write_json(File.join(dir, "inventory.json"), {
-    "schema" => "ruby-mcp-evidence-inventory/1",
+    "schema" => "aot_mcp-evidence-inventory/1",
     "cases" => %w[build-manifest inspect clean-smoke cruby-source].map { |n| {"name" => n, "required" => true} }
   })
   agg_path = File.join(dir, "aggregate.json")
@@ -320,7 +320,7 @@ Dir.mktmpdir("dist-verify-positive") do |dir|
          st3.success? && agg && agg["verdict"] == "PASS" && agg["checks"].size == 4,
          err3.lines.first&.strip)
   inv_missing = write_json(File.join(dir, "inventory-missing.json"), {
-    "schema" => "ruby-mcp-evidence-inventory/1",
+    "schema" => "aot_mcp-evidence-inventory/1",
     "cases" => %w[build-manifest inspect clean-smoke cruby-source wire].map { |n| {"name" => n, "required" => true} }
   })
   _o, err4, st4 = run_cmd({}, RUBY_BIN, File.join(ROOT, "tools/dist_evidence.rb"),
@@ -354,7 +354,7 @@ Dir.mktmpdir("dist-verify-hooks") do |dir|
     min = pins.dig("cruby", "supported_series").map { |s| s["latest_patch"] }
               .min_by { |v| v.split(".").map(&:to_i) }
     doc = {
-      "schema" => "ruby-mcp-gate-report/1", "kind" => "gate", "gate" => ENV["DIST_CHECK_NAME"],
+      "schema" => "aot_mcp-gate-report/1", "kind" => "gate", "gate" => ENV["DIST_CHECK_NAME"],
       "recorded_at" => "2026-12-22T00:00:00Z",
       "artifact" => {"tarball_sha256" => ENV["DIST_TARBALL_SHA256"],
                      "binary_sha256" => ENV["DIST_BINARY_SHA256"]},
@@ -391,7 +391,7 @@ Dir.mktmpdir("dist-verify-hooks") do |dir|
          err.lines.last&.strip)
 
   inv = write_json(File.join(dir, "inventory.json"), {
-    "schema" => "ruby-mcp-evidence-inventory/1",
+    "schema" => "aot_mcp-evidence-inventory/1",
     "cases" => %w[build-manifest inspect clean-smoke cruby-source wire wire-parity].map { |n| {"name" => n, "required" => true} }
   })
   agg_path = File.join(dir, "agg.json")
@@ -493,7 +493,7 @@ Dir.mktmpdir("dist-verify-hooks") do |dir|
          vm_mut.dig("integrity", "unchanged") == false &&
          vm_mut.dig("integrity", "binary_sha256_before") != vm_mut.dig("integrity", "binary_sha256_after"))
   mut_inv = write_json(File.join(dir, "inventory-mutated.json"), {
-    "schema" => "ruby-mcp-evidence-inventory/1",
+    "schema" => "aot_mcp-evidence-inventory/1",
     "cases" => %w[build-manifest inspect clean-smoke cruby-source mutatebin].map { |n| {"name" => n, "required" => true} }
   })
   _o, err, st = run_cmd({}, RUBY_BIN, File.join(ROOT, "tools/dist_evidence.rb"),
@@ -505,7 +505,7 @@ Dir.mktmpdir("dist-verify-hooks") do |dir|
          !st.success? && err.include?("integrity"), err.lines.first&.strip)
 
   _o, err, st = run_verify(pkg[:tarball], "--manifest", cand, "--out", File.join(dir, "out-muttree"),
-                           "--check", "mutatetree=printf '\\n# x\\n' >> \"$(dirname \"$(dirname \"$DIST_BINARY\")\")\/lib\/ruby_mcp.rb\"")
+                           "--check", "mutatetree=printf '\\n# x\\n' >> \"$(dirname \"$(dirname \"$DIST_BINARY\")\")\/lib\/aot_mcp.rb\"")
   vm_mt = vmanifest(File.join(dir, "out-muttree"))
   report("extracted source tree mutated during verification fails integrity (before/after hash differ)",
          !st.success? && err.include?("extracted source tree changed during verification") &&

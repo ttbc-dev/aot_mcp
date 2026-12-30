@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 # M2-H real-client smoke (issue #47): drives the product example server
-# (examples/stdio_server.rb — the actual RubyMCP::Server composition)
+# (examples/stdio_server.rb — the actual AotMCP::Server composition)
 # with the official ruby-sdk client in legacy 2025-11-25 mode. CRuby-only
 # harness; the runtime under test is the spawned server (CRuby-interpreted
 # source or the pinned-Spinel binary), so it runs for both CRuby versions
@@ -35,8 +35,8 @@ def main
     o.on("--server-version VERSION") { |v| opts["server_version"] = v }
   end.parse!
   expected_version = opts["server_version"] || begin
-    require_relative "../../lib/ruby_mcp/version"
-    RubyMCP::VERSION
+    require_relative "../../lib/aot_mcp/version"
+    AotMCP::VERSION
   rescue StandardError
     nil
   end
@@ -107,7 +107,7 @@ def main
       info = client.server_info
       checks["server_info"] =
         info.is_a?(Hash) &&
-        info["serverInfo"] == { "name" => "ruby-mcp-example", "version" => expected_version.to_s }
+        info["serverInfo"] == { "name" => "aot_mcp-example", "version" => expected_version.to_s }
       caps = client.server_capabilities
       checks["capabilities_tools_only"] =
         caps.is_a?(Hash) && caps.keys == ["tools"]
@@ -131,7 +131,7 @@ def main
       call_result = response.is_a?(Hash) ? response["result"] : nil
       checks["call_status_structured"] =
         call_result.is_a?(Hash) &&
-        call_result["structuredContent"] == { "status" => "ok", "server" => "ruby-mcp-example" }
+        call_result["structuredContent"] == { "status" => "ok", "server" => "aot_mcp-example" }
 
       response = client.call_tool(name: "word_count", arguments: { "text" => "a b  c" })
       call_result = response.is_a?(Hash) ? response["result"] : nil

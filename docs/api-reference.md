@@ -1,10 +1,14 @@
-# RubyMCP v0.x public API reference
+# AotMCP v0.x public API reference
 
 Status: **frozen for the v0.x line**, 2026-12-24
 ([issue #68](https://github.com/ttbc-dev/ruby-mcp/issues/68)).
 Reference revision: `v0.1` (first authored version; applies to the
 published `v0.1.0` release and subsequent 0.x releases unless a later
-release-note migration entry says otherwise). The reviewed decision is
+release-note migration entry says otherwise). The name/module rename in
+`v0.1.1` (`RubyMCP` -> `AotMCP`, `ruby_mcp` -> `aot_mcp`) is an explicit
+breaking change recorded in [ADR 0008](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/decisions/0008-rename-to-aot-mcp.md)
+and the [v0.1.1 migration notes](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/release-notes/v0.1.1.md#breaking-changes-and-migration);
+the reviewed API freeze decision is
 [ADR 0006](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/decisions/0006-v0x-public-consumer-api-freeze.md). The
 normative wire/protocol behavior remains
 [protocol-core.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/protocol-core.md); the server behavior contract is
@@ -17,20 +21,28 @@ and has no stability guarantee — even when Ruby leaves it visible or
 callable. Internal methods may be removed or changed without a release
 note entry.
 
-`RubyMCP::VERSION` is `0.1.1` for the v0.1.1 release preparation and is
+`AotMCP::VERSION` is `0.1.1` for the v0.1.1 release preparation and is
 updated before each release candidate freeze. The value is not a
 stability guarantee of this reference; the reference revision (`v0.1`)
-is. `v0.1.0` remains the published GitHub-only release; a pure-Ruby
-RubyGem (`ruby-mcp`, require `"ruby_mcp"`) is prepared for v0.1.1 and is
+is. `v0.1.0` remains the published GitHub-only release (it used the
+historical `RubyMCP::VERSION` constant and source layout); a pure-Ruby
+RubyGem (`aot_mcp`, require `"aot_mcp"`) is prepared for v0.1.1 and is
 not available until an authorized publication and public verification
-complete.
+complete. No `RubyMCP` alias or `ruby_mcp` require shim is shipped; the
+unrelated published `ruby_mcp` gem is a separate package.
 
 ## Compatibility policy
 
 - **v0.x stability**: breaking changes are permitted during 0.x but must
   be documented in the release notes/CHANGELOG with migration notes.
   Patch releases preserve the documented behavior of the same 0.x line;
-  minor releases may contain breaking changes. This follows
+  minor releases may contain breaking changes. **Explicit exception:**
+  the maintainer decision in issue #124 explicitly approves the
+  comprehensive `ruby-mcp`/`ruby_mcp`/`RubyMCP` -> `aot_mcp`/`AotMCP`
+  name/require/namespace rename in the v0.1.1 patch release as a
+  documented breaking 0.x change with migration notes; all other
+  documented behavior is preserved and patch stability applies otherwise.
+  This follows
   [m4-release-contract.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/m4-release-contract.md) §4.
 - **Runtime/platform support**: CRuby 3.4.x, 4.0.x and 4.1.x (tested
   patches in
@@ -75,28 +87,38 @@ complete.
 
 ```ruby
 # From the installed RubyGem (v0.1.1 candidate; pending publication):
-require "ruby_mcp"
+require "aot_mcp"
 
 # With lib/ on the load path (source checkout):
-require "ruby_mcp"
+require "aot_mcp"
 
 # Or, in-tree/relative consumer:
-require_relative "lib/ruby_mcp"
+require_relative "lib/aot_mcp"
 ```
 
-The gem package name is `ruby-mcp`; the require name is `ruby_mcp`.
-`lib/ruby_mcp.rb` is the only supported top-level entry file. Loads are
+The gem package name is `aot_mcp`; the require name is `aot_mcp`.
+`lib/aot_mcp.rb` is the only supported top-level entry file. Loads are
 static `require_relative` declarations plus the stdlib `json` require.
 The gem exposes only the documented public API and the public docs/legal
 files listed in `packaging/gem_files.txt`.
 
-### `RubyMCP::VERSION`
+### Migration from v0.1.0 names
+
+Replace `require "ruby_mcp"` / `require_relative "lib/ruby_mcp"` with
+`require "aot_mcp"` / `require_relative "lib/aot_mcp"`, and replace
+`RubyMCP::` with `AotMCP::` throughout consumer code (including
+`RubyMCP::VERSION` -> `AotMCP::VERSION`). MCP wire identifiers, protocol
+version `2025-11-25`, schema keywords/bounds and JSON-RPC error codes are
+unchanged. The old gem name was never published to RubyGems; no alias or
+shim is provided to avoid colliding with the unrelated `ruby_mcp` gem.
+
+### `AotMCP::VERSION`
 
 A `String` in `x.y.z` form. Used by the example server as
 `serverInfo.version` and by packaging as the authoritative version
-source (`lib/ruby_mcp/version.rb`).
+source (`lib/aot_mcp/version.rb`).
 
-### `RubyMCP::Server`
+### `AotMCP::Server`
 
 | Method | Contract |
 | --- | --- |
@@ -129,7 +151,7 @@ A handler is any statically instantiated object with one public
   fresh frozen `{}` per invocation. Mutating it anywhere raises
   `FrozenError` and never reaches the caller's frame.
 - Return either a `CallToolResult`-shaped `Hash` or a
-  `RubyMCP::Protocol::Payload::CallToolResult` value.
+  `AotMCP::Protocol::Payload::CallToolResult` value.
 - Raise `StandardError` to report a tool-execution failure. The server
   maps it to the in-band `isError: true` result with the fixed text
   `Tool execution failed`; exception class/message/backtrace never
@@ -217,9 +239,9 @@ Wire channel mapping (fixed by the protocol boundary):
 
 | Symbol | Supported entry points |
 | --- | --- |
-| `RubyMCP::VERSION` | constant (String `x.y.z`). |
-| `RubyMCP::Server` | `.new(server_info:, instructions: nil)`, `#register(declaration, handler)`, `#seal`, `#sealed?`, `#serve_stdio(input: $stdin, output: $stdout)`; handler contract and metadata/result representations above. |
-| `RubyMCP::ToolRegistry` | `.new`, `#register`, `#seal`, `#sealed?`, `#list`, `#lookup`, `#names`, `#size`, `#list_result`; constants `MAX_TOOLS = 256`, `MAX_LIST_BYTES = 1_048_576`; error classes `Error`, `SealedError`, `DuplicateNameError`, `InvalidDeclarationError`, `UnsupportedDeclarationError`, `InvalidHandlerError`, `LimitExceededError` (`SealedError` etc. are `Error` subclasses). |
+| `AotMCP::VERSION` | constant (String `x.y.z`). |
+| `AotMCP::Server` | `.new(server_info:, instructions: nil)`, `#register(declaration, handler)`, `#seal`, `#sealed?`, `#serve_stdio(input: $stdin, output: $stdout)`; handler contract and metadata/result representations above. |
+| `AotMCP::ToolRegistry` | `.new`, `#register`, `#seal`, `#sealed?`, `#list`, `#lookup`, `#names`, `#size`, `#list_result`; constants `MAX_TOOLS = 256`, `MAX_LIST_BYTES = 1_048_576`; error classes `Error`, `SealedError`, `DuplicateNameError`, `InvalidDeclarationError`, `UnsupportedDeclarationError`, `InvalidHandlerError`, `LimitExceededError` (`SealedError` etc. are `Error` subclasses). |
 | Example consumer pattern | [examples/stdio_server.rb](https://github.com/ttbc-dev/ruby-mcp/blob/main/examples/stdio_server.rb) plus [examples/stdio_server/tools/](https://github.com/ttbc-dev/ruby-mcp/tree/main/examples/stdio_server/tools) (`echo`, `status`, `word_count`). Adding a tool requires a new class with `call(arguments)` and one `register` line in the consumer entry point; no protocol/transport/registry edits. |
 
 `ToolRegistry` behavior: insertion order is stable; `#list` is a frozen
@@ -243,16 +265,16 @@ helpers are internal.
 
 | Module | Supported entry points / constants / outcomes |
 | --- | --- |
-| `RubyMCP::ToolDispatch` | `.new(registry:, server_info:, instructions: nil)`, `#handle_classified(classified)` (returns `Protocol::Boundary::Reply` or `Silence`). Requires a real sealed `ToolRegistry` and valid server metadata; raises `ArgumentError` otherwise. `#registry`, `#surface`, `#handler_adapter` and `ToolDispatch::HandlerAdapter` are internal implementation seams. |
-| `RubyMCP::Transport::Stdio` | `.new(input:, output:)`, `#read_outcome` (returns `Frame` with `#text`, `OversizeFrame`, `InvalidEncoding` with `#reason`, `EndOfInput`, or `ReadFailure`), `#write_message(message)` (returns `nil`; raises `InvalidOutput` before writing for an invalid message and `WriteFailure` on short write/write/flush failure; never retries after a possibly partial write); constants `MAX_FRAME_BYTES = 1_048_576`, `READ_CHUNK_BYTES = 4_096`, `MAX_OUTPUT_BYTES = 8_388_608`; error classes `Error`, `InvalidOutput < Error`, `WriteFailure < Error`. `#pending_bytesize` is an internal diagnostic. |
-| `RubyMCP::Session::Lifecycle` | `.new(server_info:, instructions: nil)`, `#admit_request(request)`, `#commit_initialize(pending)`, `#route_notification(notification)`, `#route_response(response)`, `#close`; queries `#state`, `#fresh?`, `#initialize_accepted?`, `#ready?`, `#closed?`, `#negotiated_version`, `#client_info`, `#client_capabilities`; constants `FRESH`, `INITIALIZE_ACCEPTED`, `READY`, `CLOSED`, `MAX_INITIALIZE_RESULT_BYTES = 1_048_576`, `DUPLICATE_INITIALIZE_MESSAGE = "Server already initialized"`; outcome classes `Admitted`, `InitializePending`, `Result`, `Error`, `Silent`, `Closed` with their documented readers/predicates (`method_name`, `result`, `code`, `id`, `message`, `reason`, `accepted?`, `pending?`, `silent?`, `negotiated_version`, `offered_version`, `client_info`, `client_capabilities`). Transitions accept only their classified `Envelope` outcome and raise `ArgumentError` otherwise. |
-| `RubyMCP::Session::RequestTracker` | `.new`, `#record(request)`, `#start(request, progress_token: nil)`, `#discard(request)`, `#finish(id)`, `#route_notification(notification)`, `#route_response(response)`, `#close`; queries `#active`, `#active?`, `#pending?`, `#pending_id`, `#closed?`; constants `MAX_ID_BYTES = 1_048_576`, `NON_CANCELLABLE = "non-cancellable"`; outcome classes `ActiveRequest`, `Recorded`, `Started`, `Rejected`, `Released`, `NotActive`, `Ignored`, `CancellationObserved`, `Closed` with documented readers/predicates (`id`, `active`, `code`, `reason`, `method_name`, `progress_token`, `cancellation_requested?`, `execution_policy`, `accepted?`, `silent?`). `ActiveRequest#with_cancellation_requested` and direct construction of outcome classes are internal. |
-| `RubyMCP::Protocol::JSONCodec` / `RubyMCP::Protocol::CodecError` | `JSONCodec.decode(input)`, `JSONCodec.encode(value)`, constants `MAX_DEPTH = 100`, `MAX_VALUE_COUNT = 1_000_000`; malformed/unencodable input raises `RubyMCP::Protocol::CodecError` (not a `JSON::*` class). |
-| `RubyMCP::Protocol::Envelope` | Constants `PARSE_ERROR`, `INVALID_REQUEST`, `METHOD_NOT_FOUND`, `INVALID_PARAMS`, `INTERNAL_ERROR`, `MESSAGES`, `RPC_PREFIX`, `JSONRPC_VERSION`; `classify(value)`, `process(text)`, `result_envelope(id, result)`, `error_envelope(code, message = nil, id: nil, data: nil)`, `parse_error`, `invalid_request(id: nil)`, `method_not_found(id)`, `invalid_params(id, data: nil)`, `internal_error(id, data: nil)`, `reply_json(envelope)`; outcome classes `Request` (`id`, `method_name`, `params`), `Notification` (`method_name`, `params`), `InboundResponse` (`well_formed?`, `id`, `result`, `error`), `Invalid` (`code`, `reason`, `id`, `reply`). |
-| `RubyMCP::Protocol::Payload` | Constants `PROTOCOL_VERSION = "2025-11-25"`, `MAX_TOOL_NAME_LENGTH = 128`; `contract_for(method_name)`; validators/builders `validate_initialize_params`, `build_initialize_result`, `validate_initialize_result`, `validate_initialized_params`, `validate_cancelled_params`, `validate_ping_params`, `build_empty_result`, `validate_empty_result`, `validate_list_tools_params`, `build_list_tools_result`, `validate_list_tools_result`, `validate_tool`, `build_tool`, `validate_call_tool_params`, `build_call_tool_result`, `validate_call_tool_result`; outcome classes `MethodContract` (`method_name`, `kind`, `request?`, `notification?`), `UnsupportedMethod` (`method_name`), `InvalidParams` (`path`, `reason`), `InvalidResult` (`path`, `reason`), `Unsupported` (`path`, `reason`); typed payload value classes `Icon`, `Implementation`, `Annotations`, `ToolAnnotations`, `TextContent`, `InitializeParams`, `InitializeResult`, `InitializedParams`, `CancelledParams`, `PingParams`, `EmptyResult`, `ListToolsParams`, `ListToolsResult`, `ToolMetadata`, `CallToolParams`, `CallToolResult` with documented readers and `to_h`. Direct construction of these value/outcome classes is internal unless documented as a builder input; use validators/builders. |
-| `RubyMCP::Protocol::Boundary` | Constants `ARGUMENT_ERROR_PREFIX`, `HANDLER_ERROR_TEXT`, `SILENCE_NOTIFICATION`, `SILENCE_INBOUND_RESPONSE`; `handle_text(text, surface)`, `handle_value(value, surface)`, `handle_classified(classified, surface)`; outcome classes `Reply` (`envelope`, `json`, `error?`) and `Silence` (`reason`); `Handler` (subclass and implement `invoke(name, arguments)`; default raises `HandlerContractError`); `HandlerContractError < StandardError`; `Surface.new(server_info:, tools:, handler:, instructions: nil)` with readers `server_info`, `instructions`, `tools`, `handler` (eagerly validates tool declarations, unique names, metadata and handler class). |
-| `RubyMCP::Schema::Definition` | Constant `DIALECT = "https://json-schema.org/draft/2020-12/schema"`, bounds `MAX_DEPTH = 64`, `MAX_SUBSCHEMAS = 10_000`, `MAX_JSON_DEPTH = 256`, `MAX_JSON_VALUES = 100_000`; `declare(value)`, `declare_tool_root(value)`; outcomes `Accepted` (`schema`), `Invalid` (`path`, `reason`), `Unsupported` (`path`, `reason`). |
-| `RubyMCP::Schema::Validator` | Constants `MAX_EVALUATION_DEPTH = 64`, `MAX_INSTANCE_DEPTH = 100`, `MAX_WORK = 5_000`, `MAX_ERRORS = 100`; `validate(declaration, instance)`, `validate_tool(declaration, instance)`; outcomes `Valid`, `Invalid` (`errors`), `Error` (`instance_path`, `schema_path`, `keyword`, `reason`), `InvalidDefinition` (`path`, `reason`, `kind`), `BudgetExceeded` (`unit`, `limit`, `path`, `reason`). |
+| `AotMCP::ToolDispatch` | `.new(registry:, server_info:, instructions: nil)`, `#handle_classified(classified)` (returns `Protocol::Boundary::Reply` or `Silence`). Requires a real sealed `ToolRegistry` and valid server metadata; raises `ArgumentError` otherwise. `#registry`, `#surface`, `#handler_adapter` and `ToolDispatch::HandlerAdapter` are internal implementation seams. |
+| `AotMCP::Transport::Stdio` | `.new(input:, output:)`, `#read_outcome` (returns `Frame` with `#text`, `OversizeFrame`, `InvalidEncoding` with `#reason`, `EndOfInput`, or `ReadFailure`), `#write_message(message)` (returns `nil`; raises `InvalidOutput` before writing for an invalid message and `WriteFailure` on short write/write/flush failure; never retries after a possibly partial write); constants `MAX_FRAME_BYTES = 1_048_576`, `READ_CHUNK_BYTES = 4_096`, `MAX_OUTPUT_BYTES = 8_388_608`; error classes `Error`, `InvalidOutput < Error`, `WriteFailure < Error`. `#pending_bytesize` is an internal diagnostic. |
+| `AotMCP::Session::Lifecycle` | `.new(server_info:, instructions: nil)`, `#admit_request(request)`, `#commit_initialize(pending)`, `#route_notification(notification)`, `#route_response(response)`, `#close`; queries `#state`, `#fresh?`, `#initialize_accepted?`, `#ready?`, `#closed?`, `#negotiated_version`, `#client_info`, `#client_capabilities`; constants `FRESH`, `INITIALIZE_ACCEPTED`, `READY`, `CLOSED`, `MAX_INITIALIZE_RESULT_BYTES = 1_048_576`, `DUPLICATE_INITIALIZE_MESSAGE = "Server already initialized"`; outcome classes `Admitted`, `InitializePending`, `Result`, `Error`, `Silent`, `Closed` with their documented readers/predicates (`method_name`, `result`, `code`, `id`, `message`, `reason`, `accepted?`, `pending?`, `silent?`, `negotiated_version`, `offered_version`, `client_info`, `client_capabilities`). Transitions accept only their classified `Envelope` outcome and raise `ArgumentError` otherwise. |
+| `AotMCP::Session::RequestTracker` | `.new`, `#record(request)`, `#start(request, progress_token: nil)`, `#discard(request)`, `#finish(id)`, `#route_notification(notification)`, `#route_response(response)`, `#close`; queries `#active`, `#active?`, `#pending?`, `#pending_id`, `#closed?`; constants `MAX_ID_BYTES = 1_048_576`, `NON_CANCELLABLE = "non-cancellable"`; outcome classes `ActiveRequest`, `Recorded`, `Started`, `Rejected`, `Released`, `NotActive`, `Ignored`, `CancellationObserved`, `Closed` with documented readers/predicates (`id`, `active`, `code`, `reason`, `method_name`, `progress_token`, `cancellation_requested?`, `execution_policy`, `accepted?`, `silent?`). `ActiveRequest#with_cancellation_requested` and direct construction of outcome classes are internal. |
+| `AotMCP::Protocol::JSONCodec` / `AotMCP::Protocol::CodecError` | `JSONCodec.decode(input)`, `JSONCodec.encode(value)`, constants `MAX_DEPTH = 100`, `MAX_VALUE_COUNT = 1_000_000`; malformed/unencodable input raises `AotMCP::Protocol::CodecError` (not a `JSON::*` class). |
+| `AotMCP::Protocol::Envelope` | Constants `PARSE_ERROR`, `INVALID_REQUEST`, `METHOD_NOT_FOUND`, `INVALID_PARAMS`, `INTERNAL_ERROR`, `MESSAGES`, `RPC_PREFIX`, `JSONRPC_VERSION`; `classify(value)`, `process(text)`, `result_envelope(id, result)`, `error_envelope(code, message = nil, id: nil, data: nil)`, `parse_error`, `invalid_request(id: nil)`, `method_not_found(id)`, `invalid_params(id, data: nil)`, `internal_error(id, data: nil)`, `reply_json(envelope)`; outcome classes `Request` (`id`, `method_name`, `params`), `Notification` (`method_name`, `params`), `InboundResponse` (`well_formed?`, `id`, `result`, `error`), `Invalid` (`code`, `reason`, `id`, `reply`). |
+| `AotMCP::Protocol::Payload` | Constants `PROTOCOL_VERSION = "2025-11-25"`, `MAX_TOOL_NAME_LENGTH = 128`; `contract_for(method_name)`; validators/builders `validate_initialize_params`, `build_initialize_result`, `validate_initialize_result`, `validate_initialized_params`, `validate_cancelled_params`, `validate_ping_params`, `build_empty_result`, `validate_empty_result`, `validate_list_tools_params`, `build_list_tools_result`, `validate_list_tools_result`, `validate_tool`, `build_tool`, `validate_call_tool_params`, `build_call_tool_result`, `validate_call_tool_result`; outcome classes `MethodContract` (`method_name`, `kind`, `request?`, `notification?`), `UnsupportedMethod` (`method_name`), `InvalidParams` (`path`, `reason`), `InvalidResult` (`path`, `reason`), `Unsupported` (`path`, `reason`); typed payload value classes `Icon`, `Implementation`, `Annotations`, `ToolAnnotations`, `TextContent`, `InitializeParams`, `InitializeResult`, `InitializedParams`, `CancelledParams`, `PingParams`, `EmptyResult`, `ListToolsParams`, `ListToolsResult`, `ToolMetadata`, `CallToolParams`, `CallToolResult` with documented readers and `to_h`. Direct construction of these value/outcome classes is internal unless documented as a builder input; use validators/builders. |
+| `AotMCP::Protocol::Boundary` | Constants `ARGUMENT_ERROR_PREFIX`, `HANDLER_ERROR_TEXT`, `SILENCE_NOTIFICATION`, `SILENCE_INBOUND_RESPONSE`; `handle_text(text, surface)`, `handle_value(value, surface)`, `handle_classified(classified, surface)`; outcome classes `Reply` (`envelope`, `json`, `error?`) and `Silence` (`reason`); `Handler` (subclass and implement `invoke(name, arguments)`; default raises `HandlerContractError`); `HandlerContractError < StandardError`; `Surface.new(server_info:, tools:, handler:, instructions: nil)` with readers `server_info`, `instructions`, `tools`, `handler` (eagerly validates tool declarations, unique names, metadata and handler class). |
+| `AotMCP::Schema::Definition` | Constant `DIALECT = "https://json-schema.org/draft/2020-12/schema"`, bounds `MAX_DEPTH = 64`, `MAX_SUBSCHEMAS = 10_000`, `MAX_JSON_DEPTH = 256`, `MAX_JSON_VALUES = 100_000`; `declare(value)`, `declare_tool_root(value)`; outcomes `Accepted` (`schema`), `Invalid` (`path`, `reason`), `Unsupported` (`path`, `reason`). |
+| `AotMCP::Schema::Validator` | Constants `MAX_EVALUATION_DEPTH = 64`, `MAX_INSTANCE_DEPTH = 100`, `MAX_WORK = 5_000`, `MAX_ERRORS = 100`; `validate(declaration, instance)`, `validate_tool(declaration, instance)`; outcomes `Valid`, `Invalid` (`errors`), `Error` (`instance_path`, `schema_path`, `keyword`, `reason`), `InvalidDefinition` (`path`, `reason`, `kind`), `BudgetExceeded` (`unit`, `limit`, `path`, `reason`). |
 
 ## Public errors
 
@@ -264,18 +286,18 @@ boundary, and explicit registry rejection:
 | Exception class | Raised by | Meaning |
 | --- | --- | --- |
 | `ArgumentError` | `Server.new` / `#serve_stdio`; `ToolDispatch.new`; `Lifecycle` transitions with a non-`Envelope` outcome; `RequestTracker` transitions with the wrong outcome class or a non-String/Integer progress token; `Boundary::Surface.new`; `Envelope`/`JSONCodec` builders given invalid arguments. | Misconfiguration or programmer error, not a wire condition. |
-| `RubyMCP::ToolRegistry::SealedError` | `register` after `seal` | Registry is sealed. |
-| `RubyMCP::ToolRegistry::DuplicateNameError` | `register` with an existing name | Tool names are unique per registry. |
-| `RubyMCP::ToolRegistry::InvalidDeclarationError` | `register` with malformed metadata/schema | Declaration failed M1 validation; state unchanged. |
-| `RubyMCP::ToolRegistry::UnsupportedDeclarationError` | `register` with valid but unsupported metadata/schema feature | Explicit subset rejection; state unchanged. |
-| `RubyMCP::ToolRegistry::InvalidHandlerError` | `register` with an object lacking the public `call(arguments)` contract | Handler contract rejected; state unchanged. |
-| `RubyMCP::ToolRegistry::LimitExceededError` | `register`/`seal` exceeding 256 tools or 1 MiB `tools/list` | Bounded registry/list limit; state unchanged. |
-| `RubyMCP::Protocol::CodecError` | `Protocol::JSONCodec.decode` / `encode` and builders that eagerly encode | Malformed/unencodable JSON value; diagnostic message is not wire text. |
-| `RubyMCP::Protocol::Boundary::HandlerContractError` | default `Boundary::Handler#invoke`; internal adapter miss | Unimplemented/missing boundary handler; mapped in-band by the boundary when invoked through a reply path. |
-| `RubyMCP::Transport::Stdio::InvalidOutput` / `WriteFailure` | direct `Transport::Stdio#write_message` | Invalid/oversized/unencodable outgoing message or I/O failure. `Server#serve_stdio` catches these and returns `1`. |
+| `AotMCP::ToolRegistry::SealedError` | `register` after `seal` | Registry is sealed. |
+| `AotMCP::ToolRegistry::DuplicateNameError` | `register` with an existing name | Tool names are unique per registry. |
+| `AotMCP::ToolRegistry::InvalidDeclarationError` | `register` with malformed metadata/schema | Declaration failed M1 validation; state unchanged. |
+| `AotMCP::ToolRegistry::UnsupportedDeclarationError` | `register` with valid but unsupported metadata/schema feature | Explicit subset rejection; state unchanged. |
+| `AotMCP::ToolRegistry::InvalidHandlerError` | `register` with an object lacking the public `call(arguments)` contract | Handler contract rejected; state unchanged. |
+| `AotMCP::ToolRegistry::LimitExceededError` | `register`/`seal` exceeding 256 tools or 1 MiB `tools/list` | Bounded registry/list limit; state unchanged. |
+| `AotMCP::Protocol::CodecError` | `Protocol::JSONCodec.decode` / `encode` and builders that eagerly encode | Malformed/unencodable JSON value; diagnostic message is not wire text. |
+| `AotMCP::Protocol::Boundary::HandlerContractError` | default `Boundary::Handler#invoke`; internal adapter miss | Unimplemented/missing boundary handler; mapped in-band by the boundary when invoked through a reply path. |
+| `AotMCP::Transport::Stdio::InvalidOutput` / `WriteFailure` | direct `Transport::Stdio#write_message` | Invalid/oversized/unencodable outgoing message or I/O failure. `Server#serve_stdio` catches these and returns `1`. |
 
 All `ToolRegistry::*Error` classes above are subclasses of
-`RubyMCP::ToolRegistry::Error`; rescue `Error` to handle any registry
+`AotMCP::ToolRegistry::Error`; rescue `Error` to handle any registry
 rejection. `Transport::Stdio::InvalidOutput` and `WriteFailure` are
 subclasses of `Transport::Stdio::Error`. `Boundary::NonJsonValue` is
 internal.
@@ -299,18 +321,18 @@ internal.
 Everything not listed under "Supported public surface" is internal,
 including but not limited to:
 
-- `RubyMCP::Server#registry` and all private methods of every class;
-- `RubyMCP::ToolRegistry#handler_for` and private helpers;
-- `RubyMCP::ToolDispatch#registry`, `#surface`, `#handler_adapter` and
+- `AotMCP::Server#registry` and all private methods of every class;
+- `AotMCP::ToolRegistry#handler_for` and private helpers;
+- `AotMCP::ToolDispatch#registry`, `#surface`, `#handler_adapter` and
   `ToolDispatch::HandlerAdapter`;
-- `RubyMCP::Transport::Stdio#pending_bytesize` and private framing
+- `AotMCP::Transport::Stdio#pending_bytesize` and private framing
   helpers;
-- `RubyMCP::Session::RequestTracker::ActiveRequest#with_cancellation_requested`
+- `AotMCP::Session::RequestTracker::ActiveRequest#with_cancellation_requested`
   and direct construction of outcome classes;
-- `RubyMCP::Protocol::Boundary.isolate_json`,
+- `AotMCP::Protocol::Boundary.isolate_json`,
   `Boundary::NonJsonValue`, `Boundary::Surface#tool_named`,
   `Boundary::Surface#tool_names`, and private boundary helpers;
-- `RubyMCP::Protocol::Payload`/`Schema::Definition`/`Schema::Validator`
+- `AotMCP::Protocol::Payload`/`Schema::Definition`/`Schema::Validator`
   private helpers and unlisted constants (keyword/member lists, `TYPES`,
   `Run`, `KEYWORD_ORDER`, etc.);
 - `experiments/**` (including the historical M0 slice), `probes/**`,

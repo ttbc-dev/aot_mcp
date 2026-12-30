@@ -2,8 +2,8 @@
 
 Status: implementation notes for
 [issue #41](https://github.com/ttbc-dev/ruby-mcp/issues/41), 2026-12-21.
-This document describes `RubyMCP::Session::Lifecycle`
-(`lib/ruby_mcp/session/lifecycle.rb`) — the transport- and
+This document describes `AotMCP::Session::Lifecycle`
+(`lib/aot_mcp/session/lifecycle.rb`) — the transport- and
 registry-independent M2 session lifecycle implementing
 [server-contract.md](server-contract.md) "Lifecycle and method
 admission". The normative contract remains

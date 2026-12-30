@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Exact release version matching RubyMCP::VERSION (for example 0.1.0)
+        description: Exact release version matching AotMCP::VERSION (for example 0.1.0)
         required: true
         type: string
       tag:
@@ -375,7 +375,7 @@ jobs:
           dir=".tmp/release-inputs/${{ matrix.target }}"
           manifest="$dir/candidate-manifest.json"
           ruby tools/dist_evidence.rb --manifest "$manifest" \
-            --inventory docs/results/2026-12-30-ruby-41-support/evidence-inventory.json \
+            --inventory docs/results/2026-12-30-aot-mcp-rename/evidence-inventory.json \
             --report .tmp/evidence/manifest.json \
             --report .tmp/evidence/gate-clean-runtime.json \
             --report .tmp/evidence/gate-wire-parity.json \
@@ -432,7 +432,7 @@ jobs:
         run: |
           mkdir -p .tmp/m3-readiness
           ruby tools/m3_readiness_gate.rb \
-            --inventory docs/results/2026-12-30-ruby-41-support/evidence-inventory.json \
+            --inventory docs/results/2026-12-30-aot-mcp-rename/evidence-inventory.json \
             --target darwin-arm64=.tmp/m3-artifacts/darwin-arm64/evidence-aggregate.json,.tmp/m3-artifacts/darwin-arm64/native-test-report.json \
             --target linux-x86_64=.tmp/m3-artifacts/linux-x86_64/evidence-aggregate.json,.tmp/m3-artifacts/linux-x86_64/native-test-report.json \
             --out .tmp/m3-readiness/m3-readiness-report.json --require \
@@ -525,7 +525,7 @@ jobs:
             --aggregate linux-x86_64=.tmp/release-evidence/linux-x86_64/evidence-aggregate.json \
             --native-report linux-x86_64=.tmp/release-evidence/linux-x86_64/native-test-report.json \
             --readiness .tmp/release-readiness/m3-readiness-report.json \
-            --inventory docs/results/2026-12-30-ruby-41-support/evidence-inventory.json \
+            --inventory docs/results/2026-12-30-aot-mcp-rename/evidence-inventory.json \
             --staging .tmp/release-staging
       - name: Upload release staging (exact verified bytes, never published)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -209,8 +209,8 @@ linux_loader_gate() {
 # Product layout (default): the top dir itself, bin/, lib/** (product
 # source tree), examples/ (reference consumer source + authored session),
 # licenses/ (exact third-party license texts) and the top-level files.
-# Required: bin/mcp-example-server, lib/ruby_mcp.rb,
-# lib/ruby_mcp/version.rb, examples/stdio_server.rb,
+# Required: bin/mcp-example-server, lib/aot_mcp.rb,
+# lib/aot_mcp/version.rb, examples/stdio_server.rb,
 # examples/session.jsonl, README.txt, manifest.json, LICENSE-MIT,
 # LICENSE-APACHE, NOTICE, THIRD_PARTY.md, licenses/spinel-MIT.txt,
 # licenses/mruby-MIT.txt, licenses/ruby-json-COPYING.txt,
@@ -243,8 +243,8 @@ whitelist_gate() {
                 "$name/licenses/ruby-json-BSDL.txt") have_json_bsdl=1 ;;
                 "$name/licenses/ruby-json-LEGAL.txt") have_json_legal=1 ;;
                 "$name/manifest.json") have_manifest=1 ;;
-                "$name/lib/ruby_mcp.rb") have_lib=1 ;;
-                "$name/lib/ruby_mcp/version.rb") have_version=1 ;;
+                "$name/lib/aot_mcp.rb") have_lib=1 ;;
+                "$name/lib/aot_mcp/version.rb") have_version=1 ;;
                 "$name/examples/stdio_server.rb") have_example=1 ;;
                 "$name/examples/session.jsonl") have_session=1 ;;
                 "$name/examples/stdio_server/tools/"*) ;;
@@ -266,8 +266,8 @@ whitelist_gate() {
         [ "$have_bin" -eq 1 ] || { echo "inspect: FAIL - missing $name/bin/mcp-example-server" >&2; fail=1; }
         [ "$have_readme" -eq 1 ] || { echo "inspect: FAIL - missing $name/README.txt" >&2; fail=1; }
         [ "$have_manifest" -eq 1 ] || { echo "inspect: FAIL - missing $name/manifest.json" >&2; fail=1; }
-        [ "$have_lib" -eq 1 ] || { echo "inspect: FAIL - missing $name/lib/ruby_mcp.rb" >&2; fail=1; }
-        [ "$have_version" -eq 1 ] || { echo "inspect: FAIL - missing $name/lib/ruby_mcp/version.rb" >&2; fail=1; }
+        [ "$have_lib" -eq 1 ] || { echo "inspect: FAIL - missing $name/lib/aot_mcp.rb" >&2; fail=1; }
+        [ "$have_version" -eq 1 ] || { echo "inspect: FAIL - missing $name/lib/aot_mcp/version.rb" >&2; fail=1; }
         [ "$have_example" -eq 1 ] || { echo "inspect: FAIL - missing $name/examples/stdio_server.rb" >&2; fail=1; }
         [ "$have_session" -eq 1 ] || { echo "inspect: FAIL - missing $name/examples/session.jsonl" >&2; fail=1; }
         [ "$have_notice" -eq 1 ] || { echo "inspect: FAIL - missing $name/NOTICE" >&2; fail=1; }
@@ -414,10 +414,10 @@ pkg/
 pkg/bin/
 pkg/bin/mcp-example-server
 pkg/lib/
-pkg/lib/ruby_mcp.rb
-pkg/lib/ruby_mcp/
-pkg/lib/ruby_mcp/version.rb
-pkg/lib/ruby_mcp/server.rb
+pkg/lib/aot_mcp.rb
+pkg/lib/aot_mcp/
+pkg/lib/aot_mcp/version.rb
+pkg/lib/aot_mcp/server.rb
 pkg/examples/
 pkg/examples/stdio_server.rb
 pkg/examples/stdio_server/
@@ -440,8 +440,8 @@ EOF
     expect_wl product fail pkg "product whitelist: slice binary rejected" <<'EOF'
 pkg/
 pkg/bin/mcp-example-server
-pkg/lib/ruby_mcp.rb
-pkg/lib/ruby_mcp/version.rb
+pkg/lib/aot_mcp.rb
+pkg/lib/aot_mcp/version.rb
 pkg/examples/stdio_server.rb
 pkg/examples/session.jsonl
 pkg/README.txt
@@ -460,8 +460,8 @@ EOF
     expect_wl product fail pkg "product whitelist: missing manifest rejected" <<'EOF'
 pkg/
 pkg/bin/mcp-example-server
-pkg/lib/ruby_mcp.rb
-pkg/lib/ruby_mcp/version.rb
+pkg/lib/aot_mcp.rb
+pkg/lib/aot_mcp/version.rb
 pkg/examples/stdio_server.rb
 pkg/examples/session.jsonl
 pkg/README.txt
@@ -478,8 +478,8 @@ EOF
     expect_wl product fail pkg "product whitelist: missing NOTICE rejected" <<'EOF'
 pkg/
 pkg/bin/mcp-example-server
-pkg/lib/ruby_mcp.rb
-pkg/lib/ruby_mcp/version.rb
+pkg/lib/aot_mcp.rb
+pkg/lib/aot_mcp/version.rb
 pkg/examples/stdio_server.rb
 pkg/examples/session.jsonl
 pkg/README.txt
@@ -496,8 +496,8 @@ EOF
     expect_wl product fail pkg "product whitelist: missing LICENSE-MIT rejected" <<'EOF'
 pkg/
 pkg/bin/mcp-example-server
-pkg/lib/ruby_mcp.rb
-pkg/lib/ruby_mcp/version.rb
+pkg/lib/aot_mcp.rb
+pkg/lib/aot_mcp/version.rb
 pkg/examples/stdio_server.rb
 pkg/examples/session.jsonl
 pkg/README.txt
@@ -514,8 +514,8 @@ EOF
     expect_wl product fail pkg "product whitelist: path traversal member rejected" <<'EOF'
 pkg/
 pkg/bin/mcp-example-server
-pkg/lib/ruby_mcp.rb
-pkg/lib/ruby_mcp/version.rb
+pkg/lib/aot_mcp.rb
+pkg/lib/aot_mcp/version.rb
 pkg/examples/stdio_server.rb
 pkg/examples/session.jsonl
 pkg/README.txt
@@ -534,8 +534,8 @@ EOF
     expect_wl product fail pkg "product whitelist: second top component rejected" <<'EOF'
 pkg/
 pkg/bin/mcp-example-server
-pkg/lib/ruby_mcp.rb
-pkg/lib/ruby_mcp/version.rb
+pkg/lib/aot_mcp.rb
+pkg/lib/aot_mcp/version.rb
 pkg/examples/stdio_server.rb
 pkg/examples/session.jsonl
 pkg/README.txt
@@ -557,8 +557,8 @@ EOF
     expect_wl product fail pkg "product whitelist: traversal under lib rejected" <<'EOF'
 pkg/
 pkg/bin/mcp-example-server
-pkg/lib/ruby_mcp.rb
-pkg/lib/ruby_mcp/version.rb
+pkg/lib/aot_mcp.rb
+pkg/lib/aot_mcp/version.rb
 pkg/examples/stdio_server.rb
 pkg/examples/session.jsonl
 pkg/README.txt
@@ -577,8 +577,8 @@ EOF
     expect_wl product fail pkg "product whitelist: traversal under tools rejected" <<'EOF'
 pkg/
 pkg/bin/mcp-example-server
-pkg/lib/ruby_mcp.rb
-pkg/lib/ruby_mcp/version.rb
+pkg/lib/aot_mcp.rb
+pkg/lib/aot_mcp/version.rb
 pkg/examples/stdio_server.rb
 pkg/examples/session.jsonl
 pkg/README.txt

@@ -34,7 +34,7 @@ Comparison matrix: [post-v010-feature-gap-analysis.md](post-v010-feature-gap-ana
   Psych stub
   ([results/2026-12-25-fluxpinel-reverification.md](results/2026-12-25-fluxpinel-reverification.md),
   [results/2026-12-27-mcp-gem-spinel-compat.md](results/2026-12-27-mcp-gem-spinel-compat.md)).
-  ruby-mcp retains the no-interpreter AOT posture
+  aot_mcp retains the no-interpreter AOT posture
   ([ADR 0001](decisions/0001-independent-implementation.md)).
 
 ## Rating scale

@@ -2,8 +2,8 @@
 
 Status: M1 implementation notes for
 [issue #30](https://github.com/ttbc-dev/ruby-mcp/issues/30), 2026-12-21.
-This document describes `RubyMCP::Protocol::Boundary`
-(`lib/ruby_mcp/protocol/boundary.rb`) — the transport-independent
+This document describes `AotMCP::Protocol::Boundary`
+(`lib/aot_mcp/protocol/boundary.rb`) — the transport-independent
 composition of the M1 protocol core — pins the channel choices the
 frozen contract left open, and records the hand-off to M2. The
 normative contract remains
@@ -139,7 +139,7 @@ A production registry with indexing and registration lifecycle is M2's;
 | Kind | Item | M1-H position |
 | --- | --- | --- |
 | Spec vs pinned SDK | D-7: handler raise is in-band `isError` (spec) vs SDK `-32603` "Internal error calling tool" | Follows the spec and the frozen contract; SDK disagreement recorded (protocol-core.md §9), not adopted. Boundary test asserts the in-band channel and sanitized text. |
-| Spec vs pinned SDK | D-8: invalid handler result is `-32603` always (ruby-mcp) vs SDK pass-through by default | Follows the contract; stricter by design. Boundary test asserts `-32603` and that no invalid result is serialized. |
+| Spec vs pinned SDK | D-8: invalid handler result is `-32603` always (aot_mcp) vs SDK pass-through by default | Follows the contract; stricter by design. Boundary test asserts `-32603` and that no invalid result is serialized. |
 | Spec vs pinned SDK | D-10: JSON-RPC batching rejected `-32600` (MCP stdio) vs SDK batch handling | Envelope layer (M1-D); boundary test asserts the array frame is `-32600` with no id. |
 | Spec vs pinned SDK | D-1: error reply id absent (never `null`) | Envelope layer; boundary test asserts the member is absent. |
 | Language oracle | CRuby 4.0.10 with `--enable-frozen-string-literal` (ADR 0004) vs CRuby 3.4.13 / 4.0.10 vs pinned Spinel `22e95820` | For the M1-H source revision the same `boundary_test.rb` source passed on all four runs (macOS arm64 locally; Linux x86-64 via the dispatched `native.yml` run recorded in the [M1-H results](results/2026-12-21-m1-h-integration.md)); no divergence observed, nothing normalized or skipped. The #51 seam additions are verified on CRuby 3.4.13 / 4.0.10, the 4.0.10 frozen-string-literal oracle and pinned Spinel macOS arm64; Linux x86-64 native is NOT RUN for the #51 source (see [#51 results](results/2026-12-21-m1-classified-seam.md)). |

@@ -12,7 +12,7 @@
 #                  [--check NAME=COMMAND]...
 #
 # --manifest PATH  external candidate manifest (schema
-#                  ruby-mcp-dist-manifest/1, kind verification|candidate)
+#                  aot_mcp-dist-manifest/1, kind verification|candidate)
 #                  whose tarball/binary/source-tree SHA256, source
 #                  commit, version, platform and pins must match the
 #                  archive exactly. A modified tarball, swapped binary or
@@ -50,7 +50,7 @@
 #   <--check NAME>  external composable gate hooks (after inspect)
 #
 # Identity gates run before any check: the artifact name must match
-# RubyMCP::VERSION and the host os/arch, an explicit candidate manifest
+# AotMCP::VERSION and the host os/arch, an explicit candidate manifest
 # (snapshotted once into the isolated per-run tree — every later stage
 # binds and hashes the snapshot, never the mutable original file) must
 # match the tarball digest/bytes, and the package's build manifest.json
@@ -156,7 +156,7 @@ out=$(cd "$out" && pwd)
 # and the verification manifest remain in --out.
 tmp_base=${TMPDIR:-/tmp}
 tmp_base=${tmp_base%/}
-work_tmp=$(mktemp -d "$tmp_base/ruby-mcp-dist-verify.XXXXXX")
+work_tmp=$(mktemp -d "$tmp_base/aot_mcp-dist-verify.XXXXXX")
 cleanup() { rm -rf "$work_tmp"; }
 trap cleanup EXIT
 
@@ -170,14 +170,14 @@ tarball=$(cd "$(dirname "$tarball")" && pwd)/$(basename "$tarball")
 
 sha256() { "$RUBY" -rdigest -e 'puts Digest::SHA256.file(ARGV[0]).hexdigest' "$1"; }
 
-version=$(sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' lib/ruby_mcp/version.rb | head -1)
-[ -n "$version" ] || { echo "dist-verify: FAIL - could not read RubyMCP::VERSION" >&2; exit 1; }
+version=$(sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' lib/aot_mcp/version.rb | head -1)
+[ -n "$version" ] || { echo "dist-verify: FAIL - could not read AotMCP::VERSION" >&2; exit 1; }
 system_name=$(uname -s)
 machine=$(uname -m)
 os_lower=$(printf '%s' "$system_name" | tr '[:upper:]' '[:lower:]')
 
 # Identity gate: exactly the name the authoritative resolvers produce
-# for THIS host and THIS RubyMCP::VERSION. A stale or foreign artifact
+# for THIS host and THIS AotMCP::VERSION. A stale or foreign artifact
 # (wrong version, wrong os/arch) can never be verified.
 expected_name=$(basename "$(tools/dist_name.sh)")
 actual_name=$(basename "$tarball")
@@ -483,7 +483,7 @@ fi
 manifest_tmp="$out/manifest.json.tmp"
 {
     printf '{\n'
-    printf '  "schema": "ruby-mcp-dist-manifest/1",\n'
+    printf '  "schema": "aot_mcp-dist-manifest/1",\n'
     printf '  "kind": "verification",\n'
     printf '  "recorded_at": %s,\n' "$(jstr "$(date -u +%Y-%m-%dT%H:%M:%SZ)")"
     printf '  "platform": {"system": %s, "machine": %s},\n' "$(jstr "$system_name")" "$(jstr "$machine")"
@@ -542,7 +542,7 @@ manifest_tmp="$out/manifest.json.tmp"
 # (FIND-047 / INV-006 / INV-010).
 "$RUBY" -rjson -e '
   m = JSON.parse(File.read(ARGV[0]))
-  raise "schema/kind" unless m["schema"] == "ruby-mcp-dist-manifest/1" && m["kind"] == "verification"
+  raise "schema/kind" unless m["schema"] == "aot_mcp-dist-manifest/1" && m["kind"] == "verification"
   raise "pins missing" unless m["pins"].is_a?(Hash) && m["pins"].size == 5
   raise "build_command missing" unless m["build_command"].is_a?(String)
   raise "version missing" unless m["version"].is_a?(String) && !m["version"].empty?

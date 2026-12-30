@@ -265,11 +265,11 @@ change notification.
 Proposed consumer shape (names remain provisional):
 
 ```ruby
-require "ruby_mcp"
+require "aot_mcp"
 require_relative "tools/echo"
 require_relative "tools/status"
 
-server = RubyMCP::Server.new(server_info: {"name" => "example", "version" => "0.1"})
+server = AotMCP::Server.new(server_info: {"name" => "example", "version" => "0.1"})
 server.register(EchoTool::METADATA, EchoTool.new)
 server.register(StatusTool::METADATA, StatusTool.new)
 server.seal

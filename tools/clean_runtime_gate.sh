@@ -171,7 +171,7 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-work_tmp=$(mktemp -d "${TMPDIR:-/tmp}/ruby-mcp-clean-runtime.XXXXXX")
+work_tmp=$(mktemp -d "${TMPDIR:-/tmp}/aot_mcp-clean-runtime.XXXXXX")
 work_tmp=$(cd "$work_tmp" && pwd -P)
 trap 'rm -rf "$work_tmp"' EXIT
 
@@ -220,8 +220,8 @@ else
     [ -f "$tarball" ] || { echo "clean-runtime-gate: FAIL - no such tarball: $tarball" >&2; exit 1; }
     manifest_in=$(abs_path "$manifest_in")
     pins_file="$ROOT/docs/pins/toolchain.json"
-    version=$(sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' "$ROOT/lib/ruby_mcp/version.rb" | head -1)
-    [ -n "$version" ] || { echo "clean-runtime-gate: FAIL - cannot read RubyMCP::VERSION" >&2; exit 1; }
+    version=$(sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' "$ROOT/lib/aot_mcp/version.rb" | head -1)
+    [ -n "$version" ] || { echo "clean-runtime-gate: FAIL - cannot read AotMCP::VERSION" >&2; exit 1; }
     system_name=$(uname -s)
     machine=$(uname -m)
     expected_name=$(basename "$("$ROOT/tools/dist_name.sh")" .tar.gz)

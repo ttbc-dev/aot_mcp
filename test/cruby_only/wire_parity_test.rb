@@ -45,10 +45,10 @@ VERSION = "0.0.0"
 
 INIT_RESULT = {
   "result" => {
-    "serverInfo" => { "name" => "ruby-mcp-example", "version" => VERSION },
+    "serverInfo" => { "name" => "aot_mcp-example", "version" => VERSION },
     "protocolVersion" => "2025-11-25",
     "capabilities" => { "tools" => {} },
-    "instructions" => "Provisional ruby-mcp example server"
+    "instructions" => "Provisional aot_mcp example server"
   }
 }.freeze
 LIST_RESULT = { "result" => { "tools" => expected_tools } }.freeze
@@ -56,7 +56,7 @@ ECHO_RESULT = { "result" => { "content" => [{ "type" => "text", "text" => "echo:
 STATUS_RESULT = {
   "result" => {
     "content" => [{ "type" => "text", "text" => "status:ok" }],
-    "structuredContent" => { "status" => "ok", "server" => "ruby-mcp-example" }
+    "structuredContent" => { "status" => "ok", "server" => "aot_mcp-example" }
   }
 }.freeze
 WORD_RESULT = { "result" => { "content" => [{ "type" => "text", "text" => "words:3" }] } }.freeze

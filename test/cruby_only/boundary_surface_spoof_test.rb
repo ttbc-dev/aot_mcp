@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# CRuby-only regression for RubyMCP::Protocol::Boundary::Surface
+# CRuby-only regression for AotMCP::Protocol::Boundary::Surface
 # (M1-H, issue #30). The pinned Spinel refuses to compile singleton
 # methods on an Array receiver ("singleton method on a receiver spinel
 # cannot trace to one `new` ..."), so the Array-override cases live
@@ -9,11 +9,11 @@
 # natively.
 
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp/protocol/boundary"
-require_relative "../../lib/ruby_mcp/protocol/payload"
+require_relative "../../lib/aot_mcp/protocol/boundary"
+require_relative "../../lib/aot_mcp/protocol/payload"
 
-B = RubyMCP::Protocol::Boundary
-P = RubyMCP::Protocol::Payload
+B = AotMCP::Protocol::Boundary
+P = AotMCP::Protocol::Payload
 
 class SpoofHandler < B::Handler
   def invoke(_name, _arguments)
@@ -83,7 +83,7 @@ def bad_encoding_id.encoding
 end
 surface2 = B::Surface.new(server_info: INFO, tools: [GOOD_TOOL], handler: SpoofHandler.new)
 out = B.handle_value({ "jsonrpc" => "2.0", "id" => bad_encoding_id, "method" => "ping" }, surface2)
-decoded = RubyMCP::Protocol::JSONCodec.decode(out.json)
+decoded = AotMCP::Protocol::JSONCodec.decode(out.json)
 assert_equal("spoof-id", decoded["id"], "singleton encoding id is echoed from a plain copy")
 assert_equal({}, decoded["result"], "singleton encoding id: ping result")
 refute(decoded["id"].equal?(bad_encoding_id), "singleton encoding id: echoed id is not the caller object")
@@ -102,7 +102,7 @@ spoof_surface = B::Surface.new(server_info: INFO, tools: [
 ], handler: SpoofHandler.new)
 out = B.handle_value({ "jsonrpc" => "2.0", "id" => 7, "method" => "tools/call",
                        "params" => { "name" => "echo", "arguments" => args } }, spoof_surface)
-decoded = RubyMCP::Protocol::JSONCodec.decode(out.json)
+decoded = AotMCP::Protocol::JSONCodec.decode(out.json)
 assert_equal("ok", decoded["result"]["content"][0]["text"],
              "singleton equal? on a nested Hash does not spoof cycle detection")
 
@@ -135,7 +135,7 @@ collapse_surface = B::Surface.new(server_info: INFO, tools: [GOOD_TOOL],
                                   handler: CollapsingResultHandler.new(collapsing_meta))
 out = B.handle_value({ "jsonrpc" => "2.0", "id" => 8, "method" => "tools/call",
                        "params" => { "name" => "echo", "arguments" => {} } }, collapse_surface)
-decoded = RubyMCP::Protocol::JSONCodec.decode(out.json)
+decoded = AotMCP::Protocol::JSONCodec.decode(out.json)
 assert_equal(-32603, decoded["error"]["code"],
              "collapsing nested Hash in a handler result is sanitized -32603")
 
@@ -173,7 +173,7 @@ unique_surface = B::Surface.new(server_info: INFO, tools: [GOOD_TOOL],
                                 handler: UniqueMetaHandler.new(unique_meta))
 out = B.handle_value({ "jsonrpc" => "2.0", "id" => 10, "method" => "tools/call",
                        "params" => { "name" => "echo", "arguments" => {} } }, unique_surface)
-decoded = RubyMCP::Protocol::JSONCodec.decode(out.json)
+decoded = AotMCP::Protocol::JSONCodec.decode(out.json)
 assert_equal({ "a" => 1, "b" => 2 }, decoded["result"]["_meta"]["nested"],
              "unique-key compare_by_identity Hash is normalized, not rejected")
 

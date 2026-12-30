@@ -8,11 +8,11 @@
 # and runs on both CRuby and the pinned native compiler.
 
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp/schema"
+require_relative "../../lib/aot_mcp/schema"
 
-Val = RubyMCP::Schema::Validator
-Invalid = RubyMCP::Schema::Validator::Invalid
-InvalidDefinition = RubyMCP::Schema::Validator::InvalidDefinition
+Val = AotMCP::Schema::Validator
+Invalid = AotMCP::Schema::Validator::Invalid
+InvalidDefinition = AotMCP::Schema::Validator::InvalidDefinition
 
 # A user-controlled class object with singleton ==/equal? must not be
 # able to impersonate Definition::Accepted (or any expected class) —

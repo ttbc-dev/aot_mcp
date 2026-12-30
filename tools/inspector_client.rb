@@ -384,8 +384,8 @@ fail_usage("--timeout must be 1..3600") unless (1..3600).cover?(opts[:timeout])
 server_version = opts[:version]
 unless server_version
   begin
-    require_relative "../lib/ruby_mcp/version"
-    server_version = RubyMCP::VERSION
+    require_relative "../lib/aot_mcp/version"
+    server_version = AotMCP::VERSION
   rescue StandardError
     fail_usage("--server-version required when product version is unreadable")
   end

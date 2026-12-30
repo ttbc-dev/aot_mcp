@@ -14,7 +14,7 @@
 #     --out CANDIDATE_MANIFEST.json [--checksums-out SHA256SUMS]
 #
 # Fail-closed checks before any verification or promotion:
-#   - exact version matches lib/ruby_mcp/version.rb (RubyMCP::VERSION);
+#   - exact version matches lib/aot_mcp/version.rb (AotMCP::VERSION);
 #   - tag is exactly v<version>; if the tag ref already exists it must
 #     point at the exact source commit (no mismatched tag/commit);
 #   - checkout HEAD is the exact reviewed 40-hex source commit and the
@@ -28,7 +28,7 @@
 #   - approved license/notice texts are present in the archive with
 #     their pinned digests (tools/notice_inventory.rb package gate).
 #
-# The emitted candidate manifest uses schema ruby-mcp-dist-manifest/1
+# The emitted candidate manifest uses schema aot_mcp-dist-manifest/1
 # kind "candidate", accepted by tools/dist_verify.sh --manifest. It is
 # recorded as an output only after all checks pass; a failed invocation
 # removes any pre-existing output so a stale PASS manifest never
@@ -62,7 +62,7 @@ module ReleaseBuild
     examples/stdio_server/tools/ licenses/
   ].freeze
   CANONICAL_PACKAGE_REQUIRED_FILES = %w[
-    bin/mcp-example-server lib/ruby_mcp.rb lib/ruby_mcp/version.rb
+    bin/mcp-example-server lib/aot_mcp.rb lib/aot_mcp/version.rb
     examples/stdio_server.rb examples/session.jsonl
     README.txt manifest.json LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md
     licenses/spinel-MIT.txt licenses/mruby-MIT.txt
@@ -112,10 +112,10 @@ module ReleaseBuild
   end
 
   def read_version(repo)
-    path = File.join(repo, "lib", "ruby_mcp", "version.rb")
+    path = File.join(repo, "lib", "aot_mcp", "version.rb")
     fail!("version source #{path} absent") unless File.file?(path)
     match = File.read(path).match(/^[[:space:]]*VERSION = "([^"]+)"/)
-    fail!("cannot read RubyMCP::VERSION from #{path}") unless match
+    fail!("cannot read AotMCP::VERSION from #{path}") unless match
     match[1]
   end
 
@@ -176,7 +176,7 @@ module ReleaseBuild
 
     repo_version = read_version(root)
     unless repo_version == version
-      fail!("version #{version.inspect} != lib/ruby_mcp/version.rb RubyMCP::VERSION #{repo_version.inspect}")
+      fail!("version #{version.inspect} != lib/aot_mcp/version.rb AotMCP::VERSION #{repo_version.inspect}")
     end
     expected_tag = "v#{version}"
     unless tag == expected_tag

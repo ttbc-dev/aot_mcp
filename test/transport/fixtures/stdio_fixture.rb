@@ -2,16 +2,16 @@
 
 # Standalone stdio transport fixture (M2-F, issue #45).
 #
-# Exercises the actual RubyMCP::Transport::Stdio over real stdin/stdout
+# Exercises the actual AotMCP::Transport::Stdio over real stdin/stdout
 # pipes on both CRuby and the pinned Spinel. The fixture only maps typed
 # transport outcomes through M1 Envelope builders; it does not implement
 # session state, tool dispatch or product server behavior. Diagnostics
 # go to stderr only; stdout carries complete JSON-RPC messages or nothing.
 
-require_relative "../../../lib/ruby_mcp"
+require_relative "../../../lib/aot_mcp"
 
-Stdio = RubyMCP::Transport::Stdio
-Envelope = RubyMCP::Protocol::Envelope
+Stdio = AotMCP::Transport::Stdio
+Envelope = AotMCP::Protocol::Envelope
 
 transport = Stdio.new(input: $stdin, output: $stdout)
 $stderr.puts("stdio-fixture ready")

@@ -1,9 +1,9 @@
-ruby-mcp NOTICE
+aot_mcp NOTICE
 ===============
 
 Project license and copyright
 -----------------------------
-Original ruby-mcp code in this repository (including lib/**, examples/**,
+Original aot_mcp code in this repository (including lib/**, examples/**,
 tools/**, tests, probes, experiments authored for this project, and the
 project documentation), including TTBC-owned spike-derived files recorded
 in repository provenance notes, is licensed under **MIT OR Apache-2.0**
@@ -80,7 +80,7 @@ Build-only and harness-only dependencies (not embedded or distributed)
 The Spinel compiler binary (with libprism and RBS), CRuby build host,
 OpenSSL/libffi build probes, pinned ruby-sdk and json_schemer, and the MCP
 Inspector are build/verification tooling only. They are not embedded in or
-distributed with the ruby-mcp source or native example archives.
+distributed with the aot_mcp source or native example archives.
 
 The MCP specification and Ruby SDK are referenced for behavior and
 interoperability only; no official SDK or specification files are copied

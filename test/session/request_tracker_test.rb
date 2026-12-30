@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Product contract test for RubyMCP::Session::RequestTracker (M2-C,
+# Product contract test for AotMCP::Session::RequestTracker (M2-C,
 # issue #42; bounded outstanding-request accounting amendment, issue
 # #79). Re-derives docs/server-contract.md "Execution and request
 # accounting" as authored deterministic assertions against the actual
@@ -13,10 +13,10 @@
 # duplicate pending/active IDs are rejected -32600.
 
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp"
+require_relative "../../lib/aot_mcp"
 
-Tracker = RubyMCP::Session::RequestTracker
-Envelope = RubyMCP::Protocol::Envelope
+Tracker = AotMCP::Session::RequestTracker
+Envelope = AotMCP::Protocol::Envelope
 
 def make_request(id, method = "ping", params = nil)
   Envelope::Request.new(id: id, method_name: method, params: params)

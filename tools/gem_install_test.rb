@@ -10,7 +10,7 @@
 # The built .gem is first verified against the repository allowlist,
 # metadata, dependencies and license/notice texts by tools/gem_package.rb.
 # It is then installed into a throwaway GEM_HOME/GEM_PATH with a clean
-# HOME and no source-tree load path. The documented `require "ruby_mcp"`
+# HOME and no source-tree load path. The documented `require "aot_mcp"`
 # loading, a reference MCP stdio server built from the installed gem only,
 # the authored product wire oracle (tools/verify_session.rb), optional
 # pinned real SDK client smoke, uninstall/reinstall, and an offline
@@ -26,7 +26,7 @@ require "time"
 require_relative "gem_package"
 
 module GemInstallTest
-  SCHEMA = "ruby-mcp-gem-install-report/1"
+  SCHEMA = "aot_mcp-gem-install-report/1"
   DEADLINE_SECONDS = 60
 
   class Error < StandardError; end
@@ -35,6 +35,17 @@ module GemInstallTest
 
   def fail!(reason)
     raise Error, reason
+  end
+
+  # Guard used by the installed-gem Bundler check: a gem resolved directly
+  # from this checkout or its lib/ tree (not a temporary/vendored install
+  # directory that happens to live under the repository) is a source leak.
+  def source_checkout_path?(loaded_path, repo)
+    canonical = ->(path) { File.exist?(path) ? File.realpath(path) : File.expand_path(path) }
+    root = canonical.call(repo)
+    loaded = canonical.call(loaded_path)
+    lib = File.join(root, "lib")
+    loaded == root || loaded == lib || loaded.start_with?(lib + File::SEPARATOR)
   end
 
   def make_env(ruby_bin, gem_home, home, extra = {})
@@ -136,8 +147,8 @@ module GemInstallTest
   def write_installed_consumer_app(repo, dir)
     FileUtils.mkdir_p(File.join(dir, "stdio_server", "tools"))
     server_source = File.read(File.join(repo, "examples", "stdio_server.rb"))
-    gem_require = server_source.sub('require_relative "../lib/ruby_mcp"', 'require "ruby_mcp"')
-    if gem_require == server_source || gem_require.include?('require_relative "../lib/ruby_mcp"')
+    gem_require = server_source.sub('require_relative "../lib/aot_mcp"', 'require "aot_mcp"')
+    if gem_require == server_source || gem_require.include?('require_relative "../lib/aot_mcp"')
       fail!("cannot adapt reference example server to require the installed gem")
     end
     File.write(File.join(dir, "stdio_server.rb"), gem_require)
@@ -179,8 +190,8 @@ module GemInstallTest
     fail!("ruby executable not found: #{ruby_bin}") unless File.executable?(ruby_bin)
     gem_bin = command_script(ruby_bin, "gem")
     bundle_bin = command_script(ruby_bin, "bundle")
-    fail!("gem filename #{File.basename(gem_path)} != ruby-mcp-#{version}.gem") unless
-      File.basename(gem_path) == "ruby-mcp-#{version}.gem"
+    fail!("gem filename #{File.basename(gem_path)} != aot_mcp-#{version}.gem") unless
+      File.basename(gem_path) == "aot_mcp-#{version}.gem"
 
     checks = {}
     details = {}
@@ -190,7 +201,7 @@ module GemInstallTest
       failures << "#{name}: #{detail}" unless ok
     end
 
-    Dir.mktmpdir("ruby-mcp-gem-install") do |tmp|
+    Dir.mktmpdir("aot_mcp-gem-install") do |tmp|
       home = File.join(tmp, "home")
       gem_home = File.join(tmp, "gemhome")
       work = File.join(tmp, "work")
@@ -254,25 +265,40 @@ module GemInstallTest
                    "--install-dir", gem_home, gem_path],
         chdir: work, deadline: 90
       )
-      record.call("isolated_install", st.success? && !to && out.include?("Successfully installed ruby-mcp-#{version}"),
+      record.call("isolated_install", st.success? && !to && out.include?("Successfully installed aot_mcp-#{version}"),
                   "exit=#{st.exitstatus.inspect} timeout=#{to} #{err.lines.first&.strip}")
 
       # 2. Documented require and installed-gem provenance.
       require_code = <<~'RUBY'
-        require "ruby_mcp"
-        raise "version" unless RubyMCP::VERSION == ENV.fetch("EXPECTED_VERSION")
-        spec = Gem.loaded_specs["ruby-mcp"]
+        require "aot_mcp"
+        raise "version" unless AotMCP::VERSION == ENV.fetch("EXPECTED_VERSION")
+        spec = Gem.loaded_specs["aot_mcp"]
         raise "spec missing" unless spec && spec.version.to_s == ENV.fetch("EXPECTED_VERSION")
-        raise "source load path leak" if $LOADED_FEATURES.any? { |f| f.include?(ENV.fetch("FORBIDDEN_REPO")) }
+        raise "unexpected old namespace RubyMCP" if defined?(RubyMCP)
+        begin
+          require "ruby_mcp"
+          raise "unexpected old require path ruby_mcp succeeded"
+        rescue LoadError => e
+          raise "old require failed for wrong reason: #{e.message}" unless e.message.include?("ruby_mcp")
+        end
+        raise "old namespace defined after failed require" if defined?(RubyMCP)
+        forbidden_lib = File.join(File.expand_path(ENV.fetch("FORBIDDEN_REPO")), "lib")
+        raise "source load path leak" if $LOADED_FEATURES.any? { |f| File.expand_path(f).start_with?(forbidden_lib + File::SEPARATOR) }
         raise "installed path mismatch" unless spec.full_gem_path.start_with?(ENV.fetch("EXPECTED_GEM_HOME"))
         unexpected = Gem.loaded_specs.keys.reject do |name|
-          ["ruby-mcp", "json", "error_highlight", "did_you_mean", "syntax_suggest", "bundler"].include?(name)
+          ["aot_mcp", "json", "error_highlight", "did_you_mean", "syntax_suggest", "bundler"].include?(name)
         end
         raise "unexpected gems: #{unexpected.inspect}" unless unexpected.empty?
         installed_files = Dir.glob(File.join(spec.full_gem_path, "**", "*"), File::FNM_DOTMATCH)
                              .select { |path| File.file?(path) }
         raise "installed file count mismatch" unless installed_files.size == ENV.fetch("EXPECTED_FILE_COUNT").to_i
-        puts "REQUIRE_OK #{RubyMCP::VERSION} #{installed_files.size}"
+        gem_root = File.expand_path(spec.full_gem_path)
+        old_files = installed_files.select do |path|
+          rel = path.delete_prefix(gem_root + File::SEPARATOR)
+          rel.start_with?("lib/ruby_mcp")
+        end
+        raise "old package files present: #{old_files.inspect}" unless old_files.empty?
+        puts "REQUIRE_OK #{AotMCP::VERSION} #{installed_files.size}"
       RUBY
       req_env = base_env.merge(
         "EXPECTED_VERSION" => version,
@@ -288,7 +314,7 @@ module GemInstallTest
       # 3. Installed gem metadata/contents come from the installed spec.
       installed_meta_code = <<~'RUBY'
         require "rubygems"
-        spec = Gem::Specification.find_by_name("ruby-mcp", "= #{ENV.fetch('EXPECTED_VERSION')}")
+        spec = Gem::Specification.find_by_name("aot_mcp", "= #{ENV.fetch('EXPECTED_VERSION')}")
         require "json"
         print JSON.generate(
           "name" => spec.name,
@@ -309,7 +335,7 @@ module GemInstallTest
       if st.success? && !to
         meta = JSON.parse(out) rescue nil
         installed_ok = meta.is_a?(Hash) &&
-                       meta["name"] == "ruby-mcp" &&
+                       meta["name"] == "aot_mcp" &&
                        meta["version"] == version &&
                        meta["require_paths"] == ["lib"] &&
                        meta["required_ruby_version"] == ">= 3.4" &&
@@ -317,6 +343,36 @@ module GemInstallTest
                        meta["dependencies"].empty?
       end
       record.call("installed_metadata", installed_ok, err.lines.first&.strip)
+
+      # 3b. Coexistence with an unrelated ruby_mcp load path/namespace:
+      # aot_mcp must load and work independently, must not import the old
+      # gem as a production dependency, and must not define RubyMCP.
+      unrelated_dir = File.join(tmp, "unrelated-ruby-mcp-load-path")
+      FileUtils.mkdir_p(unrelated_dir)
+      File.write(File.join(unrelated_dir, "ruby_mcp.rb"), <<~'RUBY')
+        module RubyMCP
+          UNRELATED_SENTINEL = "unrelated-ruby-mcp-fixture"
+        end
+      RUBY
+      coex_code = <<~'RUBY'
+        require "aot_mcp"
+        raise "aot_mcp missing" unless defined?(AotMCP::Server)
+        raise "aot_mcp imported old namespace" if defined?(RubyMCP)
+        require "ruby_mcp"
+        raise "unrelated ruby_mcp not loaded" unless RubyMCP::UNRELATED_SENTINEL == "unrelated-ruby-mcp-fixture"
+        raise "aot_mcp broken with unrelated ruby_mcp loaded" unless AotMCP::Server && AotMCP::VERSION
+        spec = Gem.loaded_specs["aot_mcp"]
+        raise "aot_mcp spec missing" unless spec
+        dep_names = spec.dependencies.map(&:name)
+        raise "aot_mcp must not depend on ruby_mcp: #{dep_names.inspect}" if dep_names.include?("ruby_mcp") || dep_names.include?("ruby-mcp")
+        puts "COEXISTENCE_OK #{AotMCP::VERSION}"
+      RUBY
+      out, err, st, to = run_bounded(
+        base_env, [ruby_bin, "-I", unrelated_dir, "-e", coex_code], chdir: work, deadline: 30
+      )
+      record.call("unrelated_ruby_mcp_coexistence",
+                  st.success? && !to && out.strip == "COEXISTENCE_OK #{version}",
+                  "exit=#{st.exitstatus.inspect} #{err.lines.first&.strip}")
 
       # 4. Reference MCP stdio server from installed gem + authored wire oracle.
       app_dir = File.join(work, "installed-consumer")
@@ -397,12 +453,12 @@ module GemInstallTest
 
       # 6. Uninstall removes the gem and require fails; reinstall restores it.
       out, err, st, to = run_bounded(
-        base_env, [ruby_bin, gem_bin, "uninstall", "ruby-mcp", "-v", version, "-a", "-x"],
+        base_env, [ruby_bin, gem_bin, "uninstall", "aot_mcp", "-v", version, "-a", "-x"],
         chdir: work, deadline: 60
       )
-      record.call("uninstall", st.success? && !to && out.include?("Successfully uninstalled ruby-mcp-#{version}"),
+      record.call("uninstall", st.success? && !to && out.include?("Successfully uninstalled aot_mcp-#{version}"),
                   "exit=#{st.exitstatus.inspect} #{err.lines.first&.strip}")
-      out, err, st, to = run_bounded(base_env, [ruby_bin, "-e", 'require "ruby_mcp"'], chdir: work, deadline: 30)
+      out, err, st, to = run_bounded(base_env, [ruby_bin, "-e", 'require "aot_mcp"'], chdir: work, deadline: 30)
       record.call("require_fails_after_uninstall", !st.success? && !to && err.include?("LoadError"),
                   "exit=#{st.exitstatus.inspect} #{err.lines.first&.strip}")
       out, err, st, to = run_bounded(
@@ -410,7 +466,7 @@ module GemInstallTest
                    "--install-dir", gem_home, gem_path],
         chdir: work, deadline: 90
       )
-      reinstall_ok = st.success? && !to && out.include?("Successfully installed ruby-mcp-#{version}")
+      reinstall_ok = st.success? && !to && out.include?("Successfully installed aot_mcp-#{version}")
       if reinstall_ok
         out, err, st, to = run_bounded(req_env, [ruby_bin, "-e", require_code], chdir: work, deadline: 30)
         reinstall_ok = st.success? && !to && out.strip.start_with?("REQUIRE_OK #{version}")
@@ -430,7 +486,7 @@ module GemInstallTest
         bundle_proj = File.join(tmp, "bundle-proj")
         FileUtils.mkdir_p(bundle_proj)
         File.write(File.join(bundle_proj, "Gemfile"),
-                   "source \"file://#{gem_repo}\"\ngem \"ruby-mcp\", \"= #{version}\"\n")
+                   "source \"file://#{gem_repo}\"\ngem \"aot_mcp\", \"= #{version}\"\n")
         bundle_gem_home = File.join(tmp, "bundle-gemhome")
         FileUtils.mkdir_p(bundle_gem_home)
         bundle_env = make_env(
@@ -447,16 +503,20 @@ module GemInstallTest
                     "exit=#{st.exitstatus.inspect} timeout=#{to} #{err.lines.first&.strip}")
         if st.success? && !to
           bundle_run_code = <<~'RUBY'
-            require "ruby_mcp"
-            raise "version" unless RubyMCP::VERSION == ENV.fetch("EXPECTED_VERSION")
-            path = Gem.loaded_specs["ruby-mcp"].full_gem_path
-            raise "bundler used source checkout" if path.include?(ENV.fetch("FORBIDDEN_REPO"))
+            require ENV.fetch("GEM_INSTALL_TEST_TOOL")
+            require "aot_mcp"
+            raise "version" unless AotMCP::VERSION == ENV.fetch("EXPECTED_VERSION")
+            path = Gem.loaded_specs["aot_mcp"].full_gem_path
+            if GemInstallTest.source_checkout_path?(path, ENV.fetch("FORBIDDEN_REPO"))
+              raise "bundler used source checkout"
+            end
             raise "bundler path not vendored" unless path.start_with?(ENV.fetch("EXPECTED_BUNDLE_PATH"))
-            puts "BUNDLER_REQUIRE_OK #{RubyMCP::VERSION}"
+            puts "BUNDLER_REQUIRE_OK #{AotMCP::VERSION}"
           RUBY
           bundle_run_env = bundle_env.merge(
             "EXPECTED_VERSION" => version,
             "FORBIDDEN_REPO" => repo,
+            "GEM_INSTALL_TEST_TOOL" => File.expand_path(__FILE__),
             "EXPECTED_BUNDLE_PATH" => File.realpath(File.join(bundle_proj, "vendor", "bundle"))
           )
           out, err, st, to = run_bounded(

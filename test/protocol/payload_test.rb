@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Product contract test for RubyMCP::Protocol::Payload (M1-G, issue
+# Product contract test for AotMCP::Protocol::Payload (M1-G, issue
 # #29). Re-derives the pinned MCP 2025-11-25 payload/result shapes —
 # docs/protocol-core.md §6/§7 and the pc-* cases in scope for M1-G — as
 # authored assertions against the product validators and builders.
@@ -15,16 +15,16 @@
 
 require "json"
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp/protocol/json_codec"
-require_relative "../../lib/ruby_mcp/protocol/payload"
+require_relative "../../lib/aot_mcp/protocol/json_codec"
+require_relative "../../lib/aot_mcp/protocol/payload"
 
-Payload = RubyMCP::Protocol::Payload
-InvalidParams = RubyMCP::Protocol::Payload::InvalidParams
-InvalidResult = RubyMCP::Protocol::Payload::InvalidResult
-Unsupported = RubyMCP::Protocol::Payload::Unsupported
-UnsupportedMethod = RubyMCP::Protocol::Payload::UnsupportedMethod
-MethodContract = RubyMCP::Protocol::Payload::MethodContract
-Codec = RubyMCP::Protocol::JSONCodec
+Payload = AotMCP::Protocol::Payload
+InvalidParams = AotMCP::Protocol::Payload::InvalidParams
+InvalidResult = AotMCP::Protocol::Payload::InvalidResult
+Unsupported = AotMCP::Protocol::Payload::Unsupported
+UnsupportedMethod = AotMCP::Protocol::Payload::UnsupportedMethod
+MethodContract = AotMCP::Protocol::Payload::MethodContract
+Codec = AotMCP::Protocol::JSONCodec
 
 def round_trip(hash, label)
   encoded = Codec.encode(hash)

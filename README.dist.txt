@@ -1,6 +1,6 @@
-mcp-example-server — ruby-mcp reference stdio example server
+mcp-example-server — aot_mcp reference stdio example server
 
-This archive contains the ruby-mcp product library source, a fixed
+This archive contains the aot_mcp product library source, a fixed
 three-tool MCP 2025-11-25 reference example server (echo, status,
 word_count), the compiled native example binary for this archive's target
 OS/architecture, and the authored sample session. The example server is
@@ -10,7 +10,7 @@ registered tools and does not discover arbitrary tools at runtime.
 Archive layout
 --------------
   bin/mcp-example-server          native server binary (no Ruby runtime needed)
-  lib/ruby_mcp/                   product library source (one Ruby codebase)
+  lib/aot_mcp/                   product library source (one Ruby codebase)
   examples/stdio_server.rb        reference consumer entry point (same source as CRuby)
   examples/stdio_server/tools/    the three example consumer tools
   examples/session.jsonl          authored sample MCP session
@@ -48,8 +48,8 @@ the repository. From the extracted archive directory:
 CRuby 3.4.13, 4.0.10 and 4.1.0 are the tested patches (supported series
 3.4.x, 4.0.x and 4.1.x); no gems or RubyGems publication are involved.
 examples/stdio_server.rb resolves the bundled library through
-require_relative (lib/ruby_mcp), so no gem install is needed.
-RubyMCP::VERSION (lib/ruby_mcp/version.rb) is the single authoritative
+require_relative (lib/aot_mcp), so no gem install is needed.
+AotMCP::VERSION (lib/aot_mcp/version.rb) is the single authoritative
 version: the archive name and the serverInfo.version reported by the
 server derive from it.
 
@@ -75,7 +75,7 @@ that accepts command/args with this archive's binary, for example:
 
   {
     "mcpServers": {
-      "ruby-mcp-native": {
+      "aot_mcp-native": {
         "command": "/path/to/bin/mcp-example-server",
         "args": []
       }
@@ -123,11 +123,11 @@ Troubleshooting
   (macOS 15 arm64 or Ubuntu 24.04 x86-64); no cross-platform or older-ABI
   claim is made. No Ruby runtime is required for bin/mcp-example-server.
 - Source run fails: use CRuby 3.4.x, 4.0.x or 4.1.x and run from the extracted
-  archive directory so require_relative resolves lib/ruby_mcp.
+  archive directory so require_relative resolves lib/aot_mcp.
 
 Project license and notices
 ---------------------------
-Original ruby-mcp code in this archive is licensed under MIT OR Apache-2.0
+Original aot_mcp code in this archive is licensed under MIT OR Apache-2.0
 (dual licensing; either license at the user's option), Copyright (c) 2026
 TTBC. See LICENSE-MIT, LICENSE-APACHE, and NOTICE. Third-party and
 embedded components are NOT dual-licensed under the project license and

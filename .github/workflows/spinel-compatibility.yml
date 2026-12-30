@@ -26,7 +26,7 @@ on:
           - master
           - stable
       source_mode:
-        description: ruby-mcp source to verify (main, latest published tag, or explicit ref)
+        description: aot_mcp source to verify (main, latest published tag, or explicit ref)
         required: true
         default: main
         type: choice
@@ -119,7 +119,7 @@ jobs:
           mkdir -p .tmp/compat-discovery
           ruby tools/spinel_compat.rb discover \
             --repo . \
-            --ruby-mcp-url "$COMPAT_REPO_URL" \
+            --aot-mcp-url "$COMPAT_REPO_URL" \
             --upstream-url "$COMPAT_UPSTREAM_URL" \
             --event-name "$EVENT_NAME" \
             --schedule "${EVENT_SCHEDULE:-17 4 * * *}" \

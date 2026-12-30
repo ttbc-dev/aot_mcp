@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Product contract test for RubyMCP::Schema::Validator (M1-F, issue
+# Product contract test for AotMCP::Schema::Validator (M1-F, issue
 # #28). Re-derives the instance-validation cases pinned by
 # docs/protocol-core.md §8 (pc-inst-types, pc-inst-bounds,
 # pc-inst-values) as authored plain-Ruby assertions against the M1-E
@@ -9,14 +9,14 @@
 # output or an external oracle.
 
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp/schema"
+require_relative "../../lib/aot_mcp/schema"
 
-Def = RubyMCP::Schema::Definition
-Val = RubyMCP::Schema::Validator
-Valid = RubyMCP::Schema::Validator::Valid
-Invalid = RubyMCP::Schema::Validator::Invalid
-InvalidDefinition = RubyMCP::Schema::Validator::InvalidDefinition
-BudgetExceeded = RubyMCP::Schema::Validator::BudgetExceeded
+Def = AotMCP::Schema::Definition
+Val = AotMCP::Schema::Validator
+Valid = AotMCP::Schema::Validator::Valid
+Invalid = AotMCP::Schema::Validator::Invalid
+InvalidDefinition = AotMCP::Schema::Validator::InvalidDefinition
+BudgetExceeded = AotMCP::Schema::Validator::BudgetExceeded
 
 def validate_instance(schema, instance)
   Val.validate(schema, instance)

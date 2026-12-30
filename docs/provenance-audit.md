@@ -3,7 +3,7 @@
 Audited 2026-12-24 against the maintainer decisions recorded in issue
 #67/#69 and the pins in [pins/toolchain.json](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/pins/toolchain.json). This
 document records the per-file audit of material in the repository and in
-distributed native binaries, separates original ruby-mcp work from
+distributed native binaries, separates original aot_mcp work from
 third-party obligations, and is checked by `tools/notice_inventory.rb`.
 
 ## Method
@@ -194,7 +194,7 @@ completeness.
 
 ## 5. Rights conclusion
 
-- Original ruby-mcp code: MIT OR Apache-2.0, Copyright (c) 2026 TTBC.
+- Original aot_mcp code: MIT OR Apache-2.0, Copyright (c) 2026 TTBC.
 - Spinel runtime/builtins: MIT, notice shipped.
 - mruby-derived files: MIT, exact notice shipped; per-file provenance
   recorded.

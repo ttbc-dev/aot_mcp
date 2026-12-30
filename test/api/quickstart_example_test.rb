@@ -4,14 +4,14 @@
 #
 # Exercises the independently authored multi-tool quickstart example's
 # tool classes through the documented v0.x public API only
-# (docs/api-reference.md): RubyMCP::Server, static registration,
+# (docs/api-reference.md): AotMCP::Server, static registration,
 # schema-validated dispatch, structured content and in-band argument
 # errors. The same source is compiled and run under pinned Spinel by the
 # native product-test gate.
 
 require "json"
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp"
+require_relative "../../lib/aot_mcp"
 require_relative "../../examples/quickstart/tools/add_tool"
 require_relative "../../examples/quickstart/tools/repeat_tool"
 
@@ -54,8 +54,8 @@ def quickstart_frame(hash)
   JSON.generate(hash) + "\n"
 end
 
-server = RubyMCP::Server.new(
-  server_info: { "name" => "ruby-mcp-quickstart", "version" => RubyMCP::VERSION },
+server = AotMCP::Server.new(
+  server_info: { "name" => "aot_mcp-quickstart", "version" => AotMCP::VERSION },
   instructions: "Independent multi-tool quickstart example"
 )
 server.register(AddTool::METADATA, AddTool.new)
@@ -96,9 +96,9 @@ replies = output.writes.map { |write| JSON.parse(write) }
 assert_equal(1, replies[0]["id"], "initialize reply id")
 assert_equal("2025-11-25", replies[0].dig("result", "protocolVersion"), "initialize protocol version")
 assert_equal(
-  { "name" => "ruby-mcp-quickstart", "version" => RubyMCP::VERSION },
+  { "name" => "aot_mcp-quickstart", "version" => AotMCP::VERSION },
   replies[0].dig("result", "serverInfo"),
-  "initialize serverInfo uses RubyMCP::VERSION"
+  "initialize serverInfo uses AotMCP::VERSION"
 )
 assert_equal(
   ["add", "repeat"],

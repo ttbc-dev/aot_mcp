@@ -39,7 +39,7 @@ require "rubygems/package"
 require "shellwords"
 require "tmpdir"
 require "zlib"
-require_relative "../../lib/ruby_mcp/version"
+require_relative "../../lib/aot_mcp/version"
 
 ROOT = File.expand_path("../..", __dir__)
 BIN_SRC = "/bin/echo".freeze
@@ -307,8 +307,8 @@ if have_fake_bin
       report("staged binary is 0755 executable", bin_mode == 0o755, format("%o", bin_mode))
       manifest = JSON.parse(File.read(File.join(staging, "manifest.json")))
       report("build manifest: schema/version/commit/pin/source-tree",
-             manifest["schema"] == "ruby-mcp-dist-manifest/1" &&
-             manifest.dig("artifact", "version") == RubyMCP::VERSION &&
+             manifest["schema"] == "aot_mcp-dist-manifest/1" &&
+             manifest.dig("artifact", "version") == AotMCP::VERSION &&
              manifest.dig("artifact", "name") == name &&
              manifest.dig("source", "git_commit").to_s.match?(/\A[0-9a-f]{40}\z/) &&
              manifest.dig("source", "source_tree_sha256") == source_tree_sha(staging) &&
@@ -529,8 +529,8 @@ end
 #    in the scratch repo makes the manifest commit unidentifiable).
 Dir.mktmpdir do |dir|
   seed_stale_artifacts(repo, tarball)
-  File.write(File.join(repo, "lib/ruby_mcp/version.rb"),
-             File.read(File.join(repo, "lib/ruby_mcp/version.rb")) + "# dirty\n")
+  File.write(File.join(repo, "lib/aot_mcp/version.rb"),
+             File.read(File.join(repo, "lib/aot_mcp/version.rb")) + "# dirty\n")
   # :no_output needs no compiled binary — the dirty-tree refusal fires
   # before any compile, so this control works without cc (FIND-004).
   fake = fake_compiler(dir, "spinel-dirty", :no_output)
@@ -610,7 +610,7 @@ def fabricate_valid_package(dir, tarball_base, fake_bin_src)
   version = name[/\Amcp-example-server-(.+)-[a-z0-9]+-[a-z0-9_]+\z/, 1]
   pkg = File.join(dir, name)
   FileUtils.mkdir_p(File.join(pkg, "bin"))
-  FileUtils.mkdir_p(File.join(pkg, "lib/ruby_mcp"))
+  FileUtils.mkdir_p(File.join(pkg, "lib/aot_mcp"))
   FileUtils.mkdir_p(File.join(pkg, "examples"))
   responses = Open3.capture3(RbConfig.ruby, "#{ROOT}/examples/stdio_server.rb",
                              stdin_data: File.binread("#{ROOT}/examples/stdio_server/session.jsonl"),
@@ -618,8 +618,8 @@ def fabricate_valid_package(dir, tarball_base, fake_bin_src)
   fake_bin = File.join(pkg, "bin/mcp-example-server")
   FileUtils.cp(fake_bin_src, fake_bin)
   FileUtils.chmod(0o755, fake_bin)
-  File.write(File.join(pkg, "lib/ruby_mcp.rb"), "# stub\n")
-  File.write(File.join(pkg, "lib/ruby_mcp/version.rb"), "module RubyMCP\n  VERSION = \"#{version}\"\nend\n")
+  File.write(File.join(pkg, "lib/aot_mcp.rb"), "# stub\n")
+  File.write(File.join(pkg, "lib/aot_mcp/version.rb"), "module AotMCP\n  VERSION = \"#{version}\"\nend\n")
   File.write(File.join(pkg, "examples/session.jsonl"),
              File.read("#{ROOT}/examples/stdio_server/session.jsonl"))
   FileUtils.cp(File.join(ROOT, "README.dist.txt"), File.join(pkg, "README.txt"))
@@ -638,11 +638,11 @@ def fabricate_valid_package(dir, tarball_base, fake_bin_src)
                         .map { |s| s["latest_patch"] }
                         .min_by { |v| v.split(".").map(&:to_i) }
   manifest = {
-    "schema" => "ruby-mcp-dist-manifest/1",
+    "schema" => "aot_mcp-dist-manifest/1",
     "kind" => "build",
     "recorded_at" => "2026-12-22T00:00:00Z",
     "artifact" => {"name" => name, "version" => version,
-                   "version_source" => "lib/ruby_mcp/version.rb RubyMCP::VERSION"},
+                   "version_source" => "lib/aot_mcp/version.rb AotMCP::VERSION"},
     "source" => {"git_commit" => head_commit, "tree_clean" => true,
                  "server_source" => "examples/stdio_server.rb",
                  "library_sources" => "lib/**/*.rb",

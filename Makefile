@@ -13,32 +13,32 @@ PYTHON ?= python3
 check:
 	$(RUBY) tools/check.rb
 
-# RubyGem packaging (issue #104): builds ruby-mcp-<version>.gem from a
+# RubyGem packaging (issue #104): builds aot_mcp-<version>.gem from a
 # clean checkout using the explicit allowlist, verifies the actual built
 # gem (metadata, dependencies, file inventory, license/notice texts and
 # public surface) and emits the bound candidate manifest. Run after
 # committing the exact candidate; the gem is a pure-Ruby artifact and is
 # independent of the native pinned-Spinel archive path.
-RUBY_MCP_VERSION := $(shell sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' lib/ruby_mcp/version.rb | head -1)
+AOT_MCP_VERSION := $(shell sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' lib/aot_mcp/version.rb | head -1)
 GEM_OUT ?= build/gems
-GEM_FILE := $(GEM_OUT)/ruby-mcp-$(RUBY_MCP_VERSION).gem
-GEM_MANIFEST := $(GEM_OUT)/ruby-mcp-$(RUBY_MCP_VERSION).manifest.json
+GEM_FILE := $(GEM_OUT)/aot_mcp-$(AOT_MCP_VERSION).gem
+GEM_MANIFEST := $(GEM_OUT)/aot_mcp-$(AOT_MCP_VERSION).manifest.json
 
 # Local/non-release builds may run on post-tag commits that still carry the
 # same version; the release staging/publish gate still requires the exact tag.
 gem:
 	$(RUBY) tools/gem_package.rb build --repo . --out "$(GEM_OUT)" \
-		--version "$(RUBY_MCP_VERSION)" --tag "v$(RUBY_MCP_VERSION)" \
+		--version "$(AOT_MCP_VERSION)" --tag "v$(AOT_MCP_VERSION)" \
 		--allow-existing-tag-mismatch
 
 gem-verify: gem
 	$(RUBY) tools/gem_package.rb verify "$(GEM_FILE)" --repo . \
-		--version "$(RUBY_MCP_VERSION)" --manifest "$(GEM_MANIFEST)"
+		--version "$(AOT_MCP_VERSION)" --manifest "$(GEM_MANIFEST)"
 
 SDK_LIB ?=
 gem-install-test: gem
 	$(RUBY) tools/gem_install_test.rb --gem "$(GEM_FILE)" --repo . \
-		--version "$(RUBY_MCP_VERSION)" \
+		--version "$(AOT_MCP_VERSION)" \
 		$(if $(SDK_LIB),--sdk-lib "$(SDK_LIB)",--allow-incomplete) \
 		--out "$(GEM_OUT)/install-report.json"
 
@@ -448,11 +448,16 @@ dist-measure: dist
 # per-target evidence aggregates and native product-test reports for the
 # required CI candidates (macOS 15 arm64 + Linux x86-64), with all
 # required checks bound to one candidate per target and the same source
-# tree/commit/pins. M3_READINESS_DIR overrides the evidence directory.
-M3_READINESS_DIR ?= docs/results/2026-12-23-m3-readiness
+# tree/commit/pins. The recorded 2026-12-23 M3 evidence is immutable and
+# predates the aot_mcp schema/version rename, so the current-schema gate
+# requires an explicit current-schema candidate directory/inventory
+# (M3_READINESS_DIR, optionally M3_INVENTORY) rather than mixing eras.
+M3_READINESS_DIR ?=
+M3_INVENTORY ?= $(if $(M3_READINESS_DIR),$(M3_READINESS_DIR)/evidence-inventory.json,docs/results/2026-12-30-aot-mcp-rename/evidence-inventory.json)
 m3-readiness:
+	@test -n "$(M3_READINESS_DIR)" || { echo "m3-readiness: FAIL - set M3_READINESS_DIR to a current-schema candidate evidence directory (historical 2026-12-23 evidence uses pre-rename schemas and is not mixed with the current inventory)" >&2; exit 2; }
 	ruby tools/m3_readiness_gate.rb \
-		--inventory "$(M3_READINESS_DIR)/evidence-inventory.json" \
+		--inventory "$(M3_INVENTORY)" \
 		--target "darwin-arm64=$(M3_READINESS_DIR)/macos15/evidence-aggregate.json,$(M3_READINESS_DIR)/macos15/native-test-report.json" \
 		--target "linux-x86_64=$(M3_READINESS_DIR)/linux/evidence-aggregate.json,$(M3_READINESS_DIR)/linux/native-test-report.json" \
 		--out "$(M3_READINESS_DIR)/m3-readiness-report.json" --require

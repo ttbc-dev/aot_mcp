@@ -1,9 +1,9 @@
-# ruby-mcp
+# aot_mcp
 
-An independent MCP library for Ruby, designed with simplicity, explicit
-behavior, and native compilation compatibility in mind. One Ruby source
-runs on stock CRuby and compiles to a standalone native binary with the
-pinned [Spinel](https://github.com/matz/spinel) toolchain — zero runtime
+An independent, AOT-first MCP library for Ruby, designed with simplicity,
+explicit behavior, and native compilation compatibility in mind. One Ruby
+source runs on stock CRuby and compiles to a standalone native binary with
+the pinned [Spinel](https://github.com/matz/spinel) toolchain — zero runtime
 dependencies, a small single binary, and a statically auditable design.
 
 **Release status:** `v0.1.0` is published (2026-12-29) on GitHub at tag
@@ -11,9 +11,13 @@ dependencies, a small single binary, and a statically auditable design.
 `1c701a81bbf7562d5c2d7a12ce4dab8df81179b0`) with verified native macOS
 arm64 and Linux x86-64 example archives plus release manifest,
 `SHA256SUMS`, license/NOTICE texts and release notes:
-https://github.com/ttbc-dev/ruby-mcp/releases/tag/v0.1.0. The repository
-version constant `RubyMCP::VERSION` was `0.1.0` for that published
-release; the `v0.1.1` preparation sets it to `0.1.1` (pending
+https://github.com/ttbc-dev/ruby-mcp/releases/tag/v0.1.0 (canonical
+destination after the operator-owned authorized rename is
+`https://github.com/ttbc-dev/aot_mcp`; the live repository remains
+`ttbc-dev/ruby-mcp` until then and old URLs redirect after rename; the
+v0.1.0 tag, assets and archives are unchanged). The v0.1.0 source used the pre-rename
+constant `RubyMCP::VERSION` = `0.1.0`; its historical release notes remain
+unchanged. Current main uses `AotMCP::VERSION` = `0.1.1` (pending
 publication). Each release's example archive names and
 `serverInfo.version` follow that single constant. The release was
 built once, verified on both required native targets and published from
@@ -25,16 +29,35 @@ with the documented [`SECURITY.md`](https://github.com/ttbc-dev/ruby-mcp/blob/ma
 [docs/results/2026-12-29-m4-g-release-publication.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/results/2026-12-29-m4-g-release-publication.md).
 
 **Next release (v0.1.1, packaging preparation):** a pure-Ruby RubyGem
-named `ruby-mcp` (loaded with `require "ruby_mcp"`) is being prepared for
+named `aot_mcp` (loaded with `require "aot_mcp"`) is being prepared for
 stock CRuby alongside the retained source-checkout and pinned-Spinel
 native example archive paths. RubyGems.org publication has **not** been
 performed and requires explicit maintainer approval; do not treat
-`gem install ruby-mcp` as available until the authorized publication and
+`gem install aot_mcp` as available until the authorized publication and
 public verification succeed. The frozen `v0.1.0` source, tag and release
 assets are unchanged. See
 [docs/installation.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/installation.md),
 [docs/release-notes/v0.1.1.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/release-notes/v0.1.1.md) and the
-[v0.1.1 RubyGems approval package draft](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/results/2026-12-30-v0.1.1-rubygems-approval-package.md).
+[historical pre-rename v0.1.1 RubyGems approval package draft](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/results/2026-12-30-v0.1.1-rubygems-approval-package.md) (superseded for identity/approval purposes by #124; the final approval package must be regenerated/re-bound for `aot_mcp` under #104).
+
+**Project rename (issue #124):** this source tree and the planned canonical
+identity are renamed from `ruby-mcp` / `ruby_mcp` / `RubyMCP` to
+`aot_mcp` / `aot_mcp` / `AotMCP` before the first RubyGems release. The
+live GitHub repository rename to `ttbc-dev/aot_mcp` is operator-owned and
+pending explicit maintainer authorization; until it executes, the live
+repository/clone URL remains `https://github.com/ttbc-dev/ruby-mcp.git`,
+and the canonical URL after the rename is
+`https://github.com/ttbc-dev/aot_mcp.git` (old URLs should redirect, but
+OIDC/webhooks/external consumers must not rely on redirects). The
+unrelated published `ruby_mcp` gem already owns `require "ruby_mcp"` and
+the `RubyMCP` constant, so no compatibility alias, old require shim or
+old package files are shipped. The `v0.1.0` release predates the rename
+and was source/native-only (never published to RubyGems); update
+consumers to `require "aot_mcp"`, `AotMCP::...` and `gem "aot_mcp"`.
+MCP wire identifiers, protocol version `2025-11-25`, schema validation
+behavior and error codes are unchanged; see
+[docs/release-notes/v0.1.1.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/release-notes/v0.1.1.md#breaking-changes-and-migration)
+and [docs/decisions/0008-rename-to-aot-mcp.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/decisions/0008-rename-to-aot-mcp.md).
 
 This is an independent implementation. It is not the official MCP Ruby
 SDK, not a fork of it, and not affiliated with or endorsed by the MCP
@@ -48,10 +71,10 @@ project.
 | Tool model | Static registration at startup; bounded JSON Schema 2020-12 subset for `inputSchema` / `outputSchema`; text content blocks; single-page `tools/list`; structured content and `isError` result channels. |
 | Ruby runtime | CRuby **3.4.x**, **4.0.x** and **4.1.x** (tested patches: 3.4.13, 4.0.10 and 4.1.0). Zero runtime dependencies beyond the Ruby standard library `json`. |
 | Native runtime | Pinned Spinel commit `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`): macOS 15 arm64 (`minos 15.0`) and Ubuntu 24.04 x86-64 (`glibc 2.38`, system-library allowlist only). Published release archives are built and verified on the matching target runners; a local build on a newer host inherits that host SDK's higher deployment floor (for example `minos 26.0` on macOS 26) and is not the published release artifact. No other OS, ABI, architecture or Ruby series is claimed. |
-| Public API | `RubyMCP::Server` and the documented building blocks in [docs/api-reference.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/api-reference.md). Everything outside that reference is internal and may change without notice. |
+| Public API | `AotMCP::Server` and the documented building blocks in [docs/api-reference.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/api-reference.md). Everything outside that reference is internal and may change without notice. |
 | Example consumer | `examples/stdio_server.rb` — a fixed three-tool example (`echo`, `status`, `word_count`), not a generic or dynamically discovering server. `examples/quickstart_server.rb` is an independent two-tool example. |
-| Distribution | `v0.1.0`: source checkout and GitHub release native example archives `mcp-example-server-<version>-<os>-<arch>.tar.gz` (no gem published for `v0.1.0`). `v0.1.1` candidate (pending maintainer approval and publication): adds the pure-Ruby RubyGem `ruby-mcp` (CRuby, `require "ruby_mcp"`, no runtime gem dependencies) and retains the native example archives and source layout. |
-| License | Original ruby-mcp code: **MIT OR Apache-2.0** (dual; either license at the user's option), Copyright (c) 2026 TTBC. Third-party/embedded components keep their own terms and notices; see [NOTICE](https://github.com/ttbc-dev/ruby-mcp/blob/main/NOTICE), [THIRD_PARTY.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/THIRD_PARTY.md), [docs/licensing.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/licensing.md) and [docs/provenance-audit.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/provenance-audit.md). |
+| Distribution | `v0.1.0`: source checkout and GitHub release native example archives `mcp-example-server-<version>-<os>-<arch>.tar.gz` (no gem published for `v0.1.0`). `v0.1.1` candidate (pending maintainer approval and publication): adds the pure-Ruby RubyGem `aot_mcp` (CRuby, `require "aot_mcp"`, no runtime gem dependencies) and retains the native example archives and source layout. |
+| License | Original aot_mcp code: **MIT OR Apache-2.0** (dual; either license at the user's option), Copyright (c) 2026 TTBC. Third-party/embedded components keep their own terms and notices; see [NOTICE](https://github.com/ttbc-dev/ruby-mcp/blob/main/NOTICE), [THIRD_PARTY.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/THIRD_PARTY.md), [docs/licensing.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/licensing.md) and [docs/provenance-audit.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/provenance-audit.md). |
 
 The immutable `v0.1.0` release notes record that published release's
 support scope (CRuby 3.4.x/4.0.x). CRuby 4.1.x is verified on current
@@ -64,8 +87,11 @@ Requirements: CRuby 3.4.13, 4.0.10 or 4.1.0 (or a compatible 3.4.x/4.0.x/4.1.x p
 No gems, service accounts or private access are needed.
 
 ```sh
-git clone https://github.com/ttbc-dev/ruby-mcp.git
-cd ruby-mcp
+# Live repository until the coordinated operator rename executes; after
+# the rename the old URL redirects and the canonical URL is
+# https://github.com/ttbc-dev/aot_mcp.git
+git clone https://github.com/ttbc-dev/ruby-mcp.git aot_mcp
+cd aot_mcp
 ruby examples/stdio_server.rb < examples/stdio_server/session.jsonl
 ```
 
@@ -79,24 +105,25 @@ clean EOF or `1` on a fatal I/O failure. The authored session file covers
 
 The `v0.1.1` release candidate packages the library as a pure-Ruby gem for
 stock CRuby with zero runtime gem dependencies (Ruby standard library
-`json` only). The package name is **`ruby-mcp`** and the top-level require
-name is **`ruby_mcp`** — they are intentionally distinct (gem names use a
-hyphen, Ruby library files use an underscore). The gem is not the
-official Model Context Protocol Ruby SDK.
+`json` only). The RubyGems package name is **`aot_mcp`** and the top-level
+require name is **`aot_mcp`** (`require "aot_mcp"` from
+`lib/aot_mcp.rb`). The gem is not the official Model Context Protocol Ruby
+SDK, and it does not provide the unrelated `ruby_mcp` require path or
+`RubyMCP` namespace.
 
 After an authorized `v0.1.1` publication and public verification, install
 and use it as:
 
 ```sh
-gem install ruby-mcp --version 0.1.1
-ruby -e 'require "ruby_mcp"; puts RubyMCP::VERSION'
+gem install aot_mcp --version 0.1.1
+ruby -e 'require "aot_mcp"; puts AotMCP::VERSION'
 ```
 
 A minimal stdio server consumer uses the documented public API with the
 installed gem (no source-tree load path):
 
 ```ruby
-require "ruby_mcp"
+require "aot_mcp"
 
 class EchoTool
   METADATA = {
@@ -115,8 +142,8 @@ class EchoTool
   end
 end
 
-server = RubyMCP::Server.new(
-  server_info: { "name" => "my-server", "version" => RubyMCP::VERSION }
+server = AotMCP::Server.new(
+  server_info: { "name" => "my-server", "version" => AotMCP::VERSION }
 )
 server.register(EchoTool::METADATA, EchoTool.new)
 server.seal
@@ -127,7 +154,7 @@ Before publication, verify the gem path from a clean checkout by building
 the exact candidate and running the isolated install/wire checks:
 
 ```sh
-make gem                  # builds build/gems/ruby-mcp-<version>.gem + manifest from a clean tree
+make gem                  # builds build/gems/aot_mcp-<version>.gem + manifest from a clean tree
 make gem-verify           # verifies metadata, allowlist, content and notices
 make gem-install-test     # isolated GEM_HOME install, wire contract, uninstall/reinstall, Bundler
 ```
@@ -150,12 +177,12 @@ paths, source/native equivalence and verification commands.
 two plain Ruby consumer classes using only the documented public API:
 
 ```ruby
-require_relative "../lib/ruby_mcp"
+require_relative "../lib/aot_mcp"
 require_relative "quickstart/tools/add_tool"
 require_relative "quickstart/tools/repeat_tool"
 
-server = RubyMCP::Server.new(
-  server_info: { "name" => "ruby-mcp-quickstart", "version" => RubyMCP::VERSION },
+server = AotMCP::Server.new(
+  server_info: { "name" => "aot_mcp-quickstart", "version" => AotMCP::VERSION },
   instructions: "Independent multi-tool quickstart example"
 )
 server.register(AddTool::METADATA, AddTool.new)
@@ -183,7 +210,7 @@ With `lib/` on the load path (for example `ruby -I lib my_server.rb`, or
 use `require_relative` as in the examples above):
 
 ```ruby
-require "ruby_mcp"
+require "aot_mcp"
 
 class EchoTool
   METADATA = {
@@ -202,22 +229,22 @@ class EchoTool
   end
 end
 
-server = RubyMCP::Server.new(
-  server_info: { "name" => "my-server", "version" => RubyMCP::VERSION }
+server = AotMCP::Server.new(
+  server_info: { "name" => "my-server", "version" => AotMCP::VERSION }
 )
 server.register(EchoTool::METADATA, EchoTool.new)
 server.seal
 exit(server.serve_stdio)
 ```
 
-- Declaration/registration errors raise typed `RubyMCP::ToolRegistry::*Error`
+- Declaration/registration errors raise typed `AotMCP::ToolRegistry::*Error`
   exceptions before state changes.
 - Schema-invalid call arguments return an in-band `isError: true` result
   and never invoke the handler.
 - A handler raising `StandardError` returns the fixed in-band text
   `Tool execution failed`; exception details never reach the wire.
 - A handler returns either a `CallToolResult`-shaped Hash or a
-  `RubyMCP::Protocol::Payload::CallToolResult`; malformed results are
+  `AotMCP::Protocol::Payload::CallToolResult`; malformed results are
   rejected with sanitized `-32603`, never serialized.
 - Handler arguments are a deeply frozen module-owned copy. Handlers must
   not write to stdout; use stderr for diagnostics.
@@ -227,18 +254,18 @@ building blocks) is [docs/api-reference.md](https://github.com/ttbc-dev/ruby-mcp
 
 ## stdio client setup
 
-ruby-mcp speaks MCP 2025-11-25 over a child process's stdin/stdout.
+aot_mcp speaks MCP 2025-11-25 over a child process's stdin/stdout.
 Configure any MCP client that accepts a `command`/`args` stdio server
 entry with the source checkout or the extracted native example binary:
 
 ```json
 {
   "mcpServers": {
-    "ruby-mcp-source": {
+    "aot_mcp-source": {
       "command": "ruby",
-      "args": ["/path/to/ruby-mcp/examples/stdio_server.rb"]
+      "args": ["/path/to/aot_mcp/examples/stdio_server.rb"]
     },
-    "ruby-mcp-native": {
+    "aot_mcp-native": {
       "command": "/path/to/mcp-example-server",
       "args": []
     }
@@ -485,7 +512,7 @@ and behavior references: [docs/api-reference.md](https://github.com/ttbc-dev/rub
 
 ## License and attribution
 
-Original ruby-mcp code is licensed under **MIT OR Apache-2.0** (dual
+Original aot_mcp code is licensed under **MIT OR Apache-2.0** (dual
 licensing; either license at the user's option), copyright holder
 **TTBC**. See [LICENSE-MIT](https://github.com/ttbc-dev/ruby-mcp/blob/main/LICENSE-MIT), [LICENSE-APACHE](https://github.com/ttbc-dev/ruby-mcp/blob/main/LICENSE-APACHE)
 and [NOTICE](https://github.com/ttbc-dev/ruby-mcp/blob/main/NOTICE). Third-party and embedded components (Spinel,

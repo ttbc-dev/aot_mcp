@@ -148,7 +148,7 @@ module CleanRuntime
     expected = [
       ["initialize result", ->(m) { m["id"] == 1 && m["result"].is_a?(Hash) &&
         m["result"]["protocolVersion"] == "2025-11-25" &&
-        m["result"].dig("serverInfo", "name") == "ruby-mcp-example" }],
+        m["result"].dig("serverInfo", "name") == "aot_mcp-example" }],
       ["tools/list result", ->(m) { m["id"] == 2 && m["result"].is_a?(Hash) &&
         m["result"]["tools"].is_a?(Array) &&
         m["result"]["tools"].map { |t| t["name"] } == %w[echo status word_count] }],
@@ -158,7 +158,7 @@ module CleanRuntime
         m["result"]["content"] == [{ "type" => "text", "text" => "echo:after-error" }] }],
       ["unknown method -32601", ->(m) { m["id"] == 5 && m["error"].is_a?(Hash) && m["error"]["code"] == -32_601 && !m.key?("result") }],
       ["status after errors", ->(m) { m["id"] == 6 && m["result"].is_a?(Hash) &&
-        m["result"]["structuredContent"] == { "status" => "ok", "server" => "ruby-mcp-example" } }]
+        m["result"]["structuredContent"] == { "status" => "ok", "server" => "aot_mcp-example" } }]
     ]
     if frames.size != expected.size
       errors << "expected #{expected.size} response frames, got #{frames.size}"

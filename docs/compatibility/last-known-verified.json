@@ -1,5 +1,5 @@
 {
-  "schema": "ruby-mcp-spinel-compatibility-ledger/1",
+  "schema": "aot_mcp-spinel-compatibility-ledger/1",
   "updated_at": null,
   "policy": {
     "master_max_age_days": 2,

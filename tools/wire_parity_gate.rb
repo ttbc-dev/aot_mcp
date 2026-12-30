@@ -11,7 +11,7 @@
 # parity verdict, and exercises both independent real MCP clients
 # (pinned ruby-sdk and pinned MCP Inspector 2.13.0 CLI). Every result is
 # bound to the candidate artifact identity and written as a
-# ruby-mcp-gate-report/1 gate report for tools/dist_evidence.rb.
+# aot_mcp-gate-report/1 gate report for tools/dist_evidence.rb.
 #
 # Composable dist_verify hook (normal mode):
 #   ruby tools/wire_parity_gate.rb --from-env [--require]
@@ -322,7 +322,7 @@ def run_gate(opts)
   end
 
   details = {
-    "schema" => "ruby-mcp-wire-parity-details/1",
+    "schema" => "aot_mcp-wire-parity-details/1",
     "recorded_at" => Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
     "candidate" => {
       "tarball_sha256" => tarball_sha,
@@ -727,7 +727,7 @@ def run_gate(opts)
 
   # --- Report + overall status ---------------------------------------
   report = {
-    "schema" => "ruby-mcp-gate-report/1",
+    "schema" => "aot_mcp-gate-report/1",
     "kind" => "gate",
     "gate" => "wire-parity-interop",
     "recorded_at" => Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ"),

@@ -146,19 +146,19 @@ THIRD_PARTY_MARKERS = [
 ].freeze
 
 EXPECTED_NOTICE_SHA256 = {
-  "NOTICE" => "886274febc96ff218025dfdd3167d9d4b40275f9884a7c2443d9a162bec3138e",
-  "THIRD_PARTY.md" => "d056a37d39de85be83693a1ddeb9fb9ec0bf1e94eee9367da89de6e4ca6b59b1",
-  "README.md" => "2ba0e69afa0e7e91f46b3eca7cf6de70a2a3d32a63c210cff93511e5af78d484",
-  "README.dist.txt" => "51383cd47b6fd6dca9037120cedc96d030309869433b4f6eb6b58eaef464abff",
-  "CONTRIBUTING.md" => "1bfb2d24c453344abeb8d8dc15d307fb56dafc5506a9e719f347d15ee52920da",
-  "AGENTS.md" => "b54f634769a0978d6dd11529ba79fb3e60d6fce54bcaa8c39cbe5cbdb154a2c2",
-  "docs/licensing.md" => "f3d9cdc40442aa79d246be79d4efeacbaf38418cebf16917b9c71b32f0fd3ac6",
-  "docs/provenance-audit.md" => "8c127bc08302554efbf541a7e5dda0556b110c4e31024930d5a4d28614f12298",
-  "docs/embedded-component-inventory.md" => "6d02387bbd3424b0fd23f32e2f64d0d64dc6abe1aaea5bb08de2dcf3b411c18a",
+  "NOTICE" => "023de0665e4f4753ca4d2c9f7ffc44e1f559d6ffd0bcc01356aac446c8d947dd",
+  "THIRD_PARTY.md" => "951905df5508d99707fbbf05fc471341144baf729ce597c3788dbd6630656433",
+  "README.md" => "f3ae3a074a6a9e7891358afb94ba419611f2c26ca076fea39e40a9fadcc3a8c7",
+  "README.dist.txt" => "dfc345e5b4695f21d830b207defbef5eab1f433c65277faf8404b0a205a4dc5c",
+  "CONTRIBUTING.md" => "3cb5b36cf16d10ae7310d9032a745faab04003f3bb4f2bd3015e8a8e513a3bcb",
+  "AGENTS.md" => "c1177145ae62b741fa62625e6bd6c15bf41317ba6b89e9ba0d237d0845e29411",
+  "docs/licensing.md" => "b53062c940aacaa856ff7fb6d002798306003ce73f3108b8b3b27e8789aae9fb",
+  "docs/provenance-audit.md" => "01843aad23fbd7f6f0d08edba8ab58b9483bb3fbcaa5e23117a0939281bb431d",
+  "docs/embedded-component-inventory.md" => "343fccdd1b1167f1192ff0fd30fc462f834e78d619b3fb002265da9db85bf12b",
   "docs/decisions/0007-project-license-and-redistribution.md" => "8fe7ae3f62fe966190fbcdff3d9b0e93e1a5c597f603d2cf630f8a350d90a206",
-  "docs/m4-release-contract.md" => "224be6dde9f11fd744759f7c8287f25ce18fb3a2448542d8da601a71c28b636f",
-  "docs/roadmap.md" => "557953496c469879063463e00bff2d1cab769ff247c4a6b366d61b83a033f4fb",
-  "README.txt" => "51383cd47b6fd6dca9037120cedc96d030309869433b4f6eb6b58eaef464abff"
+  "docs/m4-release-contract.md" => "5026aa16656ee8195d6081fde96f839a2e23484d7d9f3d6311f4e0dd71ef130d",
+  "docs/roadmap.md" => "e890ced8e2d3f2960d991a8e63eedf5e58935f68f2899d58d73d64937f61d570",
+  "README.txt" => "dfc345e5b4695f21d830b207defbef5eab1f433c65277faf8404b0a205a4dc5c"
 }.freeze
 
 ROADMAP_MARKERS = [

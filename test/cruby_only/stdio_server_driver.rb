@@ -12,7 +12,7 @@ require "json"
 require "open3"
 require "optparse"
 require "rbconfig"
-require_relative "../../lib/ruby_mcp/version"
+require_relative "../../lib/aot_mcp/version"
 
 REPLY_TIMEOUT = 10.0
 WRITE_TIMEOUT = 10.0
@@ -250,9 +250,9 @@ CASES = {
     c.check(init.is_a?(Hash) && init["result"]["capabilities"] == { "tools" => {} },
             "initialize capabilities exactly tools")
     c.check(init.is_a?(Hash) &&
-            init["result"]["serverInfo"] == { "name" => "ruby-mcp-example", "version" => RubyMCP::VERSION },
+            init["result"]["serverInfo"] == { "name" => "aot_mcp-example", "version" => AotMCP::VERSION },
             "initialize serverInfo")
-    c.check(init.is_a?(Hash) && init["result"]["instructions"] == "Provisional ruby-mcp example server",
+    c.check(init.is_a?(Hash) && init["result"]["instructions"] == "Provisional aot_mcp example server",
             "initialize instructions")
     quiet_ok?(s, c, "no extra output after initialize")
 
@@ -284,7 +284,7 @@ CASES = {
     request(s, 5, "tools/call", { "name" => "status" })
     status = s.read_json_line
     c.check(result_reply?(status, 5) &&
-            status["result"]["structuredContent"] == { "status" => "ok", "server" => "ruby-mcp-example" },
+            status["result"]["structuredContent"] == { "status" => "ok", "server" => "aot_mcp-example" },
             "status structured content")
     quiet_ok?(s, c, "no extra output after status call")
 

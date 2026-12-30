@@ -120,7 +120,7 @@ module NativeTest
   def self.write_report(path, root, result, compiler_version, entries_count)
     FileUtils.mkdir_p(File.dirname(path))
     doc = {
-      "schema" => "ruby-mcp-native-test-report/1",
+      "schema" => "aot_mcp-native-test-report/1",
       "kind" => "gate",
       "recorded_at" => Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
       "status" => result[:verdict],
@@ -421,7 +421,7 @@ module NativeTest
                    compile_deadline: 5, run_deadline: 5, require: true, report: report_path)
       doc = File.file?(report_path) ? (JSON.parse(File.read(report_path)) rescue nil) : nil
       report.call(r[:verdict] == "PASS" && doc.is_a?(Hash) &&
-                  doc["schema"] == "ruby-mcp-native-test-report/1" &&
+                  doc["schema"] == "aot_mcp-native-test-report/1" &&
                   doc["status"] == "PASS" &&
                   doc["cases"].is_a?(Hash) && doc["cases"].values.all?("PASS") &&
                   doc["entries_discovered"] == doc["cases"].size &&

@@ -7,13 +7,13 @@
 # pinned native runtime.
 
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp"
+require_relative "../../lib/aot_mcp"
 require_relative "../support/consumer_tools/echo_tool"
 require_relative "../support/consumer_tools/sum_tool"
 require_relative "../support/consumer_tools/shout_tool"
 
-Registry = RubyMCP::ToolRegistry
-Payload = RubyMCP::Protocol::Payload
+Registry = AotMCP::ToolRegistry
+Payload = AotMCP::Protocol::Payload
 
 registry = Registry.new
 echo = EchoTool.new
@@ -57,11 +57,11 @@ assert_equal("shout:YO!", shout_result["content"][0]["text"], "shout consumer ha
 # Consumer handlers are plain classes (not Boundary::Handler subclasses
 # and not reflection-driven dispatch): the registry accepts them through
 # the single call(arguments) contract only.
-assert_equal(false, EchoTool.new.is_a?(RubyMCP::Protocol::Boundary::Handler),
+assert_equal(false, EchoTool.new.is_a?(AotMCP::Protocol::Boundary::Handler),
              "echo handler is a plain consumer class")
-assert_equal(false, SumTool.new.is_a?(RubyMCP::Protocol::Boundary::Handler),
+assert_equal(false, SumTool.new.is_a?(AotMCP::Protocol::Boundary::Handler),
              "sum handler is a plain consumer class")
-assert_equal(false, ShoutTool.new.is_a?(RubyMCP::Protocol::Boundary::Handler),
+assert_equal(false, ShoutTool.new.is_a?(AotMCP::Protocol::Boundary::Handler),
              "shout handler is a plain consumer class")
 
 # The sealed list result still contains only M1 metadata, never handlers.

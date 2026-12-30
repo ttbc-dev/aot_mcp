@@ -41,7 +41,7 @@ mkdir -p "$staging/bin" "$staging/examples"
 cp "build/bin/mcp-slice-server" "$staging/bin/mcp-slice-server"
 cp experiments/vertical-slice/clean_session.jsonl "$staging/examples/session.jsonl"
 cat > "$staging/README.txt" <<'EOF'
-mcp-slice-server — Spinel-compiled ruby-mcp M0-E vertical slice
+mcp-slice-server — Spinel-compiled aot_mcp M0-E vertical slice
 
 A minimal MCP 2025-11-25 server over LF-framed stdio: initialize,
 notifications/initialized, tools/list, tools/call (one echo tool).

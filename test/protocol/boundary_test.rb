@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Product contract test for RubyMCP::Protocol::Boundary (M1-H, issue
+# Product contract test for AotMCP::Protocol::Boundary (M1-H, issue
 # #30). Re-derives the end-to-end in-memory matrix the frozen contract
 # pinned — docs/protocol-core.md §§1–7, §9 D-1..D-13, §10 — as authored
 # frames and literal expectations against the composed product modules
@@ -15,16 +15,16 @@
 
 require "json"
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp/protocol/json_codec"
-require_relative "../../lib/ruby_mcp/protocol/envelope"
-require_relative "../../lib/ruby_mcp/protocol/payload"
-require_relative "../../lib/ruby_mcp/schema/definition"
-require_relative "../../lib/ruby_mcp/schema/validator"
-require_relative "../../lib/ruby_mcp/protocol/boundary"
+require_relative "../../lib/aot_mcp/protocol/json_codec"
+require_relative "../../lib/aot_mcp/protocol/envelope"
+require_relative "../../lib/aot_mcp/protocol/payload"
+require_relative "../../lib/aot_mcp/schema/definition"
+require_relative "../../lib/aot_mcp/schema/validator"
+require_relative "../../lib/aot_mcp/protocol/boundary"
 
-B = RubyMCP::Protocol::Boundary
-P = RubyMCP::Protocol::Payload
-Envelope = RubyMCP::Protocol::Envelope
+B = AotMCP::Protocol::Boundary
+P = AotMCP::Protocol::Payload
+Envelope = AotMCP::Protocol::Envelope
 
 # --- Test-only consumer fixture ----------------------------------------
 #
@@ -178,7 +178,7 @@ def surface_with(handler, tools: [ECHO_TOOL, STATUS_TOOL, LOOKUP_TOOL], instruct
 end
 
 def frame_text(value)
-  RubyMCP::Protocol::JSONCodec.encode(value)
+  AotMCP::Protocol::JSONCodec.encode(value)
 end
 
 def request(id, method, params = :absent)
@@ -196,7 +196,7 @@ end
 def reply_json(outcome)
   raise "expected Reply, got #{outcome.class}" unless outcome.is_a?(B::Reply)
 
-  RubyMCP::Protocol::JSONCodec.decode(outcome.json)
+  AotMCP::Protocol::JSONCodec.decode(outcome.json)
 end
 
 def assert_error(outcome, code, id, label)
@@ -314,7 +314,7 @@ assert_error(out, -32_602, 9, "tools/list non-string cursor")
 
 ["req-0", 0, -3, "", "日本語-ok", 9_007_199_254_740_993].each do |id|
   out = B.handle_text(frame_text(request(id, "ping")), surface)
-  decoded = RubyMCP::Protocol::JSONCodec.decode(out.json)
+  decoded = AotMCP::Protocol::JSONCodec.decode(out.json)
   assert_equal(id, decoded["id"], "pc-id-echo: id #{id.inspect} echoed")
 end
 
@@ -1402,7 +1402,7 @@ assert_error(bogus, -32_603, nil, "#51: non-Envelope classified value fails clos
 # id member and without raising.
 class ClassifiedSpoof
   def class
-    RubyMCP::Protocol::Envelope::Invalid
+    AotMCP::Protocol::Envelope::Invalid
   end
 
   def is_a?(_klass)

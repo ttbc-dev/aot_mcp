@@ -16,7 +16,7 @@ require "json"
 require "open3"
 require "rbconfig"
 require "tmpdir"
-require_relative "../../lib/ruby_mcp/version"
+require_relative "../../lib/aot_mcp/version"
 
 ROOT = File.expand_path("../..", __dir__)
 LIB = File.join(ROOT, "lib")
@@ -68,7 +68,7 @@ end
 # --- ordinary CRuby consumption from outside the checkout --------------
 
 consumer_source = <<~'RUBY'
-  require "ruby_mcp"
+  require "aot_mcp"
 
   class ConsumptionGreetTool
     METADATA = {
@@ -105,8 +105,8 @@ consumer_source = <<~'RUBY'
     end
   end
 
-  server = RubyMCP::Server.new(
-    server_info: { "name" => "consumption-smoke", "version" => RubyMCP::VERSION }
+  server = AotMCP::Server.new(
+    server_info: { "name" => "consumption-smoke", "version" => AotMCP::VERSION }
   )
   server.register(ConsumptionGreetTool::METADATA, ConsumptionGreetTool.new)
   server.register(ConsumptionFailTool::METADATA, ConsumptionFailTool.new)
@@ -135,7 +135,7 @@ session_lines = [
   }
 ].map { |frame| JSON.generate(frame) }.join("\n") + "\n"
 
-Dir.mktmpdir("ruby-mcp-consumer") do |dir|
+Dir.mktmpdir("aot_mcp-consumer") do |dir|
   consumer = File.join(dir, "consumer.rb")
   File.write(consumer, consumer_source)
   env = {
@@ -167,7 +167,7 @@ Dir.mktmpdir("ruby-mcp-consumer") do |dir|
           replies[0]["result"].is_a?(Hash) &&
           replies[0]["result"]["protocolVersion"] == "2025-11-25" &&
           replies[0]["result"]["serverInfo"] == { "name" => "consumption-smoke",
-                                                 "version" => RubyMCP::VERSION })
+                                                 "version" => AotMCP::VERSION })
   check("tools/list returns both consumer tools",
         replies[1].is_a?(Hash) && replies[1]["result"].is_a?(Hash) &&
           replies[1]["result"]["tools"].map { |tool| tool["name"] } == ["greet", "fail"])

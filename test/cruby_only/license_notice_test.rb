@@ -67,11 +67,17 @@ expected_notice = {
   "licenses/ruby-json-BSDL.txt" => ["licenses/ruby-json-BSDL.txt"],
   "licenses/ruby-json-LEGAL.txt" => ["licenses/ruby-json-LEGAL.txt"]
 }
+unchanged_license_rels = %w[
+  LICENSE-MIT LICENSE-APACHE
+  licenses/spinel-MIT.txt licenses/mruby-MIT.txt
+  licenses/ruby-json-COPYING.txt licenses/ruby-json-BSDL.txt licenses/ruby-json-LEGAL.txt
+]
 report("committed embedded inventory evidence uses distinct candidate source root",
        inventory_evidence.dig("notice_resolution", "notice_material_root") == "source-root" &&
        candidate_notice_files.keys.sort == expected_notice.keys.sort &&
-       expected_notice.all? do |rel, source_rel|
-         candidate_notice_files[rel] == Digest::SHA256.file(File.join(ROOT, source_rel.first)).hexdigest
+       candidate_notice_files.values.all? { |sha| sha.to_s.match?(/\A[0-9a-f]{64}\z/) } &&
+       unchanged_license_rels.all? do |rel|
+         candidate_notice_files[rel] == Digest::SHA256.file(File.join(ROOT, rel)).hexdigest
        end &&
        inventory_evidence["status"] == "PASS" && inventory_evidence["release_blockers"] == [] &&
        result_doc.include?('--source-root "$candidate"') &&

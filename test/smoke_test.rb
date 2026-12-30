@@ -7,13 +7,13 @@
 # (`make native-smoke`).
 
 require "json"
-require_relative "../lib/ruby_mcp"
+require_relative "../lib/aot_mcp"
 
 def assert(condition, label)
   raise "assertion failed: #{label}" unless condition
 end
 
-assert(RubyMCP::VERSION == "0.1.1", "version constant")
+assert(AotMCP::VERSION == "0.1.1", "version constant")
 
 frame = { "jsonrpc" => "2.0", "id" => 1, "method" => "initialize",
           "params" => { "protocolVersion" => "2025-11-25" } }

@@ -200,7 +200,7 @@ rescue JSON::ParserError => e
 end
 
 # The dist-tarball name resolver (M3-B, issue #61) must read the one
-# authoritative version source: RubyMCP::VERSION in lib/ruby_mcp/version.rb.
+# authoritative version source: AotMCP::VERSION in lib/aot_mcp/version.rb.
 # Cross-validate the sed-based resolver against the constant, so a
 # format drift in either file fails loudly instead of silently naming a
 # tarball with a version the server does not report.
@@ -211,12 +211,12 @@ def check_dist_name
     return
   end
   constant, resolver = nil
-  _o, s = Open3.capture2e(RUBY, "-I", File.join(ROOT, "lib"), "-e", "require 'ruby_mcp/version'; print RubyMCP::VERSION")
+  _o, s = Open3.capture2e(RUBY, "-I", File.join(ROOT, "lib"), "-e", "require 'aot_mcp/version'; print AotMCP::VERSION")
   constant = s.success? ? _o.strip : nil
   name = File.basename(out.strip)
   resolver = name[/\Amcp-example-server-(.*)-[a-z0-9]+-[a-z0-9_]+\.tar\.gz\z/, 1]
   report(constant && resolver == constant,
-         "dist_name.sh version == RubyMCP::VERSION", "resolver=#{resolver.inspect} constant=#{constant.inspect}")
+         "dist_name.sh version == AotMCP::VERSION", "resolver=#{resolver.inspect} constant=#{constant.inspect}")
 end
 
 # RubyGem specification sanity (issue #104): the gemspec must load,
@@ -226,14 +226,14 @@ def check_gemspec
   out, status = Open3.capture2e(
     { "RUBY" => RUBY }, RUBY,
     "-rrubygems", "-rjson", "-e", <<~'RUBY', chdir: ROOT
-      spec = Gem::Specification.load(File.join(Dir.pwd, "ruby-mcp.gemspec"))
+      spec = Gem::Specification.load(File.join(Dir.pwd, "aot_mcp.gemspec"))
       abort "gemspec failed to load" unless spec
-      version_file = File.read(File.join(Dir.pwd, "lib/ruby_mcp/version.rb"))
+      version_file = File.read(File.join(Dir.pwd, "lib/aot_mcp/version.rb"))
       version = version_file[/^[[:space:]]*VERSION = "([^"]+)"/, 1]
       allowlist = File.readlines(File.join(Dir.pwd, "packaging/gem_files.txt"), chomp: true)
                       .map(&:strip).reject(&:empty?)
       problems = []
-      problems << "name" unless spec.name == "ruby-mcp"
+      problems << "name" unless spec.name == "aot_mcp"
       problems << "version" unless spec.version.to_s == version
       problems << "require_paths" unless spec.require_paths == ["lib"]
       problems << "required_ruby_version" unless spec.required_ruby_version == Gem::Requirement.new(">= 3.4")
@@ -272,6 +272,17 @@ def check_doc_links
       File.read(doc).scan(/\[[^\]]*\]\(([^)#\s]+)\)/).flatten.each do |link|
         next if link =~ %r{\A[a-z]+://} || link.start_with?("mailto:")
         target = File.expand_path(link, base)
+        unless File.exist?(target)
+          # Historical result docs under docs/results/ retain their original
+          # pre-rename relative lib/ruby_mcp paths; resolve them against the
+          # renamed lib/aot_mcp tree without rewriting the historical record.
+          remapped = if doc.start_with?("#{ROOT}/docs/results/")
+                       target.sub("/lib/ruby_mcp", "/lib/aot_mcp")
+                     end
+          if remapped && File.exist?(remapped)
+            target = remapped
+          end
+        end
       report(File.exist?(target), "link #{link}", "from #{doc.sub("#{ROOT}/", "")}") unless File.exist?(target)
     end
   end
@@ -352,6 +363,9 @@ def check_tool_selftests
     # RubyGems staging/publication gate controls (issue #104): exact
     # artifact binding, authorization, tamper/substitution and redaction.
     [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/gem_release_test.rb"],
+    # Issue #124 rename identity/isolation controls (source, gemspec, no
+    # old namespace/shim, unrelated ruby_mcp load-path coexistence).
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/aot_mcp_isolation_test.rb"],
     # Consolidated macOS CRuby scaffold matrix controls (issue #109):
     # exact pins-driven matrix, per-version isolation/failure execution
     # and fail-closed aggregation workflow/tool regression checks.
@@ -365,7 +379,13 @@ def check_tool_selftests
   tools.each do |entry|
     env, cmd, script, *args = entry
     out, status = Open3.capture2e(env, cmd, File.join(ROOT, script), *args, chdir: ROOT)
-    report(status.success?, ["self-test", script, *args].join(" "), status.success? ? nil : out.lines.last&.strip)
+    detail = if status.success?
+               nil
+             else
+               failures = out.lines.map(&:strip).grep(/\AFAIL /).uniq
+               failures.empty? ? out.lines.last&.strip : failures.first(8).join(" | ")
+             end
+    report(status.success?, ["self-test", script, *args].join(" "), detail)
   end
 end
 

@@ -7,7 +7,7 @@
 # outstanding state (no session-lifetime completed-ID history, no
 # cumulative count/byte cap, no forced close).
 #
-# The test drives the real RubyMCP::Server composition loop with a
+# The test drives the real AotMCP::Server composition loop with a
 # scripted wire byte stream and a validating output sink. It asserts
 # exact outstanding-state bounds at every frame boundary and at handler
 # dispatch entry, and proves no completed-ID set is retained by reusing
@@ -17,16 +17,16 @@
 
 require "json"
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp"
+require_relative "../../lib/aot_mcp"
 require_relative "../../examples/stdio_server/tools/echo_tool"
 
-Server = RubyMCP::Server
-Tracker = RubyMCP::Session::RequestTracker
-Lifecycle = RubyMCP::Session::Lifecycle
-StdioTransport = RubyMCP::Transport::Stdio
-Dispatch = RubyMCP::ToolDispatch
+Server = AotMCP::Server
+Tracker = AotMCP::Session::RequestTracker
+Lifecycle = AotMCP::Session::Lifecycle
+StdioTransport = AotMCP::Transport::Stdio
+Dispatch = AotMCP::ToolDispatch
 
-SERVER_INFO = { "name" => "ruby-mcp-long-session", "version" => "0.1.0" }.freeze
+SERVER_INFO = { "name" => "aot_mcp-long-session", "version" => "0.1.0" }.freeze
 INSTRUCTIONS = "Long-session regression fixture".freeze
 VALID_TOTAL = 4_300
 LARGE_ID_TOTAL = 1_100

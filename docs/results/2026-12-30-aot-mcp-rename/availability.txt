@@ -1,0 +1,28 @@
+Recorded (UTC): 2026-12-30T12:37:38Z
+Host: Darwin 25.6.0 arm64
+
+## RubyGems direct API checks (read-only GET)
+GET https://rubygems.org/api/v1/gems/aot_mcp.json -> HTTP 404 : This rubygem could not be found.
+GET https://rubygems.org/api/v1/gems/aot-mcp.json -> HTTP 404 : This rubygem could not be found.
+GET https://rubygems.org/api/v1/gems/aotmcp.json -> HTTP 404 : This rubygem could not be found.
+GET https://rubygems.org/api/v1/gems/AotMCP.json -> HTTP 404 : This rubygem could not be found.
+
+## RubyGems search API (read-only GET)
+GET https://rubygems.org/api/v1/search.json?query=aot_mcp -> []
+GET https://rubygems.org/api/v1/search.json?query=aot%20mcp -> []
+GET https://rubygems.org/api/v1/search.json?query=aotmcp -> []
+
+## Existing unrelated ruby_mcp identity (read-only GET)
+GET https://rubygems.org/api/v1/gems/ruby_mcp.json -> HTTP 200
+{:name=>"ruby_mcp", :version=>"0.1.0", :authors=>"Niklas Häusele", :info=>"Low-level MCP protocol sdk for Ruby.", :homepage_uri=>"https://github.com/codergeek121/ruby_mcp", :source_code_uri=>"https://github.com/codergeek121/ruby_mcp"}
+GET https://raw.githubusercontent.com/codergeek121/ruby_mcp/main/lib/ruby_mcp.rb -> HTTP 200
+1:require "json"
+2:require "securerandom"
+3:require "logger"
+4:require "zeitwerk"
+10:module RubyMCP
+
+## GitHub destination checks (read-only)
+gh api repos/ttbc-dev/aot_mcp -> exit 1 : {"message":"Not Found","documentation_url":"https://docs.github.com/rest/repos/repos#get-a-repository","status":"404"}gh: Not Found (HTTP 404)
+ttbc-dev repositories: .github agent-ops-eval-lab character-studio dan dan-native-dep-verify-62 dan-native-dep-verify-62-external ruby-mcp rui skills taisan 
+aot_mcp present in ttbc-dev repo list: 0

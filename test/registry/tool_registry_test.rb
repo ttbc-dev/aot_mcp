@@ -8,11 +8,11 @@
 
 require "json"
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp"
+require_relative "../../lib/aot_mcp"
 
-Registry = RubyMCP::ToolRegistry
-Payload = RubyMCP::Protocol::Payload
-Codec = RubyMCP::Protocol::JSONCodec
+Registry = AotMCP::ToolRegistry
+Payload = AotMCP::Protocol::Payload
+Codec = AotMCP::Protocol::JSONCodec
 
 class NoopTool
   def call(_arguments)

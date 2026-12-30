@@ -74,19 +74,19 @@ jobs:
       - run: ruby tools/check.rb
       - name: Build RubyGem from clean checkout and verify allowlist/public surface
         run: |
-          version=$(sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' lib/ruby_mcp/version.rb | head -1)
+          version=$(sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' lib/aot_mcp/version.rb | head -1)
           test -n "$version"
           # Non-release scaffold build: a post-release commit may still carry
           # the same version while the release tag points at the earlier commit.
           ruby tools/gem_package.rb build --repo . --out .tmp/gem \
             --version "$version" --tag "v$version" \
             --allow-existing-tag-mismatch
-          ruby tools/gem_package.rb verify ".tmp/gem/ruby-mcp-${version}.gem" --repo . \
-            --version "$version" --manifest ".tmp/gem/ruby-mcp-${version}.manifest.json"
+          ruby tools/gem_package.rb verify ".tmp/gem/aot_mcp-${version}.gem" --repo . \
+            --version "$version" --manifest ".tmp/gem/aot_mcp-${version}.manifest.json"
       - name: Isolated gem install, wire contract, uninstall/reinstall and Bundler checks
         run: |
-          version=$(sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' lib/ruby_mcp/version.rb | head -1)
-          ruby tools/gem_install_test.rb --gem ".tmp/gem/ruby-mcp-${version}.gem" --repo . \
+          version=$(sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' lib/aot_mcp/version.rb | head -1)
+          ruby tools/gem_install_test.rb --gem ".tmp/gem/aot_mcp-${version}.gem" --repo . \
             --version "$version" --allow-incomplete \
             --out ".tmp/gem/install-report-${RUBY_VERSION}.json"
       - name: Packaging negative controls (unexpected files, version/dependency/digest mismatch)

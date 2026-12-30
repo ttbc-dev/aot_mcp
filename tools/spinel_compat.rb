@@ -10,7 +10,7 @@
 # untrusted evidence, never a promoted release input.
 #
 # Subcommands:
-#   discover       Resolve ruby-mcp source and upstream Spinel SHA once.
+#   discover       Resolve aot_mcp source and upstream Spinel SHA once.
 #   decide         Decide VERIFY vs SKIPPED from current exact-tuple ledger evidence.
 #   record         Sanitize logs, classify failures and write target observation.
 #   summary        Join per-target observations and report last verified/staleness.
@@ -44,18 +44,18 @@ module SpinelCompat
   MASTER_CRON = "17 4 * * *"
   UPSTREAM_REPO_URL = "https://github.com/matz/spinel.git"
   RELEASES_API_URL = "https://api.github.com/repos/matz/spinel/releases/latest"
-  RUBY_MCP_REPO_URL = "https://github.com/ttbc-dev/ruby-mcp.git"
+  AOT_MCP_REPO_URL = "https://github.com/ttbc-dev/aot_mcp.git"
   DEFAULT_LEDGER = "docs/compatibility/last-known-verified.json"
-  SCHEMA_DISCOVERY = "ruby-mcp-spinel-compat-discovery/1"
-  SCHEMA_DECISION = "ruby-mcp-spinel-compat-decision/1"
-  SCHEMA_OBSERVATION = "ruby-mcp-spinel-compat-observation/1"
-  SCHEMA_SUMMARY = "ruby-mcp-spinel-compat-summary/1"
-  SCHEMA_LEDGER = "ruby-mcp-spinel-compatibility-ledger/1"
-  SCHEMA_TUPLE = "ruby-mcp-spinel-compat-tuple/1"
+  SCHEMA_DISCOVERY = "aot_mcp-spinel-compat-discovery/1"
+  SCHEMA_DECISION = "aot_mcp-spinel-compat-decision/1"
+  SCHEMA_OBSERVATION = "aot_mcp-spinel-compat-observation/1"
+  SCHEMA_SUMMARY = "aot_mcp-spinel-compat-summary/1"
+  SCHEMA_LEDGER = "aot_mcp-spinel-compatibility-ledger/1"
+  SCHEMA_TUPLE = "aot_mcp-spinel-compat-tuple/1"
 
   FAILURE_CLASSES = %w[
     upstream_compiler_runtime_dependency
-    ruby_mcp_or_tooling
+    aot_mcp_or_tooling
     runner_network_capacity_timeout
     infrastructure_setup
   ].freeze
@@ -134,7 +134,7 @@ module SpinelCompat
   class Failure < StandardError
     attr_reader :classification, :stage
 
-    def initialize(message, classification: "ruby_mcp_or_tooling", stage: nil)
+    def initialize(message, classification: "aot_mcp_or_tooling", stage: nil)
       super(message)
       @classification = classification
       @stage = stage
@@ -350,7 +350,7 @@ module SpinelCompat
     when "main"
       lines = parse_ls_remote(git_ls_remote(url, "refs/heads/main"))
       entry = lines.find { |name, _| name == "refs/heads/main" }
-      raise Failure.new("ruby-mcp main branch not found at #{url}",
+      raise Failure.new("aot_mcp main branch not found at #{url}",
                         classification: "infrastructure_setup", stage: "source_resolution") unless entry
       sha, tree = git_fetch_commit(url, entry[1])
       { "mode" => "main", "ref" => "main", "tag" => nil,
@@ -363,7 +363,7 @@ module SpinelCompat
         next unless tag.match?(/\Av\d+\.\d+\.\d+\z/)
         tag
       end.uniq
-      raise Failure.new("no published ruby-mcp vX.Y.Z tag found at #{url}",
+      raise Failure.new("no published aot_mcp vX.Y.Z tag found at #{url}",
                         classification: "infrastructure_setup", stage: "source_resolution") if tags.empty?
       tag = tags.max_by { |t| t[1..].split(".").map(&:to_i) }
       peeled = parse_ls_remote(git_ls_remote(url, "refs/tags/#{tag}^{}"))
@@ -424,7 +424,7 @@ module SpinelCompat
         http.read_timeout = 30
         request = Net::HTTP::Get.new(uri.request_uri)
         request["Accept"] = "application/vnd.github+json"
-        request["User-Agent"] = "ruby-mcp-spinel-compat"
+        request["User-Agent"] = "aot_mcp-spinel-compat"
         token = ENV["GH_TOKEN"].to_s
         request["Authorization"] = "Bearer #{token}" unless token.empty?
         response = http.request(request)
@@ -539,7 +539,7 @@ module SpinelCompat
 
   def cmd_discover(argv)
     opts = {
-      repo: ROOT, upstream_url: UPSTREAM_REPO_URL, ruby_mcp_url: RUBY_MCP_REPO_URL,
+      repo: ROOT, upstream_url: UPSTREAM_REPO_URL, aot_mcp_url: AOT_MCP_REPO_URL,
       event_name: "workflow_dispatch", schedule: MASTER_CRON, dispatch_track: "master",
       source_mode: "main", source_ref: "", upstream_sha: "", releases_fixture: nil,
       out: nil, github_output: nil
@@ -549,7 +549,7 @@ module SpinelCompat
       case flag
       when "--repo" then opts[:repo] = File.expand_path(take_value(argv, flag))
       when "--upstream-url" then opts[:upstream_url] = take_value(argv, flag)
-      when "--ruby-mcp-url" then opts[:ruby_mcp_url] = take_value(argv, flag)
+      when "--aot-mcp-url" then opts[:aot_mcp_url] = take_value(argv, flag)
       when "--event-name" then opts[:event_name] = take_value(argv, flag)
       when "--schedule" then opts[:schedule] = take_value(argv, flag).strip.gsub(/\s+/, " ")
       when "--dispatch-track" then opts[:dispatch_track] = take_value(argv, flag)
@@ -583,7 +583,7 @@ module SpinelCompat
       unless TRACKS.include?(track)
         raise UsageError, "track must be master or stable: #{track.inspect}"
       end
-      source = resolve_source(repo: opts[:repo], url: opts[:ruby_mcp_url],
+      source = resolve_source(repo: opts[:repo], url: opts[:aot_mcp_url],
                               mode: opts[:source_mode], ref: opts[:source_ref])
       upstream = resolve_upstream(track: track, upstream_url: opts[:upstream_url],
                                   manual_sha: opts[:upstream_sha],
@@ -1012,29 +1012,29 @@ module SpinelCompat
         "upstream_compiler_runtime_dependency"
       end
     when "decide"
-      log.match?(/PRISM_VERSION|RBS_VERSION|Makefile/i) ? "upstream_compiler_runtime_dependency" : "ruby_mcp_or_tooling"
+      log.match?(/PRISM_VERSION|RBS_VERSION|Makefile/i) ? "upstream_compiler_runtime_dependency" : "aot_mcp_or_tooling"
     when "build_compile", "build_install", "spinel_version"
       "upstream_compiler_runtime_dependency"
     when "cruby_product", "cruby_oracle", "cruby_matrix"
-      "ruby_mcp_or_tooling"
+      "aot_mcp_or_tooling"
     when "native_product", "native_smoke", "quickstart", "standalone"
       cruby_bad = %w[cruby_product cruby_oracle cruby_matrix].any? do |c|
         %w[FAIL TIMEOUT CANCELLED UNKNOWN].include?(checks[c])
       end
-      cruby_bad ? "ruby_mcp_or_tooling" : "upstream_compiler_runtime_dependency"
+      cruby_bad ? "aot_mcp_or_tooling" : "upstream_compiler_runtime_dependency"
     when "wire"
       cruby_bad = %w[cruby_product cruby_oracle cruby_matrix].any? do |c|
         %w[FAIL TIMEOUT CANCELLED UNKNOWN].include?(checks[c])
       end
       if cruby_bad
-        "ruby_mcp_or_tooling"
+        "aot_mcp_or_tooling"
       elsif log.match?(/wire native: (?:COMPILE-FAIL|NOT RUN)|native.*(?:FAIL|COMPILE-FAIL)|COMPILE-FAIL.*native/i)
         "upstream_compiler_runtime_dependency"
       else
-        "ruby_mcp_or_tooling"
+        "aot_mcp_or_tooling"
       end
     else
-      "ruby_mcp_or_tooling"
+      "aot_mcp_or_tooling"
     end
   end
 
@@ -1483,7 +1483,7 @@ module SpinelCompat
       reports[name] = info
     end
     {
-      "schema" => "ruby-mcp-spinel-compat-status/1",
+      "schema" => "aot_mcp-spinel-compat-status/1",
       "checked_at" => now_iso(now),
       "tracks" => reports,
       "gap_policy" => "No continuous compatibility is claimed during a gap or when stale=true; only the recorded verified revision is known good for this lane."
@@ -1692,7 +1692,7 @@ module SpinelCompat
     lines << "## Spinel upstream compatibility — #{summary['track']} (#{summary['status']})"
     lines << ""
     lines << "- Upstream: `#{summary.dig('upstream', 'sha')}`#{summary.dig('upstream', 'tag') ? " (tag `#{summary.dig('upstream', 'tag')}`)" : ''}"
-    lines << "- ruby-mcp source: `#{summary.dig('source', 'ref')}` @ `#{summary.dig('source', 'commit')}` (tree `#{summary.dig('source', 'tree')}`)"
+    lines << "- aot_mcp source: `#{summary.dig('source', 'ref')}` @ `#{summary.dig('source', 'commit')}` (tree `#{summary.dig('source', 'tree')}`)"
     lines << "- Result: **#{summary['status']}**" \
              "#{summary['classification'] ? " — classification `#{summary['classification']}`" : ''}" \
              "#{summary['reason'] ? " — #{summary['reason']}" : ''}"

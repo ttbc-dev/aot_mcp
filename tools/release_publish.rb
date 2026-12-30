@@ -41,7 +41,7 @@ require_relative "dist_candidate_check"
 require_relative "notice_inventory"
 
 module ReleasePublish
-  MANIFEST_SCHEMA = "ruby-mcp-release-manifest/1"
+  MANIFEST_SCHEMA = "aot_mcp-release-manifest/1"
   TARGETS = ReleaseBuild::TARGETS
   TARGET_ORDER = ReleaseBuild::TARGET_ORDER
   REPO_SLUG_PATTERN = /\A[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\z/
@@ -347,7 +347,7 @@ module ReleasePublish
       "--repo", repository,
       "--draft",
       "--verify-tag",
-      "--title", "ruby-mcp #{opts[:tag]}",
+      "--title", "aot_mcp #{opts[:tag]}",
       "--notes-file", notes_file,
       *asset_paths
     ]

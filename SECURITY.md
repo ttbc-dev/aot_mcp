@@ -1,6 +1,6 @@
 # Security policy
 
-ruby-mcp is an independent MCP 2025-11-25 stdio tools server library for
+aot_mcp is an independent MCP 2025-11-25 stdio tools server library for
 Ruby (CRuby and pinned Spinel native builds). This policy applies to the
 library, transport/protocol boundary, schema validation, the bundled
 example server and the packaged native example archives.

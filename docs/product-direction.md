@@ -2,7 +2,7 @@
 
 ## Purpose
 
-ruby-mcp is an independent MCP library written in Ruby. It targets the
+aot_mcp is an independent MCP library written in Ruby. It targets the
 Model Context Protocol server surface so that TTBC applications — and
 eventually any Ruby program — can expose tools to MCP clients as either
 a CRuby program or an ahead-of-time-compiled native binary.
@@ -20,7 +20,7 @@ a CRuby program or an ahead-of-time-compiled native binary.
 
 ## Runtime compatibility
 
-ruby-mcp adopts the shared TTBC runtime policy with dan (M1; supersedes
+aot_mcp adopts the shared TTBC runtime policy with dan (M1; supersedes
 the M0-era 3.3 candidate policy for new work — historical M0 evidence
 recorded under CRuby 3.3.6 is preserved, never rewritten):
 
@@ -73,7 +73,7 @@ the verification policy and D01's reclassification.
   [post-v010-roadmap.md](post-v010-roadmap.md); a later milestone does
   not change the current v0.1.x scope until its issues are approved and
   implemented.
-- ruby-mcp's completion must not block Dan's development.
+- aot_mcp's completion must not block Dan's development.
 
 ## Design principles
 

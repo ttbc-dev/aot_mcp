@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measurement harness for ruby-mcp (M3-F, issue #65; adapted from the
+"""Measurement harness for aot_mcp (M3-F, issue #65; adapted from the
 M0-F slice harness, issue #7).
 
 Product profile (default): measures the exact extracted candidate
@@ -46,9 +46,9 @@ import tempfile
 import threading
 import time
 
-SCHEMA = "ruby-mcp-measurement-report/1"
-PRODUCT_SERVER_NAME = "ruby-mcp-example"
-PRODUCT_INSTRUCTIONS = "Provisional ruby-mcp example server"
+SCHEMA = "aot_mcp-measurement-report/1"
+PRODUCT_SERVER_NAME = "aot_mcp-example"
+PRODUCT_INSTRUCTIONS = "Provisional aot_mcp example server"
 PROTOCOL_VERSION = "2025-11-25"
 PRODUCT_TOOL_NAMES = ["echo", "status", "word_count"]
 PRODUCT_ORACLE = "product-semantic-v1"

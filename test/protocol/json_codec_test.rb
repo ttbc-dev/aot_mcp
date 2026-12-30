@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Product contract test for RubyMCP::Protocol::JSONCodec (M1-C,
+# Product contract test for AotMCP::Protocol::JSONCodec (M1-C,
 # issue #25). Re-derives the M0-B parity evidence
 # (probes/json_parity_probe.rb, docs/results/2026-12-14-json-messages.md)
 # as assertions against the product codec — the probes remain historical
@@ -16,15 +16,15 @@
 # Comparisons are semantic (parsed-object equality) — never inspect
 # output — except where the contract pins exact bytes (key order).
 # Exception assertions target the codec's own failure type,
-# RubyMCP::Protocol::CodecError — a distinct, stable signal that no
+# AotMCP::Protocol::CodecError — a distinct, stable signal that no
 # JSON::* or runtime exception can stand in for.
 
 require "json"
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp/protocol/json_codec"
+require_relative "../../lib/aot_mcp/protocol/json_codec"
 
-Codec = RubyMCP::Protocol::JSONCodec
-CodecError = RubyMCP::Protocol::CodecError
+Codec = AotMCP::Protocol::JSONCodec
+CodecError = AotMCP::Protocol::CodecError
 
 # --- Decode: scalars and structure ------------------------------------
 

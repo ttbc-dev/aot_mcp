@@ -1,0 +1,224 @@
+dist: build/dist/mcp-example-server-0.1.1-darwin-arm64.tar.gz ready
+RUBY="ruby" ./tools/dist_verify.sh "build/dist/mcp-example-server-0.1.1-darwin-arm64.tar.gz" \
+		 \
+		--require \
+		--check 'wire-parity=$RUBY "$DIST_REPO_ROOT/tools/wire_parity_gate.rb" --from-env --require' \
+		--out .tmp/dist-wire-parity
+dist-verify: artifact
+  tarball: build/dist/mcp-example-server-0.1.1-darwin-arm64.tar.gz
+  tarball sha256: 6c560c419ca7870934eae34ec6519254cbaa97a25e48dd198d060a781af3ab1a (1163655 bytes)
+  binary sha256:  b0db36565171933f1e0c53e75e16b132de65612c48526a1fc12d2af3322567ce (2740976 bytes)
+  source tree sha256: 46d1534f4dd7be37d1f978b1fd6ee4bdc064e9d2576794aa1bf2bc8e983638da
+== build-manifest ==
+dist-manifest-check: PASS (artifact mcp-example-server-0.1.1-darwin-arm64, binary b0db36565171…, commit f3c278dc1e0d, spinel 22e958201836)
+-- build-manifest: PASS
+== inspect ==
+== contents (tar -tzf) ==
+mcp-example-server-0.1.1-darwin-arm64/
+mcp-example-server-0.1.1-darwin-arm64/LICENSE-APACHE
+mcp-example-server-0.1.1-darwin-arm64/THIRD_PARTY.md
+mcp-example-server-0.1.1-darwin-arm64/bin/
+mcp-example-server-0.1.1-darwin-arm64/licenses/
+mcp-example-server-0.1.1-darwin-arm64/NOTICE
+mcp-example-server-0.1.1-darwin-arm64/examples/
+mcp-example-server-0.1.1-darwin-arm64/manifest.json
+mcp-example-server-0.1.1-darwin-arm64/lib/
+mcp-example-server-0.1.1-darwin-arm64/README.txt
+mcp-example-server-0.1.1-darwin-arm64/LICENSE-MIT
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp.rb
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/schema.rb
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/transport/
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/protocol/
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/schema/
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/session.rb
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/tool_dispatch.rb
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/protocol.rb
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/tool_registry.rb
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/version.rb
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/transport.rb
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/server.rb
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/session/
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/session/lifecycle.rb
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/session/request_tracker.rb
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/schema/definition.rb
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/schema/validator.rb
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/protocol/envelope.rb
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/protocol/payload.rb
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/protocol/json_codec.rb
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/protocol/boundary.rb
+mcp-example-server-0.1.1-darwin-arm64/lib/aot_mcp/transport/stdio.rb
+mcp-example-server-0.1.1-darwin-arm64/examples/session.jsonl
+mcp-example-server-0.1.1-darwin-arm64/examples/stdio_server.rb
+mcp-example-server-0.1.1-darwin-arm64/examples/stdio_server/
+mcp-example-server-0.1.1-darwin-arm64/examples/stdio_server/tools/
+mcp-example-server-0.1.1-darwin-arm64/examples/stdio_server/tools/status_tool.rb
+mcp-example-server-0.1.1-darwin-arm64/examples/stdio_server/tools/echo_tool.rb
+mcp-example-server-0.1.1-darwin-arm64/examples/stdio_server/tools/word_count_tool.rb
+mcp-example-server-0.1.1-darwin-arm64/licenses/ruby-json-COPYING.txt
+mcp-example-server-0.1.1-darwin-arm64/licenses/spinel-MIT.txt
+mcp-example-server-0.1.1-darwin-arm64/licenses/mruby-MIT.txt
+mcp-example-server-0.1.1-darwin-arm64/licenses/ruby-json-LEGAL.txt
+mcp-example-server-0.1.1-darwin-arm64/licenses/ruby-json-BSDL.txt
+mcp-example-server-0.1.1-darwin-arm64/bin/mcp-example-server
+== contents whitelist (anchored at mcp-example-server-0.1.1-darwin-arm64/) ==
+whitelist: ok
+== notice inventory ==
+notice-inventory: PASS (package)
+== sizes ==
+tarball_bytes=1163655
+binary_bytes=2740976
+extracted_tree_bytes=3031737
+== file type ==
+mcp-example-server-0.1.1-darwin-arm64/bin/mcp-example-server: Mach-O 64-bit executable arm64
+host ABI gate (darwin-arm64): PASS
+== shared libraries + dependency gate ==
+mcp-example-server-0.1.1-darwin-arm64/bin/mcp-example-server:
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
+dependency gate (otool): PASS - all deps within allowlist
+deployment: platform=macOS minos=26.0 sdk=26.5
+-- inspect: PASS
+== clean-smoke ==
+== env contract: child sees the stripped env + throwaway HOME only ==
+  env -i vars: PATH=<empty dir>, HOME=<throwaway dir> only (no leaked variables)
+== run cwd: outside the checkout (frozen contract) ==
+  checkout root: ~/.herdr/worktrees/ruby-mcp/issue-124-agent
+  run cwd:       <tmp>/run
+  env -i pwd:    <tmp>/run
+  binary:        <tmp>/mcp-example-server-0.1.1-darwin-arm64/bin/mcp-example-server (extracted package, outside checkout)
+  session input: <tmp>/mcp-example-server-0.1.1-darwin-arm64/examples/session.jsonl (bundled, outside checkout)
+== MCP session under env -i, cwd outside checkout (bundled session.jsonl) ==
+  stdout lines: 5
+== semantic wire oracle (tools/verify_session.rb --profile product) ==
+  ok   response count 5 == 5 (one reply per id-carrying request; the notification produced none)
+  ok   response 1 id 1 echoes request id 1 (order preserved)
+  ok   response 1 jsonrpc == "2.0"
+  ok   response 1 carries result XOR error
+  ok   response 1 initialize result protocolVersion == "2025-11-25"
+  ok   response 1 serverInfo {name:"aot_mcp-example", version:0.1.1}
+  ok   response 1 capabilities advertises tools
+  ok   response 1 instructions == "Provisional aot_mcp example server"
+  ok   response 2 id 2 echoes request id 2 (order preserved)
+  ok   response 2 jsonrpc == "2.0"
+  ok   response 2 carries result XOR error
+  ok   response 2 tools/list returns 3 tool(s) ["echo", "status", "word_count"]
+  ok   response 2 echo tool has a description
+  ok   response 2 echo inputSchema is object-typed
+  ok   response 2 status tool advertises an outputSchema
+  ok   response 3 id 3 echoes request id 3 (order preserved)
+  ok   response 3 jsonrpc == "2.0"
+  ok   response 3 carries result XOR error
+  ok   response 3 tools/call isError not set to true
+  ok   response 3 tools/call content == [text "echo:clean-smoke"]
+  ok   response 4 id 4 echoes request id 4 (order preserved)
+  ok   response 4 jsonrpc == "2.0"
+  ok   response 4 carries result XOR error
+  ok   response 4 tools/call isError not set to true
+  ok   response 4 tools/call content == [text "words:3"]
+  ok   response 5 id 5 echoes request id 5 (order preserved)
+  ok   response 5 jsonrpc == "2.0"
+  ok   response 5 carries result XOR error
+  ok   response 5 tools/call isError not set to true
+  ok   response 5 tools/call content == [text "status:ok"]
+  ok   response 5 tools/call structuredContent == {"status"=>"ok", "server"=>"aot_mcp-example"}
+verify_session: PASS
+smoke: PASS (packaged product binary served initialize + tools/list + tools/call from cwd outside the checkout, throwaway HOME, no ruby/python/spinel/gh on PATH)
+-- clean-smoke: PASS
+== cruby-source ==
+  ok   response count 5 == 5 (one reply per id-carrying request; the notification produced none)
+  ok   response 1 id 1 echoes request id 1 (order preserved)
+  ok   response 1 jsonrpc == "2.0"
+  ok   response 1 carries result XOR error
+  ok   response 1 initialize result protocolVersion == "2025-11-25"
+  ok   response 1 serverInfo {name:"aot_mcp-example", version:0.1.1}
+  ok   response 1 capabilities advertises tools
+  ok   response 1 instructions == "Provisional aot_mcp example server"
+  ok   response 2 id 2 echoes request id 2 (order preserved)
+  ok   response 2 jsonrpc == "2.0"
+  ok   response 2 carries result XOR error
+  ok   response 2 tools/list returns 3 tool(s) ["echo", "status", "word_count"]
+  ok   response 2 echo tool has a description
+  ok   response 2 echo inputSchema is object-typed
+  ok   response 2 status tool advertises an outputSchema
+  ok   response 3 id 3 echoes request id 3 (order preserved)
+  ok   response 3 jsonrpc == "2.0"
+  ok   response 3 carries result XOR error
+  ok   response 3 tools/call isError not set to true
+  ok   response 3 tools/call content == [text "echo:clean-smoke"]
+  ok   response 4 id 4 echoes request id 4 (order preserved)
+  ok   response 4 jsonrpc == "2.0"
+  ok   response 4 carries result XOR error
+  ok   response 4 tools/call isError not set to true
+  ok   response 4 tools/call content == [text "words:3"]
+  ok   response 5 id 5 echoes request id 5 (order preserved)
+  ok   response 5 jsonrpc == "2.0"
+  ok   response 5 carries result XOR error
+  ok   response 5 tools/call isError not set to true
+  ok   response 5 tools/call content == [text "status:ok"]
+  ok   response 5 tools/call structuredContent == {"status"=>"ok", "server"=>"aot_mcp-example"}
+verify_session: PASS
+-- cruby-source: PASS
+== wire-parity ==
+wire-parity-gate: wire:cruby-3.4.13:lifecycle_and_ping: PASS
+wire-parity-gate: wire:cruby-3.4.13:protocol_version_negotiation: PASS
+wire-parity-gate: wire:cruby-3.4.13:tools_list_schema: PASS
+wire-parity-gate: wire:cruby-3.4.13:heterogeneous_calls: PASS
+wire-parity-gate: wire:cruby-3.4.13:input_validation_and_error_channels: PASS
+wire-parity-gate: wire:cruby-3.4.13:exact_ids_and_types: PASS
+wire-parity-gate: wire:cruby-3.4.13:silence_and_cleanup: PASS
+wire-parity-gate: wire:cruby-3.4.13:frame_recovery_and_limits: PASS
+wire-parity-gate: wire:cruby-3.4.13:unsupported_features_and_subset: PASS
+wire-parity-gate: wire:cruby-3.4.13:documented_synchronous_ordering: PASS
+wire-parity-gate: wire:cruby-4.0.10:lifecycle_and_ping: PASS
+wire-parity-gate: wire:cruby-4.0.10:protocol_version_negotiation: PASS
+wire-parity-gate: wire:cruby-4.0.10:tools_list_schema: PASS
+wire-parity-gate: wire:cruby-4.0.10:heterogeneous_calls: PASS
+wire-parity-gate: wire:cruby-4.0.10:input_validation_and_error_channels: PASS
+wire-parity-gate: wire:cruby-4.0.10:exact_ids_and_types: PASS
+wire-parity-gate: wire:cruby-4.0.10:silence_and_cleanup: PASS
+wire-parity-gate: wire:cruby-4.0.10:frame_recovery_and_limits: PASS
+wire-parity-gate: wire:cruby-4.0.10:unsupported_features_and_subset: PASS
+wire-parity-gate: wire:cruby-4.0.10:documented_synchronous_ordering: PASS
+wire-parity-gate: wire:cruby-4.1.0:lifecycle_and_ping: PASS
+wire-parity-gate: wire:cruby-4.1.0:protocol_version_negotiation: PASS
+wire-parity-gate: wire:cruby-4.1.0:tools_list_schema: PASS
+wire-parity-gate: wire:cruby-4.1.0:heterogeneous_calls: PASS
+wire-parity-gate: wire:cruby-4.1.0:input_validation_and_error_channels: PASS
+wire-parity-gate: wire:cruby-4.1.0:exact_ids_and_types: PASS
+wire-parity-gate: wire:cruby-4.1.0:silence_and_cleanup: PASS
+wire-parity-gate: wire:cruby-4.1.0:frame_recovery_and_limits: PASS
+wire-parity-gate: wire:cruby-4.1.0:unsupported_features_and_subset: PASS
+wire-parity-gate: wire:cruby-4.1.0:documented_synchronous_ordering: PASS
+wire-parity-gate: wire:native:lifecycle_and_ping: PASS
+wire-parity-gate: wire:native:protocol_version_negotiation: PASS
+wire-parity-gate: wire:native:tools_list_schema: PASS
+wire-parity-gate: wire:native:heterogeneous_calls: PASS
+wire-parity-gate: wire:native:input_validation_and_error_channels: PASS
+wire-parity-gate: wire:native:exact_ids_and_types: PASS
+wire-parity-gate: wire:native:silence_and_cleanup: PASS
+wire-parity-gate: wire:native:frame_recovery_and_limits: PASS
+wire-parity-gate: wire:native:unsupported_features_and_subset: PASS
+wire-parity-gate: wire:native:documented_synchronous_ordering: PASS
+wire-parity-gate: parity:lifecycle_and_ping: PASS
+wire-parity-gate: parity:protocol_version_negotiation: PASS
+wire-parity-gate: parity:tools_list_schema: PASS
+wire-parity-gate: parity:heterogeneous_calls: PASS
+wire-parity-gate: parity:input_validation_and_error_channels: PASS
+wire-parity-gate: parity:exact_ids_and_types: PASS
+wire-parity-gate: parity:silence_and_cleanup: PASS
+wire-parity-gate: parity:frame_recovery_and_limits: PASS
+wire-parity-gate: parity:unsupported_features_and_subset: PASS
+wire-parity-gate: parity:documented_synchronous_ordering: PASS
+wire-parity-gate: negative-controls:dist-wire: PASS
+wire-parity-gate: negative-controls:m2h-wire: PASS
+wire-parity-gate: client-sdk:cruby-3.4.13: PASS
+wire-parity-gate: client-sdk:cruby-4.0.10: PASS
+wire-parity-gate: client-sdk:cruby-4.1.0: PASS
+wire-parity-gate: client-sdk:native: PASS
+wire-parity-gate: client-inspector:cruby-3.4.13: PASS
+wire-parity-gate: client-inspector:cruby-4.0.10: PASS
+wire-parity-gate: client-inspector:cruby-4.1.0: PASS
+wire-parity-gate: client-inspector:native: PASS
+wire-parity-gate: PASS (gate report: <checkout>/.tmp/dist-wire-parity/gate-wire-parity.json)
+-- wire-parity: PASS
+dist-verify: PASS (manifest: .tmp/dist-wire-parity/manifest.json)

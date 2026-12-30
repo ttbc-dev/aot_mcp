@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# Product contract test for RubyMCP::ToolDispatch (M2-E, issue #44).
-# Exercises the real sealed RubyMCP::ToolRegistry through the production
+# Product contract test for AotMCP::ToolDispatch (M2-E, issue #44).
+# Exercises the real sealed AotMCP::ToolRegistry through the production
 # registry-backed M1-H Boundary adapter: tools/list single-page cursor
 # policy, tools/call params/arguments channels, schema/budget validation,
 # handler result/outputSchema validation, sanitized error channels,
@@ -10,17 +10,17 @@
 
 require "json"
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp"
+require_relative "../../lib/aot_mcp"
 require_relative "../support/consumer_tools/echo_tool"
 require_relative "../support/consumer_tools/sum_tool"
 require_relative "../support/consumer_tools/shout_tool"
 
-Registry = RubyMCP::ToolRegistry
-Dispatch = RubyMCP::ToolDispatch
-Boundary = RubyMCP::Protocol::Boundary
-Envelope = RubyMCP::Protocol::Envelope
-Payload = RubyMCP::Protocol::Payload
-Codec = RubyMCP::Protocol::JSONCodec
+Registry = AotMCP::ToolRegistry
+Dispatch = AotMCP::ToolDispatch
+Boundary = AotMCP::Protocol::Boundary
+Envelope = AotMCP::Protocol::Envelope
+Payload = AotMCP::Protocol::Payload
+Codec = AotMCP::Protocol::JSONCodec
 
 SERVER_INFO = { "name" => "dispatch-server", "version" => "1.0.0" }
 

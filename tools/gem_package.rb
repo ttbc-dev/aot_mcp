@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 # Pure-Ruby gem packaging and fail-closed public-surface verification
-# (issue #104). Builds ruby-mcp-<version>.gem from a clean checkout of
+# (issue #104). Builds aot_mcp-<version>.gem from a clean checkout of
 # the exact reviewed source commit using the explicit allowlist in
 # packaging/gem_files.txt, then verifies the actual built gem metadata,
 # byte content, dependency metadata, license/notice inventory and
@@ -35,8 +35,8 @@ require_relative "m3_readiness_gate"
 require_relative "notice_inventory"
 
 module GemPackage
-  SCHEMA = "ruby-mcp-gem-manifest/1"
-  NAME = "ruby-mcp"
+  SCHEMA = "aot_mcp-gem-manifest/1"
+  NAME = "aot_mcp"
   ALLOWLIST_REL = "packaging/gem_files.txt"
   FORBIDDEN_PREFIXES = %w[
     .gem/ .github/ .git/ .tmp/ Gemfile build/ docs/decisions/ docs/pins/
@@ -44,33 +44,35 @@ module GemPackage
   ].freeze
   FORBIDDEN_BASENAMES = %w[
     .env .gem .git .netrc .ruby-version Gemfile Gemfile.lock
-    ruby-mcp.gemspec
+    aot_mcp.gemspec
   ].freeze
   FORBIDDEN_SUFFIXES = %w[.a .gem .o .pem .so .dylib .pyc .key].freeze
   REQUIRED_FILES = %w[
     CHANGELOG.md LICENSE-APACHE LICENSE-MIT NOTICE README.md SECURITY.md
     THIRD_PARTY.md docs/api-reference.md docs/licensing.md
-    lib/ruby_mcp.rb lib/ruby_mcp/version.rb
+    lib/aot_mcp.rb lib/aot_mcp/version.rb
     licenses/spinel-MIT.txt licenses/mruby-MIT.txt
     licenses/ruby-json-COPYING.txt licenses/ruby-json-BSDL.txt
     licenses/ruby-json-LEGAL.txt
   ].freeze
   REQUIRED_METADATA = {
-    "source_code_uri" => "https://github.com/ttbc-dev/ruby-mcp",
-    "changelog_uri" => "https://github.com/ttbc-dev/ruby-mcp/blob/main/CHANGELOG.md",
-    "documentation_uri" => "https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/api-reference.md",
-    "bug_tracker_uri" => "https://github.com/ttbc-dev/ruby-mcp/issues",
-    "security_policy_uri" => "https://github.com/ttbc-dev/ruby-mcp/blob/main/SECURITY.md",
+    "source_code_uri" => "https://github.com/ttbc-dev/aot_mcp",
+    "changelog_uri" => "https://github.com/ttbc-dev/aot_mcp/blob/main/CHANGELOG.md",
+    "documentation_uri" => "https://github.com/ttbc-dev/aot_mcp/blob/main/docs/api-reference.md",
+    "bug_tracker_uri" => "https://github.com/ttbc-dev/aot_mcp/issues",
+    "security_policy_uri" => "https://github.com/ttbc-dev/aot_mcp/blob/main/SECURITY.md",
     "rubygems_mfa_required" => "true",
     "allowed_push_host" => "https://rubygems.org"
   }.freeze
   REQUIRED_LICENSES = %w[MIT Apache-2.0].freeze
-  REQUIRED_HOMEPAGE = "https://github.com/ttbc-dev/ruby-mcp"
-  REQUIRED_SUMMARY = "Independent MCP 2025-11-25 stdio tools server library for Ruby"
+  REQUIRED_HOMEPAGE = "https://github.com/ttbc-dev/aot_mcp"
+  REQUIRED_SUMMARY = "AOT-first MCP 2025-11-25 stdio tools server library for Ruby"
   REQUIRED_DESCRIPTION =
-    "An independent, pure-Ruby implementation of the MCP 2025-11-25 stdio " \
-    "tools server protocol with static tool registration, bounded JSON " \
-    "Schema validation and zero external runtime gem dependencies. This is " \
+    "An independent, AOT-first, pure-Ruby implementation of the MCP " \
+    "2025-11-25 stdio tools server protocol with static tool registration, " \
+    "bounded JSON Schema validation and zero external runtime gem " \
+    "dependencies. One Ruby source runs on stock CRuby and compiles to " \
+    "standalone native binaries with the pinned Spinel toolchain. This is " \
     "not the official Model Context Protocol Ruby SDK and is not affiliated " \
     "with or endorsed by the MCP project."
   REQUIRED_RUBY = ">= 3.4"
@@ -94,10 +96,10 @@ module GemPackage
   end
 
   def read_version(repo)
-    path = File.join(repo, "lib", "ruby_mcp", "version.rb")
+    path = File.join(repo, "lib", "aot_mcp", "version.rb")
     fail!("version source #{path} absent") unless File.file?(path)
     match = File.read(path).match(/^[[:space:]]*VERSION = "([^"]+)"[[:space:]]*$/)
-    fail!("cannot read RubyMCP::VERSION from #{path}") unless match
+    fail!("cannot read AotMCP::VERSION from #{path}") unless match
     match[1]
   end
 
@@ -281,7 +283,7 @@ module GemPackage
     repo_version = read_version(repo)
     version = expected_version && !expected_version.empty? ? expected_version : repo_version
     unless version == repo_version
-      fail!("expected version #{version} != repository RubyMCP::VERSION #{repo_version}")
+      fail!("expected version #{version} != repository AotMCP::VERSION #{repo_version}")
     end
 
     package = begin
@@ -430,7 +432,7 @@ module GemPackage
       "source" => {
         "git_commit" => source_commit,
         "tree_clean" => true,
-        "version_source" => "lib/ruby_mcp/version.rb RubyMCP::VERSION",
+        "version_source" => "lib/aot_mcp/version.rb AotMCP::VERSION",
         "source_tree_sha256" => M3Readiness.source_tree_digest(repo),
         "allowlist_path" => ALLOWLIST_REL,
         "allowlist_sha256" => info.dig("allowlist", "sha256")
@@ -512,7 +514,7 @@ module GemPackage
         repo: repo, version: version, tag: tag, source_commit: source_commit,
         ignore_existing_tag: ignore_existing_tag
       )
-      fail!("gem version #{version.inspect} != RubyMCP::VERSION #{read_version(repo).inspect}") unless version == read_version(repo)
+      fail!("gem version #{version.inspect} != AotMCP::VERSION #{read_version(repo).inspect}") unless version == read_version(repo)
       read_allowlist(repo)
       clean_checkout_commit!(repo, source_commit)
       FileUtils.mkdir_p(out_dir)
@@ -520,7 +522,7 @@ module GemPackage
       tmp_gem = File.join(tmpdir, filename)
       env = { "RUBYOPT" => nil, "RUBYLIB" => nil }
       out, err, status = Open3.capture3(
-        env, RbConfig.ruby, "-S", "gem", "build", "ruby-mcp.gemspec",
+        env, RbConfig.ruby, "-S", "gem", "build", "aot_mcp.gemspec",
         "--output", tmp_gem, chdir: repo
       )
       unless status.success? && File.file?(tmp_gem) && File.size(tmp_gem).positive?

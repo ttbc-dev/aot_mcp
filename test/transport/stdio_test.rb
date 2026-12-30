@@ -7,9 +7,9 @@
 # docs/server-contract.md (M2-A) and M0-C evidence; no M0 probe is loaded.
 
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp"
+require_relative "../../lib/aot_mcp"
 
-Stdio = RubyMCP::Transport::Stdio
+Stdio = AotMCP::Transport::Stdio
 MAX_FRAME_BYTES = Stdio::MAX_FRAME_BYTES
 READ_CHUNK_BYTES = Stdio::READ_CHUNK_BYTES
 MAX_OUTPUT_BYTES = Stdio::MAX_OUTPUT_BYTES

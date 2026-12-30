@@ -9,7 +9,7 @@ and produces a decision.
 - **H1 (toolchain)**: A pinned Spinel toolchain (candidate
   `matz/spinel@355f03cb`, tag 2026.11.29) builds reproducibly on macOS
   arm64 and Linux x86-64, and can compile programs using only the static
-  Ruby subset ruby-mcp requires.
+  Ruby subset aot_mcp requires.
 - **H2 (JSON/messages)**: JSON parse/generate with the semantics MCP
   needs (nested heterogeneous values, string/integer ids, null vs
   absent, UTF-8, malformed-input errors) behaves identically on CRuby

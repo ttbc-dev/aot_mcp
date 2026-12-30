@@ -81,7 +81,7 @@ def main
       info = client.server_info
       checks["server_info"] =
         info.is_a?(Hash) && info["serverInfo"].is_a?(Hash) &&
-        info["serverInfo"]["name"] == "ruby-mcp-m0e-slice" &&
+        info["serverInfo"]["name"] == "aot_mcp-m0e-slice" &&
         info["serverInfo"]["version"].is_a?(String)
       caps = client.server_capabilities
       checks["capabilities_tools_only"] =

@@ -19,7 +19,7 @@ existing milestone history is in [roadmap.md](roadmap.md).
   the #103 post-merge docs fix (PR #110, merged). Open post-v0.1.0
   work: #104 (RubyGems packaging + v0.1.1, PR #107) and #109 (macOS CI
   consolidation).
-- Latest published MCP protocol revision is **2026-07-28**; ruby-mcp
+- Latest published MCP protocol revision is **2026-07-28**; aot_mcp
   currently targets **2025-11-25** only.
 - The official Ruby SDK v1.15.0 is a behavior/interop reference, not a
   dependency or porting target (ADR 0001).
@@ -28,7 +28,7 @@ existing milestone history is in [roadmap.md](roadmap.md).
 
 | Milestone | Focus | GitHub milestone | Issue state |
 | --- | --- | --- | --- |
-| v0.1.1 — Ecosystem Readiness | Finish existing release/channel readiness work; no new feature surface | [#6](https://github.com/ttbc-dev/ruby-mcp/milestone/6) | Existing issues #104/#109 (#103/#105 completed, PR #110 merged); no new feature issues created here |
+| v0.1.1 — Ecosystem Readiness | Finish existing release/channel readiness work; no new feature surface | [#6](https://github.com/ttbc-dev/ruby-mcp/milestone/6) | Existing issues #104/#109 plus #124 comprehensive `aot_mcp` rename (#103/#105 completed, PR #110 merged); no new feature issues created here |
 | v0.2.0 — Server Core Expansion | Complete 2025-11-25 tools-server core and settle execution/transport/client boundaries | [#7](https://github.com/ttbc-dev/ruby-mcp/milestone/7) | Issues #111–#120 created |
 | v0.3.0 — Server Capability Expansion | Resources, Prompts, subscriptions/list changes, completion, capability advertisement | [#8](https://github.com/ttbc-dev/ruby-mcp/milestone/8) | Milestone-level plan only |
 | v0.4.0 — MCP Client Foundation | Shared protocol core + independent stdio MCP Client | [#9](https://github.com/ttbc-dev/ruby-mcp/milestone/9) | Milestone-level plan only |
@@ -211,7 +211,7 @@ Recommended start order:
   other Ruby consumers) to act as MCP clients over stdio while sharing
   the pure protocol core with the server, without duplicating
   JSON/schema/error logic.
-- **Scope:** Separate `RubyMCP::Client` namespace and state machine;
+- **Scope:** Separate `AotMCP::Client` namespace and state machine;
   stdio client transport with subprocess/EOF/stderr handling; legacy
   2025-11-25 lifecycle initiation and capability negotiation; request
   IDs/non-reuse/pending map; timeouts/cancellation; `tools/list`/
@@ -231,9 +231,9 @@ Recommended start order:
   decision given 2026-07-28 deprecation.
 - **Deliverables:** Independent client implementation, transport
   contract, shared core usage, client API docs/reference, examples,
-  interop matrix against pinned ruby-sdk server and ruby-mcp server.
+  interop matrix against pinned ruby-sdk server and aot_mcp server.
 - **Exit criteria:** Client completes initialize/tools/resources/prompts
-  flows against pinned ruby-sdk server and ruby-mcp server over real
+  flows against pinned ruby-sdk server and aot_mcp server over real
   stdio pipes; timeout/cancellation/server-request/MRTR-related tests
   (as scoped) pass; zero runtime dependencies preserved; CRuby 3 series +
   4.1.0 oracle and pinned Spinel native macOS/Linux tests pass; wire

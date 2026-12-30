@@ -18,7 +18,7 @@ derived material and TTBC-owned spike-derived files are recorded in
 ## Adopted project license
 
 **MIT OR Apache-2.0 (dual; either license at the user's option)** for
-all original ruby-mcp code and the 13 TTBC-owned spike-derived files
+all original aot_mcp code and the 13 TTBC-owned spike-derived files
 listed in provenance section 2 (maintainer decision in issue #98).
 
 - Copyright notice: `Copyright (c) 2026 TTBC`.
@@ -31,7 +31,7 @@ listed in provenance section 2 (maintainer decision in issue #98).
   user's option; contributions are inbound under the same dual license
   (see [CONTRIBUTING.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/CONTRIBUTING.md)).
 - The initial `v0.1.0` release excluded RubyGems publication and shipped
-  no gemspec/gem artifact. The `v0.1.1` preparation adds `ruby-mcp.gemspec`
+  no gemspec/gem artifact. The `v0.1.1` preparation adds `aot_mcp.gemspec`
   and pure-Ruby gem packaging under the same **MIT OR Apache-2.0**
   Copyright (c) 2026 TTBC terms; RubyGems publication/name claim still
   requires separate maintainer approval and is not yet available. The gem
@@ -51,7 +51,7 @@ Rationale:
 
 ## Third-party and embedded components (not relicensed)
 
-The project dual license applies to original ruby-mcp code and the 13
+The project dual license applies to original aot_mcp code and the 13
 TTBC-owned spike-derived files listed in provenance section 2.
 Third-party and bundled/distributed components keep their own copyright
 and license terms; the project NOTICE does not override them and does
@@ -77,7 +77,7 @@ license texts shipped under [`licenses/`](https://github.com/ttbc-dev/ruby-mcp/t
 | `modelcontextprotocol/conformance` | Repo license reads as non-standard (`NOASSERTION`); same project family — likely the same transition text; verify per file before reuse. | No conformance files are copied; requirement definitions and cases are independently derived from the specification. Any future reuse requires per-file license/provenance review under a new decision. |
 | `@modelcontextprotocol/inspector` 2.13.0 | LICENSE states the same MIT→Apache-2.0 transition as the ruby-sdk; npm registry integrity/shasum pinned in `docs/pins/toolchain.json`. | Harness-only M3-D independent client #2, installed under `.tmp/` and never copied into or distributed with the product. |
 | json_schemer / hana / regexp_parser / simpleidn / bigdecimal | json_schemer MIT; hana MIT; regexp_parser MIT; simpleidn BSD-2-Clause; bigdecimal BSD-2-Clause (declared; re-verify at the exact versions if ever vendored). | Harness-only via the pinned ruby-sdk; not product dependencies. |
-| TTBC convention | `ttbc-dev/taisan` and `ttbc-dev/rui` ship `LICENSE-APACHE` + `LICENSE-MIT` — Rust-style dual licensing "MIT OR Apache-2.0". | Adopted for ruby-mcp; see decision record. |
+| TTBC convention | `ttbc-dev/taisan` and `ttbc-dev/rui` ship `LICENSE-APACHE` + `LICENSE-MIT` — Rust-style dual licensing "MIT OR Apache-2.0". | Adopted for aot_mcp; see decision record. |
 
 ## Attribution requirements and enforcement
 

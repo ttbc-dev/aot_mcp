@@ -94,7 +94,7 @@ module PublicSurfaceAudit
     "local_home_path" => %r{/(?:Users|home)/[A-Za-z0-9._-]+},
     "personal_email" => /[A-Za-z0-9._%+-]{1,64}@gmail\.com\b/i,
     "internal_spike_repo_ref" => Regexp.new('\b' + Regexp.escape(SPIKE_WORD) + '-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+\b'),
-    "private_org_repo_ref" => Regexp.new(Regexp.escape(ORG_PREFIX) + '(?!(?:ruby-mcp|issue-|pr-)(?:\b|[^A-Za-z0-9_-]))[A-Za-z0-9_.-]+'),
+    "private_org_repo_ref" => Regexp.new(Regexp.escape(ORG_PREFIX) + '(?!(?:ruby-mcp|aot_mcp|issue-|pr-)(?:\b|[^A-Za-z0-9_-]))[A-Za-z0-9_.-]+'),
     "private_ci_vendor_ref" => Regexp.new(Regexp.escape(VENDOR_WORD), Regexp::IGNORECASE)
   }.freeze
 

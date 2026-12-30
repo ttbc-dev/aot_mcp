@@ -5,7 +5,7 @@
 # #64). Consumes ONE extracted candidate (binary + tarball + identity
 # supplied by tools/clean_runtime_gate.sh, normally from dist_verify.sh
 # --check so the run is bound to the immutable candidate artifact) and
-# writes a ruby-mcp-gate-report/1 gate report plus details JSON.
+# writes a aot_mcp-gate-report/1 gate report plus details JSON.
 #
 # Checks (each recorded with the candidate identity binding):
 #   clean-runtime-env            isolated binary-only launch, exact clean
@@ -169,7 +169,7 @@ end
 
 checks = []
 details = {
-  "schema" => "ruby-mcp-clean-runtime-details/1",
+  "schema" => "aot_mcp-clean-runtime-details/1",
   "recorded_at" => Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
   "platform" => { "system" => system_name, "machine" => machine },
   "artifact" => {
@@ -328,7 +328,7 @@ else
   inv_doc = File.file?(inventory_out) ? (JSON.parse(File.read(inventory_out)) rescue nil) : nil
   if inv_status == "PASS"
     inv_ok = inv_doc.is_a?(Hash) && inv_doc.dig("binary", "sha256") == binary_sha &&
-             inv_doc["schema"] == "ruby-mcp-embedded-inventory/1" &&
+             inv_doc["schema"] == "aot_mcp-embedded-inventory/1" &&
              inv_doc["status"] == "PASS" &&
              inv_doc["release_blockers"] == []
     inv_status = "FAIL" unless inv_ok
@@ -366,10 +366,10 @@ record.call("clean-runtime-negative-controls", neg_status, {
   "log" => "clean-runtime-negative-controls.log"
 })
 
-# Gate report (ruby-mcp-gate-report/1, kind gate) — joins with
+# Gate report (aot_mcp-gate-report/1, kind gate) — joins with
 # dist_evidence.rb against the candidate manifest/inventory.
 report = {
-  "schema" => "ruby-mcp-gate-report/1",
+  "schema" => "aot_mcp-gate-report/1",
   "kind" => "gate",
   "gate" => "clean-runtime-provenance",
   "recorded_at" => Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
