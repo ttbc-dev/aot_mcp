@@ -11,8 +11,11 @@ how runner capacity/acquisition failures are classified.
 All workflows use standard GitHub-hosted runners for the required
 architectures (`ubuntu-24.04` Linux x86-64, `macos-15` macOS 15 arm64),
 assert the actual `uname -s`/`uname -m` architecture, pin actions to full
-commit SHAs, use least-privilege read permissions, require no repository
-secrets on public test gates, and disable dependency caches.
+commit SHAs, use least-privilege permissions with workflow-level
+`contents: read` (the only write scope is `release.yml`'s `publish-draft`
+job, which requires `contents: write` inside the protected `release`
+environment), require no repository secrets on public test gates, and
+disable dependency caches.
 
 | Workflow | Triggers | Jobs (timeout) | Ruby coverage / role |
 | --- | --- | --- | --- |

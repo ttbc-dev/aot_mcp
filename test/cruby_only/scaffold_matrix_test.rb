@@ -502,9 +502,12 @@ end
 # --- schedule/stagger, documentation, mandatory vs advisory -----------
 puts "== coordination and documentation =="
 workflow_dir = File.join(ROOT, ".github/workflows")
-workflow_docs = Dir.glob(File.join(workflow_dir, "*.yml")).sort.to_h do |path|
-  [File.basename(path), YAML.safe_load(File.read(path), aliases: true)]
+def load_workflow_docs(dir)
+  Dir.glob(File.join(dir, "*.{yml,yaml}")).sort.to_h do |path|
+    [File.basename(path), YAML.safe_load(File.read(path), aliases: true)]
+  end
 end
+workflow_docs = load_workflow_docs(workflow_dir)
 scheduled_workflows = workflow_docs.select do |_name, doc|
   on = doc.is_a?(Hash) ? (doc["on"] || doc[true]) : nil
   on.is_a?(Hash) && on.key?("schedule")
@@ -570,30 +573,213 @@ report("CI runner policy documents mandatory gates, advisory probe, contexts and
         "3.4.13", "4.0.10", "4.1.0"].all? { |marker| policy_text.downcase.include?(marker.downcase) } &&
        policy_text.include?("not a compatibility PASS") &&
        policy_text.include?("three-CRuby product/oracle checks (`3.4.13`/`4.0.10`/`4.1.0`"))
-ci_link_present = result_text.match?(%r{github\.com/ttbc-dev/ruby-mcp/actions/runs/\d+})
-cited_commit = result_text[/Verified code\/evidence commit: `([0-9a-f]{7,40})`/, 1]
-cited_run = result_text[/Verified code\/evidence commit: `[0-9a-f]{7,40}` \(PR run `(\d+)`/, 1]
-commit_binding_ok = false
-if cited_commit && cited_run
-  git_dir_out, _git_err, git_dir_st = Open3.capture3("git", "-C", ROOT, "rev-parse", "--git-dir")
-  if git_dir_st.success? && !git_dir_out.strip.empty?
-    _out, _err, ancestor_st = Open3.capture3("git", "-C", ROOT, "merge-base", "--is-ancestor", cited_commit, "HEAD")
-    commit_binding_ok = ancestor_st.success?
-  else
-    commit_binding_ok = cited_commit.match?(/\A[0-9a-f]{7,40}\z/)
+
+yaml_scan_ok = Dir.mktmpdir("workflow-yaml-scan") do |dir|
+  File.write(File.join(dir, "existing.yml"), "permissions:\n  contents: read\n")
+  File.write(File.join(dir, "extra.yaml"), "permissions:\n  contents: write\njobs: {}\n")
+  docs = load_workflow_docs(dir)
+  docs.keys.sort == ["existing.yml", "extra.yaml"] &&
+    docs.dig("extra.yaml", "permissions", "contents") == "write"
+end
+report("workflow inventory scan includes both .yml and .yaml workflow files", yaml_scan_ok)
+
+def job_write_scopes_for(docs)
+  docs.flat_map do |name, doc|
+    jobs = doc.is_a?(Hash) ? doc["jobs"] : nil
+    next [] unless jobs.is_a?(Hash)
+    jobs.filter_map do |job_name, job|
+      perms = job.is_a?(Hash) ? job["permissions"] : nil
+      case perms
+      when nil
+        next
+      when Hash
+        writes = perms.reject { |_scope, level| %w[read none].include?(level.to_s) }.keys.sort
+        [name, job_name, writes] unless writes.empty?
+      else
+        next if perms.to_s == "read-all"
+        [name, job_name, [perms.to_s]]
+      end
+    end
+  end.sort
+end
+
+def top_level_permissions_ok?(docs)
+  docs.all? do |_name, doc|
+    perms = doc.is_a?(Hash) ? doc["permissions"] : nil
+    perms.is_a?(Hash) &&
+      perms["contents"] == "read" &&
+      perms.values.all? { |v| %w[read none].include?(v.to_s) }
   end
 end
-result_consistency = if result_text.include?("pending PR CI run")
-  result_text.include?("NOT RUN") && !result_text.include?("observed on PR CI run recorded below")
-else
-  result_text.include?("observed on PR CI run") && ci_link_present && !result_text.include?("NOT RUN") &&
-    commit_binding_ok
+
+job_write_scopes = job_write_scopes_for(workflow_docs)
+read_only_top_level = top_level_permissions_ok?(workflow_docs)
+permissions_paragraph = policy_text[/All workflows use standard GitHub-hosted runners.*?disable dependency caches\./m].to_s
+report("CI runner policy permissions inventory matches actual workflow write jobs",
+       read_only_top_level &&
+       job_write_scopes == [["release.yml", "publish-draft", ["contents"]]] &&
+       permissions_paragraph.include?("contents: read") &&
+       permissions_paragraph.include?("contents: write") &&
+       permissions_paragraph.include?("publish-draft") &&
+       permissions_paragraph.match?(/only/i) &&
+       !permissions_paragraph.include?("use least-privilege read permissions"),
+       "write_jobs=#{job_write_scopes.inspect} top_level_read_only=#{read_only_top_level}")
+
+permission_guard_ok = Dir.mktmpdir("workflow-permission-guard") do |dir|
+  File.write(File.join(dir, "good.yml"), <<~YAML)
+    permissions:
+      contents: read
+    jobs:
+      run:
+        permissions:
+          contents: read
+  YAML
+  File.write(File.join(dir, "extra-read.yaml"), <<~YAML)
+    permissions:
+      contents: read
+      actions: read
+    jobs:
+      run:
+        permissions: read-all
+  YAML
+  File.write(File.join(dir, "scalar.yaml"), <<~YAML)
+    permissions:
+      contents: read
+    jobs:
+      job:
+        permissions: write-all
+  YAML
+  File.write(File.join(dir, "missing.yml"), <<~YAML)
+    permissions:
+      actions: read
+    jobs:
+      run:
+        permissions:
+          contents: read
+  YAML
+  File.write(File.join(dir, "none.yml"), <<~YAML)
+    permissions:
+      contents: none
+    jobs:
+      run:
+        permissions:
+          contents: read
+  YAML
+  docs = load_workflow_docs(dir)
+  allowed = docs.reject { |name, _| %w[missing.yml none.yml].include?(name) }
+  job_write_scopes_for(docs) == [["scalar.yaml", "job", ["write-all"]]] &&
+    top_level_permissions_ok?(allowed) &&
+    !top_level_permissions_ok?(docs.slice("missing.yml")) &&
+    !top_level_permissions_ok?(docs.slice("none.yml"))
 end
+report("permission inventory rejects scalar job write-all and top-level missing/none contents",
+       permission_guard_ok)
+
+# The result document is a permanent historical record. Its verified PR
+# commit may be absent from a shallow clone or after a squash/rebase
+# merge, so validate the record's internal evidence binding instead of
+# requiring the transient PR commit to remain reachable from HEAD.
+def result_doc_evidence_consistent?(text, repo_root: ROOT)
+  # repo_root is accepted for explicit context; the regression also runs with
+  # a failing `git` shim on PATH so any reintroduced git/ancestry lookup fails
+  # the test even in a full clone. The check itself uses no repo state.
+  _unused_repo_root = repo_root
+  cited_commit = text[/Verified code\/evidence commit: `([0-9a-f]{7,40})`/, 1]
+  cited_run = text[/Verified code\/evidence commit: `[0-9a-f]{7,40}` \(PR run `(\d+)`/, 1]
+  return false unless cited_commit && cited_run && cited_commit.match?(/\A[0-9a-f]{7,40}\z/)
+
+  if text.include?("pending PR CI run")
+    return text.include?("NOT RUN") && !text.include?("observed on PR CI run recorded below")
+  end
+
+  verified_refs = text.scan(/verified(?:\s+code\/evidence)?\s+commit[:\s]+`([0-9a-f]{7,40})`/i).flatten.uniq
+  observations = text.split("## Verification observations", 2)[1].to_s
+  observation_runs = observations.scan(%r{github\.com/ttbc-dev/ruby-mcp/actions/runs/(\d+)}).flatten.uniq
+  observation_rows = observations.lines.select { |line| line.start_with?("| GitHub-hosted") }
+  row_binding = "(verified commit `#{cited_commit}`)"
+
+  text.include?("observed on PR CI run") &&
+    !text.include?("NOT RUN") &&
+    text.include?("PR run `#{cited_run}` at verified commit `#{cited_commit}`") &&
+    verified_refs == [cited_commit] &&
+    observation_runs == [cited_run] &&
+    observation_rows.size == 3 &&
+    observation_rows.all? { |row| row.include?("PR run `#{cited_run}`") } &&
+    observation_rows.count { |row| row.include?(row_binding) } >= 2
+end
+
 report("consolidation result doc records baseline and bound pending/observed CI evidence",
        !result_text.empty? &&
        result_text.include?("Baseline") &&
        result_text.include?("acquisition") &&
-       result_consistency)
+       result_doc_evidence_consistent?(result_text, repo_root: ROOT))
+
+# Regression: a shallow clone or squash/rebase merge has a git directory
+# but does not contain the transient PR commit; the permanent check must
+# still pass against the recorded evidence.
+history_rewrite_ok = begin
+  Dir.mktmpdir("result-doc-history") do |repo|
+    Open3.capture3("git", "init", "-q", repo)
+    File.write(File.join(repo, "README.md"), "squashed history\n")
+    Open3.capture3("git", "-C", repo, "add", "README.md")
+    Open3.capture3("git", "-C", repo, "-c", "user.name=test", "-c", "user.email=test@example.com",
+                   "commit", "-q", "-m", "squash merge without transient PR commit")
+    cited = result_text[/Verified code\/evidence commit: `([0-9a-f]{7,40})`/, 1]
+    _out, _err, cat_st = Open3.capture3("git", "-C", repo, "cat-file", "-e", "#{cited}^{commit}")
+    Dir.mktmpdir("result-doc-git-shim") do |shim_dir|
+      shim = File.join(shim_dir, "git")
+      File.write(shim, "#!/bin/sh\necho 'git invocation forbidden during result-doc evidence check' >&2\nexit 127\n")
+      File.chmod(0o755, shim)
+      old_path = ENV["PATH"]
+      helper_ok = false
+      shim_blocks_git = false
+      begin
+        ENV["PATH"] = "#{shim_dir}:#{old_path}"
+        shim_blocks_git = !Open3.capture3("git", "--version")[2].success?
+        helper_ok = result_doc_evidence_consistent?(result_text, repo_root: repo)
+      ensure
+        ENV["PATH"] = old_path
+      end
+      cited && !cat_st.success? && shim_blocks_git && helper_ok
+    end
+  end
+end
+report("result-doc evidence check passes when cited PR commit is absent from rewritten/shallow history",
+       history_rewrite_ok)
+
+cited_commit = result_text[/Verified code\/evidence commit: `([0-9a-f]{7,40})`/, 1]
+cited_run = result_text[/Verified code\/evidence commit: `[0-9a-f]{7,40}` \(PR run `(\d+)`/, 1]
+if cited_commit && cited_run
+  other_commit = cited_commit == "0000000" ? "1111111" : "0000000"
+  other_run = cited_run == "1" ? "2" : "1"
+  stale_docs = {
+    "stale observation row commit" => result_text.sub(
+      "(verified commit `#{cited_commit}`) | CRuby",
+      "(verified commit `#{other_commit}`) | CRuby"
+    ),
+    "conflicting observation run link" => result_text.sub(
+      "actions/runs/#{cited_run})",
+      "actions/runs/#{other_run})"
+    ),
+    "observed claim with NOT RUN present" => result_text.sub(
+      "Status: **PASS on local checks",
+      "Status: NOT RUN **PASS on local checks"
+    ),
+    "missing verified commit record" => result_text.sub(
+      /^- Verified code\/evidence commit: .*\n/, ""
+    )
+  }
+  stale_mutations_changed = stale_docs.values.all? { |doc| doc != result_text }
+else
+  stale_docs = {}
+  stale_mutations_changed = false
+end
+stale_accepted = stale_docs.select { |_label, doc| result_doc_evidence_consistent?(doc) }.keys
+report("result-doc evidence check rejects stale, unbound or contradictory evidence",
+       stale_mutations_changed &&
+       !stale_docs.empty? &&
+       stale_docs.values.none? { |doc| result_doc_evidence_consistent?(doc) },
+       "mutations_changed=#{stale_mutations_changed} accepted=#{stale_accepted.inspect}")
 
 puts
 if FAILED.empty?
