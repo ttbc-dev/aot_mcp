@@ -539,7 +539,7 @@ report("advisory upstream probe covers current CRuby series with separate 4.0.10
        spinel_text.include?('--cruby-oracle "4.1.0 --enable-frozen-string-literal"') &&
        spinel_text.scan('for spec in "3.4.13=$RUBY_34" "4.0.10=$RUBY_40" "4.1.0=$RUBY_41"; do').size == 2 &&
        spinel_text.include?('env -u GEM_HOME -u GEM_PATH "PATH=$(dirname "$RUBY_40"):$PATH" make -j1') &&
-       spinel_text.include?('test "$build_version" = "4.0.10"') &&
+       spinel_text.include?(%q{ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"'}) &&
        spinel_text.include?('test "$build_ruby" = "$RUBY_40"') &&
        spinel_text.include?('build_ruby="$(PATH="$(dirname "$RUBY_40"):$PATH" command -v ruby)"') &&
        !spinel_text.match?(/env\s+-u\s+GEM_HOME[^\n]*command\s+-v\s+ruby/) &&

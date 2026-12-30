@@ -105,16 +105,19 @@ The supported product CRuby matrix is read from
 the development pin; currently 3.4.13, 4.0.10 and 4.1.0). The workflow
 provisions the exact pinned patches and fails closed if the pinned matrix
 and probed patch paths do not match. The separate frozen-string-literal
-oracle is `4.1.0 --enable-frozen-string-literal` (the Spinel build host
-stays CRuby 4.0.10).
+oracle is `4.1.0 --enable-frozen-string-literal`. The Spinel build host
+stays CRuby 4.0.10.
 
 Building upstream Spinel has a distinct host requirement: the Spinel
 `Makefile` performs Ruby shell-outs, so the build host must provide the
 recorded CRuby Spinel build host (currently 4.0.10; kept separate from
 the 4.1.0 product development pin and recorded as
-`cruby.build_host_version`) together with a C compiler, `make`, `curl`
-and `tar`. That build-host requirement is not the product support matrix
-and is recorded separately in every observation.
+`cruby.build_host_version`). Each Spinel build step verifies the resolved
+`ruby` is that executable, prepends `dirname "$RUBY_40"` to PATH, clears
+`GEM_HOME`/`GEM_PATH`, and asserts `RUBY_VERSION == "4.0.10"` before
+running `make`. The build host must also provide a C compiler, `make`,
+`curl` and `tar`. That build-host requirement is not the product support
+matrix and is recorded separately in every observation.
 
 **Matrix maintenance (#103/#109):** the lane provisions the current
 pinned `3.4.13`/`4.0.10`/`4.1.0` matrix, matching the #103 support policy
@@ -321,13 +324,27 @@ Local reproduction of the full probe follows the same build/tool commands
 used by the workflow:
 
 ```sh
+set -eu
 SRC=$HOME/.local/src/spinel-upstream
 PREFIX=$HOME/.local/spinel-upstream
+RUBY_40=${RUBY_40-$HOME/.local/share/mise/installs/ruby/4.0.10/bin/ruby}
 git init "$SRC"
 git -C "$SRC" remote add origin https://github.com/matz/spinel.git
 git -C "$SRC" fetch --depth 1 origin <resolved-40hex-sha>
 git -C "$SRC" checkout FETCH_HEAD
-(cd "$SRC" && make deps && make -j1 && make install PREFIX="$PREFIX")
+# Mirror the workflow build steps: isolate the recorded CRuby 4.0.10
+# build host (unset GEM env, prepend its bin to PATH, fail closed).
+[ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }
+(
+  set -eu
+  unset GEM_HOME GEM_PATH
+  export PATH="$(dirname "$RUBY_40"):$PATH"
+  ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"'
+  cd "$SRC"
+  make deps
+  make -j1
+  make install PREFIX="$PREFIX"
+) || exit 1
 SPINEL="$PREFIX/bin/spinel"
 ruby tools/product_test.rb
 RUBYOPT=--enable-frozen-string-literal ruby tools/product_test.rb

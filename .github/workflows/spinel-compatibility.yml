@@ -276,12 +276,8 @@ jobs:
             echo "Spinel build ruby $build_ruby != recorded build host $RUBY_40" >&2
             exit 1
           }
-          build_version="$(env -u GEM_HOME -u GEM_PATH PATH="$(dirname "$RUBY_40"):$PATH" ruby -e 'print RUBY_VERSION')"
-          test "$build_version" = "4.0.10" || {
-            echo "Spinel build host is $build_version, expected 4.0.10" >&2
-            exit 1
-          }
-          echo "Spinel build host: CRuby $build_version ($RUBY_40)"
+          env -u GEM_HOME -u GEM_PATH "PATH=$(dirname "$RUBY_40"):$PATH" \
+            ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"' || exit 1
           set +e
           ruby tools/bounded_exec.rb --deadline 300 \
             --stdout "$SPINEL_COMPAT_RAW/build-deps.stdout.log" \
@@ -293,6 +289,9 @@ jobs:
         id: build_compile
         if: success() && steps.decide.outputs.skip != 'true'
         run: |
+          [ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }
+          env -u GEM_HOME -u GEM_PATH "PATH=$(dirname "$RUBY_40"):$PATH" \
+            ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"' || exit 1
           set +e
           ruby tools/bounded_exec.rb --deadline 1800 \
             --stdout "$SPINEL_COMPAT_RAW/build-compile.stdout.log" \
@@ -304,6 +303,9 @@ jobs:
         id: build_install
         if: success() && steps.decide.outputs.skip != 'true'
         run: |
+          [ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }
+          env -u GEM_HOME -u GEM_PATH "PATH=$(dirname "$RUBY_40"):$PATH" \
+            ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"' || exit 1
           set +e
           ruby tools/bounded_exec.rb --deadline 300 \
             --stdout "$SPINEL_COMPAT_RAW/build-install.stdout.log" \
