@@ -4,7 +4,7 @@
 # Authored spec-derived wire driver for the M2-H gate (issue #47).
 # CRuby-only deadline-asserted observer that spawns the library-backed
 # wire fixture (test/server/fixtures/wire_fixture.rb — the product
-# RubyMCP::Server composition) under CRuby or the compiled pinned
+# AotMCP::Server composition) under CRuby or the compiled pinned
 # Spinel binary and drives real stdin/stdout pipes.
 #
 # Deadlines per docs/server-contract.md (M2-A): idle ping reply 1 s,
@@ -254,7 +254,7 @@ def initialize_result?(result)
   result.is_a?(Hash) &&
     result["protocolVersion"] == "2025-11-25" &&
     result["capabilities"] == { "tools" => {} } &&
-    result["serverInfo"] == { "name" => "ruby-mcp-wire-fixture", "version" => "0.1.0" } &&
+    result["serverInfo"] == { "name" => "aot_mcp-wire-fixture", "version" => "0.1.0" } &&
     result["instructions"] == "M2-H wire fixture"
 end
 
@@ -646,7 +646,7 @@ def self_test
               "rpc_error? rejects null id member")
 
   good_init = { "protocolVersion" => "2025-11-25", "capabilities" => { "tools" => {} },
-                "serverInfo" => { "name" => "ruby-mcp-wire-fixture", "version" => "0.1.0" },
+                "serverInfo" => { "name" => "aot_mcp-wire-fixture", "version" => "0.1.0" },
                 "instructions" => "M2-H wire fixture" }
   report.call(initialize_result?(good_init), "initialize_result? accepts the exact result")
   report.call(!initialize_result?(good_init.merge("protocolVersion" => "2099-01-01")),

@@ -2,7 +2,7 @@
 
 require_relative "definition"
 
-module RubyMCP
+module AotMCP
   # Schema declaration boundary (M1-E, issue #27) and bounded instance
   # evaluation (M1-F, issue #28) for the JSON Schema 2020-12 subset
   # pinned by docs/protocol-core.md §8. Registration, dispatch and RPC

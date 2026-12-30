@@ -408,7 +408,7 @@ Dir.mktmpdir("scaffold-matrix") do |tmp|
   # --- ci_aggregate.rb fail-closed behavior ---------------------------
   puts "== ci_aggregate.rb fail-closed behavior =="
   valid_macos = {
-    "schema" => "ruby-mcp-scaffold-macos-results/1",
+    "schema" => "aot_mcp-scaffold-macos-results/1",
     "expected_versions" => expected_versions,
     "legs" => expected_versions.map do |version|
       {

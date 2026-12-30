@@ -13,32 +13,32 @@ PYTHON ?= python3
 check:
 	$(RUBY) tools/check.rb
 
-# RubyGem packaging (issue #104): builds ruby-mcp-<version>.gem from a
+# RubyGem packaging (issue #104): builds aot_mcp-<version>.gem from a
 # clean checkout using the explicit allowlist, verifies the actual built
 # gem (metadata, dependencies, file inventory, license/notice texts and
 # public surface) and emits the bound candidate manifest. Run after
 # committing the exact candidate; the gem is a pure-Ruby artifact and is
 # independent of the native pinned-Spinel archive path.
-RUBY_MCP_VERSION := $(shell sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' lib/ruby_mcp/version.rb | head -1)
+AOT_MCP_VERSION := $(shell sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' lib/aot_mcp/version.rb | head -1)
 GEM_OUT ?= build/gems
-GEM_FILE := $(GEM_OUT)/ruby-mcp-$(RUBY_MCP_VERSION).gem
-GEM_MANIFEST := $(GEM_OUT)/ruby-mcp-$(RUBY_MCP_VERSION).manifest.json
+GEM_FILE := $(GEM_OUT)/aot_mcp-$(AOT_MCP_VERSION).gem
+GEM_MANIFEST := $(GEM_OUT)/aot_mcp-$(AOT_MCP_VERSION).manifest.json
 
 # Local/non-release builds may run on post-tag commits that still carry the
 # same version; the release staging/publish gate still requires the exact tag.
 gem:
 	$(RUBY) tools/gem_package.rb build --repo . --out "$(GEM_OUT)" \
-		--version "$(RUBY_MCP_VERSION)" --tag "v$(RUBY_MCP_VERSION)" \
+		--version "$(AOT_MCP_VERSION)" --tag "v$(AOT_MCP_VERSION)" \
 		--allow-existing-tag-mismatch
 
 gem-verify: gem
 	$(RUBY) tools/gem_package.rb verify "$(GEM_FILE)" --repo . \
-		--version "$(RUBY_MCP_VERSION)" --manifest "$(GEM_MANIFEST)"
+		--version "$(AOT_MCP_VERSION)" --manifest "$(GEM_MANIFEST)"
 
 SDK_LIB ?=
 gem-install-test: gem
 	$(RUBY) tools/gem_install_test.rb --gem "$(GEM_FILE)" --repo . \
-		--version "$(RUBY_MCP_VERSION)" \
+		--version "$(AOT_MCP_VERSION)" \
 		$(if $(SDK_LIB),--sdk-lib "$(SDK_LIB)",--allow-incomplete) \
 		--out "$(GEM_OUT)/install-report.json"
 

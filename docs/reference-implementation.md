@@ -25,7 +25,7 @@ uninitialized constant MCP::ResultType` (re-verification build spinel
 [results/2026-12-25-fluxpinel-reverification.md](results/2026-12-25-fluxpinel-reverification.md);
 the 12-item inventory below was recorded at Spinel `112bae85` and is not
 re-enumerated under the re-verification build). This changes why
-ruby-mcp exists — no-interpreter AOT, zero runtime dependencies, small
+aot_mcp exists — no-interpreter AOT, zero runtime dependencies, small
 single binary, static auditability — not the decision to maintain it.
 
 Inspected at `87cb94cc` (main HEAD, 2026-12-12); latest release
@@ -184,7 +184,7 @@ informed this repository's docs; it executed no MCP experiments. Its
 pending work is superseded by this repository under ttbc-dev.
 
 `ttbc-dev/dan` (private) — a work-selection engine; a prospective future
-consumer of ruby-mcp, not a design driver.
+consumer of aot_mcp, not a design driver.
 
 ## Reuse vs. independent implementation
 

@@ -4,7 +4,7 @@ require_relative "protocol/boundary"
 require_relative "protocol/json_codec"
 require_relative "protocol/payload"
 
-module RubyMCP
+module AotMCP
   # Product tool registry (M2-D, issue #43).
   #
   # Startup registration of tool metadata and statically constructed

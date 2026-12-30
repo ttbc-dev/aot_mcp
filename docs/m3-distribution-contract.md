@@ -1,6 +1,6 @@
 # M3 compatibility and distribution verification contract
 
-Status: **frozen for M3 implementation**, 2026-12-21 ([issue #60](https://github.com/ttbc-dev/ruby-mcp/issues/60)).
+Status: **frozen for M3 implementation**, 2026-12-21 ([issue #60](https://github.com/ttbc-dev/aot_mcp/issues/60)).
 This contract translates the M2-H hand-off
 ([results/2026-12-21-m2-h-wire-gate.md](results/2026-12-21-m2-h-wire-gate.md))
 into a verifiable distribution contract. It does not reopen the M2
@@ -11,7 +11,7 @@ freeze, license adoption and public release mechanics stay in M4.
 
 | Item | Actual state (verified evidence) |
 | --- | --- |
-| Library surface (provisional until M4) | `RubyMCP::Server` (`new(server_info:, instructions:)`, `register`, `seal`, `sealed?`, `serve_stdio(input:, output:)` returning `0`/`1`), `RubyMCP::ToolRegistry`, `RubyMCP::ToolDispatch`, `RubyMCP::Transport::Stdio`, `RubyMCP::Session::Lifecycle`, `RubyMCP::Session::RequestTracker`, `RubyMCP::Protocol::{JSONCodec,Envelope,Payload,Boundary}`, `RubyMCP::Schema::{Definition,Validator}`, `RubyMCP::VERSION = "0.0.0"` |
+| Library surface (provisional until M4) | `AotMCP::Server` (`new(server_info:, instructions:)`, `register`, `seal`, `sealed?`, `serve_stdio(input:, output:)` returning `0`/`1`), `AotMCP::ToolRegistry`, `AotMCP::ToolDispatch`, `AotMCP::Transport::Stdio`, `AotMCP::Session::Lifecycle`, `AotMCP::Session::RequestTracker`, `AotMCP::Protocol::{JSONCodec,Envelope,Payload,Boundary}`, `AotMCP::Schema::{Definition,Validator}`, `AotMCP::VERSION = "0.0.0"` |
 | Reference consumer | [examples/stdio_server.rb](../examples/stdio_server.rb) with three static tools (`echo`, `status` with outputSchema/structuredContent, `word_count`) under [examples/stdio_server/tools/](../examples/stdio_server/tools/) |
 | Product tests | 18/18 PASS on CRuby 4.0.10, CRuby 3.4.13, the 4.0.10 frozen-string-literal oracle, and pinned Spinel `22e95820` native binaries (macOS arm64 local + CI, Linux x86-64 CI run `50802353876`) |
 | Wire conformance | Authored 13-case wire matrix + 24 verifier negative controls PASS on CRuby and compiled native fixture on both platforms ([m2-h evidence](results/2026-12-21-m2-h-wire-gate.md)) |
@@ -61,7 +61,7 @@ freeze, license adoption and public release mechanics stay in M4.
 - **Names**: `build/dist/mcp-example-server-<version>-<os>-<arch>.tar.gz`
   (deterministic single path from a resolver script; no glob/`head -1`
   artifact pick). `<version>` comes from one authoritative source
-  (`RubyMCP::VERSION` in [lib/ruby_mcp/version.rb](../lib/ruby_mcp/version.rb),
+  (`AotMCP::VERSION` in [lib/aot_mcp/version.rb](../lib/aot_mcp/version.rb),
   reported with the reference server's `serverInfo.version`); `<os>` and
   `<arch>` follow `uname -s`/`uname -m` lowercase.
 - **Manifest**: every verification writes `manifest.json` bound to the

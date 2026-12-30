@@ -65,7 +65,7 @@ require "json"
 MAX_FRAME_BYTES = 1_048_576
 READ_CHUNK = 4_096
 PROTOCOL_VERSION = "2025-11-25"
-SERVER_NAME = "ruby-mcp-m0e-slice"
+SERVER_NAME = "aot_mcp-m0e-slice"
 SERVER_VERSION = "0.0.0"
 
 PARSE_ERROR = -32_700

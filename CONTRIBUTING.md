@@ -1,6 +1,6 @@
-# Contributing to ruby-mcp
+# Contributing to aot_mcp
 
-Thanks for helping improve ruby-mcp. The project is an independent MCP
+Thanks for helping improve aot_mcp. The project is an independent MCP
 2025-11-25 stdio tools server library for Ruby, with one source running
 on CRuby and compiling with the pinned Spinel toolchain. Please keep
 changes focused, explicit and testable, and respect the scope in
@@ -8,7 +8,7 @@ changes focused, explicit and testable, and respect the scope in
 
 ## Inbound license
 
-Contributions to ruby-mcp are accepted under the same dual license as the
+Contributions to aot_mcp are accepted under the same dual license as the
 project, **MIT OR Apache-2.0** (either license at the user's option;
 Copyright (c) 2026 TTBC — see [LICENSE-MIT](LICENSE-MIT),
 [LICENSE-APACHE](LICENSE-APACHE) and [NOTICE](NOTICE)). By contributing,
@@ -91,7 +91,7 @@ honest `NOT RUN` results.
 Use the repository's GitHub Issues with the provided templates. A useful
 bug report includes:
 
-- ruby-mcp version/commit, Ruby version, OS/architecture and whether you
+- aot_mcp version/commit, Ruby version, OS/architecture and whether you
   used CRuby or a pinned Spinel native binary;
 - the exact command/configuration and a minimal LF-delimited JSON-RPC
   session (redact secrets and personal data);

@@ -25,7 +25,7 @@ class StatusTool
   def call(_arguments)
     {
       "content" => [{ "type" => "text", "text" => "status:ok" }],
-      "structuredContent" => { "status" => "ok", "server" => "ruby-mcp-example" }
+      "structuredContent" => { "status" => "ok", "server" => "aot_mcp-example" }
     }
   end
 end

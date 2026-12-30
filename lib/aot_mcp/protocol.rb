@@ -5,7 +5,7 @@ require_relative "protocol/envelope"
 require_relative "protocol/payload"
 require_relative "protocol/boundary"
 
-module RubyMCP
+module AotMCP
   # Protocol core layer (M1): pure functions over parsed JSON values —
   # the value codec, message classification/validation, method payload
   # contracts, the schema machinery defined by docs/protocol-core.md,

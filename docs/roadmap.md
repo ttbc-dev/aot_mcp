@@ -1,7 +1,7 @@
 # Roadmap
 
 M0 completed 2026-12-16 with verdict **CONDITIONAL GO** — recorded in
-[issue #8](https://github.com/ttbc-dev/ruby-mcp/issues/8) and decided in
+[issue #8](https://github.com/ttbc-dev/aot_mcp/issues/8) and decided in
 [decisions/0005-m0-verdict-conditional-go.md](decisions/0005-m0-verdict-conditional-go.md).
 M1 was implemented against the frozen contract in
 [protocol-core.md](protocol-core.md) and is complete as
@@ -304,7 +304,7 @@ named the actual `release-draft` run `52510912383` / staging artifact
 `18143735773` and all 14 asset digests. Tag `v0.1.0` was created at
 `1c701a81bbf7562d5c2d7a12ce4dab8df81179b0`; `publish-draft` created
 and the approved draft was published on 2026-12-29T12:21:16Z as
-https://github.com/ttbc-dev/ruby-mcp/releases/tag/v0.1.0 without rebuild,
+https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.1.0 without rebuild,
 substitution or retagging. Post-release anonymous access, tag target,
 14-asset SHA256 re-download, macOS arm64 and Linux x86-64 native archive
 execution, CRuby 3.4.13/4.0.10 public quickstarts, docs/license links and
@@ -325,6 +325,18 @@ The pinned Spinel compiler `22e95820` and its CRuby 4.0.10 build host are
 unchanged, and the published v0.1.0 tag/assets/release notes remain
 immutable. Evidence: [results/2026-12-30-ruby-41-support.md](results/2026-12-30-ruby-41-support.md).
 
+Project identity rename (2026-12-30, issue #124): the project, RubyGem
+name, repository destination and public Ruby namespace are `aot_mcp` /
+`AotMCP` (`require "aot_mcp"`, `lib/aot_mcp.rb`, `aot_mcp.gemspec`),
+renamed in place from `ruby-mcp` / `ruby_mcp` / `RubyMCP` before the first
+RubyGems release. MCP wire identifiers/protocol `2025-11-25` are
+unchanged; historical v0.1.0 release notes/assets/evidence and prior
+`ruby-mcp` identifiers are retained. The live GitHub repository rename,
+infrastructure/webhook/Trusted-Publisher settings and downstream Dan
+migration are operator-coordinated; see
+[decisions/0008-rename-to-aot-mcp.md](decisions/0008-rename-to-aot-mcp.md)
+and [results/2026-12-30-aot-mcp-rename.md](results/2026-12-30-aot-mcp-rename.md).
+
 ## Post-v0.1.0 roadmap (2026-12-30)
 
 The post-v0.1.0 plan is recorded in
@@ -339,28 +351,28 @@ reference; an isolated pinned-Spinel probe is recorded in
 
 Created GitHub milestones (existing M0–M4 remain unchanged):
 
-- [v0.1.1 — Ecosystem Readiness (#6)](https://github.com/ttbc-dev/ruby-mcp/milestone/6)
+- [v0.1.1 — Ecosystem Readiness (#6)](https://github.com/ttbc-dev/aot_mcp/milestone/6)
   — existing release work (#103/#104/#105/#109/#110); no new feature
   issues created.
-- [v0.2.0 — Server Core Expansion (#7)](https://github.com/ttbc-dev/ruby-mcp/milestone/7)
+- [v0.2.0 — Server Core Expansion (#7)](https://github.com/ttbc-dev/aot_mcp/milestone/7)
   — active feature-planning milestone with issues
-  [#111](https://github.com/ttbc-dev/ruby-mcp/issues/111),
-  [#112](https://github.com/ttbc-dev/ruby-mcp/issues/112),
-  [#113](https://github.com/ttbc-dev/ruby-mcp/issues/113),
-  [#114](https://github.com/ttbc-dev/ruby-mcp/issues/114),
-  [#115](https://github.com/ttbc-dev/ruby-mcp/issues/115),
-  [#116](https://github.com/ttbc-dev/ruby-mcp/issues/116),
-  [#117](https://github.com/ttbc-dev/ruby-mcp/issues/117),
-  [#118](https://github.com/ttbc-dev/ruby-mcp/issues/118),
-  [#119](https://github.com/ttbc-dev/ruby-mcp/issues/119),
-  [#120](https://github.com/ttbc-dev/ruby-mcp/issues/120).
-- [v0.3.0 — Server Capability Expansion (#8)](https://github.com/ttbc-dev/ruby-mcp/milestone/8)
+  [#111](https://github.com/ttbc-dev/aot_mcp/issues/111),
+  [#112](https://github.com/ttbc-dev/aot_mcp/issues/112),
+  [#113](https://github.com/ttbc-dev/aot_mcp/issues/113),
+  [#114](https://github.com/ttbc-dev/aot_mcp/issues/114),
+  [#115](https://github.com/ttbc-dev/aot_mcp/issues/115),
+  [#116](https://github.com/ttbc-dev/aot_mcp/issues/116),
+  [#117](https://github.com/ttbc-dev/aot_mcp/issues/117),
+  [#118](https://github.com/ttbc-dev/aot_mcp/issues/118),
+  [#119](https://github.com/ttbc-dev/aot_mcp/issues/119),
+  [#120](https://github.com/ttbc-dev/aot_mcp/issues/120).
+- [v0.3.0 — Server Capability Expansion (#8)](https://github.com/ttbc-dev/aot_mcp/milestone/8)
   — milestone-level plan only.
-- [v0.4.0 — MCP Client Foundation (#9)](https://github.com/ttbc-dev/ruby-mcp/milestone/9)
+- [v0.4.0 — MCP Client Foundation (#9)](https://github.com/ttbc-dev/aot_mcp/milestone/9)
   — milestone-level plan only.
-- [v0.5.0 — Modern Protocol 2026-07-28 (#10)](https://github.com/ttbc-dev/ruby-mcp/milestone/10)
+- [v0.5.0 — Modern Protocol 2026-07-28 (#10)](https://github.com/ttbc-dev/aot_mcp/milestone/10)
   — milestone-level plan only.
-- [v0.6.0 — Remote MCP (#11)](https://github.com/ttbc-dev/ruby-mcp/milestone/11)
+- [v0.6.0 — Remote MCP (#11)](https://github.com/ttbc-dev/aot_mcp/milestone/11)
   — milestone-level plan only; requires an HTTP/TLS Spinel feasibility
   gate.
 

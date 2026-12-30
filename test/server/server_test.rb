@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Product contract test for the M2-G product stdio server composition
-# (issue #46). Exercises the real RubyMCP::Server serving loop with the
+# (issue #46). Exercises the real AotMCP::Server serving loop with the
 # example consumer tools (echo/status/word_count, third tool in its own
 # file) over in-memory streams on CRuby and the pinned native runtime:
 # lifecycle commit ordering, routing of invalid/notification/response/
@@ -12,19 +12,19 @@
 
 require "json"
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp"
+require_relative "../../lib/aot_mcp"
 require_relative "../../examples/stdio_server/tools/echo_tool"
 require_relative "../../examples/stdio_server/tools/status_tool"
 require_relative "../../examples/stdio_server/tools/word_count_tool"
 
-Server = RubyMCP::Server
-Registry = RubyMCP::ToolRegistry
-Envelope = RubyMCP::Protocol::Envelope
-Tracker = RubyMCP::Session::RequestTracker
-MAX_OUTPUT_BYTES = RubyMCP::Transport::Stdio::MAX_OUTPUT_BYTES
+Server = AotMCP::Server
+Registry = AotMCP::ToolRegistry
+Envelope = AotMCP::Protocol::Envelope
+Tracker = AotMCP::Session::RequestTracker
+MAX_OUTPUT_BYTES = AotMCP::Transport::Stdio::MAX_OUTPUT_BYTES
 
-SERVER_INFO = { "name" => "ruby-mcp-example", "version" => "0.1.0" }.freeze
-INSTRUCTIONS = "Provisional ruby-mcp example server".freeze
+SERVER_INFO = { "name" => "aot_mcp-example", "version" => "0.1.0" }.freeze
+INSTRUCTIONS = "Provisional aot_mcp example server".freeze
 
 class MemoryInput
   attr_reader :offset
@@ -298,7 +298,7 @@ assert_equal(false, echo_result.key?("isError"), "echo no isError")
 
 status_result = assert_result(replies[4], 5, "tools/call status")
 assert_equal([{ "type" => "text", "text" => "status:ok" }], status_result["content"], "status content")
-assert_equal({ "status" => "ok", "server" => "ruby-mcp-example" },
+assert_equal({ "status" => "ok", "server" => "aot_mcp-example" },
              status_result["structuredContent"], "status structured content")
 
 count_result = assert_result(replies[5], 6, "tools/call word_count")
@@ -603,12 +603,12 @@ assert_equal(0, short_output.writes.length, "short write records no message")
 order_server = ActiveOrderServer.new(server_info: SERVER_INFO, instructions: INSTRUCTIONS)
 order_server.register(EchoTool::METADATA, EchoTool.new)
 order_server.seal
-order_lifecycle = RubyMCP::Session::Lifecycle.new(
+order_lifecycle = AotMCP::Session::Lifecycle.new(
   server_info: SERVER_INFO, instructions: INSTRUCTIONS
 )
-order_tracker = RubyMCP::Session::RequestTracker.new
+order_tracker = AotMCP::Session::RequestTracker.new
 order_dispatch = ActiveProbeDispatch.new(
-  RubyMCP::ToolDispatch.new(
+  AotMCP::ToolDispatch.new(
     registry: order_server.registry,
     server_info: SERVER_INFO,
     instructions: INSTRUCTIONS
@@ -616,7 +616,7 @@ order_dispatch = ActiveProbeDispatch.new(
   order_tracker
 )
 order_output = MemoryOutput.new
-order_transport = RubyMCP::Transport::Stdio.new(input: MemoryInput.new(""), output: order_output)
+order_transport = AotMCP::Transport::Stdio.new(input: MemoryInput.new(""), output: order_output)
 
 pre_rejected = [
   ["fractional progressToken",

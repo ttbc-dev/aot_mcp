@@ -3,7 +3,7 @@
 # M4-B public consumer API contract test (issue #68).
 #
 # Exercises only the documented v0.x public surface frozen by
-# docs/api-reference.md and ADR 0006: RubyMCP::Server, ToolRegistry
+# docs/api-reference.md and ADR 0006: AotMCP::Server, ToolRegistry
 # errors/views, the fixed call(arguments) handler contract, the
 # metadata/CallToolResult representations, public outcome classes and
 # the supported lower-level building blocks. It deliberately avoids
@@ -13,26 +13,26 @@
 
 require "json"
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp"
+require_relative "../../lib/aot_mcp"
 require_relative "../support/public_api_tools/greet_tool"
 require_relative "../support/public_api_tools/report_tool"
 require_relative "../support/public_api_tools/fault_tool"
 require_relative "../support/public_api_tools/payload_result_tool"
 
-Server = RubyMCP::Server
-Registry = RubyMCP::ToolRegistry
-Dispatch = RubyMCP::ToolDispatch
-Stdio = RubyMCP::Transport::Stdio
-Lifecycle = RubyMCP::Session::Lifecycle
-Tracker = RubyMCP::Session::RequestTracker
-Codec = RubyMCP::Protocol::JSONCodec
-Envelope = RubyMCP::Protocol::Envelope
-Payload = RubyMCP::Protocol::Payload
-Boundary = RubyMCP::Protocol::Boundary
-Definition = RubyMCP::Schema::Definition
-Validator = RubyMCP::Schema::Validator
+Server = AotMCP::Server
+Registry = AotMCP::ToolRegistry
+Dispatch = AotMCP::ToolDispatch
+Stdio = AotMCP::Transport::Stdio
+Lifecycle = AotMCP::Session::Lifecycle
+Tracker = AotMCP::Session::RequestTracker
+Codec = AotMCP::Protocol::JSONCodec
+Envelope = AotMCP::Protocol::Envelope
+Payload = AotMCP::Protocol::Payload
+Boundary = AotMCP::Protocol::Boundary
+Definition = AotMCP::Schema::Definition
+Validator = AotMCP::Schema::Validator
 
-SERVER_INFO = { "name" => "public-api-test", "version" => RubyMCP::VERSION }.freeze
+SERVER_INFO = { "name" => "public-api-test", "version" => AotMCP::VERSION }.freeze
 INSTRUCTIONS = "Public API contract test server".freeze
 
 class ApiMemoryInput
@@ -216,8 +216,8 @@ end
 
 # --- documented constants and error classes ----------------------------
 
-assert_equal(String, RubyMCP::VERSION.class, "VERSION is a String")
-assert(RubyMCP::VERSION.match?(/\A\d+\.\d+\.\d+\z/), "VERSION is x.y.z")
+assert_equal(String, AotMCP::VERSION.class, "VERSION is a String")
+assert(AotMCP::VERSION.match?(/\A\d+\.\d+\.\d+\z/), "VERSION is x.y.z")
 assert_equal(256, Registry::MAX_TOOLS, "ToolRegistry::MAX_TOOLS is documented")
 assert_equal(1_048_576, Registry::MAX_LIST_BYTES, "ToolRegistry::MAX_LIST_BYTES is documented")
 assert_equal(1_048_576, Stdio::MAX_FRAME_BYTES, "Transport::Stdio::MAX_FRAME_BYTES is documented")
@@ -532,7 +532,7 @@ assert_equal(1, flush_failure_output.flushes, "flush failure is not retried")
 # Protocol::JSONCodec
 encoded = Codec.encode({ "ok" => [1, true, nil] })
 assert_equal({ "ok" => [1, true, nil] }, Codec.decode(encoded), "JSONCodec round-trip")
-assert_raises(RubyMCP::Protocol::CodecError, "JSONCodec decode rejects malformed JSON") do
+assert_raises(AotMCP::Protocol::CodecError, "JSONCodec decode rejects malformed JSON") do
   Codec.decode("{")
 end
 

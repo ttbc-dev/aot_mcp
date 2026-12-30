@@ -10,7 +10,7 @@ require_relative "tool_registry"
 require_relative "tool_dispatch"
 require_relative "transport/stdio"
 
-module RubyMCP
+module AotMCP
   # M2-G product stdio server composition (issue #46).
   #
   # Owns one authoritative synchronous serving loop around the existing
@@ -24,7 +24,7 @@ module RubyMCP
   #
   # Public API is provisional until M4 (docs/server-composition.md):
   #
-  #   server = RubyMCP::Server.new(server_info: {"name" => "example", "version" => "0.1"})
+  #   server = AotMCP::Server.new(server_info: {"name" => "example", "version" => "0.1"})
   #   server.register(EchoTool::METADATA, EchoTool.new)
   #   server.seal
   #   exit(server.serve_stdio)

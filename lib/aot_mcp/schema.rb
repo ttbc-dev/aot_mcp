@@ -3,7 +3,7 @@
 require_relative "schema/definition"
 require_relative "schema/validator"
 
-module RubyMCP
+module AotMCP
   # Schema declaration boundary (M1-E) and bounded instance validation
   # (M1-F) for the JSON Schema 2020-12 subset pinned by
   # docs/protocol-core.md §8. Registration, dispatch and protocol error

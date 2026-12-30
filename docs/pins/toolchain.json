@@ -1,5 +1,5 @@
 {
-  "schema": "ruby-mcp-pins/1",
+  "schema": "aot_mcp-pins/1",
   "recorded_at": "2026-12-30",
   "recorded_by": "bootstrap agent; cruby block migrated to the M1 policy 2026-12-17 (issue #24); spinel pin bumped to the R01-fix revision 2026-12-18 (issue #14); embedded-component license revisions added 2026-12-25 (issue #69); cruby development pin and semantic oracle migrated to 4.1.0 and 4.1.x added as a supported series 2026-12-30 (issue #103)",
   "protocol_revision": "2025-11-25",
@@ -167,7 +167,7 @@
     "cmcp_reference": {
       "repository": "https://github.com/Simon-oid/cMCP",
       "commit": "4e32a11e3eadf988956cc8a14f9c37e101dc5efa",
-      "note": "Reference only — the C-library+FFI route evaluated by the devflow spike. Not a dependency of ruby-mcp."
+      "note": "Reference only — the C-library+FFI route evaluated by the devflow spike. Not a dependency of aot_mcp."
     }
   }
 }

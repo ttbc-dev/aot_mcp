@@ -9,11 +9,11 @@
 
 require "json"
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp"
+require_relative "../../lib/aot_mcp"
 require_relative "../../examples/stdio_server/tools/echo_tool"
 
-Server = RubyMCP::Server
-MAX_OUTPUT_BYTES = RubyMCP::Transport::Stdio::MAX_OUTPUT_BYTES
+Server = AotMCP::Server
+MAX_OUTPUT_BYTES = AotMCP::Transport::Stdio::MAX_OUTPUT_BYTES
 
 class MemoryInput
   def initialize(bytes)
@@ -139,7 +139,7 @@ end
 # Measuring the envelope through the same reply_json the server uses
 # lets pad lengths land on the byte edge rather than an approximation.
 def call_reply_overhead(id)
-  RubyMCP::Protocol::Envelope.reply_json(
+  AotMCP::Protocol::Envelope.reply_json(
     "jsonrpc" => "2.0",
     "id" => id,
     "result" => { "content" => [{ "type" => "text", "text" => "" }] }
@@ -168,7 +168,7 @@ worst_case_base = JSON.generate(
   "jsonrpc" => "2.0", "id" => "", "method" => "tools/call",
   "params" => { "name" => "pad", "arguments" => { "bytes" => MAX_OUTPUT_BYTES } }
 ).bytesize
-worst_case_chars = (RubyMCP::Transport::Stdio::MAX_FRAME_BYTES - worst_case_base) / 6
+worst_case_chars = (AotMCP::Transport::Stdio::MAX_FRAME_BYTES - worst_case_base) / 6
 worst_case_id = "\x01" * worst_case_chars
 worst_case_id_next = "\x02" * worst_case_chars
 worst_case_exact = MAX_OUTPUT_BYTES - call_reply_overhead(worst_case_id)

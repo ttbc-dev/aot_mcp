@@ -3,7 +3,7 @@
 require_relative "../protocol/envelope"
 require_relative "../protocol/payload"
 
-module RubyMCP
+module AotMCP
   module Session
     # M2-C request accounting and notification routing (issue #42),
     # amended by issue #79 to bounded outstanding-request accounting only.

@@ -1,6 +1,6 @@
 # Working agreement
 
-ruby-mcp is an independent TTBC project with future OSS publication in
+aot_mcp is an independent TTBC project with future OSS publication in
 mind. All code, documentation, issues, and pull requests are in English.
 
 ## Development principles
@@ -196,3 +196,11 @@ are marked accordingly.
   build host remain unchanged; v0.1.0 tag/release assets and release notes
   remain immutable. Evidence:
   [docs/results/2026-12-30-ruby-41-support.md](docs/results/2026-12-30-ruby-41-support.md).
+- Project identity rename (2026-12-30, issue #124): repository destination,
+  RubyGem/gemspec, require entry point and public namespace are `aot_mcp`,
+  `aot_mcp.gemspec`, `require "aot_mcp"` (`lib/aot_mcp.rb`) and `AotMCP`
+  (renamed from `ruby-mcp`/`ruby_mcp`/`RubyMCP` before the first RubyGems
+  release). MCP wire identifiers/protocol `2025-11-25` are unchanged;
+  historical v0.1.0 notes/assets/evidence keep their original identifiers.
+  No alias/shim is shipped and no name claim/publication occurs without
+  #104 approval; see [docs/decisions/0008-rename-to-aot-mcp.md](docs/decisions/0008-rename-to-aot-mcp.md).

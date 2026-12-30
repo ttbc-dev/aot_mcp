@@ -8,13 +8,13 @@
 
 require "json"
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp/protocol/json_codec"
-require_relative "../../lib/ruby_mcp/protocol/payload"
+require_relative "../../lib/aot_mcp/protocol/json_codec"
+require_relative "../../lib/aot_mcp/protocol/payload"
 
-Payload = RubyMCP::Protocol::Payload
-InvalidResult = RubyMCP::Protocol::Payload::InvalidResult
-Unsupported = RubyMCP::Protocol::Payload::Unsupported
-Codec = RubyMCP::Protocol::JSONCodec
+Payload = AotMCP::Protocol::Payload
+InvalidResult = AotMCP::Protocol::Payload::InvalidResult
+Unsupported = AotMCP::Protocol::Payload::Unsupported
+Codec = AotMCP::Protocol::JSONCodec
 
 def assert_failure(outcome, klass, path, label)
   assert_equal(klass, outcome.class, "#{label}: failure class")

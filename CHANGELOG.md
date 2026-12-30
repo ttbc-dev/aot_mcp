@@ -1,38 +1,57 @@
 # Changelog
 
-All notable changes to ruby-mcp are documented here. The project follows
+All notable changes to aot_mcp are documented here. The project follows
 semantic versioning for the 0.x line: breaking changes are permitted
 during 0.x and are recorded with migration notes; patch releases preserve
 documented behavior. The initial public release `v0.1.0` was published
-on 2026-12-29.
+on 2026-12-29 under the pre-rename `ruby-mcp` project name; its historical
+record below is retained unchanged.
 
 ## v0.1.1 — draft, not published (pending maintainer approval)
 
 Status: preparation for the next release. **`v0.1.1` is not published,
-the RubyGem `ruby-mcp` is not available on RubyGems.org, and no GitHub
+the RubyGem `aot_mcp` is not available on RubyGems.org, and no GitHub
 release has been created.** Publication requires the explicit v0.1.1
 approval package and a final common-candidate rebuild/re-verification.
 The frozen `v0.1.0` release is unchanged. Draft notes:
-[docs/release-notes/v0.1.1.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/release-notes/v0.1.1.md).
+[docs/release-notes/v0.1.1.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.1.1.md).
 
 ### Added
 
+- Comprehensive rename from `ruby-mcp` / `ruby_mcp` / `RubyMCP` to
+  `aot_mcp` / `aot_mcp` / `AotMCP` (issue #124): repository destination
+  `ttbc-dev/aot_mcp`, gemspec `aot_mcp.gemspec`, `lib/aot_mcp.rb`,
+  `require "aot_mcp"`, `AotMCP::VERSION`, package name `aot_mcp`, and
+  AOT-first project positioning. Direct RubyGems.org and GitHub
+  availability checks were recorded; no placeholder claim, credential or
+  publication was created.
+- Rename migration documentation: documented v0.1.0 source API ->
+  `aot_mcp` migration, no `RubyMCP` alias or `ruby_mcp` require shim, and
+  explicit separation of project/gem/namespace identity from unchanged
+  MCP wire identifiers, schema behavior and protocol version.
+- Isolation/coexistence verification: the new installed gem has the
+  exact expected name/require/namespace and no old package files, loads
+  independently of the unrelated `ruby_mcp` gem, defines no `RubyMCP`
+  namespace, and coexists with an unrelated `ruby_mcp` load path without
+  importing it as a production dependency.
 - CRuby **4.1.x** support (tested patch 4.1.0), verified by the complete
   CRuby check suite, native product tests and wire parity against the
   unchanged pinned Spinel compiler on macOS arm64 and Linux x86-64
-  ([docs/results/2026-12-30-ruby-41-support.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/results/2026-12-30-ruby-41-support.md)).
-- Pure-Ruby RubyGem `ruby-mcp` (`require "ruby_mcp"`) with an explicit,
+  ([docs/results/2026-12-30-ruby-41-support.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2026-12-30-ruby-41-support.md)).
+- Pure-Ruby RubyGem `aot_mcp` (`require "aot_mcp"`) with an explicit,
   deterministic allowlist (`packaging/gem_files.txt`), single-source
-  version derivation from `RubyMCP::VERSION`, `required_ruby_version >=
+  version derivation from `AotMCP::VERSION`, `required_ruby_version >=
   3.4`, MIT OR Apache-2.0 (TTBC) metadata, repository/docs/changelog/
-  issues/security metadata, MFA-required marker and zero gem runtime
+  issues/security metadata pointing to `ttbc-dev/aot_mcp`, MFA-required
+  marker, `allowed_push_host` `https://rubygems.org` and zero gem runtime
   dependencies (Ruby stdlib `json` default gem only).
 - Fail-closed gem packaging verification
   (`tools/gem_package.rb`: metadata, dependency, content/digest,
   allowlist/public-surface, packaged-link, private-reference and
   license/notice checks) and isolated
   install/wire/uninstall/reinstall/Bundler verification
-  (`tools/gem_install_test.rb`, including the pinned real ruby-sdk client).
+  (`tools/gem_install_test.rb`, including the pinned real ruby-sdk client
+  and unrelated-`ruby_mcp` coexistence controls).
 - RubyGems staging and publication gate (`tools/gem_release.rb`) with
   exact artifact binding, SHA256SUMS, explicit `authorize-rubygems`
   authorization, protected `release` environment, OIDC Trusted
@@ -43,8 +62,10 @@ The frozen `v0.1.0` release is unchanged. Draft notes:
   version mismatch, dependency metadata mismatch, digest/content/notice/
   manifest/link tamper, stale-output cleanup, missing/failed install
   reports, staging symlink rejection).
-- Installation documentation and v0.1.1 release-notes draft; RubyGems
-  name/namespace investigation (read-only) and approval package draft.
+- Installation documentation and v0.1.1 release-notes draft; the
+  pre-rename RubyGems name/namespace investigation and approval package
+  draft are retained as historical evidence, with the renamed availability
+  and migration evidence recorded separately.
 
 ### Changed
 
@@ -53,25 +74,44 @@ The frozen `v0.1.0` release is unchanged. Draft notes:
   CRuby 3.4.13 and 4.0.10 remain required compatibility series and CI
   matrix legs. The Spinel compiler build host stays CRuby 4.0.10 and the
   Spinel pin (`22e9582018369e9156ac36a2ccf599dede7916c3`) is unchanged.
-- `RubyMCP::Protocol::JSONCodec` explicitly requests the documented
+- `AotMCP::Protocol::JSONCodec` explicitly requests the documented
   duplicate-key last-wins parser behavior so CRuby 4.1's bundled `json`
   3.x stricter default does not change protocol behavior across CRuby
   3.4/4.0/4.1 or pinned Spinel.
 - Required distribution-evidence inventory extended to the 3-series
   (3.4.13/4.0.10/4.1.0) wire and real-client legs (74 cases).
-- Version constant `RubyMCP::VERSION` is `0.1.1` for the v0.1.1
+- Version constant `AotMCP::VERSION` is `0.1.1` for the v0.1.1
   preparation (v0.1.0 tag/assets remain immutable); test fixtures that
   assert the runtime version follow it.
-- Documented the distinction between gem package name `ruby-mcp` and
-  require name `ruby_mcp`; retained source checkout and pinned-Spinel
-  native example archive workflows unchanged.
+- Internal generated-artifact schema identifiers carrying the old project
+  brand were renamed to `aot_mcp-*` deliberately; historical evidence
+  files under `docs/results/` retain their original recorded schemas and
+  identifiers unchanged. Generic native artifact names
+  (`mcp-example-server`, `mcp-slice-server`) remain unchanged.
+- Release/packaging tooling and workflows use `aot_mcp`, its gem filename
+  `aot_mcp-<version>.gem`, canonical metadata URIs under
+  `ttbc-dev/aot_mcp`, and Trusted Publishing expectations bound to the
+  new canonical owner/repository/workflow/`release` environment; no
+  existing gate or negative control was relaxed.
+- Notice/license inventory inputs and pinned hashes were refreshed for
+  changed active documentation and notices; third-party license texts
+  remain byte-identical.
 
 ### Breaking changes and migration
 
-- None planned for the documented v0.x public consumer API; gem usage is
-  an additional optional distribution path. RubyGems publication is
-  pending maintainer approval and is not available until announced after
-  public verification.
+- **Deliberate breaking 0.x API/name change (issue #124):** update
+  `require "ruby_mcp"` / `require_relative "lib/ruby_mcp"` to
+  `require "aot_mcp"` / `require_relative "lib/aot_mcp"`, replace
+  `RubyMCP::` with `AotMCP::` (including `VERSION`), update pinned source
+  dependencies and use `gem "aot_mcp"` after the approved RubyGems
+  publication. No compatibility alias or old require shim is shipped.
+- MCP wire behavior is preserved: protocol version `2025-11-25`,
+  JSON-RPC method names/error codes, tool schema semantics and bounded
+  dispatch behavior are unchanged. The historical v0.1.0 release notes
+  and publication evidence keep their original identifiers and remain
+  byte-identical.
+- See [docs/release-notes/v0.1.1.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.1.1.md#breaking-changes-and-migration)
+  and [docs/decisions/0008-rename-to-aot-mcp.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0008-rename-to-aot-mcp.md).
 
 ### Known limitations
 
@@ -83,6 +123,10 @@ The frozen `v0.1.0` release is unchanged. Draft notes:
 - RubyGems versions are non-overwritable; yank/retag/republish is not a
   workaround. Publication/ownership/name claim changes require explicit
   maintainer authorization.
+- GitHub repository rename/infrastructure changes require operator
+  execution/verification (old URLs redirects are not assumed for OIDC
+  Trusted Publisher, webhooks or external consumers); see the rename
+  plan and #124 results.
 
 ## v0.1.0 — published 2026-12-29
 

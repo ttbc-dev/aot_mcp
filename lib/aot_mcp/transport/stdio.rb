@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module RubyMCP
+module AotMCP
   # Transport layer (M2-F, issue #45): bounded byte framing and wire I/O,
   # independent of session lifecycle, registry, schema evaluation and MCP
   # method dispatch. The stdio implementation owns strict LF framing,

@@ -141,9 +141,9 @@ end
 # exist and carry the required attribution; otherwise the blocker stays.
 EXPECTED_NOTICE_LICENSE_SHA256 = {
   "LICENSE-MIT" => "dca28a81932125e1cba031e716e84385aa4b8184cb25b646140432def392f8df",
-  "NOTICE" => "886274febc96ff218025dfdd3167d9d4b40275f9884a7c2443d9a162bec3138e",
-  "README.txt" => "51383cd47b6fd6dca9037120cedc96d030309869433b4f6eb6b58eaef464abff",
-  "THIRD_PARTY.md" => "d056a37d39de85be83693a1ddeb9fb9ec0bf1e94eee9367da89de6e4ca6b59b1",
+  "NOTICE" => "023de0665e4f4753ca4d2c9f7ffc44e1f559d6ffd0bcc01356aac446c8d947dd",
+  "README.txt" => "dfc345e5b4695f21d830b207defbef5eab1f433c65277faf8404b0a205a4dc5c",
+  "THIRD_PARTY.md" => "951905df5508d99707fbbf05fc471341144baf729ce597c3788dbd6630656433",
   "LICENSE-APACHE" => "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
   "licenses/spinel-MIT.txt" => "a5584a3689ec35004d1f33c8bc13d0495c36541bb42acae922532c3841b59f86",
   "licenses/mruby-MIT.txt" => "07dc3c033f3f0ee600f76ac52211a04cbb67e722f8da44767687e86151586170",
@@ -511,7 +511,7 @@ end
 
 components = [
   {
-    "component" => "ruby-mcp product library + reference consumer (repo lib/**, examples/**)",
+    "component" => "aot_mcp product library + reference consumer (repo lib/**, examples/**)",
     "role" => "embedded (compiled Ruby source -> generated C)",
     "source_reference" => "this repository (artifact_source_git_commit in package manifest)",
     "license" => project_notice_resolved ?
@@ -622,7 +622,7 @@ release_blockers = components.select { |c| c["release_blocker"] }.map do |c|
 end
 
 inventory = {
-  "schema" => "ruby-mcp-embedded-inventory/1",
+  "schema" => "aot_mcp-embedded-inventory/1",
   "recorded_at" => Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
   "binary" => { "sha256" => sha.call(binary), "bytes" => File.size(binary) },
   "spinel" => {

@@ -1,6 +1,6 @@
 # M4 initial OSS release contract and approval gates
 
-Status: **frozen for M4 preparation**, 2026-12-24 ([issue #67](https://github.com/ttbc-dev/ruby-mcp/issues/67)).
+Status: **frozen for M4 preparation**, 2026-12-24 ([issue #67](https://github.com/ttbc-dev/aot_mcp/issues/67)).
 This contract defines the bounded first public release prepared from M3's
 verified candidate distribution and the explicit maintainer approval
 gates. It separates release preparation from final public execution; it
@@ -32,9 +32,13 @@ change and the initial RubyGems exclusion are historical records and are
 not repeated for `v0.1.1`. Current `v0.1.1` procedure is the #104
 amendment in §1, the checkpoints in §8 and section E of the release
 checklist. For the first RubyGems upload the maintainer must also confirm
-the `ruby-mcp` name claim, RubyGems account ownership, MFA and Trusted
-Publishing / pending trusted publisher configuration (with the account ID
-needed for a pending publisher) before any claim or upload.
+the `aot_mcp` name claim, RubyGems account ownership, MFA and Trusted
+Publishing / pending trusted publisher configuration bound to the new
+canonical owner/repository `ttbc-dev/aot_mcp`, workflow `rubygems.yml` and
+environment `release` (with the account ID needed for a pending publisher)
+before any claim or upload. The repository rename plan and operator-owned
+infrastructure checklist are recorded in
+[ADR 0008](decisions/0008-rename-to-aot-mcp.md) and the #124 results.
 
 ## 1. Maintainer policy inputs (decisions, not publication approval)
 
@@ -48,7 +52,7 @@ final publication approval for the actual staged candidate artifacts.
 | Initial release version / tag proposal | **v0.1.0** (tag `v0.1.0`); exact source commit, tag object/target and release manifest remain for #73 approval | #67 maintainer comment 2026-12-23 |
 | Distribution channels | Public GitHub source at the approved tag and GitHub release assets with verified native reference/example-server binaries for macOS arm64 and Linux x86-64; **RubyGems, npm, Docker, Homebrew and other package registries are out of scope** unless separately approved | #67 comment 2026-12-23 |
 | Public API compatibility | Breaking changes permitted during 0.x and must be documented in release notes; #68 must define and test the supported consumer API separately from internal modules | #67 comment 2026-12-23 |
-| Project license for original ruby-mcp code | **MIT OR Apache-2.0** (dual; either at user's option), copyright holder **TTBC**; README must state "MIT OR Apache-2.0" (no gemspec/gem artifact is in scope while RubyGems publication is excluded; add gemspec wording only if a later RubyGems release is separately approved); contributions inbound under the same dual license (recorded in CONTRIBUTING; #71 expands the public contributor guide) | #69 comments 2026-12-24 and 2026-12-23 |
+| Project license for original aot_mcp code | **MIT OR Apache-2.0** (dual; either at user's option), copyright holder **TTBC**; README must state "MIT OR Apache-2.0" (no gemspec/gem artifact is in scope while RubyGems publication is excluded; add gemspec wording only if a later RubyGems release is separately approved); contributions inbound under the same dual license (recorded in CONTRIBUTING; #71 expands the public contributor guide) | #69 comments 2026-12-24 and 2026-12-23 |
 | NOTICE / attribution policy | Third-party and bundled/distributed components are documented separately; preserve each applicable copyright, license text and required notice in the relevant source and native binary archives; do not imply third-party material is dual-licensed or that the project notice overrides it | #69 comment 2026-12-23 |
 | Scope boundary | MCP 2025-11-25 stdio tools server only, one Ruby source, zero runtime dependencies; no engine-specific fork, dynamic require, reflection dispatch or protocol expansion | [product-direction.md](product-direction.md), [protocol-core.md](protocol-core.md), [server-contract.md](server-contract.md) |
 
@@ -115,8 +119,9 @@ history rewrite, or visibility change.
 **State update (issue #104 v0.1.1 packaging amendment, 2026-12-30):**
 the frozen v0.1.0 release, tag, source and GitHub assets are unchanged.
 v0.1.1 adds a second distribution channel: a pure-Ruby RubyGem named
-`ruby-mcp` (require name `ruby_mcp`) for stock CRuby, together with the
-retained source-checkout and pinned-Spinel native example archive paths.
+`aot_mcp` (require name `aot_mcp`; renamed from the provisional `ruby-mcp`
+identity by issue #124) for stock CRuby, together with the retained
+source-checkout and pinned-Spinel native example archive paths.
 This amendment **proposes** the RubyGems channel for v0.1.1 and requires
 its own explicit maintainer approval; the earlier RubyGems exclusion for
 the initial v0.1.0 release remains recorded and unchanged. The packaging
@@ -132,9 +137,21 @@ post-publication verification rules in §6–§8 apply to the RubyGems
 channel in addition to GitHub; automatic publication on arbitrary pushes
 or tags is forbidden, RubyGems versions are non-overwritable (no yank/
 retag/republish workaround), and Trusted Publishing OIDC with a protected
-GitHub environment is preferred over long-lived tokens. `lib/ruby_mcp/version.rb`
+GitHub environment is preferred over long-lived tokens. `lib/aot_mcp/version.rb`
 is set to `0.1.1` for v0.1.1 preparation; the common candidate must be
 rebuilt/re-frozen with both channels' evidence before approval.
+
+**State update (issue #124 rename, 2026-12-30):** the project, gem,
+repository destination and public Ruby namespace were renamed from
+`ruby-mcp` / `ruby_mcp` / `RubyMCP` to `aot_mcp` / `aot_mcp` / `AotMCP`
+before the first RubyGems release. The frozen `v0.1.0` release, tag,
+assets and historical evidence keep their original identifiers. The
+live GitHub repository rename, branch protections/rulesets/environments,
+webhooks, org profile links, downstream consumer migrations and RubyGems
+Trusted Publisher binding are operator-coordinated per the rename plan;
+no credential, name claim, tag, release or publication is authorized by
+this code change. Final v0.1.1 candidate artifact generation and
+publication approvals remain under #104.
 
 ## 2. M3-G hand-off reconciliation
 
@@ -213,12 +230,13 @@ the RubyGem channel is added for `v0.1.1` under separate approval.
 - **Supported vs experimental surface**: #68 defines and freezes the
   supported public Ruby consumer API. Candidate supported surface
   carried from M3 and subject to #68's reviewed freeze/name decision:
-  `RubyMCP::Server` (constructor, `register`, `seal`, `sealed?`,
-  `serve_stdio`), `RubyMCP::ToolRegistry`, `RubyMCP::ToolDispatch`,
-  `RubyMCP::Transport::Stdio`, `RubyMCP::Session::Lifecycle`,
-  `RubyMCP::Session::RequestTracker`, `RubyMCP::Protocol::{JSONCodec,
-  Envelope, Payload, Boundary}`, `RubyMCP::Schema::{Definition,
-  Validator}`, `RubyMCP::VERSION`, and the documented example consumer
+  `AotMCP::Server` (constructor, `register`, `seal`, `sealed?`,
+  `serve_stdio`), `AotMCP::ToolRegistry`, `AotMCP::ToolDispatch`,
+  `AotMCP::Transport::Stdio`, `AotMCP::Session::Lifecycle`,
+  `AotMCP::Session::RequestTracker`, `AotMCP::Protocol::{JSONCodec,
+  Envelope, Payload, Boundary}`, `AotMCP::Schema::{Definition,
+  Validator}`, `AotMCP::VERSION` (the v0.1.0 historical name was
+  `RubyMCP`), and the documented example consumer
   pattern (`examples/stdio_server.rb` + `examples/stdio_server/tools/*`).
   Internal/experimental (no stability guarantee; not part of the public
   contract): private/internal helper methods and classes, compiler
@@ -363,7 +381,8 @@ artifact mismatch remain mandatory for the gate they govern.
   tag proposal, toolchain pins, artifact filenames, dependency/license
   notices, docs/release notes, public-surface audit and verification
   requirements in a release manifest. The approved version
-  (`lib/ruby_mcp/version.rb` / `RubyMCP::VERSION`) MUST already be applied
+  (`lib/aot_mcp/version.rb` / `AotMCP::VERSION`; historical v0.1.0 used
+  `lib/ruby_mcp/version.rb` / `RubyMCP::VERSION`) MUST already be applied
   and rebuilt before the candidate commit/tree is recorded; any later
   version change invalidates the frozen evidence and requires a new
   candidate build, freeze and approval. After that point, **any** change
@@ -489,12 +508,12 @@ artifact mismatch remain mandatory for the gate they govern.
   | License / copyright / notices | Confirm the MIT OR Apache-2.0 (TTBC) decisions, copyright holder, NOTICE/attribution separation; review #69 evidence that LICENSE files, per-file provenance and embedded Spinel/mruby/json notices are complete and consistent; no unknown/conflicting rights | Before #73 preflight GO and before any archive/source publication; #69 closure is a prerequisite to #70/#71/#72 |
   | Public-history / provenance audit | Review the #70 public-surface/history/artifact audit; approve any restricted remediation and explicitly approve any irreversible history rewrite/deletion/redaction operation for that exact operation before it runs; confirm no unresolved exposure blocker remains | Before any #70 history remediation runs and before #73 candidate freeze/GO; approval/decision record kept in #70 without sensitive details, sensitive details held in a maintainer-approved private store outside surfaces becoming public (and redacted/removed from public-scope surfaces with re-audit before visibility change), never copied into public issues/evidence |
   | CI runner switch and release automation | Approve the #72 standard GitHub-hosted runner configuration (verify actual target architectures, least privilege, no secrets in public test gates) and confirm no active Blacksmith runner remains; review dry-run and negative-control evidence | Before #73 GO and before public-release execution; current #21 spend policy applies during preparation |
-  | Exact source / tag / version / release manifest | For the current `v0.1.1` candidate: confirm `v0.1.1` and exact tag `v0.1.1`, freeze commit/tree, version source (`RubyMCP::VERSION` in `lib/ruby_mcp/version.rb` set to `0.1.1` with asset names and `serverInfo.version` matching), asset filenames, manifest fields and verification requirements, common candidate with completed #103 Ruby 4.1 support and #104 gem packaging; review GO/BLOCKED recommendation and independent preflight review. The published `v0.1.0` candidate record remains immutable and is not re-frozen | At `v0.1.1` candidate freeze; any later input change requires new freeze/evidence and reapproval |
+  | Exact source / tag / version / release manifest | For the current `v0.1.1` candidate: confirm `v0.1.1` and exact tag `v0.1.1`, freeze commit/tree, version source (`AotMCP::VERSION` in `lib/aot_mcp/version.rb` set to `0.1.1` with asset names and `serverInfo.version` matching), the completed issue #124 `aot_mcp` rename and migration, asset filenames, manifest fields and verification requirements, common candidate with completed #103 Ruby 4.1 support and #104 gem packaging; review GO/BLOCKED recommendation and independent preflight review. The published `v0.1.0` candidate record remains immutable and is not re-frozen | At `v0.1.1` candidate freeze; any later input change requires new freeze/evidence and reapproval |
   | Repository public visibility change (Gate 1 — historical v0.1.0, completed) | Completed for `v0.1.0` on 2026-12-29; the repository is public. Retained as audit record; not repeated for `v0.1.1`, whose preparation and publication proceed under the current checkpoints in this table | Completed before the `v0.1.0` release; no visibility change is pending for `v0.1.1` |
   | Protected `release` environment | The existing protected `release` environment is configured and reused for both publication channels (`release.yml` `publish-draft` and `rubygems.yml` `publish-gem`): required reviewer `shimpeiws`, `prevent_self_review: false` (single maintainer), `can_admins_bypass: false`, deployment branch policy `main` only, wait timer `0`, no environment secrets. Re-verify via `tools/release_environment_gate.rb` before any `release-draft` or `publish-gem` execution | Re-verified immediately before the applicable publication job; absent verified protection => BLOCKED for that publication job |
   | GitHub private vulnerability reporting | Enabled and verified on the public repository (`SECURITY.md` fallback reporting route retained). Re-verify/record before publication if repository settings change | Before publication; absent verification/record => BLOCKED for publication |
   | Publication of actual staged artifacts (Gate 2 — current v0.1.1 dual-channel) | Give separate explicit approval in #104/#73 naming the actual staged artifacts: the `release-draft` workflow run/staging manifest/SHA256SUMS/GitHub asset digests and the staged RubyGems gem manifest/install-report digests, the exact common source commit/tree/version/tag, channels and publication order; authorizes creating/pushing tag `v0.1.1` at that exact commit after staging completes and before environment approval, approving the protected `release` environment for `publish-draft` and `publish-gem`, and publishing exactly those staged bytes; dry-run or earlier-artifact approval never carries over | After both channel stagings complete and before environment approval/publication; absent approval => no tag and no GitHub release/RubyGems publication |
-  | v0.1.1 RubyGems channel and first-upload approval (issue #104 amendment) | Confirm the `ruby-mcp` name/namespace claim and first-publish plan, RubyGems account ownership, MFA and Trusted Publishing / pending trusted publisher configuration (account ID for first upload), reuse of the existing protected `release` environment, exact common candidate source commit/tree/version/tag, exact `ruby-mcp` gem filename/bytes/SHA256 and manifest/install-report digests (exact pinned Ruby patches 3.4.13/4.0.10/4.1.0), matching GitHub native archive/release-notes digests, and dual-channel publication order; authorizes running `rubygems.yml` staging and `publish-gem` for exactly those staged bytes only. Approval of `v0.1.0` GitHub publication or of a dry-run/earlier gem build never carries over. Name claiming, ownership/account changes, publication or any yank/retag/republish require explicit authorization; no push/tag trigger may publish | After common-candidate staging/verification and before any RubyGems claim/upload; absent approval => BLOCKED, no name claim and no RubyGems publication; RubyGems version is non-overwritable |
+  | v0.1.1 RubyGems channel and first-upload approval (issue #104 amendment, renamed by #124) | Confirm the `aot_mcp` name/namespace claim and first-publish plan, RubyGems account ownership, MFA and Trusted Publishing / pending trusted publisher configuration bound to canonical `ttbc-dev/aot_mcp`, workflow `rubygems.yml` and environment `release` (account ID for first upload), reuse of the existing protected `release` environment, exact common candidate source commit/tree/version/tag, exact `aot_mcp` gem filename/bytes/SHA256 and manifest/install-report digests (exact pinned Ruby patches 3.4.13/4.0.10/4.1.0), matching GitHub native archive/release-notes digests, and dual-channel publication order; authorizes running `rubygems.yml` staging and `publish-gem` for exactly those staged bytes only. Approval of `v0.1.0` GitHub publication or of a dry-run/earlier gem build never carries over. Name claiming, ownership/account changes, publication or any yank/retag/republish require explicit authorization; no push/tag trigger may publish | After common-candidate staging/verification and before any RubyGems claim/upload; absent approval => BLOCKED, no name claim and no RubyGems publication; RubyGems version is non-overwritable |
   | Post-release verification | Review the recorded publication result and verification evidence for both channels (repository public, tag target, GitHub asset SHA256s, RubyGems anonymous fetch/install/Bundler/checksum/metadata, native quickstart/entry point, docs/license links, public CI green); issue #104 remains open until both channels are published and verified; approve any follow-up release rather than mutating published assets | After authorized execution; record under `docs/results/` and update roadmap/README |
 
 - **Approval timing**:
@@ -519,8 +538,9 @@ artifact mismatch remain mandatory for the gate they govern.
      exact tag target commit and both publication channels (GitHub Release
      + RubyGems). Approval of a dry-run or earlier build cannot be reused
      for a later build/staging result. A separate approval comment must
-     name exact values/digests, the `ruby-mcp` name/ownership/MFA/Trusted
-     Publishing confirmation and the existing protected `release`
+     name exact values/digests, the `aot_mcp` name/ownership/MFA/Trusted
+     Publishing confirmation (canonical `ttbc-dev/aot_mcp` repository,
+     `rubygems.yml`, `release` environment) and the existing protected `release`
      environment; blanket or implied approval is insufficient. Tag
      creation occurs only after staging completes and before protected-
      environment approval for `publish-draft` / `publish-gem`.

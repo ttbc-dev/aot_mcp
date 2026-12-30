@@ -7,7 +7,7 @@
 # (--check hook) or a standalone tarball, validates that every required
 # reading/workload is present and semantically validated, runs the
 # measurement negative-control suite, and writes a
-# ruby-mcp-gate-report/1 gate report bound to the candidate identity.
+# aot_mcp-gate-report/1 gate report bound to the candidate identity.
 #
 # Composable dist_verify hook (normal mode):
 #   ruby tools/measure_gate.rb --from-env [--require] [--samples N]
@@ -90,7 +90,7 @@ def validate_measurement_report(doc, expected)
   add = ->(msg) { errors << msg }
   return ["report is not a JSON object"] unless doc.is_a?(Hash)
 
-  add.call("schema != ruby-mcp-measurement-report/1") unless doc["schema"] == "ruby-mcp-measurement-report/1"
+  add.call("schema != aot_mcp-measurement-report/1") unless doc["schema"] == "aot_mcp-measurement-report/1"
   add.call("profile != product") unless doc["profile"] == "product"
   add.call("status != PASS") unless doc["status"] == "PASS"
   add.call("version mismatch") unless doc["version"] == expected[:version]
@@ -563,7 +563,7 @@ def run_gate(opts)
   end
 
   report = {
-    "schema" => "ruby-mcp-gate-report/1",
+    "schema" => "aot_mcp-gate-report/1",
     "kind" => "gate",
     "gate" => "measurement-observations",
     "recorded_at" => Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -767,7 +767,7 @@ def self_test
       workloads[name] = entry
     end
     {
-      "schema" => "ruby-mcp-measurement-report/1",
+      "schema" => "aot_mcp-measurement-report/1",
       "profile" => "product",
       "status" => "PASS",
       "version" => expected[:version],

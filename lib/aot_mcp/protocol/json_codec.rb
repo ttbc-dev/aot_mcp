@@ -2,7 +2,7 @@
 
 require "json"
 
-module RubyMCP
+module AotMCP
   module Protocol
     # A single, explicit failure type for every codec rejection —
     # malformed JSON, invalid UTF-8, a bound violation, or a value that

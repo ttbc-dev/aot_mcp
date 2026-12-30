@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Exact release version matching RubyMCP::VERSION (for example 0.1.0)
+        description: Exact release version matching AotMCP::VERSION (for example 0.1.0)
         required: true
         type: string
       tag:

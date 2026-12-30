@@ -1,9 +1,9 @@
 # Method payload and result contracts (M1-G)
 
 Status: M1 implementation notes for
-[issue #29](https://github.com/ttbc-dev/ruby-mcp/issues/29), 2026-12-21.
-This document describes `RubyMCP::Protocol::Payload`
-(`lib/ruby_mcp/protocol/payload.rb`) — the transport-independent
+[issue #29](https://github.com/ttbc-dev/aot_mcp/issues/29), 2026-12-21.
+This document describes `AotMCP::Protocol::Payload`
+(`lib/aot_mcp/protocol/payload.rb`) — the transport-independent
 validators and builders for the MCP 2025-11-25 server method payload
 surface. The normative contract remains
 [protocol-core.md](protocol-core.md) §§6–7; the authority pins are in

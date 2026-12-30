@@ -6,7 +6,7 @@ summarized in the reference implementation notes. Material copied into
 this repository, or embedded in distributed native binaries, is recorded
 below. Repository-only provenance notes for TTBC-owned spike-derived
 files are kept outside product archives. The project license is MIT OR
-Apache-2.0 for original ruby-mcp code and the 13 TTBC-owned
+Apache-2.0 for original aot_mcp code and the 13 TTBC-owned
 spike-derived files listed in repository-only provenance; third-party
 material keeps its own terms. The license texts and attribution are
 included in product archives (`LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`).

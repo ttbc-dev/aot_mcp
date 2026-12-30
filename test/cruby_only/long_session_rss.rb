@@ -17,10 +17,10 @@
 
 require "json"
 require "open3"
-require_relative "../../lib/ruby_mcp"
+require_relative "../../lib/aot_mcp"
 require_relative "../../examples/stdio_server/tools/echo_tool"
 
-SERVER_INFO = { "name" => "ruby-mcp-long-session-rss", "version" => "0.1.0" }.freeze
+SERVER_INFO = { "name" => "aot_mcp-long-session-rss", "version" => "0.1.0" }.freeze
 VALID_TOTAL = 4_300
 LARGE_ID_TOTAL = 1_100
 LARGE_ID_PREFIX = "L" * 4_096
@@ -176,7 +176,7 @@ def run_in_process(samples)
   GC.start
   start_rss = rss_kb(Process.pid)
 
-  server = RubyMCP::Server.new(server_info: SERVER_INFO, instructions: "RSS observation")
+  server = AotMCP::Server.new(server_info: SERVER_INFO, instructions: "RSS observation")
   server.register(EchoTool::METADATA, EchoTool.new)
   server.seal
 

@@ -60,8 +60,8 @@ def fabricate_fake_server(dir, name, mode:, pid_file: nil)
   init_result = {
     "protocolVersion" => "2025-11-25",
     "capabilities" => { "tools" => {} },
-    "serverInfo" => { "name" => "ruby-mcp-example", "version" => "0.0.0" },
-    "instructions" => "Provisional ruby-mcp example server"
+    "serverInfo" => { "name" => "aot_mcp-example", "version" => "0.0.0" },
+    "instructions" => "Provisional aot_mcp example server"
   }
   tools_json = JSON.generate(expected_tools)
   init_json = JSON.generate(init_result)
@@ -117,7 +117,7 @@ def fabricate_fake_server(dir, name, mode:, pid_file: nil)
           resp = { "jsonrpc" => "2.0", "id" => id,
                    "result" => {
                      "content" => [{ "type" => "text", "text" => "status:ok" }],
-                     "structuredContent" => { "status" => "ok", "server" => "ruby-mcp-example" }
+                     "structuredContent" => { "status" => "ok", "server" => "aot_mcp-example" }
                    } }
         else
           resp = { "jsonrpc" => "2.0", "id" => id, "error" => { "code" => -32_602, "message" => "Unknown tool" } }
@@ -188,7 +188,7 @@ Dir.mktmpdir("measurement-test") do |dir|
                       reference-call-echo representative-session
                       initialize-list-one-call repeated-calls]
   positive_ok = st.success? && doc.is_a?(Hash) &&
-                doc["schema"] == "ruby-mcp-measurement-report/1" &&
+                doc["schema"] == "aot_mcp-measurement-report/1" &&
                 doc["profile"] == "product" && doc["status"] == "PASS" &&
                 doc["version"] == "0.0.0" &&
                 doc.dig("artifact", "tarball", "sha256") == "sha256:#{good_tar_sha}" &&

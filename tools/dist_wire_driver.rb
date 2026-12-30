@@ -25,7 +25,7 @@ require "json"
 require "open3"
 require "optparse"
 require "rbconfig"
-require_relative "../lib/ruby_mcp/version"
+require_relative "../lib/aot_mcp/version"
 
 PING_TIMEOUT = 1.0
 ORDINARY_TIMEOUT = 10.0
@@ -36,8 +36,8 @@ MAX_FRAME_BYTES = 1_048_576
 
 $measure = {}
 EXPECTED_PROTOCOL_VERSION = "2025-11-25"
-EXPECTED_SERVER_NAME = "ruby-mcp-example"
-EXPECTED_INSTRUCTIONS = "Provisional ruby-mcp example server"
+EXPECTED_SERVER_NAME = "aot_mcp-example"
+EXPECTED_INSTRUCTIONS = "Provisional aot_mcp example server"
 EXPECTED_TOOLS = %w[echo status word_count].freeze
 
 def now
@@ -868,7 +868,7 @@ def self_test
 end
 
 def main
-  options = { leg: nil, ruby: nil, server: nil, bin: nil, out: nil, version: RubyMCP::VERSION }
+  options = { leg: nil, ruby: nil, server: nil, bin: nil, out: nil, version: AotMCP::VERSION }
   OptionParser.new do |opts|
     opts.on("--leg NAME") { |v| options[:leg] = v }
     opts.on("--ruby PATH") { |v| options[:ruby] = v }

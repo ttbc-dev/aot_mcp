@@ -125,7 +125,7 @@ begin
     checks["protocol_version"] = (client.protocol_version == "2025-11-25")
     info = client.server_info
     checks["server_info"] = info.is_a?(Hash) &&
-      info["serverInfo"] == { "name" => "ruby-mcp-example", "version" => expected_version }
+      info["serverInfo"] == { "name" => "aot_mcp-example", "version" => expected_version }
     caps = client.server_capabilities
     checks["capabilities_tools_only"] = caps.is_a?(Hash) && caps.keys == ["tools"]
     tools = client.tools
@@ -142,7 +142,7 @@ begin
     response = client.call_tool(name: "status", arguments: {})
     result = response.is_a?(Hash) ? response["result"] : nil
     checks["call_status_structured"] = result.is_a?(Hash) &&
-      result["structuredContent"] == { "status" => "ok", "server" => "ruby-mcp-example" }
+      result["structuredContent"] == { "status" => "ok", "server" => "aot_mcp-example" }
 
     response = client.call_tool(name: "word_count", arguments: { "text" => "a b  c" })
     result = response.is_a?(Hash) ? response["result"] : nil
@@ -173,7 +173,7 @@ begin
     after_bad_args = client.call_tool(name: "status", arguments: {})
     r = after_bad_args.is_a?(Hash) ? after_bad_args["result"] : nil
     checks["recover_after_tool_error"] = r.is_a?(Hash) &&
-      r["structuredContent"] == { "status" => "ok", "server" => "ruby-mcp-example" }
+      r["structuredContent"] == { "status" => "ok", "server" => "aot_mcp-example" }
 
     transport.close
     checks["client_close"] = true

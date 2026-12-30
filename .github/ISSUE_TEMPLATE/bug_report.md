@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a reproducible defect in ruby-mcp
+about: Report a reproducible defect in aot_mcp
 title: ""
 labels: bug
 assignees: ""
@@ -8,7 +8,7 @@ assignees: ""
 
 ## Environment
 
-- ruby-mcp version/commit:
+- aot_mcp version/commit:
 - Runtime: CRuby version, or pinned Spinel native archive target (macOS arm64 / Ubuntu x86-64)
 - OS/architecture:
 

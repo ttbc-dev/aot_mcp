@@ -5,10 +5,10 @@ exercises exactly one Ruby construct that the devflow spike recorded as
 a Spinel blocker or semantic divergence (autoload, `extend self`,
 reflection, rescue shapes, previously absent packages, …). They answer
 "does the Spinel processor support this construct" — they say nothing
-about whether ruby-mcp's own code is correct.
+about whether aot_mcp's own code is correct.
 
 This separation is deliberate: `probes/` pins primitive behavior
-ruby-mcp relies on, `test/` guarantees ruby-mcp's own behavior, and this
+aot_mcp relies on, `test/` guarantees aot_mcp's own behavior, and this
 directory holds M0-A's processor-investigation material. They
 intentionally use metaprogramming — the `probes/` "no metaprogramming"
 rule does not apply here.
@@ -78,10 +78,10 @@ Per-probe statuses follow `docs/results/TEMPLATE.md`:
 
 These probes exist to support the M0 technical decision, not to become
 a permanent Spinel compatibility suite — maintaining general
-Spinel-vs-CRuby coverage is not ruby-mcp's responsibility. At M0
+Spinel-vs-CRuby coverage is not aot_mcp's responsibility. At M0
 close-out:
 
-- Constructs ruby-mcp's implementation actually depends on are promoted
+- Constructs aot_mcp's implementation actually depends on are promoted
   to product regression tests (under `test/` or `probes/`) as needed.
 - The rest stay frozen here as reproducible experiment material.
 - No new compat probes are added outside a concrete recorded divergence;

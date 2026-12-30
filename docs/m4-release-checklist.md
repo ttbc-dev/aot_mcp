@@ -10,9 +10,11 @@ existing protected `release` environment is reused and re-verified
 before publication. Explicit maintainer approval is required for the
 **actual staged artifacts** (gem bytes/manifest/install reports and the
 matching GitHub native assets/release notes), and the first RubyGems
-upload additionally requires confirmation of the `ruby-mcp` name claim,
+upload additionally requires confirmation of the `aot_mcp` name claim,
 RubyGems account ownership, MFA and Trusted Publishing / pending trusted
-publisher configuration. **Do not perform any irreversible or public
+publisher configuration bound to the canonical `ttbc-dev/aot_mcp`
+repository, `rubygems.yml` workflow and `release` environment, after the
+issue #124 repository rename plan is executed by the operator. **Do not perform any irreversible or public
 operation** (tag push, GitHub release/asset upload, RubyGems name claim,
 ownership/account/credential change, package publication) without that
 explicit maintainer approval. History rewrite/deletion/redaction
@@ -310,28 +312,31 @@ the repository is public, `v0.1.0` is published and immutable, and Ruby
 4.1 support from #103 is complete on `main`. The next candidate is
 `v0.1.1`, prepared for **dual-channel publication**: GitHub Release
 (native archives + notes via the existing protected `release` environment)
-and the first RubyGems.org publication of `ruby-mcp`. Publication is
+and the first RubyGems.org publication of `aot_mcp` (renamed from
+provisional `ruby-mcp` by issue #124). Publication is
 **BLOCKED** pending final common-candidate freeze/staging, explicit
 maintainer approval naming the actual staged artifacts, and the
 name/ownership/MFA/Trusted-Publishing confirmations below. The earlier
 v0.1.0 RubyGems exclusion remains a historical record in sections A–D.
 
-- [ ] Maintainer approves the gem name/namespace `ruby-mcp` (require name
-  `ruby_mcp`) and the first-claim/ownership plan after reviewing the
+- [ ] Maintainer approves the gem name/namespace `aot_mcp` (require name
+  `aot_mcp`) and the first-claim/ownership plan after reviewing the
   read-only RubyGems.org availability/collision check and alternatives
-  ([results/2026-12-30-rubygems-packaging.md](results/2026-12-30-rubygems-packaging.md)).
+  ([2026-12-30 packaging evidence](results/2026-12-30-rubygems-packaging.md)
+  retained historically; renamed availability/migration evidence in
+  [results/2026-12-30-aot-mcp-rename.md](results/2026-12-30-aot-mcp-rename.md)).
   Confirm RubyGems account ownership, MFA enabled, and Trusted Publishing
   (pending trusted publisher for the first upload with the account ID, or
-  existing trusted publisher) for `ttbc-dev/ruby-mcp`, `rubygems.yml`,
-  environment `release`. No name claim, ownership/account change or
-  publication occurs before this approval.
+  existing trusted publisher) bound to canonical `ttbc-dev/aot_mcp`,
+  workflow `rubygems.yml`, environment `release`. No name claim,
+  ownership/account change or publication occurs before this approval.
 - [ ] Common v0.1.1 candidate combines the completed #103 Ruby 4.1
   support (merged on `main`) with the #104 packaging branch; fresh
   install/wire/uninstall/reinstall/Bundler evidence covers pinned CRuby
   3.4.13, 4.0.10 and 4.1.0, and all native targets/source-tree/native
   archive checks are rebuilt and re-run from the same frozen source
   commit/tree/version.
-- [ ] Clean-checkout gem build binds `RubyMCP::VERSION` (`0.1.1`), tag
+- [ ] Clean-checkout gem build binds `AotMCP::VERSION` (`0.1.1`), tag
   `v0.1.1`, allowlist `packaging/gem_files.txt`, manifest SHA256, gem
   bytes/SHA256, dependency metadata (zero runtime/development deps,
   stdlib `json` default gem review) and public surface. Release evidence
@@ -355,11 +360,21 @@ v0.1.0 RubyGems exclusion remains a historical record in sections A–D.
   pending trusted publisher configured for the first upload;
   least-privilege OIDC `id-token: write` only on `publish-gem`; no
   long-lived API token in logs or repository files.
+- [ ] Issue #124 operator-owned rename preparations completed/verified: the
+  live repository rename `ttbc-dev/ruby-mcp` -> `ttbc-dev/aot_mcp` is
+  coordinated with the maintainer/operator using
+  [ADR 0008/rename plan](decisions/0008-rename-to-aot-mcp.md); old
+  redirects, clone/fetch, Issues/PRs, historical v0.1.0 release/tag/assets,
+  protected `release` environment, webhooks (same-repo fail-closed), branch
+  protections/rulesets and Trusted Publisher configuration are verified;
+  downstream Dan migration is linked. No live setting change is performed
+  by the agent PR.
 - [ ] Maintainer gives explicit approval naming the **actual staged
   artifacts** for `v0.1.1`: exact common source commit/tree/version/tag,
   exact gem filename/bytes/SHA256 plus manifest and install-report
   digests, exact GitHub native asset/release-note digests, the
-  `ruby-mcp` name/ownership/MFA/Trusted-Publishing confirmation, reuse of
+  `aot_mcp` name/ownership/MFA/Trusted-Publishing confirmation (canonical
+  owner/repository/workflow/environment), reuse of
   the existing protected `release` environment, and publication order.
   Absent approval => BLOCKED (no name claim, ownership change, tag,
   release, or upload).
@@ -373,7 +388,7 @@ v0.1.0 RubyGems exclusion remains a historical record in sections A–D.
   protected `release` environment for the exact staged gem bytes; never
   yank/retag/republish a version as a workaround.
 - [ ] Post-publication verification of both channels: anonymous
-  `gem fetch`/`gem install ruby-mcp -v 0.1.1`, Bundler install, checksum/
+  `gem fetch`/`gem install aot_mcp -v 0.1.1`, Bundler install, checksum/
   provenance/metadata, docs/license links, GitHub release native assets
   and quickstart, public CI green; record evidence and only then announce
   availability. Keep issue #104 open until both channels are published

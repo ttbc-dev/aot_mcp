@@ -11,14 +11,14 @@
 # stdout carries only MCP messages; exit status is the server's result
 # (0 clean EOF, 1 fatal I/O/write failure).
 
-require_relative "../lib/ruby_mcp"
+require_relative "../lib/aot_mcp"
 require_relative "stdio_server/tools/echo_tool"
 require_relative "stdio_server/tools/status_tool"
 require_relative "stdio_server/tools/word_count_tool"
 
-server = RubyMCP::Server.new(
-  server_info: { "name" => "ruby-mcp-example", "version" => RubyMCP::VERSION },
-  instructions: "Provisional ruby-mcp example server"
+server = AotMCP::Server.new(
+  server_info: { "name" => "aot_mcp-example", "version" => AotMCP::VERSION },
+  instructions: "Provisional aot_mcp example server"
 )
 server.register(EchoTool::METADATA, EchoTool.new)
 server.register(StatusTool::METADATA, StatusTool.new)

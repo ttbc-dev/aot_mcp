@@ -47,7 +47,7 @@ require_relative "m3_readiness_gate"
 require_relative "notice_inventory"
 
 module ReleasePromote
-  MANIFEST_SCHEMA = "ruby-mcp-release-manifest/1"
+  MANIFEST_SCHEMA = "aot_mcp-release-manifest/1"
   RELEASE_MANIFEST_NAME = "release-manifest.json"
   CHECKSUMS_NAME = "SHA256SUMS"
   RELEASE_NOTES_NAME = "RELEASE_NOTES.md"

@@ -13,7 +13,7 @@
 # Profiles (issue #61): --slice (default) pins the M0-E slice contract;
 # --product pins the M2-G reference server contract
 # (examples/stdio_server.rb: three tools, structured status result,
-# serverInfo.version == RubyMCP::VERSION).
+# serverInfo.version == AotMCP::VERSION).
 #
 # Checked semantics:
 #   - every stdout line parses to a JSON object (no non-protocol output
@@ -50,10 +50,10 @@ ROOT = File.expand_path("..", __dir__)
 # identity and tool surface the transcript must satisfy.
 PROTOCOL_VERSION = "2025-11-25"
 
-require_relative "../lib/ruby_mcp/version"
+require_relative "../lib/aot_mcp/version"
 
 SLICE_PROFILE = {
-  "server_name" => "ruby-mcp-m0e-slice",
+  "server_name" => "aot_mcp-m0e-slice",
   "server_version" => nil, # any String — the slice pins its own constant
   "instructions" => nil,
   "tool_names" => %w[echo],
@@ -68,9 +68,9 @@ SLICE_PROFILE = {
 }.freeze
 
 PRODUCT_PROFILE = {
-  "server_name" => "ruby-mcp-example",
-  "server_version" => RubyMCP::VERSION,
-  "instructions" => "Provisional ruby-mcp example server",
+  "server_name" => "aot_mcp-example",
+  "server_version" => AotMCP::VERSION,
+  "instructions" => "Provisional aot_mcp example server",
   "tool_names" => %w[echo status word_count],
   "word_count" => true,
   "status" => true,
@@ -492,7 +492,7 @@ def product_self_test
      good + [JSON.generate({ "jsonrpc" => "2.0", "id" => 6, "result" => {} })], false,
      requests + [{ "jsonrpc" => "2.0", "id" => 6, "method" => "resources/list" }]],
     ["negative: serverInfo.name renamed", mutate.call { |m| m[0]["result"]["serverInfo"]["name"] = "other" }, false],
-    ["negative: serverInfo.version not RubyMCP::VERSION", mutate.call { |m| m[0]["result"]["serverInfo"]["version"] = "9.9.9" }, false],
+    ["negative: serverInfo.version not AotMCP::VERSION", mutate.call { |m| m[0]["result"]["serverInfo"]["version"] = "9.9.9" }, false],
     ["negative: instructions changed", mutate.call { |m| m[0]["result"]["instructions"] = "other" }, false],
     ["negative: tools/list reordered", mutate.call { |m| m[1]["result"]["tools"][0], m[1]["result"]["tools"][1] = m[1]["result"]["tools"][1], m[1]["result"]["tools"][0] }, false],
     ["negative: word_count text wrong", mutate.call { |m| m[3]["result"]["content"][0]["text"] = "words:99" }, false],

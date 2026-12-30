@@ -6,7 +6,7 @@
 # the pinned Spinel renders `{"k" => 1}` for the same hash. This is a
 # display-layer divergence only: JSON.generate wire output is identical
 # on both runtimes (probes/messages_probe.rb passes). Workaround:
-# ruby-mcp must never emit Hash#inspect where byte-identical output is
+# aot_mcp must never emit Hash#inspect where byte-identical output is
 # required — serialize through JSON.generate instead.
 
 puts({"k" => 1}.inspect)

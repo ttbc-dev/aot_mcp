@@ -11,8 +11,8 @@
 # Frozen contract: docs/m3-distribution-contract.md.
 #
 # Candidate identity and guards:
-#   - one authoritative version source: RubyMCP::VERSION
-#     (lib/ruby_mcp/version.rb) — the same constant the reference server
+#   - one authoritative version source: AotMCP::VERSION
+#     (lib/aot_mcp/version.rb) — the same constant the reference server
 #     reports as serverInfo.version;
 #   - clean tree required: a dirty git tree refuses the build (the
 #     manifest's git commit must identify the packaged source); stale
@@ -42,8 +42,8 @@ source tools/dist_layout.sh
 
 # Re-derive the identity exactly as dist_name.sh does so every guard
 # below works on explicit values (never on a re-resolved name).
-version=$(sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' lib/ruby_mcp/version.rb | head -1)
-[ -n "$version" ] || { echo "dist: FAIL - could not read RubyMCP::VERSION" >&2; exit 1; }
+version=$(sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' lib/aot_mcp/version.rb | head -1)
+[ -n "$version" ] || { echo "dist: FAIL - could not read AotMCP::VERSION" >&2; exit 1; }
 os=$(uname -s | tr '[:upper:]' '[:lower:]')
 arch=$(uname -m)
 tarball="build/dist/mcp-example-server-${version}-${os}-${arch}.tar.gz"
@@ -226,10 +226,10 @@ source_tree_sha256=$(source_tree_sha "$staging")
 }
 {
     printf '{\n'
-    printf '  "schema": "ruby-mcp-dist-manifest/1",\n'
+    printf '  "schema": "aot_mcp-dist-manifest/1",\n'
     printf '  "kind": "build",\n'
     printf '  "recorded_at": "%s",\n' "$(json_escape "$(date -u +%Y-%m-%dT%H:%M:%SZ)")"
-    printf '  "artifact": {"name": "%s", "version": "%s", "version_source": "lib/ruby_mcp/version.rb RubyMCP::VERSION"},\n' \
+    printf '  "artifact": {"name": "%s", "version": "%s", "version_source": "lib/aot_mcp/version.rb AotMCP::VERSION"},\n' \
         "$(json_escape "$name")" "$(json_escape "$version")"
     printf '  "source": {"git_commit": "%s", "tree_clean": true, "server_source": "examples/stdio_server.rb", "library_sources": "lib/**/*.rb", "source_tree_sha256": "%s"},\n' \
         "$(json_escape "$git_commit")" "$(json_escape "$source_tree_sha256")"

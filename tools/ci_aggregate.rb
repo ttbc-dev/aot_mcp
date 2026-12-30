@@ -22,7 +22,7 @@ require "json"
 require "time"
 
 module CiAggregate
-  SCHEMA = "ruby-mcp-ci-aggregate/1"
+  SCHEMA = "aot_mcp-ci-aggregate/1"
   REQUIRED_STATUS = "success"
 
   class UsageError < StandardError; end
@@ -107,7 +107,7 @@ module CiAggregate
       failures << "macOS results file is not a JSON object"
       return nil
     end
-    failures << "macOS results schema is #{doc['schema'].inspect}, expected ruby-mcp-scaffold-macos-results/1" unless doc["schema"] == "ruby-mcp-scaffold-macos-results/1"
+    failures << "macOS results schema is #{doc['schema'].inspect}, expected aot_mcp-scaffold-macos-results/1" unless doc["schema"] == "aot_mcp-scaffold-macos-results/1"
     failures << "macOS results aggregate is #{doc['aggregate'].inspect}, expected PASS" unless doc["aggregate"] == "PASS"
     unless Array(doc["errors"]).empty?
       failures << "macOS results contains runner errors: #{Array(doc['errors']).join('; ')}"

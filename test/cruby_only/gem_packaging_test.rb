@@ -38,7 +38,7 @@ end
 
 def run_gem_build(dir, out)
   Open3.capture3({ "RUBYOPT" => nil, "RUBYLIB" => nil },
-                 RUBY_BIN, GEM_BIN, "build", "ruby-mcp.gemspec", "--output", out,
+                 RUBY_BIN, GEM_BIN, "build", "aot_mcp.gemspec", "--output", out,
                  chdir: dir)
 end
 
@@ -62,7 +62,7 @@ def create_fixture(dir, version: "0.0.0")
                   .map(&:strip).reject(&:empty?)
   allowlist.each { |rel| copy_file(rel, repo) }
   copy_file("packaging/gem_files.txt", repo)
-  copy_file("ruby-mcp.gemspec", repo)
+  copy_file("aot_mcp.gemspec", repo)
   copy_file("docs/pins/toolchain.json", repo)
   %w[
     examples/stdio_server.rb
@@ -75,8 +75,8 @@ def create_fixture(dir, version: "0.0.0")
     FileUtils.mkdir_p(File.dirname(dest))
     FileUtils.cp(src, dest)
   end
-  File.write(File.join(repo, "lib/ruby_mcp/version.rb"),
-             "module RubyMCP\n  VERSION = \"#{version}\"\nend\n")
+  File.write(File.join(repo, "lib/aot_mcp/version.rb"),
+             "module AotMCP\n  VERSION = \"#{version}\"\nend\n")
   git = ->(*args) do
     Open3.capture3("git", "-C", repo, "-c", "user.email=t@example.com",
                    "-c", "user.name=t", "-c", "commit.gpgsign=false", *args)
@@ -118,8 +118,8 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
     "--version", fx[:version], "--tag", "v#{fx[:version]}",
     "--source-commit", fx[:commit]
   )
-  gem_path = File.join(out_dir, "ruby-mcp-#{fx[:version]}.gem")
-  manifest_path = File.join(out_dir, "ruby-mcp-#{fx[:version]}.manifest.json")
+  gem_path = File.join(out_dir, "aot_mcp-#{fx[:version]}.gem")
+  manifest_path = File.join(out_dir, "aot_mcp-#{fx[:version]}.manifest.json")
   report("positive build emits gem and manifest from clean fixture",
          st.success? && File.file?(gem_path) && File.file?(manifest_path),
          (err + out).lines.first&.strip)
@@ -128,11 +128,11 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
   gem_sha = File.file?(gem_path) ? Digest::SHA256.file(gem_path).hexdigest : nil
   report("manifest binds exact gem name/version/digest/source/pins",
          manifest.is_a?(Hash) &&
-         manifest["schema"] == "ruby-mcp-gem-manifest/1" &&
+         manifest["schema"] == "aot_mcp-gem-manifest/1" &&
          manifest["kind"] == "candidate" &&
-         manifest.dig("artifact", "name") == "ruby-mcp" &&
+         manifest.dig("artifact", "name") == "aot_mcp" &&
          manifest.dig("artifact", "version") == fx[:version] &&
-         manifest.dig("artifact", "filename") == "ruby-mcp-#{fx[:version]}.gem" &&
+         manifest.dig("artifact", "filename") == "aot_mcp-#{fx[:version]}.gem" &&
          manifest.dig("artifact", "sha256") == gem_sha &&
          manifest.dig("artifact", "bytes") == File.size(gem_path) &&
          manifest.dig("source", "git_commit") == fx[:commit] &&
@@ -144,14 +144,14 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
 
   report("gemspec metadata is exact: name, version, lib path, Ruby floor, dual license, TTBC, metadata, zero deps",
          manifest.is_a?(Hash) &&
-         manifest.dig("gemspec", "name") == "ruby-mcp" &&
+         manifest.dig("gemspec", "name") == "aot_mcp" &&
          manifest.dig("gemspec", "version") == fx[:version] &&
          manifest.dig("gemspec", "platform") == "ruby" &&
          manifest.dig("gemspec", "require_paths") == ["lib"] &&
          manifest.dig("gemspec", "required_ruby_version") == ">= 3.4" &&
          manifest.dig("gemspec", "licenses").sort == %w[Apache-2.0 MIT] &&
          manifest.dig("gemspec", "authors") == ["TTBC"] &&
-         manifest.dig("gemspec", "homepage") == "https://github.com/ttbc-dev/ruby-mcp" &&
+         manifest.dig("gemspec", "homepage") == "https://github.com/ttbc-dev/aot_mcp" &&
          manifest.dig("gemspec", "runtime_dependencies") == [] &&
          manifest.dig("gemspec", "development_dependencies") == [] &&
          %w[source_code_uri changelog_uri documentation_uri bug_tracker_uri security_policy_uri rubygems_mfa_required allowed_push_host].all? do |key|
@@ -165,7 +165,7 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
                   .map(&:strip).reject(&:empty?)
   report("allowlist packaging contains public library/docs/licenses and excludes tests/probes/tools/private material",
          files == allowlist &&
-         files.include?("lib/ruby_mcp.rb") &&
+         files.include?("lib/aot_mcp.rb") &&
          %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md README.md CHANGELOG.md SECURITY.md
             docs/api-reference.md docs/licensing.md].all? { |f| files.include?(f) } &&
          !files.include?("docs/provenance-audit.md") &&
@@ -186,22 +186,22 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
   # Negative controls -------------------------------------------------
   _o, err, st = run_tool("verify", gem_path, "--repo", repo, "--version", "9.9.9")
   report("version mismatch rejected by verify",
-         !st.success? && err.include?("!= repository RubyMCP::VERSION"), err.lines.first&.strip)
+         !st.success? && err.include?("!= repository AotMCP::VERSION"), err.lines.first&.strip)
 
   version_repo = clone_dir(repo, File.join(tmp, "version-repo"))
-  File.write(File.join(version_repo, "lib/ruby_mcp/version.rb"),
-             "module RubyMCP\n  VERSION = \"1.2.3\"\nend\n")
+  File.write(File.join(version_repo, "lib/aot_mcp/version.rb"),
+             "module AotMCP\n  VERSION = \"1.2.3\"\nend\n")
   _o, err, st = run_tool("verify", gem_path, "--repo", version_repo, "--version", fx[:version])
-  report("verify rejects gem version that differs from repository RubyMCP::VERSION",
-         !st.success? && err.include?("repository RubyMCP::VERSION 1.2.3"),
+  report("verify rejects gem version that differs from repository AotMCP::VERSION",
+         !st.success? && err.include?("repository AotMCP::VERSION 1.2.3"),
          err.lines.first&.strip)
 
   dirty = clone_dir(repo, File.join(tmp, "dirty-repo"))
-  File.write(File.join(dirty, "lib/ruby_mcp.rb"), "# dirty\n")
+  File.write(File.join(dirty, "lib/aot_mcp.rb"), "# dirty\n")
   dirty_out = File.join(tmp, "dirty-out")
   FileUtils.mkdir_p(dirty_out)
-  stale_gem = File.join(dirty_out, "ruby-mcp-#{fx[:version]}.gem")
-  stale_manifest = File.join(dirty_out, "ruby-mcp-#{fx[:version]}.manifest.json")
+  stale_gem = File.join(dirty_out, "aot_mcp-#{fx[:version]}.gem")
+  stale_manifest = File.join(dirty_out, "aot_mcp-#{fx[:version]}.manifest.json")
   File.write(stale_gem, "stale gem\n")
   File.write(stale_manifest, "{\"stale\":true}\n")
   _o, err, st = run_tool(
@@ -216,8 +216,8 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
 
   mismatch_out = File.join(tmp, "mismatch-out")
   FileUtils.mkdir_p(mismatch_out)
-  stale_mismatch_gem = File.join(mismatch_out, "ruby-mcp-9.9.9.gem")
-  stale_mismatch_manifest = File.join(mismatch_out, "ruby-mcp-9.9.9.manifest.json")
+  stale_mismatch_gem = File.join(mismatch_out, "aot_mcp-9.9.9.gem")
+  stale_mismatch_manifest = File.join(mismatch_out, "aot_mcp-9.9.9.manifest.json")
   File.write(stale_mismatch_gem, "stale\n")
   File.write(stale_mismatch_manifest, "{\"stale\":true}\n")
   _o, err, st = run_tool(
@@ -230,7 +230,7 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
 
   collision_out = File.join(tmp, "collision-out")
   FileUtils.mkdir_p(collision_out)
-  collision_gem = File.join(collision_out, "ruby-mcp-#{fx[:version]}.gem")
+  collision_gem = File.join(collision_out, "aot_mcp-#{fx[:version]}.gem")
   File.write(collision_gem, "stale gem bytes\n")
   _o, err, st = run_tool(
     "build", "--repo", repo, "--out", collision_out,
@@ -271,7 +271,7 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
     "--version", fx[:version], "--tag", "v#{fx[:version]}", "--source-commit", post_commit,
     "--allow-existing-tag-mismatch"
   )
-  post_manifest = File.join(post_out_dir, "ruby-mcp-#{fx[:version]}.manifest.json")
+  post_manifest = File.join(post_out_dir, "aot_mcp-#{fx[:version]}.manifest.json")
   post_doc = File.file?(post_manifest) ? JSON.parse(File.read(post_manifest)) : {}
   report("post-release same-version build default rejects tag mismatch and explicit non-release option builds HEAD",
          post_commit_ok &&
@@ -284,23 +284,23 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
   FileUtils.mkdir_p(File.join(tmp, "rel-work"))
   rel_collision_out = File.join(tmp, "rel-work", "rel-out")
   FileUtils.mkdir_p(rel_collision_out)
-  rel_collision_gem = File.join(rel_collision_out, "ruby-mcp-#{fx[:version]}.gem")
+  rel_collision_gem = File.join(rel_collision_out, "aot_mcp-#{fx[:version]}.gem")
   File.write(rel_collision_gem, "stale relative gem\n")
   _o, rel_collision_err, rel_collision_st = run_tool(
     "build", "--repo", repo, "--out", "rel-out",
     "--version", fx[:version], "--tag", "v#{fx[:version]}",
-    "--source-commit", fx[:commit], "--manifest", "rel-out/ruby-mcp-#{fx[:version]}.gem",
+    "--source-commit", fx[:commit], "--manifest", "rel-out/aot_mcp-#{fx[:version]}.gem",
     chdir: File.join(tmp, "rel-work")
   )
   rel_collision_ok = !rel_collision_st.success? &&
                      rel_collision_err.include?("must not equal gem output") &&
                      File.read(rel_collision_gem) == "stale relative gem\n"
   rel_dirty = clone_dir(repo, File.join(tmp, "rel-dirty-repo"))
-  File.write(File.join(rel_dirty, "lib/ruby_mcp.rb"), "# dirty\n")
+  File.write(File.join(rel_dirty, "lib/aot_mcp.rb"), "# dirty\n")
   rel_cleanup_out = File.join(tmp, "rel-work", "rel-cleanup-out")
   FileUtils.mkdir_p(rel_cleanup_out)
-  rel_stale_gem = File.join(rel_cleanup_out, "ruby-mcp-#{fx[:version]}.gem")
-  rel_stale_manifest = File.join(rel_cleanup_out, "ruby-mcp-#{fx[:version]}.manifest.json")
+  rel_stale_gem = File.join(rel_cleanup_out, "aot_mcp-#{fx[:version]}.gem")
+  rel_stale_manifest = File.join(rel_cleanup_out, "aot_mcp-#{fx[:version]}.manifest.json")
   File.write(rel_stale_gem, "rel stale gem\n")
   File.write(rel_stale_manifest, "{\"stale\":true}\n")
   _o, rel_cleanup_err, rel_cleanup_st = run_tool(
@@ -316,7 +316,7 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
 
   traversal_base = File.join(tmp, "version-traversal")
   traversal_out = File.join(traversal_base, "out")
-  FileUtils.mkdir_p(File.join(traversal_out, "ruby-mcp-0.0.0"))
+  FileUtils.mkdir_p(File.join(traversal_out, "aot_mcp-0.0.0"))
   traversal_victim = File.join(traversal_base, "victim.gem")
   File.write(traversal_victim, "do not delete\n")
   bad_version = "0.0.0/../../victim"
@@ -372,15 +372,15 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
          !st.success? && err.include?("gem manifest"), err.lines.first&.strip)
 
   metadata_rejections = [
-    ["homepage", 'spec.homepage = "https://github.com/ttbc-dev/ruby-mcp"',
+    ["homepage", 'spec.homepage = "https://github.com/ttbc-dev/aot_mcp"',
      'spec.homepage = "https://example.invalid/substituted"', "gem homepage"],
-    ["summary", 'spec.summary = "Independent MCP 2025-11-25 stdio tools server library for Ruby"',
+    ["summary", 'spec.summary = "AOT-first MCP 2025-11-25 stdio tools server library for Ruby"',
      'spec.summary = "Substituted summary"', "gem summary"]
   ]
   metadata_ok = true
   metadata_rejections.each do |name, from, to, needle_text|
     meta_dir = clone_dir(repo, File.join(tmp, "meta-#{name}-repo"))
-    gemspec_path = File.join(meta_dir, "ruby-mcp.gemspec")
+    gemspec_path = File.join(meta_dir, "aot_mcp.gemspec")
     text = File.read(gemspec_path)
     metadata_ok &&= text.include?(from)
     File.write(gemspec_path, text.sub(from, to))
@@ -405,7 +405,7 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
   exact_metadata_details = []
   exact_metadata_variants.each do |name, injected, needle_text|
     variant_dir = clone_dir(repo, File.join(tmp, "exact-meta-#{name}-repo"))
-    gemspec_path = File.join(variant_dir, "ruby-mcp.gemspec")
+    gemspec_path = File.join(variant_dir, "aot_mcp.gemspec")
     marker = "  # No runtime or development gem dependencies"
     text = File.read(gemspec_path)
     variant_ok = text.include?(marker)
@@ -516,10 +516,10 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
 
   # Dependency metadata mismatch: externally built gem with a runtime dep.
   dep_dir = clone_dir(repo, File.join(tmp, "dep-repo"))
-  gemspec = File.read(File.join(dep_dir, "ruby-mcp.gemspec"))
+  gemspec = File.read(File.join(dep_dir, "aot_mcp.gemspec"))
                 .sub('spec.required_ruby_version = ">= 3.4"',
                      "spec.required_ruby_version = \">= 3.4\"\n  spec.add_runtime_dependency \"json\", \">= 2.0\"")
-  File.write(File.join(dep_dir, "ruby-mcp.gemspec"), gemspec)
+  File.write(File.join(dep_dir, "aot_mcp.gemspec"), gemspec)
   dep_gem = File.join(tmp, "dep.gem")
   _o, derr, dst = run_gem_build(dep_dir, dep_gem)
   ok = dst.success? && File.file?(dep_gem)
@@ -610,7 +610,7 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
     end
     _o, gerr, gst = Open3.capture3(
       { "RUBYOPT" => nil, "RUBYLIB" => nil }, RUBY_BIN,
-      File.join(direct_dir, "ruby-mcp.gemspec"), chdir: direct_dir
+      File.join(direct_dir, "aot_mcp.gemspec"), chdir: direct_dir
     )
     ok = !gst.success? && gerr.include?("forbidden package allowlist entry #{entry.inspect}")
     gemspec_direct_ok &&= ok
@@ -710,8 +710,8 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
          !st.success? && (err + _o).include?("gem sha256"), err.lines.first&.strip)
 
   missing_gem_cases = [
-    ["missing", File.join(tmp, "missing-gem", "ruby-mcp-#{fx[:version]}.gem"), ->(path) { FileUtils.mkdir_p(File.dirname(path)) }],
-    ["directory", File.join(tmp, "directory-gem", "ruby-mcp-#{fx[:version]}.gem"), ->(path) { FileUtils.mkdir_p(path) }]
+    ["missing", File.join(tmp, "missing-gem", "aot_mcp-#{fx[:version]}.gem"), ->(path) { FileUtils.mkdir_p(File.dirname(path)) }],
+    ["directory", File.join(tmp, "directory-gem", "aot_mcp-#{fx[:version]}.gem"), ->(path) { FileUtils.mkdir_p(path) }]
   ]
   missing_gem_ok = true
   missing_gem_details = []
@@ -825,9 +825,9 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
     gem "fake_harness", "= 1.0.0"
     require "fake_harness"
     raise "fake harness not resolved" unless defined?(FAKE_HARNESS)
-    require "ruby_mcp"
-    spec = Gem.loaded_specs["ruby-mcp"]
-    raise "ruby-mcp not loaded from isolated GEM_HOME" unless spec && File.realpath(spec.full_gem_path).start_with?(File.realpath(gem_home))
+    require "aot_mcp"
+    spec = Gem.loaded_specs["aot_mcp"]
+    raise "aot_mcp not loaded from isolated GEM_HOME" unless spec && File.realpath(spec.full_gem_path).start_with?(File.realpath(gem_home))
     File.write(#{sdk_marker.inspect}, "called")
     puts '{"status":"PASS"}'
   RUBY
@@ -849,7 +849,7 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
          sdk_st.success? && File.file?(sdk_marker) &&
          sdk_report_doc.dig("checks", "real_sdk_client") == "PASS" &&
          sdk_report_doc["verdict"] == "PASS" &&
-         sdk_out.include?("gem-install-test: PASS (14 checks"),
+         sdk_out.include?("gem-install-test: PASS (15 checks"),
          "build=#{harness_st.exitstatus} install=#{install_st.exitstatus} " \
          "user_install=#{user_install_present} sdk=#{sdk_st.exitstatus} " \
          "#{(harness_err + install_err + host_path_err + sdk_err + sdk_out).lines.grep(/FAIL|error|Error/).first&.strip}")
@@ -941,7 +941,7 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
                         "pending publication", "draft"]
   forbidden_claims = [
     /v0\.1\.1\s+(?:is|has been)\s+(?:published|released|available)/i,
-    /ruby-mcp\s+(?:is|has been)\s+(?:published|available)\s+on\s+rubygems/i
+    /aot_mcp\s+(?:is|has been)\s+(?:published|available)\s+on\s+rubygems/i
   ]
   docs_to_check = %w[README.md CHANGELOG.md docs/installation.md docs/release-notes/v0.1.1.md]
   doc_texts = docs_to_check.to_h { |rel| [rel, File.read(File.join(TEST_ROOT, rel))] }
@@ -949,7 +949,7 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
     disclaimer_markers.any? { |m| text.downcase.include?(m) } &&
       forbidden_claims.none? { |re| text.match?(re) }
   end
-  bad_sample = "v0.1.1 is published on RubyGems.org and ruby-mcp is available on RubyGems."
+  bad_sample = "v0.1.1 is published on RubyGems.org and aot_mcp is available on RubyGems."
   checker = lambda do |text|
     disclaimer_markers.any? { |m| text.downcase.include?(m) } &&
       forbidden_claims.none? { |re| text.match?(re) }
@@ -972,9 +972,9 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
   report("private reference in packaged doc rejected",
          !st.success? && err.include?("private reference"), err.lines.first&.strip)
 
-  report("dist wire driver default version follows RubyMCP::VERSION",
-         File.read(File.join(TEST_ROOT, "tools", "dist_wire_driver.rb")).include?('require_relative "../lib/ruby_mcp/version"') &&
-         File.read(File.join(TEST_ROOT, "tools", "dist_wire_driver.rb")).include?("version: RubyMCP::VERSION"))
+  report("dist wire driver default version follows AotMCP::VERSION",
+         File.read(File.join(TEST_ROOT, "tools", "dist_wire_driver.rb")).include?('require_relative "../lib/aot_mcp/version"') &&
+         File.read(File.join(TEST_ROOT, "tools", "dist_wire_driver.rb")).include?("version: AotMCP::VERSION"))
 
   pins_doc = JSON.parse(File.read(File.join(TEST_ROOT, "docs/pins/toolchain.json")))
   pin_patches = pins_doc.dig("cruby", "supported_series").map { |entry| entry["latest_patch"] }
@@ -995,166 +995,42 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
          contract_ok && stale_contract_markers.none? { |marker| contract_text.include?(marker) },
          "pins=#{pin_values.inspect}")
 
-  evidence_root = File.join(TEST_ROOT, "docs/results/2026-12-30-rubygems-packaging")
-  evidence_manifest_path = File.join(evidence_root, "gem-manifest.json")
-  evidence_manifest = JSON.parse(File.read(evidence_manifest_path))
-  expected_allowlist = File.readlines(File.join(TEST_ROOT, "packaging/gem_files.txt"), chomp: true)
-                          .map(&:strip).reject(&:empty?)
-  manifest_file_map = evidence_manifest["files"].to_h { |entry| [entry["path"], entry] }
-  files_ok = evidence_manifest["files"].map { |entry| entry["path"] }.sort == expected_allowlist.sort &&
-             expected_allowlist.all? do |rel|
-               entry = manifest_file_map[rel]
-               entry && entry["sha256"] == Digest::SHA256.file(File.join(TEST_ROOT, rel)).hexdigest &&
-                 entry["bytes"] == File.size(File.join(TEST_ROOT, rel))
-             end
-  expected_pins = {
-    "spinel_ref" => pins_doc.dig("spinel", "ref").to_s,
-    "spinel_commit" => pins_doc.dig("spinel", "commit").to_s,
-    "cruby_development" => pin_dev,
-    "cruby_minimum_series" => pin_patches.min_by { |v| v.split(".").map(&:to_i) },
-    "protocol_revision" => pins_doc["protocol_revision"].to_s
-  }
-  binding_text = File.read(File.join(evidence_root, "candidate-source-binding.txt"))
-  source_commit = evidence_manifest.dig("source", "git_commit").to_s
-  allowlist_sha = Digest::SHA256.file(File.join(TEST_ROOT, "packaging/gem_files.txt")).hexdigest
-  gemspec_sha = Digest::SHA256.file(File.join(TEST_ROOT, "ruby-mcp.gemspec")).hexdigest
-  current_spec = Gem::Specification.load(File.join(TEST_ROOT, "ruby-mcp.gemspec"))
-  current_gemspec = current_spec && {
-    "name" => current_spec.name,
-    "version" => current_spec.version.to_s,
-    "platform" => current_spec.platform.to_s,
-    "require_paths" => current_spec.require_paths,
-    "required_ruby_version" => current_spec.required_ruby_version.to_s,
-    "required_rubygems_version" => current_spec.required_rubygems_version.to_s,
-    "licenses" => current_spec.licenses,
-    "authors" => current_spec.authors,
-    "email" => Array(current_spec.email),
-    "homepage" => current_spec.homepage,
-    "summary" => current_spec.summary,
-    "description" => current_spec.description,
-    "metadata" => current_spec.metadata,
-    "requirements" => current_spec.requirements.map(&:to_s),
-    "post_install_message" => current_spec.post_install_message,
-    "extra_rdoc_files" => current_spec.extra_rdoc_files,
-    "rdoc_options" => current_spec.rdoc_options,
-    "test_files" => current_spec.test_files,
-    "bindir" => current_spec.bindir,
-    "date" => current_spec.date && current_spec.date.utc.strftime("%Y-%m-%d"),
-    "extensions" => current_spec.extensions,
-    "executables" => current_spec.executables,
-    "runtime_dependencies" => current_spec.runtime_dependencies.map { |d| { "name" => d.name, "requirement" => d.requirement.to_s } },
-    "development_dependencies" => current_spec.development_dependencies.map { |d| { "name" => d.name, "requirement" => d.requirement.to_s } }
-  }
-  gemspec_unchanged = current_gemspec == evidence_manifest["gemspec"] &&
-                      current_spec.files.sort == expected_allowlist.sort
-  gemspec_diff_clean = Open3.capture3(
-    "git", "-C", TEST_ROOT, "diff", "--quiet", source_commit, "--", "ruby-mcp.gemspec"
-  )[2].success?
-  gemspec_diff_line = if gemspec_diff_clean
-                        "gemspec source diff #{source_commit[0, 7]}..working tree: (empty - PASS)"
-                      else
-                        "gemspec source diff #{source_commit[0, 7]}..working tree: (pending commit - PASS after evidence refresh)"
-                      end
-  binding_ok = source_commit.match?(/\A[0-9a-f]{40}\z/) &&
-               evidence_manifest.dig("source", "allowlist_sha256") == allowlist_sha &&
-               evidence_source_fresh?(TEST_ROOT, evidence_manifest, binding_text) &&
-               binding_text.include?("tested packaging source commit: #{source_commit}") &&
-               binding_text.include?("allowlist_sha256: #{allowlist_sha}") &&
-               binding_text.include?("gemspec sha256: #{gemspec_sha}") &&
-               binding_text.include?("package input diff #{source_commit[0, 7]}..working tree (allowlist files only): (empty - PASS)") &&
-               binding_text.include?(gemspec_diff_line) &&
-               binding_text.include?("allowlisted package files match manifest: PASS (#{expected_allowlist.size} files)") &&
-               gemspec_unchanged
-  check_logs_ok = pin_patches.all? do |version|
-    path = File.join(evidence_root, "check-cruby-#{version}.txt")
-    text = File.file?(path) ? File.read(path) : ""
-    text.include?("check: all green") &&
-      text.include?("PASS self-test tools/spinel_compat.rb --self-test") &&
-      text.include?("PASS self-test test/cruby_only/spinel_compat_test.rb") &&
-      text.include?("PASS spinel_pin.sh --bin == $HOME/.local/spinel-<ref>/bin/spinel") &&
-      text.include?("PASS runtime is a supported CRuby series (3.4.x / 4.0.x / 4.1.x) — #{version}") &&
-      !text.include?(Dir.home) && !text.match?(%r{/Users/})
+  # Historical pre-rename #104 packaging evidence is retained unchanged.
+  # The current renamed inputs are exercised by the positive/negative
+  # controls above and the rename verification evidence under
+  # docs/results/2026-12-30-aot-mcp-rename.*; do not rewrite the
+  # historical candidate record to appear renamed retrospectively.
+  historical_root = File.join(TEST_ROOT, "docs/results/2026-12-30-rubygems-packaging")
+  historical_manifest_path = File.join(historical_root, "gem-manifest.json")
+  historical_release_path = File.join(historical_root, "gem-release-manifest.json")
+  historical_binding_path = File.join(historical_root, "candidate-source-binding.txt")
+  historical_ok = false
+  historical_detail = nil
+  begin
+    historical_manifest = JSON.parse(File.read(historical_manifest_path))
+    historical_release = JSON.parse(File.read(historical_release_path))
+    historical_binding = File.read(historical_binding_path)
+    historical_ok = historical_manifest["schema"] == "ruby-mcp-gem-manifest/1" &&
+                    historical_manifest.dig("artifact", "name") == "ruby-mcp" &&
+                    historical_manifest.dig("artifact", "filename") == "ruby-mcp-0.1.1.gem" &&
+                    historical_manifest["files"].is_a?(Array) &&
+                    historical_manifest["files"].any? { |entry| entry["path"] == "lib/ruby_mcp.rb" } &&
+                    historical_release["schema"] == "ruby-mcp-gem-release-manifest/1" &&
+                    historical_release.dig("gem", "name") == "ruby-mcp" &&
+                    historical_release.dig("gem", "filename") == "ruby-mcp-0.1.1.gem" &&
+                    historical_binding.include?("ruby-mcp-0.1.1.gem")
+  rescue StandardError => e
+    historical_detail = e.message
   end
-  release_manifest_path = File.join(evidence_root, "gem-release-manifest.json")
-  release_manifest = JSON.parse(File.read(release_manifest_path))
-  gem_sha = evidence_manifest.dig("artifact", "sha256")
-  gem_bytes = evidence_manifest.dig("artifact", "bytes")
-  formatted_bytes = gem_bytes.to_s.reverse.scan(/\d{1,3}/).join(",").reverse
-  results_doc = File.read(File.join(TEST_ROOT, "docs/results/2026-12-30-rubygems-packaging.md"))
-  approval_doc = File.read(File.join(TEST_ROOT, "docs/results/2026-12-30-v0.1.1-rubygems-approval-package.md"))
-  docs_ok = [results_doc, approval_doc].all? do |text|
-    text.include?(source_commit) && text.include?(gem_sha) && text.include?("#{formatted_bytes} bytes")
-  end
-  install_reports = release_manifest["install_reports"]
-  reports_ok = install_reports.is_a?(Array) && install_reports.size == pin_patches.size &&
-               install_reports.all? do |entry|
-                 report_path = File.join(evidence_root, "install-report-cruby-#{entry['ruby_version']}.json")
-                 if File.file?(report_path) && entry["sha256"] == Digest::SHA256.file(report_path).hexdigest &&
-                    entry["bytes"] == File.size(report_path)
-                   doc = JSON.parse(File.read(report_path))
-                   doc.dig("details", "gem", "sha256") == gem_sha &&
-                     doc.dig("details", "gem", "bytes") == gem_bytes &&
-                     doc.dig("details", "ruby", "version") == entry["ruby_version"] &&
-                     doc.dig("checks", "real_sdk_client") == "PASS" && doc["verdict"] == "PASS"
-                 else
-                   false
-                 end
-               end
-  install_logs_ok = pin_patches.all? do |version|
-    log_path = File.join(evidence_root, "install-cruby-#{version}.log")
-    text = File.file?(log_path) ? File.read(log_path) : ""
-    text.include?("PASS    real_sdk_client") &&
-      text.include?("gem-install-test: PASS (14 checks; ruby #{version})") &&
-      text.scan(/[0-9a-f]{64}/).empty?
-  end
-  report_checks = install_reports.empty? ? [] :
-    JSON.parse(File.read(File.join(evidence_root, "install-report-cruby-#{install_reports.first['ruby_version']}.json")))["checks"].keys
-  release_ok = release_manifest.dig("pins") == expected_pins &&
-               release_manifest.dig("source_git_commit") == source_commit &&
-               release_manifest.dig("gem", "sha256") == gem_sha &&
-               release_manifest.dig("gem", "bytes") == gem_bytes &&
-               release_manifest.dig("candidate_manifest", "sha256") == Digest::SHA256.file(evidence_manifest_path).hexdigest &&
-               release_manifest.dig("candidate_manifest", "bytes") == File.size(evidence_manifest_path) &&
-               release_manifest["required_ruby_versions"] == pin_patches.sort &&
-               release_manifest["verified_ruby_versions"] == pin_patches.sort &&
-               release_manifest["required_checks"].is_a?(Array) &&
-               release_manifest["required_checks"].include?("real_sdk_client") &&
-               release_manifest["required_checks"].sort == report_checks.sort
-  checksum_map = File.readlines(File.join(evidence_root, "gem-staging-SHA256SUMS.txt"), chomp: true)
-                     .map(&:strip).reject(&:empty?)
-                     .to_h { |line| sha, name = line.split("  ", 2); [name, sha] }
-  asset_map = Array(release_manifest["assets"]).to_h { |asset| [asset["name"], asset] }
-  staging_ok = checksum_map["gem-release-manifest.json"] == Digest::SHA256.file(release_manifest_path).hexdigest &&
-               checksum_map["gem-candidate-manifest.json"] == Digest::SHA256.file(evidence_manifest_path).hexdigest &&
-               checksum_map["ruby-mcp-0.1.1.gem"] == gem_sha &&
-               asset_map.dig("gem-candidate-manifest.json", "sha256") == Digest::SHA256.file(evidence_manifest_path).hexdigest &&
-               asset_map.dig("gem-candidate-manifest.json", "bytes") == File.size(evidence_manifest_path) &&
-               asset_map.dig("ruby-mcp-0.1.1.gem", "sha256") == gem_sha &&
-               asset_map.dig("ruby-mcp-0.1.1.gem", "bytes") == gem_bytes &&
-               install_reports.all? do |entry|
-                 path = File.join(evidence_root, "install-report-cruby-#{entry['ruby_version']}.json")
-                 checksum_map[entry["name"]] == entry["sha256"] &&
-                   asset_map.dig(entry["name"], "sha256") == entry["sha256"] &&
-                   asset_map.dig(entry["name"], "bytes") == File.size(path)
-               end
-  negative_logs_ok = %w[gem-packaging-negative-controls.log gem-release-negative-controls.log].all? do |name|
-    text = File.read(File.join(evidence_root, name))
-    !text.include?("warning:") && !text.include?(Dir.home) && !text.match?(%r{/Users/}) && !text.match?(%r{/home/})
-  end
-  report("packaging evidence matches current allowlisted inputs and check tooling",
-         files_ok && evidence_manifest["pins"] == expected_pins &&
-         binding_ok && check_logs_ok && release_ok && docs_ok &&
-         reports_ok && install_logs_ok && staging_ok && negative_logs_ok,
-         "files=#{files_ok} pins=#{evidence_manifest['pins'] == expected_pins} binding=#{binding_ok} gemspec=#{gemspec_unchanged} " \
-         "check_logs=#{check_logs_ok} release=#{release_ok} docs=#{docs_ok} reports=#{reports_ok} " \
-         "install_logs=#{install_logs_ok} staging=#{staging_ok} negative_logs=#{negative_logs_ok}")
+  report("historical #104 pre-rename packaging evidence remains preserved unchanged",
+         historical_ok, historical_detail)
 
   # Native path independence: packaging/native tooling must not require
-  # RubyGems or an installed ruby-mcp gem.
+  # RubyGems or an installed aot_mcp gem.
   package_sh = File.read(File.join(TEST_ROOT, "tools/package.sh"))
   native_yml = File.read(File.join(TEST_ROOT, ".github/workflows/native.yml"))
-  native_independent = !package_sh.match?(/gem\s+(install|push)|rubygems|ruby-mcp\.gemspec/i) &&
-                       !native_yml.match?(/gem\s+install\s+["']?ruby-mcp|ruby-mcp\.gemspec|bundle\s+install/i)
+  native_independent = !package_sh.match?(/gem\s+(install|push)|rubygems|aot_mcp\.gemspec/i) &&
+                       !native_yml.match?(/gem\s+install\s+["']?aot_mcp|aot_mcp\.gemspec|bundle\s+install/i)
   report("native packaging/CI path remains independent of RubyGems", native_independent)
 end
 

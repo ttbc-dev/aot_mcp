@@ -1,9 +1,9 @@
 # Protocol boundary and M2 hand-off (M1-H)
 
 Status: M1 implementation notes for
-[issue #30](https://github.com/ttbc-dev/ruby-mcp/issues/30), 2026-12-21.
-This document describes `RubyMCP::Protocol::Boundary`
-(`lib/ruby_mcp/protocol/boundary.rb`) — the transport-independent
+[issue #30](https://github.com/ttbc-dev/aot_mcp/issues/30), 2026-12-21.
+This document describes `AotMCP::Protocol::Boundary`
+(`lib/aot_mcp/protocol/boundary.rb`) — the transport-independent
 composition of the M1 protocol core — pins the channel choices the
 frozen contract left open, and records the hand-off to M2. The
 normative contract remains
@@ -21,7 +21,7 @@ registry and no public server API yet (M2).
 | --- | --- |
 | `Boundary.handle_text(text, surface)` | One wire text frame in: `JSONCodec` decode + `Envelope.process` classification + boundary handling. Unparseable text (bad JSON, invalid UTF-8, non-String) is `-32700` with no `id` member. |
 | `Boundary.handle_value(value, surface)` | Same pipeline for an already-decoded JSON value (`Envelope.classify`). Non-object values are `-32600`. |
-| `Boundary.handle_classified(classified, surface)` | Public classified-frame seam ([#51](https://github.com/ttbc-dev/ruby-mcp/issues/51)): one `Envelope` outcome in (`Envelope.process` / `Envelope.classify` result — `Invalid`, `InboundResponse`, `Notification` or `Request`) and the same boundary outcome out, without re-running decoding or classification. M2 session routing uses it to route `Invalid` / `InboundResponse` / `Notification` itself before handing `Request` to this one call. A value that is not an `Envelope` outcome fails closed as sanitized `-32603` with no `id` member. |
+| `Boundary.handle_classified(classified, surface)` | Public classified-frame seam ([#51](https://github.com/ttbc-dev/aot_mcp/issues/51)): one `Envelope` outcome in (`Envelope.process` / `Envelope.classify` result — `Invalid`, `InboundResponse`, `Notification` or `Request`) and the same boundary outcome out, without re-running decoding or classification. M2 session routing uses it to route `Invalid` / `InboundResponse` / `Notification` itself before handing `Request` to this one call. A value that is not an `Envelope` outcome fails closed as sanitized `-32603` with no `id` member. |
 | `Boundary::Reply` | `#envelope` (deeply frozen module-owned JSON object), `#json` (the only sanctioned serialization path, `Envelope.reply_json`), `#error?`. Every reply carries `jsonrpc: "2.0"`, the request `id` echoed byte-exact (a module-owned plain String copy for String ids, or the Integer; the member absent — never `null` — when the id was unreadable/invalid or not encodable as wire JSON, e.g. an ASCII-8BIT String passed through `handle_value` or an `Envelope.classify`-produced Request handed to `handle_classified`), and exactly one of `result`/`error`. |
 | `Boundary::Silence` | `#reason` (local diagnostic string, not wire output: `"notification"` or `"inbound-response"`). Nothing is written for this frame. |
 | `Boundary::Surface` | Frozen, pre-validated server view: `server_info` (Implementation), optional `instructions`, `tools` (frozen Array of validated `Payload::ToolMetadata` — `#name`/`#input_schema`/`#meta` accessors, not the declaration Hashes the constructor accepts), `handler` (a `Boundary::Handler`). |
@@ -139,7 +139,7 @@ A production registry with indexing and registration lifecycle is M2's;
 | Kind | Item | M1-H position |
 | --- | --- | --- |
 | Spec vs pinned SDK | D-7: handler raise is in-band `isError` (spec) vs SDK `-32603` "Internal error calling tool" | Follows the spec and the frozen contract; SDK disagreement recorded (protocol-core.md §9), not adopted. Boundary test asserts the in-band channel and sanitized text. |
-| Spec vs pinned SDK | D-8: invalid handler result is `-32603` always (ruby-mcp) vs SDK pass-through by default | Follows the contract; stricter by design. Boundary test asserts `-32603` and that no invalid result is serialized. |
+| Spec vs pinned SDK | D-8: invalid handler result is `-32603` always (aot_mcp) vs SDK pass-through by default | Follows the contract; stricter by design. Boundary test asserts `-32603` and that no invalid result is serialized. |
 | Spec vs pinned SDK | D-10: JSON-RPC batching rejected `-32600` (MCP stdio) vs SDK batch handling | Envelope layer (M1-D); boundary test asserts the array frame is `-32600` with no id. |
 | Spec vs pinned SDK | D-1: error reply id absent (never `null`) | Envelope layer; boundary test asserts the member is absent. |
 | Language oracle | CRuby 4.0.10 with `--enable-frozen-string-literal` (ADR 0004) vs CRuby 3.4.13 / 4.0.10 vs pinned Spinel `22e95820` | For the M1-H source revision the same `boundary_test.rb` source passed on all four runs (macOS arm64 locally; Linux x86-64 via the dispatched `native.yml` run recorded in the [M1-H results](results/2026-12-21-m1-h-integration.md)); no divergence observed, nothing normalized or skipped. The #51 seam additions are verified on CRuby 3.4.13 / 4.0.10, the 4.0.10 frozen-string-literal oracle and pinned Spinel macOS arm64; Linux x86-64 native is NOT RUN for the #51 source (see [#51 results](results/2026-12-21-m1-classified-seam.md)). |

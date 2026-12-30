@@ -31,7 +31,7 @@ require "time"
 require_relative "bounded_run"
 
 module CrubyMatrixRunner
-  SCHEMA = "ruby-mcp-scaffold-macos-results/1"
+  SCHEMA = "aot_mcp-scaffold-macos-results/1"
   DEFAULT_LEG_TIMEOUT = 480
   VERSION_PATTERN = /\A\d+\.\d+\.\d+\z/.freeze
 

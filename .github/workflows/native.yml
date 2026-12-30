@@ -185,7 +185,7 @@ jobs:
             min = series.min_by { |v| v.split(".").map(&:to_i) }.to_s
             binary = "build/bin/mcp-example-server"
             doc = {
-              "schema" => "ruby-mcp-ci-leg-identity/1",
+              "schema" => "aot_mcp-ci-leg-identity/1",
               "runner" => ENV["CI_RUNNER_LABEL"],
               "target" => ENV["CI_TARGET"],
               "system" => `uname -s`.strip,

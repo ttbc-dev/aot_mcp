@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Product contract test for RubyMCP::Protocol::Envelope (M1-D,
+# Product contract test for AotMCP::Protocol::Envelope (M1-D,
 # issue #26). Re-derives the envelope cases the M1-A contract pinned —
 # docs/protocol-core.md §§1–5, D-1..D-4, D-10, D-13 — as assertions
 # against the product classifier and builders. Case labels cite the
@@ -17,15 +17,15 @@
 
 require "json"
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp/protocol/json_codec"
-require_relative "../../lib/ruby_mcp/protocol/envelope"
+require_relative "../../lib/aot_mcp/protocol/json_codec"
+require_relative "../../lib/aot_mcp/protocol/envelope"
 
-Env = RubyMCP::Protocol::Envelope
-Request = RubyMCP::Protocol::Envelope::Request
-Notification = RubyMCP::Protocol::Envelope::Notification
-InboundResponse = RubyMCP::Protocol::Envelope::InboundResponse
-Invalid = RubyMCP::Protocol::Envelope::Invalid
-Codec = RubyMCP::Protocol::JSONCodec
+Env = AotMCP::Protocol::Envelope
+Request = AotMCP::Protocol::Envelope::Request
+Notification = AotMCP::Protocol::Envelope::Notification
+InboundResponse = AotMCP::Protocol::Envelope::InboundResponse
+Invalid = AotMCP::Protocol::Envelope::Invalid
+Codec = AotMCP::Protocol::JSONCodec
 
 def cls(value)
   Env.classify(value)
@@ -332,11 +332,11 @@ assert_equal("custom", Env.error_envelope(-32_099, "custom")["error"]["message"]
              "explicit message for an unlisted code")
 
 # data that cannot become JSON fails at build time, never mid-write.
-assert_raises(RubyMCP::Protocol::CodecError, "unencodable data rejected") do
+assert_raises(AotMCP::Protocol::CodecError, "unencodable data rejected") do
   Env.invalid_params(1, data: { "k" => Object.new })
 end
 # ...and so does an unencodable result value (same early-fail rule).
-assert_raises(RubyMCP::Protocol::CodecError, "unencodable result rejected") do
+assert_raises(AotMCP::Protocol::CodecError, "unencodable result rejected") do
   Env.result_envelope(1, { "k" => Float::NAN })
 end
 
@@ -347,10 +347,10 @@ end
 deep = 0
 100.times { deep = { "x" => deep } }         # standalone depth 100 — at the bound
 Codec.encode(deep)                          # standalone is within bounds
-assert_raises(RubyMCP::Protocol::CodecError, "boundary-depth result fails at build") do
+assert_raises(AotMCP::Protocol::CodecError, "boundary-depth result fails at build") do
   Env.result_envelope(1, deep)              # envelope adds a level → over bound
 end
-assert_raises(RubyMCP::Protocol::CodecError, "boundary-depth data fails at build") do
+assert_raises(AotMCP::Protocol::CodecError, "boundary-depth data fails at build") do
   Env.invalid_params(1, data: deep)         # envelope+error add levels → over bound
 end
 deep_ok = nil
@@ -360,7 +360,7 @@ Env.reply_json(Env.result_envelope(1, deep_ok)) # envelope depth 100: encodable
 # Same boundary on the value-count side: standalone fits the bound,
 # the wrapped envelope does not.
 wide = { "k" => Array.new(999_997) }
-assert_raises(RubyMCP::Protocol::CodecError, "boundary-count result fails at build") do
+assert_raises(AotMCP::Protocol::CodecError, "boundary-count result fails at build") do
   Env.result_envelope(1, wide)
 end
 

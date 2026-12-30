@@ -193,7 +193,7 @@ module ProductTest
                   "zero discovered entries -> FAIL, exit nonzero")
 
       write.call("test/ok_test.rb", "puts \"ok: PASS\"\n")
-      r = run(root: root, ruby: "/nonexistent/ruby-mcp-selftest",
+      r = run(root: root, ruby: "/nonexistent/aot_mcp-selftest",
               deadline: 5, outdir: outdir)
       report.call(r[:verdict] == "FAIL" && r[:exit] == 1,
                   "unresolvable RUBY -> FAIL, no crash")

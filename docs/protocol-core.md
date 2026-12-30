@@ -1,6 +1,6 @@
 # Protocol core contract (M1)
 
-Status: frozen for M1, 2026-12-17 ([issue #23](https://github.com/ttbc-dev/ruby-mcp/issues/23)).
+Status: frozen for M1, 2026-12-17 ([issue #23](https://github.com/ttbc-dev/aot_mcp/issues/23)).
 This document is the bounded contract the M1 protocol core implements
 and M2 consumes. It resolves the policy questions the spec leaves open,
 records where the M0 experimental slice differed, and records where the
@@ -151,7 +151,7 @@ Handling" + `CallToolResult.isError`):
 ## 8. JSON Schema declaration subset and bounds
 
 Default dialect **JSON Schema 2020-12**, zero external dependencies —
-ruby-mcp implements the bounded subset itself (M1-E declares, M1-F
+aot_mcp implements the bounded subset itself (M1-E declares, M1-F
 evaluates; exact constants may be tightened there with evidence).
 
 | Case | Rule | Class | Expected outcome | Reference |
@@ -178,7 +178,7 @@ the rules above are unchanged.
 
 | Item | Contract |
 | --- | --- |
-| Entries | `RubyMCP::Schema::Validator.validate(declaration, instance)` for any M1-E declaration, and `validate_tool(declaration, instance)` which additionally gates through `Definition.declare_tool_root`. Raw declarations are validated through M1-E first; a `Definition::Accepted` contributes its schema to the same gate (revalidated), so no unchecked raw-schema or forged-`Accepted` evaluation path exists. |
+| Entries | `AotMCP::Schema::Validator.validate(declaration, instance)` for any M1-E declaration, and `validate_tool(declaration, instance)` which additionally gates through `Definition.declare_tool_root`. Raw declarations are validated through M1-E first; a `Definition::Accepted` contributes its schema to the same gate (revalidated), so no unchecked raw-schema or forged-`Accepted` evaluation path exists. |
 | Outcomes | Plain frozen classes: `Valid`; `Invalid#errors` (frozen 1..100 list of `Error{instance_path, schema_path, keyword, reason}`); `InvalidDefinition{path, reason, kind}` with `kind` `"invalid"` vs `"unsupported"`; `BudgetExceeded{unit, limit, path, reason}`. |
 | Limits / units | `MAX_WORK = 5,000`: one unit per admitted instance value, schema-node evaluation, required/property/items/additionalProperties loop step, and JSON-equality step. `MAX_ERRORS = 100`: exactly 100 errors is `Invalid`; attempting error 101 is `BudgetExceeded(unit: "errors")`. `MAX_INSTANCE_DEPTH = 100` nested instance containers. `MAX_EVALUATION_DEPTH = 64` schema recursion levels (matches M1-E `MAX_DEPTH`). |
 | Precedence | (1) declaration gate — failures return `InvalidDefinition` before the instance is inspected; (2) instance JSON-domain admission pre-order — non-JSON/cyclic → `Invalid` with `keyword: nil`, depth/work exhaustion → `BudgetExceeded`; (3) schema evaluation in fixed keyword order `type`, `enum`, `const`, `minimum`, `maximum`, `minLength`, `maxLength`, `minItems`, `maxItems`, `required`, `properties`, `additionalProperties`, `items`, collecting every applicable keyword's error up to the bound. |
@@ -194,7 +194,7 @@ unchanged.
 
 | Item | Contract |
 | --- | --- |
-| Entry points | `RubyMCP::Protocol::Boundary.handle_text(text, surface)` (decode + classify + handle), `handle_value(value, surface)` (already-decoded JSON) and the public classified-frame seam `handle_classified(classified, surface)` ([#51](https://github.com/ttbc-dev/ruby-mcp/issues/51); one `Envelope` outcome in, same mapping out, no second decode/classify; non-`Envelope` input fails closed as sanitized `-32603` with no `id`). Outcomes are `Reply` (`#envelope` — deeply frozen module-owned copy, `#json`, `#error?`) or `Silence` (`#reason`). A request `id` that cannot be encoded as wire JSON (reachable through `handle_value`, or through an `Envelope.classify`-produced Request handed to `handle_classified`) is treated as unreadable: `-32600` without an `id` member. |
+| Entry points | `AotMCP::Protocol::Boundary.handle_text(text, surface)` (decode + classify + handle), `handle_value(value, surface)` (already-decoded JSON) and the public classified-frame seam `handle_classified(classified, surface)` ([#51](https://github.com/ttbc-dev/aot_mcp/issues/51); one `Envelope` outcome in, same mapping out, no second decode/classify; non-`Envelope` input fails closed as sanitized `-32603` with no `id`). Outcomes are `Reply` (`#envelope` — deeply frozen module-owned copy, `#json`, `#error?`) or `Silence` (`#reason`). A request `id` that cannot be encoded as wire JSON (reachable through `handle_value`, or through an `Envelope.classify`-produced Request handed to `handle_classified`) is treated as unreadable: `-32600` without an `id` member. |
 | Surface | `Boundary::Surface.new(server_info:, tools:, handler:, instructions: nil)` validates eagerly (`ArgumentError` on a non-`Handler` handler, invalid `server_info`/`instructions`, non-Array tools, any tool failing M1-G validation including unsupported/malformed schemas, duplicate tool names). Tool lookup is a linear name scan. |
 | Handler | `Boundary::Handler#invoke(name, arguments)` returns a `CallToolResult`-shaped Hash or `Payload::CallToolResult`; raising `StandardError` is a tool execution failure mapped in-band (D-7). `arguments` is a deeply frozen module-owned copy of the M1-F-admitted argument tree (`{}` when absent), so in-place handler mutation cannot reach the caller's frame. The default `#invoke` raises `Boundary::HandlerContractError` (a `StandardError`) so an unimplemented handler maps in-band rather than escaping. |
 | Channel mapping | §7 rows are implemented as written: `-32700/-32600` from the envelope layer, `-32601` for unknown or notification-only methods carrying an id (D-4), `-32602` for request params shape and unregistered/empty tool names (`pc-call-unknown`), in-band `isError` for schema-invalid arguments (handler never invoked) and handler raises, `-32603` sanitized for invalid/unsupported/non-conforming handler results (never serialized, D-8) and internal failures. |
@@ -225,7 +225,7 @@ above plus this narrative; fixtures in `protocol-core/cases.jsonl`.
   made before validity, so a `result`+`error` frame without `method`
   is a malformed response and is dropped, not `-32600`-answered.
   Correlation to outbound server
-  requests is M2 session machinery (ruby-mcp's server sends no
+  requests is M2 session machinery (aot_mcp's server sends no
   requests in M1–M2 scope). *Slice difference:* the M0 slice
   validated `jsonrpc` before the response-shape check, so a
   response-shaped frame with a missing/invalid `jsonrpc` drew
@@ -243,7 +243,7 @@ above plus this narrative; fixtures in `protocol-core/cases.jsonl`.
   `pc-sil-notify-method-with-id`.
 - **D-5 — Duplicate pending/active request id → `-32600` (M2;
   amended by #79).** The spec binds non-reuse to the sender and leaves
-  receiver behavior open. ruby-mcp rejects a repeated *pending or
+  receiver behavior open. aot_mcp rejects a repeated *pending or
   active* id `-32600` (a live id cannot route request-scoped traffic
   back unambiguously) but retains no session-lifetime history of
   completed IDs: completed-ID reuse is a sender violation and the
@@ -264,14 +264,14 @@ above plus this narrative; fixtures in `protocol-core/cases.jsonl`.
   result object"). The pinned SDK agrees on argument validation
   (`error_tool_response`) but **disagrees on unhandled handler
   exceptions**, wrapping them as `-32603` "Internal error calling
-  tool". ruby-mcp follows the spec's in-band channel for tool-origin
+  tool". aot_mcp follows the spec's in-band channel for tool-origin
   errors (better model self-correction, and the M0-pinned contract),
   with sanitized message text. **Recorded SDK disagreement.**
   Fixtures: `pc-call-schema-invalid`, `pc-call-handler-error`.
 - **D-8 — Invalid handler result → `-32603`, never serialized.**
   `result` must satisfy `CallToolResult` before it is written;
   `configuration.validate_tool_call_results` defaults off in the SDK
-  (pass-through). ruby-mcp validates at the protocol boundary always —
+  (pass-through). aot_mcp validates at the protocol boundary always —
   an unencodable or malformed result becomes `-32603` with a sanitized
   message. **Recorded SDK disagreement** (stricter by design; spec
   requires `content` and `isError` shapes). Fixture: `pc-call-bad-result`.
@@ -284,7 +284,7 @@ above plus this narrative; fixtures in `protocol-core/cases.jsonl`.
   requests, notifications, or responses" — a JSON array is not a valid
   message → `-32600`. **Recorded SDK disagreement:** the pinned SDK's
   `JsonRpcHandler.handle` processes array frames as batches (a
-  JSON-RPC-generic mechanism); ruby-mcp rejects them per the MCP stdio
+  JSON-RPC-generic mechanism); aot_mcp rejects them per the MCP stdio
   rule. Fixture: `pc-cls-array`.
 - **D-11 — `-32602` vs in-band validation.** Boundary pinned in §7:
   request-shape failures (params/`name`/`arguments` types) are protocol
@@ -326,7 +326,7 @@ above plus this narrative; fixtures in `protocol-core/cases.jsonl`.
 ## 10. Hand-off to M2
 
 M1 delivers pure message/schema machinery plus the transport-independent
-boundary that composes it (`RubyMCP::Protocol::Boundary`,
+boundary that composes it (`AotMCP::Protocol::Boundary`,
 [protocol-boundary.md](protocol-boundary.md)); the following are M2
 responsibilities with the contract expectations already stated:
 

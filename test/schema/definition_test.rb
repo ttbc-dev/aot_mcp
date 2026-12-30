@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Product contract test for RubyMCP::Schema::Definition (M1-E,
+# Product contract test for AotMCP::Schema::Definition (M1-E,
 # issue #27). Re-derives the declaration-subset cases the M1-A contract
 # pinned — docs/protocol-core.md §8, pc-sch-* — as assertions against
 # the product declaration boundary. Every expectation is an authored
@@ -14,13 +14,13 @@
 
 require "json"
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp/protocol/json_codec"
-require_relative "../../lib/ruby_mcp/schema/definition"
+require_relative "../../lib/aot_mcp/protocol/json_codec"
+require_relative "../../lib/aot_mcp/schema/definition"
 
-Def = RubyMCP::Schema::Definition
-Accepted = RubyMCP::Schema::Definition::Accepted
-Invalid = RubyMCP::Schema::Definition::Invalid
-Unsupported = RubyMCP::Schema::Definition::Unsupported
+Def = AotMCP::Schema::Definition
+Accepted = AotMCP::Schema::Definition::Accepted
+Invalid = AotMCP::Schema::Definition::Invalid
+Unsupported = AotMCP::Schema::Definition::Unsupported
 
 def declare(value)
   Def.declare(value)

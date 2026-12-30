@@ -1,9 +1,9 @@
 # Product stdio server composition (M2-G)
 
 Status: implementation notes for
-[issue #46](https://github.com/ttbc-dev/ruby-mcp/issues/46), 2026-12-21.
-This document describes `RubyMCP::Server`
-(`lib/ruby_mcp/server.rb`) — the M2-G composition that owns one
+[issue #46](https://github.com/ttbc-dev/aot_mcp/issues/46), 2026-12-21.
+This document describes `AotMCP::Server`
+(`lib/aot_mcp/server.rb`) — the M2-G composition that owns one
 authoritative serving loop, outcome ordering, write/transition commit
 and cleanup around the existing M2 modules — and the documented
 consumer entry point `examples/stdio_server.rb`. The normative contract
@@ -30,10 +30,10 @@ internal implementation surface.
 Consumer shape (provisional):
 
 ```ruby
-require "ruby_mcp"
+require "aot_mcp"
 require_relative "stdio_server/tools/echo_tool"
 
-server = RubyMCP::Server.new(server_info: {"name" => "example", "version" => "0.1"})
+server = AotMCP::Server.new(server_info: {"name" => "example", "version" => "0.1"})
 server.register(EchoTool::METADATA, EchoTool.new)
 server.seal
 exit(server.serve_stdio)

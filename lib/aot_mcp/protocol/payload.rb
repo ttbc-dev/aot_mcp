@@ -2,7 +2,7 @@
 
 require_relative "../schema/definition"
 
-module RubyMCP
+module AotMCP
   module Protocol
     # MCP 2025-11-25 method payload and result contracts (M1-G, issue
     # #29). Transport-independent validators and builders over decoded

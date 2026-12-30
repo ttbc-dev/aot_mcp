@@ -5,7 +5,7 @@ require_relative "envelope"
 require_relative "payload"
 require_relative "../schema/validator"
 
-module RubyMCP
+module AotMCP
   module Protocol
     # Transport-independent composition of the M1 protocol core (M1-H,
     # issue #30): one frame in, one outcome out.

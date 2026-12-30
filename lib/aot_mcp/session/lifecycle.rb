@@ -5,7 +5,7 @@ require_relative "../protocol/payload"
 require_relative "../protocol/json_codec"
 require_relative "../protocol/boundary"
 
-module RubyMCP
+module AotMCP
   module Session
     # M2-B session lifecycle and method admission (issue #41).
     # Transport-, registry- and request-tracker-independent per-connection

@@ -11,7 +11,7 @@ Supporting records:
 
 ## Baseline: what exists today
 
-`lib/ruby_mcp.rb` statically requires five areas with clear ownership:
+`lib/aot_mcp.rb` statically requires five areas with clear ownership:
 
 | Layer | Modules | Current responsibility |
 | --- | --- | --- |
@@ -255,12 +255,12 @@ HTTP-shaped adapter until the v0.6.0 feasibility gate.
 
 ### Client/Server boundary proposal
 
-- Treat `RubyMCP::Protocol::*` and `RubyMCP::Schema::*` as the shared
+- Treat `AotMCP::Protocol::*` and `AotMCP::Schema::*` as the shared
   protocol core. New shared pieces should live there only if both sides
   need them and they stay pure (no transport, no registry, no server
   lifecycle state).
-- Add a separate `RubyMCP::Client` namespace (files under
-  `lib/ruby_mcp/client/`) for the client state machine, request IDs,
+- Add a separate `AotMCP::Client` namespace (files under
+  `lib/aot_mcp/client/`) for the client state machine, request IDs,
   pending requests, capability negotiation, era negotiation, and
   client-side handler dispatch. **Never** make server classes branch on
   a client flag or load client code dynamically.

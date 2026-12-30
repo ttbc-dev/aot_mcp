@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Library-backed wire fixture for the M2-H authored wire driver
-# (issue #47). Composes the actual RubyMCP::Server product composition
+# (issue #47). Composes the actual AotMCP::Server product composition
 # with fixture consumer tools that make wire-level properties externally
 # observable: an invocation counter (returns "calls:N"), a structured
 # tool (outputSchema), a slow tool (fixed 1.5 s work for the ping-gate
@@ -11,7 +11,7 @@
 # The fixture is compiled and run natively by `make wire-test`; stdout
 # carries only MCP messages, exit status is the server's result.
 
-require_relative "../../../lib/ruby_mcp"
+require_relative "../../../lib/aot_mcp"
 
 class WireEchoTool
   METADATA = {
@@ -127,8 +127,8 @@ class WireBadResultTool
   end
 end
 
-server = RubyMCP::Server.new(
-  server_info: { "name" => "ruby-mcp-wire-fixture", "version" => "0.1.0" },
+server = AotMCP::Server.new(
+  server_info: { "name" => "aot_mcp-wire-fixture", "version" => "0.1.0" },
   instructions: "M2-H wire fixture"
 )
 server.register(WireEchoTool::METADATA, WireEchoTool.new)

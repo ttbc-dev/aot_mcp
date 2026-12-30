@@ -30,11 +30,11 @@ DOC = File.join(ROOT, "docs/spinel-compatibility.md")
 FAILED = []
 MASTER_CRON = "17 4 * * *"
 STABLE_CRON = "43 6 * * 1"
-SCHEMA_DISCOVERY = "ruby-mcp-spinel-compat-discovery/1"
-SCHEMA_DECISION = "ruby-mcp-spinel-compat-decision/1"
-SCHEMA_OBSERVATION = "ruby-mcp-spinel-compat-observation/1"
-SCHEMA_SUMMARY = "ruby-mcp-spinel-compat-summary/1"
-SCHEMA_LEDGER = "ruby-mcp-spinel-compatibility-ledger/1"
+SCHEMA_DISCOVERY = "aot_mcp-spinel-compat-discovery/1"
+SCHEMA_DECISION = "aot_mcp-spinel-compat-decision/1"
+SCHEMA_OBSERVATION = "aot_mcp-spinel-compat-observation/1"
+SCHEMA_SUMMARY = "aot_mcp-spinel-compat-summary/1"
+SCHEMA_LEDGER = "aot_mcp-spinel-compatibility-ledger/1"
 
 OUTCOME_ENV = {
   "architecture" => "SPINEL_COMPAT_OUTCOME_ARCHITECTURE",
@@ -146,7 +146,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   src_feature_sha = commit_file(src_work, "lib/a.rb", "a = 2\n", "feature two")
   git_run(src_work, "tag", "v0.2.0")
   git_run(src_work, "checkout", "-q", "main")
-  src_bare = File.join(tmp, "ruby-mcp.git")
+  src_bare = File.join(tmp, "aot_mcp.git")
   make_bare(src_work, src_bare)
 
   empty_bare = File.join(tmp, "empty.git")
@@ -201,7 +201,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   gh_out = File.join(tmp, "discovery-gh.txt")
   _out, err, st = run_tool(
     "discover", "--repo", ROOT,
-    "--upstream-url", up_bare, "--ruby-mcp-url", src_bare,
+    "--upstream-url", up_bare, "--aot-mcp-url", src_bare,
     "--event-name", "schedule", "--schedule", MASTER_CRON,
     "--source-mode", "main",
     "--out", discovery_out, "--github-output", gh_out
@@ -223,7 +223,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   stable_out = File.join(tmp, "discovery-stable.json")
   _out, err, st = run_tool(
     "discover", "--repo", ROOT,
-    "--upstream-url", up_bare, "--ruby-mcp-url", src_bare,
+    "--upstream-url", up_bare, "--aot-mcp-url", src_bare,
     "--event-name", "schedule", "--schedule", STABLE_CRON,
     "--source-mode", "main", "--releases-fixture", releases_fixture,
     "--out", stable_out
@@ -241,7 +241,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   tag_out = File.join(tmp, "discovery-published-tag.json")
   _out, err, st = run_tool(
     "discover", "--repo", ROOT,
-    "--upstream-url", up_bare, "--ruby-mcp-url", src_bare,
+    "--upstream-url", up_bare, "--aot-mcp-url", src_bare,
     "--event-name", "schedule", "--schedule", MASTER_CRON,
     "--source-mode", "published-tag", "--out", tag_out
   )
@@ -256,7 +256,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   explicit_out = File.join(tmp, "discovery-explicit-branch.json")
   _out, err, st = run_tool(
     "discover", "--repo", ROOT,
-    "--upstream-url", up_bare, "--ruby-mcp-url", src_bare,
+    "--upstream-url", up_bare, "--aot-mcp-url", src_bare,
     "--event-name", "schedule", "--schedule", MASTER_CRON,
     "--source-mode", "explicit", "--source-ref", "feature",
     "--out", explicit_out
@@ -271,7 +271,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   explicit_sha_out = File.join(tmp, "discovery-explicit-sha.json")
   _out, err, st = run_tool(
     "discover", "--repo", ROOT,
-    "--upstream-url", up_bare, "--ruby-mcp-url", src_bare,
+    "--upstream-url", up_bare, "--aot-mcp-url", src_bare,
     "--event-name", "schedule", "--schedule", MASTER_CRON,
     "--source-mode", "explicit", "--source-ref", src_main_sha,
     "--out", explicit_sha_out
@@ -285,7 +285,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   manual_out = File.join(tmp, "discovery-manual-sha.json")
   _out, err, st = run_tool(
     "discover", "--repo", ROOT,
-    "--upstream-url", up_bare, "--ruby-mcp-url", src_bare,
+    "--upstream-url", up_bare, "--aot-mcp-url", src_bare,
     "--event-name", "workflow_dispatch", "--dispatch-track", "stable",
     "--source-mode", "main", "--upstream-sha", up_tag_sha,
     "--out", manual_out
@@ -302,7 +302,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   bad_sha_out = File.join(tmp, "discovery-bad-sha.json")
   _out, err, st = run_tool(
     "discover", "--repo", ROOT,
-    "--upstream-url", up_bare, "--ruby-mcp-url", src_bare,
+    "--upstream-url", up_bare, "--aot-mcp-url", src_bare,
     "--event-name", "workflow_dispatch", "--dispatch-track", "master",
     "--source-mode", "main", "--upstream-sha", "abc123",
     "--out", bad_sha_out
@@ -318,7 +318,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   ref_out = File.join(tmp, "discovery-bad-ref.json")
   _out, err, st = run_tool(
     "discover", "--repo", ROOT,
-    "--upstream-url", up_bare, "--ruby-mcp-url", src_bare,
+    "--upstream-url", up_bare, "--aot-mcp-url", src_bare,
     "--event-name", "schedule", "--schedule", MASTER_CRON,
     "--source-mode", "main", "--source-ref", "feature",
     "--out", ref_out
@@ -332,7 +332,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   unsafe_out = File.join(tmp, "discovery-unsafe-ref.json")
   _out, err, st = run_tool(
     "discover", "--repo", ROOT,
-    "--upstream-url", up_bare, "--ruby-mcp-url", src_bare,
+    "--upstream-url", up_bare, "--aot-mcp-url", src_bare,
     "--event-name", "schedule", "--schedule", MASTER_CRON,
     "--source-mode", "explicit", "--source-ref", "--upload-pack=evil",
     "--out", unsafe_out
@@ -346,7 +346,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   sched_out = File.join(tmp, "discovery-bad-schedule.json")
   _out, err, st = run_tool(
     "discover", "--repo", ROOT,
-    "--upstream-url", up_bare, "--ruby-mcp-url", src_bare,
+    "--upstream-url", up_bare, "--aot-mcp-url", src_bare,
     "--event-name", "schedule", "--schedule", "0 0 * * *",
     "--source-mode", "main", "--out", sched_out
   )
@@ -359,7 +359,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   event_out = File.join(tmp, "discovery-bad-event.json")
   _out, err, st = run_tool(
     "discover", "--repo", ROOT,
-    "--upstream-url", up_bare, "--ruby-mcp-url", src_bare,
+    "--upstream-url", up_bare, "--aot-mcp-url", src_bare,
     "--event-name", "push", "--source-mode", "main", "--out", event_out
   )
   event_doc = File.file?(event_out) ? read_json(event_out) : {}
@@ -371,7 +371,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   missing_master_out = File.join(tmp, "discovery-no-master.json")
   _out, err, st = run_tool(
     "discover", "--repo", ROOT,
-    "--upstream-url", empty_bare, "--ruby-mcp-url", src_bare,
+    "--upstream-url", empty_bare, "--aot-mcp-url", src_bare,
     "--event-name", "schedule", "--schedule", MASTER_CRON,
     "--source-mode", "main", "--out", missing_master_out
   )
@@ -385,7 +385,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   draft_out = File.join(tmp, "discovery-draft.json")
   _out, err, st = run_tool(
     "discover", "--repo", ROOT,
-    "--upstream-url", up_bare, "--ruby-mcp-url", src_bare,
+    "--upstream-url", up_bare, "--aot-mcp-url", src_bare,
     "--event-name", "schedule", "--schedule", STABLE_CRON,
     "--source-mode", "main", "--releases-fixture", draft_fixture,
     "--out", draft_out
@@ -400,7 +400,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   missing_tag_out = File.join(tmp, "discovery-missing-tag.json")
   _out, err, st = run_tool(
     "discover", "--repo", ROOT,
-    "--upstream-url", up_bare, "--ruby-mcp-url", src_bare,
+    "--upstream-url", up_bare, "--aot-mcp-url", src_bare,
     "--event-name", "schedule", "--schedule", STABLE_CRON,
     "--source-mode", "main", "--releases-fixture", missing_tag_fixture,
     "--out", missing_tag_out
@@ -414,7 +414,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   bad_tag_out = File.join(tmp, "discovery-bad-tag.json")
   _out, err, st = run_tool(
     "discover", "--repo", ROOT,
-    "--upstream-url", up_bare, "--ruby-mcp-url", src_bare,
+    "--upstream-url", up_bare, "--aot-mcp-url", src_bare,
     "--event-name", "schedule", "--schedule", STABLE_CRON,
     "--source-mode", "main", "--releases-fixture", bad_tag_fixture,
     "--out", bad_tag_out
@@ -428,7 +428,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   no_tags_out = File.join(tmp, "discovery-no-tags.json")
   _out, err, st = run_tool(
     "discover", "--repo", ROOT,
-    "--upstream-url", up_bare, "--ruby-mcp-url", no_tags_bare,
+    "--upstream-url", up_bare, "--aot-mcp-url", no_tags_bare,
     "--event-name", "schedule", "--schedule", MASTER_CRON,
     "--source-mode", "published-tag", "--out", no_tags_out
   )
@@ -440,7 +440,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
 
   _out, err, st = run_tool(
     "discover", "--repo", ROOT,
-    "--upstream-url", up_bare, "--ruby-mcp-url", src_bare,
+    "--upstream-url", up_bare, "--aot-mcp-url", src_bare,
     "--event-name", "schedule", "--schedule", MASTER_CRON,
     "--source-mode", "main"
   )
@@ -582,7 +582,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
       "SPINEL_COMPAT_MACHINE" => "x86_64",
       "SPINEL_COMPAT_CRUBY_PATHS" => "3.4.13=#{ruby34};4.0.10=#{ruby40};4.1.0=#{ruby41}",
       "SPINEL_COMPAT_STARTED_AT" => "2026-12-30T00:00:00Z",
-      "SPINEL_COMPAT_RUN_URL" => "https://github.com/ttbc-dev/ruby-mcp/actions/runs/100",
+      "SPINEL_COMPAT_RUN_URL" => "https://github.com/ttbc-dev/aot_mcp/actions/runs/100",
       "SPINEL_COMPAT_DECISION" => nil
     }
     OUTCOME_ENV.each_value { |key| base[key] = "success" }
@@ -724,7 +724,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
      "FAIL", "upstream_compiler_runtime_dependency"],
     ["cruby_product", { "cruby_product" => "failure" },
      { "cruby-product.stdout.log" => "Assertion failed: expected\n" },
-     "FAIL", "ruby_mcp_or_tooling"],
+     "FAIL", "aot_mcp_or_tooling"],
     ["native_only", { "native_product" => "failure" },
      { "native-product.stderr.log" => "compile error\n" },
      "FAIL", "upstream_compiler_runtime_dependency"],
@@ -763,7 +763,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
            "class=#{obs['classification'].inspect} err=#{err_case.lines.first&.strip}")
   end
 
-  # native failure while CRuby also failed => ruby_mcp_or_tooling for native entry
+  # native failure while CRuby also failed => aot_mcp_or_tooling for native entry
   st_case, obs, _err = record_case.call(
     "native_with_cruby_fail",
     { "cruby_product" => "failure", "native_product" => "failure" },
@@ -773,9 +773,9 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   native_entry = Array(obs["failure_summaries"]).find { |f| f["check"] == "native_product" }
   cruby_entry = Array(obs["failure_summaries"]).find { |f| f["check"] == "cruby_product" }
   report("record attributes native failure to tooling when CRuby leg already failed",
-         !st_case.success? && obs["classification"] == "ruby_mcp_or_tooling" &&
-         cruby_entry && cruby_entry["classification"] == "ruby_mcp_or_tooling" &&
-         native_entry && native_entry["classification"] == "ruby_mcp_or_tooling",
+         !st_case.success? && obs["classification"] == "aot_mcp_or_tooling" &&
+         cruby_entry && cruby_entry["classification"] == "aot_mcp_or_tooling" &&
+         native_entry && native_entry["classification"] == "aot_mcp_or_tooling",
          "status=#{obs['status'].inspect} native=#{native_entry.inspect}")
 
   # missing outcome -> UNKNOWN, never silent PASS
@@ -816,7 +816,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
          !st_case.success? && obs.dig("checks", "cruby_matrix", "status") == "FAIL" &&
          obs.dig("checks", "cruby_matrix", "detail").to_s.include?("4.0.10") &&
          obs.dig("checks", "cruby_matrix", "detail").to_s.include?("4.1.0") &&
-         obs["classification"] == "ruby_mcp_or_tooling",
+         obs["classification"] == "aot_mcp_or_tooling",
          "status=#{obs['status'].inspect} detail=#{obs.dig('checks', 'cruby_matrix', 'detail').inspect}")
 
   ["4.1.1", "4.1.0dev", "4.1.0p1"].each do |wrong_version|
@@ -830,7 +830,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
            !st_case.success? && obs.dig("checks", "cruby_matrix", "status") == "FAIL" &&
            obs.dig("checks", "cruby_matrix", "detail").to_s.include?("4.1.0") &&
            obs.dig("checks", "cruby_matrix", "detail").to_s.include?("4.1.0=#{expected_reported}") &&
-           obs["classification"] == "ruby_mcp_or_tooling",
+           obs["classification"] == "aot_mcp_or_tooling",
            "status=#{obs['status'].inspect} detail=#{obs.dig('checks', 'cruby_matrix', 'detail').inspect}")
   end
 
@@ -842,7 +842,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   _out, err, st = run_tool(
     "update-ledger",
     "--ledger", ledger_path, "--track", "stable",
-    "--run-url", "https://github.com/ttbc-dev/ruby-mcp/actions/runs/100",
+    "--run-url", "https://github.com/ttbc-dev/aot_mcp/actions/runs/100",
     "--evidence-artifact", "spinel-compat-evidence-100",
     "--observation", "linux-x86_64=#{obs_l_path}",
     "--observation", "darwin-arm64=#{obs_d_path}",
@@ -858,7 +858,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
          last["upstream_sha"] == up_sha && last["upstream_tag"] == "v2026.12.01" &&
          last["source_commit"] == source_sha && last["source_tree"] == source_tree &&
          last["verified_at"] == "2026-12-30T00:00:00Z" &&
-         last["run_url"] == "https://github.com/ttbc-dev/ruby-mcp/actions/runs/100" &&
+         last["run_url"] == "https://github.com/ttbc-dev/aot_mcp/actions/runs/100" &&
          last["evidence_artifact"] == "spinel-compat-evidence-100" &&
          last["targets"] == %w[darwin-arm64 linux-x86_64] &&
          last.dig("compiler_deps", "prism") == "1.9.0" &&
@@ -1109,7 +1109,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   )
   status_doc = File.file?(status_out) ? read_json(status_out) : {}
   report("status reports no known verified revision for empty committed ledger",
-         st.success? && status_doc["schema"] == "ruby-mcp-spinel-compat-status/1" &&
+         st.success? && status_doc["schema"] == "aot_mcp-spinel-compat-status/1" &&
          status_doc.dig("tracks", "master", "status") == "none" &&
          status_doc.dig("tracks", "stable", "status") == "none" &&
          status_doc.dig("tracks", "stable", "stale") == true &&
@@ -1179,7 +1179,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
       "--upstream-tag", "v2026.12.01", "--source-ref", "main",
       "--source-commit", source_sha, "--source-tree", source_tree,
       "--discover-result", discover_result, "--probe-result", probe_result,
-      "--now", now, "--run-url", "https://github.com/ttbc-dev/ruby-mcp/actions/runs/100",
+      "--now", now, "--run-url", "https://github.com/ttbc-dev/aot_mcp/actions/runs/100",
       "--out", out_path, "--markdown-out", md_path
     ]
     _o, e, s = run_tool(*args)
@@ -1726,7 +1726,7 @@ doc_markers = [
   "16 KiB",
   "512 KiB",
   "upstream_compiler_runtime_dependency",
-  "ruby_mcp_or_tooling",
+  "aot_mcp_or_tooling",
   "runner_network_capacity_timeout",
   "infrastructure_setup",
   "is never presented as a new",

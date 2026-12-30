@@ -11,19 +11,19 @@
 #     [--out AGGREGATE.json] [--require] [--self-test]
 #
 # Accepted report shapes:
-#   - ruby-mcp-dist-manifest/1 kind "verification" (tools/dist_verify.sh
+#   - aot_mcp-dist-manifest/1 kind "verification" (tools/dist_verify.sh
 #     output): artifact {tarball_sha256, binary_sha256},
 #     artifact_source_tree_sha256, artifact_source_git_commit, version,
 #     platform, pins, checks[]
-#   - ruby-mcp-gate-report/1 kind "gate" (later M3-D/E/F gates): same
+#   - aot_mcp-gate-report/1 kind "gate" (later M3-D/E/F gates): same
 #     candidate identity fields plus gate name and checks[]
 #   Each check carries name, status (PASS/FAIL/SKIPPED/NOT RUN/TIMEOUT/
 #   COMPILE-FAIL/ERROR) and verified_{tarball,binary,source_tree}_sha256
 #   + verified_source_git_commit. Executed checks must bind to the
 #   candidate identity; SKIPPED/NOT RUN checks must carry null bindings.
 #
-# Inventory shape (ruby-mcp-evidence-inventory/1):
-#   {"schema": "ruby-mcp-evidence-inventory/1",
+# Inventory shape (aot_mcp-evidence-inventory/1):
+#   {"schema": "aot_mcp-evidence-inventory/1",
 #    "cases": [{"name": "build-manifest", "required": true}, ...]}
 # Every required expected case must be present with PASS; unexpected or
 # duplicate cases fail; non-PASS/missing optional cases fail only under
@@ -37,10 +37,10 @@ require "fileutils"
 require_relative "dist_candidate_check"
 
 module DistEvidence
-  MANIFEST_SCHEMA = "ruby-mcp-dist-manifest/1"
-  GATE_SCHEMA = "ruby-mcp-gate-report/1"
-  INVENTORY_SCHEMA = "ruby-mcp-evidence-inventory/1"
-  AGGREGATE_SCHEMA = "ruby-mcp-evidence-report/1"
+  MANIFEST_SCHEMA = "aot_mcp-dist-manifest/1"
+  GATE_SCHEMA = "aot_mcp-gate-report/1"
+  INVENTORY_SCHEMA = "aot_mcp-evidence-inventory/1"
+  AGGREGATE_SCHEMA = "aot_mcp-evidence-report/1"
   PIN_KEYS = %w[
     spinel_ref spinel_commit cruby_development cruby_minimum_series protocol_revision
   ].freeze

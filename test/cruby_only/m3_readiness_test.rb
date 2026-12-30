@@ -63,15 +63,15 @@ end
 
 Dir.mktmpdir("m3-readiness-test") do |dir|
   repo = File.join(dir, "repo")
-  FileUtils.mkdir_p(File.join(repo, "lib/ruby_mcp"))
+  FileUtils.mkdir_p(File.join(repo, "lib/aot_mcp"))
   FileUtils.mkdir_p(File.join(repo, "examples/stdio_server/tools"))
   FileUtils.mkdir_p(File.join(repo, "test"))
   FileUtils.mkdir_p(File.join(repo, "docs/pins"))
   File.write(File.join(repo, "test/a_test.rb"), "# fixture\n")
   File.write(File.join(repo, "test/b_test.rb"), "# fixture\n")
-  File.write(File.join(repo, "lib/ruby_mcp/version.rb"),
-             "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
-  File.write(File.join(repo, "lib/ruby_mcp.rb"), "# fixture\n")
+  File.write(File.join(repo, "lib/aot_mcp/version.rb"),
+             "module AotMCP\n  VERSION = \"0.0.0\"\nend\n")
+  File.write(File.join(repo, "lib/aot_mcp.rb"), "# fixture\n")
   File.write(File.join(repo, "examples/stdio_server.rb"), "# fixture\n")
   File.write(File.join(repo, "examples/stdio_server/tools/echo_tool.rb"), "# fixture\n")
   FileUtils.cp(File.join(ROOT, "docs/pins/toolchain.json"),
@@ -92,7 +92,7 @@ Dir.mktmpdir("m3-readiness-test") do |dir|
   commit = commit.strip
   cases = %w[build-manifest inspect measurement]
   inventory = {
-    "schema" => "ruby-mcp-evidence-inventory/1",
+    "schema" => "aot_mcp-evidence-inventory/1",
     "cases" => cases.map { |n| { "name" => n, "required" => true } }
   }
   inv_path = File.join(dir, "inventory.json")
@@ -101,7 +101,7 @@ Dir.mktmpdir("m3-readiness-test") do |dir|
 
   make_agg = lambda do |system, machine, tarball, binary, tweak: nil|
     doc = {
-      "schema" => "ruby-mcp-evidence-report/1", "kind" => "aggregate", "verdict" => "PASS",
+      "schema" => "aot_mcp-evidence-report/1", "kind" => "aggregate", "verdict" => "PASS",
       "candidate" => {
         "tarball_sha256" => tarball, "binary_sha256" => binary,
         "source_tree_sha256" => tree, "artifact_source_git_commit" => commit,
@@ -121,7 +121,7 @@ Dir.mktmpdir("m3-readiness-test") do |dir|
   end
   make_native = lambda do |system, machine, tweak: nil|
     doc = {
-      "schema" => "ruby-mcp-native-test-report/1", "kind" => "gate",
+      "schema" => "aot_mcp-native-test-report/1", "kind" => "gate",
       "status" => "PASS", "verdict" => "PASS",
       "platform" => { "system" => system, "machine" => machine },
       "pins" => JSON.parse(JSON.generate(pins)), "source_git_commit" => commit, "source_tree_sha256" => tree,
@@ -155,7 +155,7 @@ Dir.mktmpdir("m3-readiness-test") do |dir|
   doc = File.file?(out_path) ? (JSON.parse(File.read(out_path)) rescue nil) : nil
   report("valid two-platform evidence -> PASS report",
          st.success? && doc.is_a?(Hash) &&
-         doc["schema"] == "ruby-mcp-m3-readiness-report/1" &&
+         doc["schema"] == "aot_mcp-m3-readiness-report/1" &&
          doc["status"] == "PASS" && doc["verdict"] == "PASS" &&
          doc["version"] == version && doc["source_tree_sha256"] == tree &&
          doc["required_targets"] == %w[darwin-arm64 linux-x86_64] &&
@@ -307,7 +307,7 @@ Dir.mktmpdir("m3-readiness-test") do |dir|
   report("malformed aggregate JSON rejected", st.exitstatus == 1 && !File.exist?(out_path),
          "exit=#{st.exitstatus}")
   inv_opt = File.join(dir, "inventory-optional.json")
-  File.write(inv_opt, JSON.pretty_generate({ "schema" => "ruby-mcp-evidence-inventory/1",
+  File.write(inv_opt, JSON.pretty_generate({ "schema" => "aot_mcp-evidence-inventory/1",
                                              "cases" => [{ "name" => "build-manifest", "required" => false }] }) + "\n")
   _o, _e, st = run_gate("--repo", repo, "--inventory", inv_opt,
                         "--target", "darwin-arm64=#{good_am},#{good_nm}",

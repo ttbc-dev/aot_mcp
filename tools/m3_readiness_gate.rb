@@ -34,9 +34,9 @@ require_relative "test_discovery"
 ROOT = File.expand_path("..", __dir__) unless defined?(ROOT)
 
 module M3Readiness
-  SCHEMA = "ruby-mcp-m3-readiness-report/1"
-  AGGREGATE_SCHEMA = "ruby-mcp-evidence-report/1"
-  NATIVE_SCHEMA = "ruby-mcp-native-test-report/1"
+  SCHEMA = "aot_mcp-m3-readiness-report/1"
+  AGGREGATE_SCHEMA = "aot_mcp-evidence-report/1"
+  NATIVE_SCHEMA = "aot_mcp-native-test-report/1"
   TARGETS = {
     "darwin-arm64" => { "system" => "Darwin", "machine" => "arm64" },
     "linux-x86_64" => { "system" => "Linux", "machine" => "x86_64" }
@@ -68,10 +68,10 @@ module M3Readiness
   end
 
   def read_version(root)
-    path = File.join(root, "lib", "ruby_mcp", "version.rb")
+    path = File.join(root, "lib", "aot_mcp", "version.rb")
     text = File.file?(path) ? File.read(path) : ""
     match = text.match(/^[[:space:]]*VERSION = "([^"]+)"/)
-    raise Error, "cannot read RubyMCP::VERSION from #{path}" unless match
+    raise Error, "cannot read AotMCP::VERSION from #{path}" unless match
     match[1]
   end
 
@@ -485,13 +485,13 @@ module M3Readiness
 
     Dir.mktmpdir("m3-readiness-selftest") do |dir|
       root = File.join(dir, "repo")
-      FileUtils.mkdir_p(File.join(root, "lib/ruby_mcp"))
+      FileUtils.mkdir_p(File.join(root, "lib/aot_mcp"))
       FileUtils.mkdir_p(File.join(root, "examples"))
       FileUtils.mkdir_p(File.join(root, "test"))
       FileUtils.mkdir_p(File.join(root, "docs/pins"))
       File.write(File.join(root, "test/a_test.rb"), "# fixture\n")
       File.write(File.join(root, "test/b_test.rb"), "# fixture\n")
-      File.write(File.join(root, "lib/ruby_mcp/version.rb"), "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
+      File.write(File.join(root, "lib/aot_mcp/version.rb"), "module AotMCP\n  VERSION = \"0.0.0\"\nend\n")
       File.write(File.join(root, "examples/stdio_server.rb"), "# fixture\n")
       pins_src = File.join(ROOT, "docs/pins/toolchain.json")
       FileUtils.cp(pins_src, File.join(root, "docs/pins/toolchain.json"))
@@ -510,7 +510,7 @@ module M3Readiness
       inv = { "build-manifest" => true, "measurement" => true }
       inv_path = File.join(dir, "inventory.json")
       File.write(inv_path,
-                 JSON.pretty_generate({ "schema" => "ruby-mcp-evidence-inventory/1",
+                 JSON.pretty_generate({ "schema" => "aot_mcp-evidence-inventory/1",
                                         "cases" => inv.keys.map { |n| { "name" => n, "required" => true } } }) + "\n")
       inv_sha = sha256_file(inv_path)
       mk_agg = lambda do |system, machine, tarball, binary|

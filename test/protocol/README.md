@@ -8,7 +8,7 @@ Product test convention (issue #24):
   than passing vacuously.
 - An entry loads what it needs explicitly:
   `require_relative "../support/assertions"` for the shared plain-Ruby
-  assertions and `require_relative "../../lib/ruby_mcp"` (or the
+  assertions and `require_relative "../../lib/aot_mcp"` (or the
   specific product module under test).
 - After every assertion holds, print `"<name>: PASS"` where `<name>` is
   the file basename minus `_test.rb`. The runners require **both** the

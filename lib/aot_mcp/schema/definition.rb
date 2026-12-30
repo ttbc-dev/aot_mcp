@@ -2,7 +2,7 @@
 
 require_relative "../protocol/json_codec"
 
-module RubyMCP
+module AotMCP
   # JSON Schema declaration boundary (M1-E, issue #27). Validates a
   # declaration against the bounded subset pinned by
   # docs/protocol-core.md §8 (pc-sch-*) BEFORE it can be registered or

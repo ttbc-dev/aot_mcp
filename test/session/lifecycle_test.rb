@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Product contract test for RubyMCP::Session::Lifecycle (M2-B, issue
+# Product contract test for AotMCP::Session::Lifecycle (M2-B, issue
 # #41). Re-derives docs/server-contract.md "Lifecycle and method
 # admission" as authored deterministic assertions against the actual
 # product lifecycle. Transport, registry, request tracking and dispatch
@@ -9,11 +9,11 @@
 
 require "json"
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp"
+require_relative "../../lib/aot_mcp"
 
-Lifecycle = RubyMCP::Session::Lifecycle
-Envelope = RubyMCP::Protocol::Envelope
-Payload = RubyMCP::Protocol::Payload
+Lifecycle = AotMCP::Session::Lifecycle
+Envelope = AotMCP::Protocol::Envelope
+Payload = AotMCP::Protocol::Payload
 
 SERVER_INFO = { "name" => "demo-server", "version" => "1.0.0" }
 

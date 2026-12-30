@@ -96,10 +96,10 @@ end
 def fabricate_tarball(dir, binary_body: :from, binary_path: nil, missing_binary: false, symlink_binary: false)
   pkg = File.join(dir, PKG_NAME)
   FileUtils.mkdir_p(File.join(pkg, "bin"))
-  FileUtils.mkdir_p(File.join(pkg, "lib/ruby_mcp"))
+  FileUtils.mkdir_p(File.join(pkg, "lib/aot_mcp"))
   FileUtils.mkdir_p(File.join(pkg, "examples/stdio_server/tools"))
-  File.write(File.join(pkg, "lib/ruby_mcp.rb"), "# stub\n")
-  File.write(File.join(pkg, "lib/ruby_mcp/version.rb"), "module RubyMCP\n  VERSION = \"0.0.0\"\nend\n")
+  File.write(File.join(pkg, "lib/aot_mcp.rb"), "# stub\n")
+  File.write(File.join(pkg, "lib/aot_mcp/version.rb"), "module AotMCP\n  VERSION = \"0.0.0\"\nend\n")
   File.write(File.join(pkg, "examples/stdio_server.rb"), "# stub\n")
   File.write(File.join(pkg, "examples/session.jsonl"), "{}\n")
   FileUtils.cp(File.join(ROOT, "README.dist.txt"), File.join(pkg, "README.txt"))
@@ -184,9 +184,9 @@ def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, j
   _o, e, st = run_cmd({}, "ar", "rc", archive, dummy)
   abort "clean_runtime_test: ar failed: #{e}" unless st.success?
 
-  File.write(File.join(source_root, "lib/ruby_mcp.rb"), "# candidate source\n")
+  File.write(File.join(source_root, "lib/aot_mcp.rb"), "# candidate source\n")
   File.write(File.join(source_root, "examples/stdio_server.rb"), "# candidate source\n")
-  File.write(File.join(repo_root, "lib/ruby_mcp.rb"), "# checkout source\n")
+  File.write(File.join(repo_root, "lib/aot_mcp.rb"), "# checkout source\n")
   File.write(File.join(repo_root, "examples/stdio_server.rb"), "# checkout source\n")
   copy_notice = lambda do |root|
     %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md].each do |rel|
@@ -413,7 +413,7 @@ Dir.mktmpdir("clean-runtime-controls") do |dir|
                      File.join(work, "tmp"), File.join(work, "run")])
   fixture = File.join(work, "mcp-example-server")
   cat_bin = ["/bin/cat", "/usr/bin/cat"].find { |p| File.executable?(p) }
-  File.write(fixture, "#!/bin/sh\n#{cat_bin} lib/ruby_mcp/version.rb >/dev/null 2>&1 || exit 3\n" \
+  File.write(fixture, "#!/bin/sh\n#{cat_bin} lib/aot_mcp/version.rb >/dev/null 2>&1 || exit 3\n" \
                       "printf '%s\\n' '{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}'\n")
   FileUtils.chmod(0o755, fixture)
   res = CleanRuntime.run_recovery_check(
@@ -656,7 +656,7 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
              "Permission is hereby granted, free of charge\n\n" \
              "THE SOFTWARE IS PROVIDED \"AS IS\"\n")
   st5, err5, inv5 = run_inventory(tampered, dir, "inventory-tampered-project.json")
-  project_component5 = inv5 && inv5["embedded_components"].find { |c| c["component"].include?("ruby-mcp product library") }
+  project_component5 = inv5 && inv5["embedded_components"].find { |c| c["component"].include?("aot_mcp product library") }
   project_tamper_ok = project_component5 &&
                       project_component5["license"].include?("UNRESOLVED") &&
                       project_component5["release_blocker"] == true &&
@@ -881,7 +881,7 @@ Dir.mktmpdir("clean-runtime-stale") do |dir|
   source_root = File.join(dir, "candidate-source")
   [File.join(source_root, "lib"), File.join(source_root, "examples"),
    File.join(source_root, "bin")].each { |d| FileUtils.mkdir_p(d) }
-  File.write(File.join(source_root, "lib/ruby_mcp.rb"), "# x\n")
+  File.write(File.join(source_root, "lib/aot_mcp.rb"), "# x\n")
   File.write(File.join(source_root, "examples/stdio_server.rb"), "# x\n")
   File.write(File.join(source_root, "bin/mcp-example-server"), "binary\n")
   tar_env = File.join(dir, "env-candidate.tar.gz")

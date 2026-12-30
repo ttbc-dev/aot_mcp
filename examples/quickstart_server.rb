@@ -8,12 +8,12 @@
 # stdout carries only MCP messages; exit status is the server result
 # (0 clean EOF, 1 fatal I/O/write failure).
 
-require_relative "../lib/ruby_mcp"
+require_relative "../lib/aot_mcp"
 require_relative "quickstart/tools/add_tool"
 require_relative "quickstart/tools/repeat_tool"
 
-server = RubyMCP::Server.new(
-  server_info: { "name" => "ruby-mcp-quickstart", "version" => RubyMCP::VERSION },
+server = AotMCP::Server.new(
+  server_info: { "name" => "aot_mcp-quickstart", "version" => AotMCP::VERSION },
   instructions: "Independent multi-tool quickstart example"
 )
 server.register(AddTool::METADATA, AddTool.new)

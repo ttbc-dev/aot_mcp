@@ -23,7 +23,7 @@ class PublicPayloadResultTool
   }.freeze
 
   def call(_arguments)
-    RubyMCP::Protocol::Payload.build_call_tool_result(
+    AotMCP::Protocol::Payload.build_call_tool_result(
       content: [{ "type" => "text", "text" => "payload:ok" }],
       structured_content: { "ok" => true }
     )

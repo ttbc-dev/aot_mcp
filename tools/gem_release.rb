@@ -37,14 +37,14 @@ require_relative "m3_readiness_gate"
 require_relative "release_promote"
 
 module GemRelease
-  SCHEMA = "ruby-mcp-gem-release-manifest/1"
+  SCHEMA = "aot_mcp-gem-release-manifest/1"
   RELEASE_MANIFEST_NAME = "gem-release-manifest.json"
   CHECKSUMS_NAME = "SHA256SUMS"
   PUBLISH_HOST = "https://rubygems.org"
   REQUIRED_CHECKS = %w[
     supported_cruby_series gem_package_verify isolated_install
-    require_installed_gem installed_metadata minimal_stdio_server
-    wire_contract_oracle real_sdk_client uninstall
+    require_installed_gem installed_metadata unrelated_ruby_mcp_coexistence
+    minimal_stdio_server wire_contract_oracle real_sdk_client uninstall
     require_fails_after_uninstall reinstall bundler_local_index
     bundler_install bundler_require
   ].freeze
@@ -101,12 +101,12 @@ module GemRelease
   end
 
   def expected_filename(version)
-    "ruby-mcp-#{version}.gem"
+    "aot_mcp-#{version}.gem"
   end
 
   def verify_install_report(path, required_version:, gem_sha256:, gem_filename:, gem_bytes:, required_ruby_versions:)
     doc = parse_json(path, "install report")
-    fail!("install report #{path} schema #{doc['schema'].inspect} != #{GemInstallTest::SCHEMA rescue 'ruby-mcp-gem-install-report/1'}") unless doc["schema"] == "ruby-mcp-gem-install-report/1"
+    fail!("install report #{path} schema #{doc['schema'].inspect} != #{GemInstallTest::SCHEMA rescue 'aot_mcp-gem-install-report/1'}") unless doc["schema"] == "aot_mcp-gem-install-report/1"
     fail!("install report #{path} kind #{doc['kind'].inspect} != \"verification\"") unless doc["kind"] == "verification"
     fail!("install report #{path} verdict #{doc['verdict'].inspect} != \"PASS\"") unless doc["verdict"] == "PASS"
     details = doc["details"]
@@ -290,7 +290,7 @@ module GemRelease
         "source_tree_sha256" => M3Readiness.source_tree_digest(repo),
         "pins" => inputs["pins"],
         "gem" => {
-          "name" => "ruby-mcp",
+          "name" => "aot_mcp",
           "version" => version,
           "filename" => expected_name,
           "sha256" => gem_sha,
@@ -367,7 +367,7 @@ module GemRelease
     gem = doc["gem"]
     fail!("gem release manifest gem block malformed") unless gem.is_a?(Hash)
     expected_name = expected_filename(version)
-    unless gem["name"] == "ruby-mcp" && gem["version"] == version && gem["filename"] == expected_name &&
+    unless gem["name"] == "aot_mcp" && gem["version"] == version && gem["filename"] == expected_name &&
            gem["sha256"].to_s.match?(SHA256_PATTERN) && gem["bytes"].is_a?(Integer)
       fail!("gem release manifest gem identity malformed")
     end

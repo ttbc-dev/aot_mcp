@@ -8,7 +8,7 @@
 #
 # Ported from devflow-spike tools/clean_runtime_smoke.sh @ 0b14801f —
 # provenance in THIRD_PARTY.md. Protocol assertions are re-derived for
-# the ruby-mcp slice (the spike asserted a CLI fingerprint); the
+# the aot_mcp slice (the spike asserted a CLI fingerprint); the
 # outside-the-checkout cwd contract is the issue's explicit requirement.
 #
 #   clean_runtime_smoke.sh <tarball>      — run the clean-env session check

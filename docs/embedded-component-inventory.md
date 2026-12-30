@@ -68,7 +68,7 @@ required at execution.
 
 | Component | Source reference (pinned revision) | License / copyright status | Notice / redistribution obligation |
 | --- | --- | --- | --- |
-| ruby-mcp product library `lib/ruby_mcp/**` + reference consumer `examples/stdio_server.rb`, `examples/stdio_server/tools/*.rb` | this repository (artifact source commit in `manifest.json`) | **MIT OR Apache-2.0**, `Copyright (c) 2026 TTBC` | Include `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE` in source and archives |
+| aot_mcp product library `lib/aot_mcp/**` + reference consumer `examples/stdio_server.rb`, `examples/stdio_server/tools/*.rb` | this repository (artifact source commit in `manifest.json`) | **MIT OR Apache-2.0**, `Copyright (c) 2026 TTBC` | Include `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE` in source and archives |
 | Spinel runtime core (`sp_*.c` objects in `libspinel_rt.a`) | `matz/spinel` @ `22e95820` `lib/` | MIT — `LICENSE`: `Copyright (c) 2024- Yukihiro Matsumoto (matz@ruby.or.jp)` | Include `licenses/spinel-MIT.txt` + NOTICE attribution (resolved #69) |
 | Spinel builtins compiled into generated C (`builtins/enumerable.rb`) | `matz/spinel` @ `22e95820` `builtins/enumerable.rb` | MIT (Spinel `LICENSE`) | Covered by Spinel notice (resolved #69) |
 | mruby-regexp engine + Unicode tables (`lib/regexp/**` excluding Spinel shim) | `mruby/mruby` @ `91c180eb5f21a4274b2eddb2725abe5947d8c2e8`, imported at `matz/spinel` `7c4cc2a5f554…`; carried in pinned `22e95820` | MIT — `Copyright (c) 2010- mruby developers` | Include exact mruby notice `licenses/mruby-MIT.txt` + NOTICE + per-file provenance (resolved #69) |

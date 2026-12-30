@@ -54,7 +54,7 @@ def create_fixture(dir, version: "0.0.0")
                   .map(&:strip).reject(&:empty?)
   allowlist.each { |rel| copy_file(rel, repo) }
   copy_file("packaging/gem_files.txt", repo)
-  copy_file("ruby-mcp.gemspec", repo)
+  copy_file("aot_mcp.gemspec", repo)
   copy_file("docs/pins/toolchain.json", repo)
   %w[examples/stdio_server.rb examples/stdio_server/session.jsonl].each { |rel| copy_file(rel, repo) }
   Dir.glob(File.join(TEST_ROOT, "examples/stdio_server/tools/*.rb")).each do |src|
@@ -62,8 +62,8 @@ def create_fixture(dir, version: "0.0.0")
     FileUtils.mkdir_p(File.dirname(dest))
     FileUtils.cp(src, dest)
   end
-  File.write(File.join(repo, "lib/ruby_mcp/version.rb"),
-             "module RubyMCP\n  VERSION = \"#{version}\"\nend\n")
+  File.write(File.join(repo, "lib/aot_mcp/version.rb"),
+             "module AotMCP\n  VERSION = \"#{version}\"\nend\n")
   git = lambda do |*args|
     Open3.capture3("git", "-C", repo, "-c", "user.email=t@example.com",
                    "-c", "user.name=t", "-c", "commit.gpgsign=false", *args)
@@ -89,12 +89,12 @@ def install_report(path, gem: , series:, ruby_version:, checks: nil, verdict: "P
   all_checks = GemRelease::REQUIRED_CHECKS.to_h { |name| [name, "PASS"] }.merge("real_sdk_client" => "PASS")
   all_checks = all_checks.merge(checks) if checks
   doc = {
-    "schema" => "ruby-mcp-gem-install-report/1",
+    "schema" => "aot_mcp-gem-install-report/1",
     "kind" => "verification",
     "recorded_at" => "2026-12-30T00:00:00Z",
     "details" => {
       "ruby" => { "version" => ruby_version, "description" => "ruby #{ruby_version}" },
-      "gem" => { "filename" => "ruby-mcp-#{gem[:version]}.gem", "version" => gem[:version],
+      "gem" => { "filename" => "aot_mcp-#{gem[:version]}.gem", "version" => gem[:version],
                  "sha256" => gem[:sha256], "bytes" => gem[:bytes] }
     },
     "checks" => all_checks,
@@ -141,7 +141,7 @@ Dir.mktmpdir("gem-release-test") do |tmp|
   report("stage builds flat staging with exact gem, manifest, reports and SHA256SUMS",
          st.success? && staged_files == ([
            "SHA256SUMS", "gem-candidate-manifest.json", "gem-release-manifest.json",
-           "ruby-mcp-0.0.0.gem"
+           "aot_mcp-0.0.0.gem"
          ] + pinned_versions.map { |v| "install-report-#{v}.json" }).sort &&
          release_manifest.is_a?(Hash) &&
          release_manifest["schema"] == GemRelease::SCHEMA &&
@@ -155,7 +155,7 @@ Dir.mktmpdir("gem-release-test") do |tmp|
          release_manifest["required_checks"].include?("real_sdk_client") &&
          release_manifest.dig("gem", "sha256") == gem_identity[:sha256] &&
          release_manifest.dig("source_tree_sha256") == M3Readiness.source_tree_digest(repo) &&
-         sha256_file(File.join(staging, "ruby-mcp-0.0.0.gem")) == gem_identity[:sha256] &&
+         sha256_file(File.join(staging, "aot_mcp-0.0.0.gem")) == gem_identity[:sha256] &&
          File.readlines(File.join(staging, "SHA256SUMS"), chomp: true).all? do |line|
            sha, name = line.split(/\s+/, 2)
            File.file?(File.join(staging, name)) && sha256_file(File.join(staging, name)) == sha
@@ -223,10 +223,10 @@ Dir.mktmpdir("gem-release-test") do |tmp|
   report("execute pushes exact staged gem path to RubyGems.org and never echoes token",
          st.success? &&
          log_lines[0, 4] == ["push", "--host", "https://rubygems.org",
-                             File.join(staging, "ruby-mcp-0.0.0.gem")] &&
+                             File.join(staging, "aot_mcp-0.0.0.gem")] &&
          log_text.include?("token=#{secret}") &&
          !out.include?(secret) && !err.include?(secret) &&
-         sha256_file(File.join(staging, "ruby-mcp-0.0.0.gem")) == gem_identity[:sha256],
+         sha256_file(File.join(staging, "aot_mcp-0.0.0.gem")) == gem_identity[:sha256],
          (err + out).lines.first&.strip)
 
   FileUtils.rm_f(fake_log)
@@ -238,7 +238,7 @@ Dir.mktmpdir("gem-release-test") do |tmp|
   report("failed upload surfaces failure with token redacted and preserves staged bytes",
          !st.success? && !out.include?(secret) && !err.include?(secret) &&
          (err + out).include?("[REDACTED]") &&
-         sha256_file(File.join(staging, "ruby-mcp-0.0.0.gem")) == gem_identity[:sha256],
+         sha256_file(File.join(staging, "aot_mcp-0.0.0.gem")) == gem_identity[:sha256],
          (err + out).lines.first&.strip)
 
   missing = File.join(tmp, "missing-series-staging")
@@ -380,7 +380,7 @@ Dir.mktmpdir("gem-release-test") do |tmp|
   tampered = File.join(tmp, "tampered-staging")
   FileUtils.rm_f(fake_log)
   FileUtils.cp_r(staging, tampered)
-  File.open(File.join(tampered, "ruby-mcp-0.0.0.gem"), "r+b") do |f|
+  File.open(File.join(tampered, "aot_mcp-0.0.0.gem"), "r+b") do |f|
     f.seek(200)
     f.write("X")
   end
@@ -412,7 +412,7 @@ Dir.mktmpdir("gem-release-test") do |tmp|
   asset_tamper = File.join(tmp, "asset-tamper-staging")
   FileUtils.cp_r(staging, asset_tamper)
   tampered_manifest = JSON.parse(File.read(File.join(asset_tamper, "gem-release-manifest.json")))
-  gem_asset = tampered_manifest["assets"].find { |a| a["name"] == "ruby-mcp-0.0.0.gem" }
+  gem_asset = tampered_manifest["assets"].find { |a| a["name"] == "aot_mcp-0.0.0.gem" }
   gem_asset["kind"] = "notice"
   gem_asset["sha256"] = "f" * 64
   File.write(File.join(asset_tamper, "gem-release-manifest.json"),
@@ -460,7 +460,7 @@ Dir.mktmpdir("gem-release-test") do |tmp|
 
   symlink_staging = File.join(tmp, "symlink-staging")
   FileUtils.cp_r(staging, symlink_staging)
-  File.symlink(File.join(symlink_staging, "ruby-mcp-0.0.0.gem"),
+  File.symlink(File.join(symlink_staging, "aot_mcp-0.0.0.gem"),
                File.join(symlink_staging, "extra-link"))
   out, err, st = run_tool(
     "publish", "--staging", symlink_staging, "--repo", repo,

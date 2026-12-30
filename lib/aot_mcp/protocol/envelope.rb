@@ -2,7 +2,7 @@
 
 require_relative "json_codec"
 
-module RubyMCP
+module AotMCP
   module Protocol
     # JSON-RPC message classification, envelope validation, and error
     # envelope builders (M1-D, issue #26). Pure functions and immutable

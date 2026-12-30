@@ -650,15 +650,15 @@ end
 
 def create_fixture_repo(dir, version: "0.0.0", tag: "v0.0.0")
   repo = File.join(dir, "repo")
-  FileUtils.mkdir_p(File.join(repo, "lib/ruby_mcp"))
+  FileUtils.mkdir_p(File.join(repo, "lib/aot_mcp"))
   FileUtils.mkdir_p(File.join(repo, "examples/stdio_server/tools"))
   FileUtils.mkdir_p(File.join(repo, "test"))
   FileUtils.mkdir_p(File.join(repo, "docs/pins"))
   FileUtils.mkdir_p(File.join(repo, "docs/release-notes"))
-  File.write(File.join(repo, "lib/ruby_mcp/version.rb"),
-             "module RubyMCP\n  VERSION = \"#{version}\"\nend\n")
-  File.write(File.join(repo, "lib/ruby_mcp.rb"), "# fixture library\n")
-  File.write(File.join(repo, "lib/ruby_mcp/helper.rb"), "# fixture helper\n")
+  File.write(File.join(repo, "lib/aot_mcp/version.rb"),
+             "module AotMCP\n  VERSION = \"#{version}\"\nend\n")
+  File.write(File.join(repo, "lib/aot_mcp.rb"), "# fixture library\n")
+  File.write(File.join(repo, "lib/aot_mcp/helper.rb"), "# fixture helper\n")
   File.write(File.join(repo, "examples/stdio_server.rb"), "# fixture server\n")
   File.write(File.join(repo, "examples/stdio_server/tools/echo_tool.rb"), "# fixture tool\n")
   File.write(File.join(repo, "examples/stdio_server/session.jsonl"), "{\"fixture\":true}\n")
@@ -728,12 +728,12 @@ def build_fixture_package(info, target_label, out_dir, mutate_package: nil,
   file_type = target_label == "darwin-arm64" ?
     "Mach-O 64-bit executable arm64" : "ELF 64-bit LSB executable, x86-64"
   manifest = {
-    "schema" => "ruby-mcp-dist-manifest/1",
+    "schema" => "aot_mcp-dist-manifest/1",
     "kind" => "build",
     "recorded_at" => "2026-12-26T00:00:00Z",
     "artifact" => {
       "name" => name, "version" => version,
-      "version_source" => "lib/ruby_mcp/version.rb RubyMCP::VERSION"
+      "version_source" => "lib/aot_mcp/version.rb AotMCP::VERSION"
     },
     "source" => {
       "git_commit" => info[:commit], "tree_clean" => true,
@@ -842,7 +842,7 @@ end
 
 def make_aggregate_doc(pkg, info, inventory_sha, cases)
   {
-    "schema" => "ruby-mcp-evidence-report/1",
+    "schema" => "aot_mcp-evidence-report/1",
     "kind" => "aggregate",
     "verdict" => "PASS",
     "candidate" => {
@@ -876,7 +876,7 @@ end
 
 def make_native_doc(pkg, info, entries)
   {
-    "schema" => "ruby-mcp-native-test-report/1",
+    "schema" => "aot_mcp-native-test-report/1",
     "kind" => "gate",
     "status" => "PASS",
     "verdict" => "PASS",
@@ -901,7 +901,7 @@ def prepare_fixture(dir, package_mutator: nil, compile_command: HOST_COMPILE_COM
   cases = ReleasePromote::REQUIRED_VERIFICATION_CHECKS
   inventory_path = File.join(dir, "inventory.json")
   write_json(inventory_path, {
-    "schema" => "ruby-mcp-evidence-inventory/1",
+    "schema" => "aot_mcp-evidence-inventory/1",
     "cases" => cases.map { |name| { "name" => name, "required" => true } }
   })
   inventory_sha = sha256_file(inventory_path)
@@ -1053,7 +1053,7 @@ Dir.mktmpdir("release-automation-test") do |tmp|
     report("release_build positive control emits bound candidate manifest/checksums",
            st.success? && doc.is_a?(Hash) &&
            doc["kind"] == "candidate" &&
-           doc["schema"] == "ruby-mcp-dist-manifest/1" &&
+           doc["schema"] == "aot_mcp-dist-manifest/1" &&
            doc.dig("platform", "system") == ReleaseBuild::TARGETS[host_target]["system"] &&
            doc.dig("platform", "machine") == ReleaseBuild::TARGETS[host_target]["machine"] &&
            doc["source_git_commit"] == fx[:commit] &&
@@ -1224,7 +1224,7 @@ Dir.mktmpdir("release-automation-test") do |tmp|
   tampered_tree_fx = prepare_fixture(
     tampered_tree_dir,
     package_mutator: lambda do |staging|
-      File.write(File.join(staging, "lib/ruby_mcp/helper.rb"), "# tampered source\n")
+      File.write(File.join(staging, "lib/aot_mcp/helper.rb"), "# tampered source\n")
       manifest_path = File.join(staging, "manifest.json")
       doc = JSON.parse(File.read(manifest_path))
       doc["source"]["source_tree_sha256"] = ReleaseBuild.source_tree_sha256(staging)
@@ -1402,7 +1402,7 @@ Dir.mktmpdir("release-automation-test") do |tmp|
   report("release build_command rejects standalone $HOME/~ arguments", standalone_home_rejected)
 
   relative_hyphen_command =
-    "spinel examples/stdio_server.rb -I lib/ruby-mcp/src -o build/bin/mcp-example-server"
+    "spinel examples/stdio_server.rb -I lib/aot_mcp/src -o build/bin/mcp-example-server"
   relative_hyphen_ok = begin
     ReleaseBuild.portable_build_command(relative_hyphen_command) == relative_hyphen_command
   rescue ReleaseBuild::Error
@@ -1513,7 +1513,7 @@ Dir.mktmpdir("release-automation-test") do |tmp|
   report("release build_command rejects quoted host-absolute arguments", quoted_host_rejected)
 
   quoted_relative_command =
-    "spinel examples/stdio_server.rb -I\"lib/ruby-mcp/src\" -o build/bin/mcp-example-server"
+    "spinel examples/stdio_server.rb -I\"lib/aot_mcp/src\" -o build/bin/mcp-example-server"
   quoted_relative_ok = begin
     ReleaseBuild.portable_build_command(quoted_relative_command) == quoted_relative_command
   rescue ReleaseBuild::Error

@@ -1,17 +1,17 @@
 # frozen_string_literal: true
 
 # CRuby-only regression for the identity-keyed Hash rejection branch in
-# RubyMCP::Schema::Validator (M1-F, issue #28). The pinned Spinel
+# AotMCP::Schema::Validator (M1-F, issue #28). The pinned Spinel
 # refuses to compile Hash#compare_by_identity (identity-keyed hashing
 # is unsupported), so this test lives outside the product gate and is
 # executed manually on CRuby only. Excluded from both runners by
 # test/cruby_only/ and never compiled natively.
 
 require_relative "../support/assertions"
-require_relative "../../lib/ruby_mcp/schema"
+require_relative "../../lib/aot_mcp/schema"
 
-Validator = RubyMCP::Schema::Validator
-Invalid = RubyMCP::Schema::Validator::Invalid
+Validator = AotMCP::Schema::Validator
+Invalid = AotMCP::Schema::Validator::Invalid
 
 def identity_rejection(instance, label)
   outcome = Validator.validate({ "type" => "object" }, instance)
@@ -44,7 +44,7 @@ unique_keys["b".dup] = 2
 identity_rejection(unique_keys, "identity hash with unique string keys")
 
 # Plain Hash input remains accepted.
-assert_equal(RubyMCP::Schema::Validator::Valid,
+assert_equal(AotMCP::Schema::Validator::Valid,
              Validator.validate({ "type" => "object" }, { "a" => 1 }).class,
              "regular Hash still accepted")
 
@@ -73,7 +73,7 @@ assert_equal("expected type integer, got string",
 
 # Required lookup still sees the crafted key as present.
 required_schema = { "type" => "object", "required" => ["a"] }
-assert_equal(RubyMCP::Schema::Validator::Valid,
+assert_equal(AotMCP::Schema::Validator::Valid,
              Validator.validate(required_schema, crafted_instance).class,
              "crafted key still satisfies required")
 

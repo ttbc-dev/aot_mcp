@@ -3,7 +3,7 @@
 require_relative "protocol/boundary"
 require_relative "tool_registry"
 
-module RubyMCP
+module AotMCP
   # Registry-backed M2-E dispatch (issue #44). Connects a sealed
   # ToolRegistry to M1-H's Protocol::Boundary mapping and validation
   # through a Boundary::Handler adapter. Owns no transport, lifecycle or
@@ -21,7 +21,7 @@ module RubyMCP
     class HandlerAdapter < Protocol::Boundary::Handler
       def initialize(registry)
         unless ToolRegistry.equal?(exact_class(registry))
-          raise ArgumentError, "handler adapter requires a RubyMCP::ToolRegistry"
+          raise ArgumentError, "handler adapter requires a AotMCP::ToolRegistry"
         end
         unless registry.sealed?
           raise ArgumentError, "tool registry must be sealed before dispatch"
@@ -57,7 +57,7 @@ module RubyMCP
     # and the sealed registry list through M1.
     def initialize(registry:, server_info:, instructions: nil)
       unless ToolRegistry.equal?(exact_class(registry))
-        raise ArgumentError, "dispatch requires a RubyMCP::ToolRegistry"
+        raise ArgumentError, "dispatch requires a AotMCP::ToolRegistry"
       end
       unless registry.sealed?
         raise ArgumentError, "tool registry must be sealed before dispatch"
