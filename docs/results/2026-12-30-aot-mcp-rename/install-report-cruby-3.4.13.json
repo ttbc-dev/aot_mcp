@@ -1,0 +1,40 @@
+{
+  "schema": "aot_mcp-gem-install-report/1",
+  "kind": "verification",
+  "recorded_at": "2026-12-30T13:27:19Z",
+  "ruby_bin_kind": "ruby",
+  "details": {
+    "ruby": {
+      "version": "3.4.13",
+      "description": "ruby 3.4.13 (2026-11-19 revision 48857d6f2e) +PRISM [arm64-darwin25]"
+    },
+    "gem": {
+      "filename": "aot_mcp-0.1.1.gem",
+      "version": "0.1.1",
+      "sha256": "bd21e7718ed102b42042236eecad1738e31b1bf58020c9f143168dc2d0d3ff8e",
+      "bytes": 95744,
+      "files": 32
+    },
+    "installed_files_count": 32,
+    "stdio_server_replies": 5,
+    "wire_oracle": "PASS"
+  },
+  "checks": {
+    "supported_cruby_series": "PASS",
+    "gem_package_verify": "PASS",
+    "isolated_install": "PASS",
+    "require_installed_gem": "PASS",
+    "installed_metadata": "PASS",
+    "unrelated_ruby_mcp_coexistence": "PASS",
+    "minimal_stdio_server": "PASS",
+    "wire_contract_oracle": "PASS",
+    "real_sdk_client": "PASS",
+    "uninstall": "PASS",
+    "require_fails_after_uninstall": "PASS",
+    "reinstall": "PASS",
+    "bundler_local_index": "PASS",
+    "bundler_install": "PASS",
+    "bundler_require": "PASS"
+  },
+  "verdict": "PASS"
+}
