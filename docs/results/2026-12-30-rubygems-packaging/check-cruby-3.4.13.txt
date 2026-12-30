@@ -93,6 +93,7 @@ PASS syntax test/cruby_only/measurement_test.rb
 PASS syntax test/cruby_only/public_api_consumption_test.rb
 PASS syntax test/cruby_only/public_surface_audit_test.rb
 PASS syntax test/cruby_only/release_automation_test.rb
+PASS syntax test/cruby_only/scaffold_matrix_test.rb
 PASS syntax test/cruby_only/sdk_client_smoke.rb
 PASS syntax test/cruby_only/spinel_compat_test.rb
 PASS syntax test/cruby_only/stdio_server_driver.rb
@@ -132,10 +133,12 @@ PASS syntax test/transport/stdio_test.rb
 PASS syntax tools/bounded_exec.rb
 PASS syntax tools/bounded_run.rb
 PASS syntax tools/check.rb
+PASS syntax tools/ci_aggregate.rb
 PASS syntax tools/clean_runtime_client.rb
 PASS syntax tools/clean_runtime_gate.rb
 PASS syntax tools/clean_runtime_lib.rb
 PASS syntax tools/clean_runtime_relay.rb
+PASS syntax tools/cruby_matrix_runner.rb
 PASS syntax tools/dist_candidate_check.rb
 PASS syntax tools/dist_evidence.rb
 PASS syntax tools/dist_manifest_check.rb
@@ -189,7 +192,7 @@ PASS probe registration
 PASS probe streams
     platform: arm64-darwin25
     ruby: ruby 3.4.13 (2026-11-19 revision 48857d6f2e) +PRISM [arm64-darwin25]
-    product tests (cruby): 21 entries discovered (16 cruby_only excluded)
+    product tests (cruby): 21 entries discovered (17 cruby_only excluded)
     test/api/public_api_test.rb: PASS (log .tmp/product-test/api/public_api_test.cruby.log)
     test/api/quickstart_example_test.rb: PASS (log .tmp/product-test/api/quickstart_example_test.cruby.log)
     test/dispatch/tool_dispatch_test.rb: PASS (log .tmp/product-test/dispatch/tool_dispatch_test.cruby.log)
@@ -252,6 +255,7 @@ PASS self-test test/cruby_only/docs_commands_test.rb
 PASS self-test test/cruby_only/release_automation_test.rb
 PASS self-test test/cruby_only/gem_packaging_test.rb
 PASS self-test test/cruby_only/gem_release_test.rb
+PASS self-test test/cruby_only/scaffold_matrix_test.rb
 PASS self-test tools/spinel_compat.rb --self-test
 PASS self-test test/cruby_only/spinel_compat_test.rb
 PASS public API CRuby consumption (--disable-gems)

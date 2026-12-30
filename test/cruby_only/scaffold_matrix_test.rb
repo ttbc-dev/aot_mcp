@@ -654,10 +654,13 @@ read_only_top_level = top_level_permissions_ok?(workflow_docs)
 permissions_paragraph = policy_text[/All workflows use standard GitHub-hosted runners.*?disable dependency caches\./m].to_s
 report("CI runner policy permissions inventory matches actual workflow write jobs",
        read_only_top_level &&
-       job_write_scopes == [["release.yml", "publish-draft", ["contents"]]] &&
+       job_write_scopes == [["release.yml", "publish-draft", ["contents"]],
+                            ["rubygems.yml", "publish-gem", ["id-token"]]] &&
        permissions_paragraph.include?("contents: read") &&
        permissions_paragraph.include?("contents: write") &&
        permissions_paragraph.include?("publish-draft") &&
+       permissions_paragraph.include?("id-token: write") &&
+       permissions_paragraph.include?("publish-gem") &&
        permissions_paragraph.match?(/only/i) &&
        !permissions_paragraph.include?("use least-privilege read permissions"),
        "write_jobs=#{job_write_scopes.inspect} top_level_read_only=#{read_only_top_level}")

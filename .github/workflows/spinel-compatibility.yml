@@ -187,12 +187,6 @@ jobs:
         run: echo "RUBY_34=$(which ruby)" >> "$GITHUB_ENV"
       - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
         with:
-          ruby-version: '4.1.0'
-          bundler-cache: false
-      - name: Record CRuby 4.1.0 path
-        run: echo "RUBY_41=$(which ruby)" >> "$GITHUB_ENV"
-      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
-        with:
           ruby-version: '4.0.10'
           bundler-cache: false
       - name: Record CRuby 4.0.10 path (Spinel build host)
