@@ -1,7 +1,7 @@
 {
   "schema": "ruby-mcp-gem-manifest/1",
   "kind": "candidate",
-  "recorded_at": "2026-12-30T09:03:34Z",
+  "recorded_at": "2026-12-30T09:41:46Z",
   "artifact": {
     "name": "ruby-mcp",
     "version": "0.1.1",
@@ -11,7 +11,7 @@
     "platform": "ruby"
   },
   "source": {
-    "git_commit": "d89b0a568b250b645444495b2fc283b63e132654",
+    "git_commit": "b9e6c575e270c2d66c40e0644e0739af7c966541",
     "tree_clean": true,
     "version_source": "lib/ruby_mcp/version.rb RubyMCP::VERSION",
     "source_tree_sha256": "6e634d05486e1f43c0a88c2934a747c375f94d29869b9778772bdd95a4bfa4ee",
@@ -33,6 +33,7 @@
       "lib"
     ],
     "required_ruby_version": ">= 3.4",
+    "required_rubygems_version": ">= 0",
     "licenses": [
       "MIT",
       "Apache-2.0"
@@ -40,7 +41,10 @@
     "authors": [
       "TTBC"
     ],
+    "email": [],
     "homepage": "https://github.com/ttbc-dev/ruby-mcp",
+    "summary": "Independent MCP 2025-11-25 stdio tools server library for Ruby",
+    "description": "An independent, pure-Ruby implementation of the MCP 2025-11-25 stdio tools server protocol with static tool registration, bounded JSON Schema validation and zero external runtime gem dependencies. This is not the official Model Context Protocol Ruby SDK and is not affiliated with or endorsed by the MCP project.",
     "metadata": {
       "source_code_uri": "https://github.com/ttbc-dev/ruby-mcp",
       "changelog_uri": "https://github.com/ttbc-dev/ruby-mcp/blob/main/CHANGELOG.md",
@@ -50,6 +54,15 @@
       "rubygems_mfa_required": "true",
       "allowed_push_host": "https://rubygems.org"
     },
+    "requirements": [],
+    "post_install_message": null,
+    "extra_rdoc_files": [],
+    "rdoc_options": [],
+    "test_files": [],
+    "bindir": "bin",
+    "date": "1980-01-02",
+    "extensions": [],
+    "executables": [],
     "runtime_dependencies": [],
     "development_dependencies": []
   },

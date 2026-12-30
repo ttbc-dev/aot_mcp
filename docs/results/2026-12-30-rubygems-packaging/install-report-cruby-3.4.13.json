@@ -1,7 +1,7 @@
 {
   "schema": "ruby-mcp-gem-install-report/1",
   "kind": "verification",
-  "recorded_at": "2026-12-30T09:03:46Z",
+  "recorded_at": "2026-12-30T09:41:49Z",
   "ruby_bin_kind": "ruby",
   "details": {
     "ruby": {

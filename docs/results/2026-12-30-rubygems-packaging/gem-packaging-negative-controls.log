@@ -16,6 +16,7 @@
   ok   mutated license/notice rejected
   ok   manifest version/digest substitution rejected
   ok   substituted homepage and summary rejected
+  ok   substituted description/extra metadata/unrecorded gemspec fields rejected
   ok   manifest artifact bytes/platform tamper rejected
   ok   manifest missing/null/non-hex source commit rejected by verify
   ok   manifest valid 40-hex commit differing from checkout HEAD rejected by verify --manifest
@@ -31,6 +32,7 @@
   ok   dangling relative link variants (title/angle/reference) rejected
   ok   valid title/angle/reference relative links in packaged doc accepted
   ok   gem install verification rejects mismatched --sha256 before install
+  ok   gem install verification reports clean FAIL for missing/directory --gem and writes --out
   ok   gem install test reports NOT RUN SDK honestly instead of PASS
   ok   gem install test SDK branch finds user-installed harness gem under host HOME and reports PASS
   ok   gem install test fails closed when SDK harness dependency is missing

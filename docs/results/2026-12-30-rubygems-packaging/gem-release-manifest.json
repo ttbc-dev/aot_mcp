@@ -1,12 +1,12 @@
 {
   "schema": "ruby-mcp-gem-release-manifest/1",
   "kind": "gem-release-staging",
-  "recorded_at": "2026-12-30T09:04:01Z",
+  "recorded_at": "2026-12-30T09:41:55Z",
   "channel": "rubygems",
   "publish_host": "https://rubygems.org",
   "version": "0.1.1",
   "tag": "v0.1.1",
-  "source_git_commit": "d89b0a568b250b645444495b2fc283b63e132654",
+  "source_git_commit": "b9e6c575e270c2d66c40e0644e0739af7c966541",
   "source_tree_sha256": "6e634d05486e1f43c0a88c2934a747c375f94d29869b9778772bdd95a4bfa4ee",
   "pins": {
     "spinel_ref": "master-22e95820",
@@ -24,29 +24,29 @@
   },
   "candidate_manifest": {
     "name": "gem-candidate-manifest.json",
-    "sha256": "b3b0ed653fc9e540cc6e00ac61b475a6f9c8a7999c36050ea323269ba328dc97",
-    "bytes": 8254
+    "sha256": "0f4f0b30858d10ec97faaccc754b836d0a12f2b6313c7243f9a4578987f54404",
+    "bytes": 8952
   },
   "install_reports": [
     {
       "name": "install-report-3.4.13.json",
       "ruby_version": "3.4.13",
       "series": "3.4",
-      "sha256": "c24f7f48774d9252eaaa45f19ce83199a1c8dcb7663f622edf9dc74a874148e4",
+      "sha256": "16dd09af914c8fd5cda21eb589f0c99518a82a2c3147d7bab4c1fe04a51ede65",
       "bytes": 1111
     },
     {
       "name": "install-report-4.0.10.json",
       "ruby_version": "4.0.10",
       "series": "4.0",
-      "sha256": "371f88b5f3e2f7a279863234659c4f8bc1e3dab239b0b03084d1db0c392afc48",
+      "sha256": "baadef0ac70529380432d479545fc37c93212330084bba8ab430b27d8719a8ad",
       "bytes": 1111
     },
     {
       "name": "install-report-4.1.0.json",
       "ruby_version": "4.1.0",
       "series": "4.1",
-      "sha256": "22548d9801bd0591fc98df33abc05de85dfa9e88f3533c19e20cd603b5d1f8ed",
+      "sha256": "2fc3b670aa9b9b79ca6aae833573047d2f3d6510954da084230ea7b87c06092f",
       "bytes": 1109
     }
   ],
@@ -80,13 +80,13 @@
     {
       "name": "gem-candidate-manifest.json",
       "kind": "gem-candidate-manifest",
-      "sha256": "b3b0ed653fc9e540cc6e00ac61b475a6f9c8a7999c36050ea323269ba328dc97",
-      "bytes": 8254
+      "sha256": "0f4f0b30858d10ec97faaccc754b836d0a12f2b6313c7243f9a4578987f54404",
+      "bytes": 8952
     },
     {
       "name": "install-report-3.4.13.json",
       "kind": "install-report",
-      "sha256": "c24f7f48774d9252eaaa45f19ce83199a1c8dcb7663f622edf9dc74a874148e4",
+      "sha256": "16dd09af914c8fd5cda21eb589f0c99518a82a2c3147d7bab4c1fe04a51ede65",
       "bytes": 1111,
       "ruby_version": "3.4.13",
       "series": "3.4"
@@ -94,7 +94,7 @@
     {
       "name": "install-report-4.0.10.json",
       "kind": "install-report",
-      "sha256": "371f88b5f3e2f7a279863234659c4f8bc1e3dab239b0b03084d1db0c392afc48",
+      "sha256": "baadef0ac70529380432d479545fc37c93212330084bba8ab430b27d8719a8ad",
       "bytes": 1111,
       "ruby_version": "4.0.10",
       "series": "4.0"
@@ -102,7 +102,7 @@
     {
       "name": "install-report-4.1.0.json",
       "kind": "install-report",
-      "sha256": "22548d9801bd0591fc98df33abc05de85dfa9e88f3533c19e20cd603b5d1f8ed",
+      "sha256": "2fc3b670aa9b9b79ca6aae833573047d2f3d6510954da084230ea7b87c06092f",
       "bytes": 1109,
       "ruby_version": "4.1.0",
       "series": "4.1"

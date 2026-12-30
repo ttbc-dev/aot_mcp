@@ -26,7 +26,7 @@ v0.1.1 approval package without publishing.
 - Version source: `lib/ruby_mcp/version.rb` `RubyMCP::VERSION = "0.1.1"`
   (v0.1.0 tag/assets untouched).
 - Tested packaging source commit:
-  `d89b0a568b250b645444495b2fc283b63e132654` (clean checkout of the
+  `b9e6c575e270c2d66c40e0644e0739af7c966541` (clean checkout of the
   remediation commit; #103 Ruby 4.1 support, #105 advisory Spinel lane
   and #109 consolidated macOS scaffold runner integrations are merged).
   Evidence docs/results and non-allowlist tooling/test fixes after the
@@ -43,9 +43,9 @@ v0.1.1 approval package without publishing.
 ```sh
 ruby tools/gem_package.rb build --repo . --out build/gems \
   --version 0.1.1 --tag v0.1.1 \
-  --source-commit d89b0a568b250b645444495b2fc283b63e132654
+  --source-commit b9e6c575e270c2d66c40e0644e0739af7c966541
 ruby tools/gem_package.rb verify build/gems/ruby-mcp-0.1.1.gem --repo . \
-  --version 0.1.1 --source-commit d89b0a568b250b645444495b2fc283b63e132654 \
+  --version 0.1.1 --source-commit b9e6c575e270c2d66c40e0644e0739af7c966541 \
   --manifest build/gems/ruby-mcp-0.1.1.manifest.json \
   --sha256 96f28d89db6d0af09f2d9032f9ead3f58222e01e53cd919425d73997372b5032
 ruby tools/gem_install_test.rb --gem build/gems/ruby-mcp-0.1.1.gem \
@@ -59,7 +59,7 @@ ruby tools/gem_release.rb stage --repo . \
   --gem build/gems/ruby-mcp-0.1.1.gem \
   --manifest build/gems/ruby-mcp-0.1.1.manifest.json \
   --version 0.1.1 --tag v0.1.1 \
-  --source-commit d89b0a568b250b645444495b2fc283b63e132654 \
+  --source-commit b9e6c575e270c2d66c40e0644e0739af7c966541 \
   --install-report build/gems/install-report-3.4.13.json \
   --install-report build/gems/install-report-4.0.10.json \
   --install-report build/gems/install-report-4.1.0.json \
@@ -99,7 +99,7 @@ ruby tools/gem_release.rb stage --repo . \
 | Isolated CRuby 3.4.13 install + wire/uninstall/reinstall/Bundler | documented require + MCP cert + package lifecycle + real SDK client | 14/14 checks PASS incl authored wire oracle under target Ruby 3.4.13, pinned ruby-sdk client, uninstall/reinstall and Bundler | PASS | [install-cruby-3.4.13.log](2026-12-30-rubygems-packaging/install-cruby-3.4.13.log), [report](2026-12-30-rubygems-packaging/install-report-cruby-3.4.13.json) |
 | Isolated CRuby 4.0.10 install + wire/uninstall/reinstall/Bundler | same | 14/14 checks PASS incl target-Ruby wire oracle, pinned ruby-sdk client, uninstall/reinstall and Bundler | PASS | [install-cruby-4.0.10.log](2026-12-30-rubygems-packaging/install-cruby-4.0.10.log), [report](2026-12-30-rubygems-packaging/install-report-cruby-4.0.10.json) |
 | Isolated CRuby 4.1.0 install + wire/uninstall/reinstall/Bundler | same (supported series after #103 integration) | 14/14 checks PASS incl target-Ruby wire oracle, pinned ruby-sdk client | PASS | [install-cruby-4.1.0.log](2026-12-30-rubygems-packaging/install-cruby-4.1.0.log), [report](2026-12-30-rubygems-packaging/install-report-cruby-4.1.0.json) |
-| Packaging positive/negative controls | reject unexpected/forbidden/credential allowlist entries (.git/.gem/.netrc/.env.*), private refs, version/dependency/digest/content/notice/manifest/link mismatch (title/angle/reference), manifest/gem path collision, substituted metadata, missing/null/mismatched source commit, dirty verify checkout, stale cleanup, stale/recomputed source-tree freshness, NOT RUN SDK misreport/target-ruby wire oracle, missing SDK harness dependency; positive user-installed SDK harness discovery under host HOME with isolated gem install | 44/44 controls PASS (15 positive/consistency + 29 fail-closed negative; positive controls not counted as negative) | PASS | [gem-packaging-negative-controls.log](2026-12-30-rubygems-packaging/gem-packaging-negative-controls.log) |
+| Packaging positive/negative controls | reject unexpected/forbidden/credential allowlist entries (.git/.gem/.netrc/.env.*), private refs, version/dependency/digest/content/notice/manifest/link mismatch (title/angle/reference), manifest/gem path collision, substituted metadata/description/extra metadata/unrecorded gemspec fields, missing/null/mismatched source commit, dirty verify checkout, stale cleanup, stale/recomputed source-tree freshness, NOT RUN SDK misreport/target-ruby wire oracle, missing SDK harness dependency, missing/directory `--gem` clean FAIL report; positive user-installed SDK harness discovery under host HOME with isolated gem install | 46/46 controls PASS (15 positive/consistency + 31 fail-closed negative; positive controls not counted as negative) | PASS | [gem-packaging-negative-controls.log](2026-12-30-rubygems-packaging/gem-packaging-negative-controls.log) |
 | RubyGems staging/publish positive/negative controls | positive exact staging/dry-run/push; reject wrong auth, missing credentials, failed install report, unpinned same-series patch versions (3.4.1/4.0.11/4.1.99), missing/duplicate/extra reports, digest/filename/bytes mismatch, traversal version, missing real-SDK PASS, tampered/extra/symlink staging, tampered candidate manifest metadata; redact token | 21/21 controls PASS (3 positive + 18 fail-closed negative/failure controls; fake gem; no network) | PASS | [gem-release-negative-controls.log](2026-12-30-rubygems-packaging/gem-release-negative-controls.log) |
 | Exact candidate staging with exact pinned 3.4.13/4.0.10/4.1.0 reports | flat staging + SHA256SUMS + bound manifest from `docs/pins/toolchain.json` | staged gem `96f28d89…`; `required_ruby_versions=3.4.13,4.0.10,4.1.0`, `verified_ruby_versions=3.4.13,4.0.10,4.1.0` | PASS | [stage.log](2026-12-30-rubygems-packaging/stage.log), [gem-release-manifest.json](2026-12-30-rubygems-packaging/gem-release-manifest.json), [gem-staging-SHA256SUMS.txt](2026-12-30-rubygems-packaging/gem-staging-SHA256SUMS.txt) |
 | Publish dry-run without operator tag | fail closed until approved tag exists | rejected `tag v0.1.1 is absent`; no upload | PASS (fail-closed) | [publish-dry-run-no-tag.log](2026-12-30-rubygems-packaging/publish-dry-run-no-tag.log) |
