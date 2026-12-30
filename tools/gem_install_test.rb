@@ -349,7 +349,10 @@ module GemInstallTest
       # smoke process, never to the isolated gem install/require/Bundler
       # checks above or below.
       sdk_lib = opts[:sdk_lib] && File.expand_path(opts[:sdk_lib])
-      if sdk_lib && File.directory?(sdk_lib)
+      if sdk_lib && !File.directory?(sdk_lib)
+        record.call("real_sdk_client", false, "--sdk-lib is absent or not a directory")
+        details["real_sdk_client"] = "FAIL (supplied --sdk-lib is absent or not a directory)"
+      elsif sdk_lib
         host_home = ENV["HOME"].to_s
         if host_home.empty?
           begin
@@ -389,7 +392,7 @@ module GemInstallTest
         end
       else
         checks["real_sdk_client"] = "NOT RUN"
-        details["real_sdk_client"] = "NOT RUN (--sdk-lib absent or not a directory)"
+        details["real_sdk_client"] = "NOT RUN (--sdk-lib absent)"
       end
 
       # 6. Uninstall removes the gem and require fails; reinstall restores it.

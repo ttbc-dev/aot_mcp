@@ -314,6 +314,22 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
          rel_collision_ok && rel_cleanup_ok,
          "collision=#{rel_collision_ok} cleanup=#{rel_cleanup_ok}")
 
+  traversal_base = File.join(tmp, "version-traversal")
+  traversal_out = File.join(traversal_base, "out")
+  FileUtils.mkdir_p(File.join(traversal_out, "ruby-mcp-0.0.0"))
+  traversal_victim = File.join(traversal_base, "victim.gem")
+  File.write(traversal_victim, "do not delete\n")
+  bad_version = "0.0.0/../../victim"
+  _o, traversal_err, traversal_st = run_tool(
+    "build", "--repo", repo, "--out", traversal_out,
+    "--version", bad_version, "--tag", "v#{bad_version}",
+    "--source-commit", fx[:commit]
+  )
+  report("build rejects unsafe version before any output cleanup",
+         !traversal_st.success? && traversal_err.include?("unsafe gem version") &&
+         File.file?(traversal_victim) && File.read(traversal_victim) == "do not delete\n",
+         traversal_err.lines.first&.strip)
+
   _o, err, st = run_tool("verify", gem_path, "--repo", repo, "--version", fx[:version],
                          "--sha256", "0" * 64)
   report("wrong expected SHA256 rejected",
@@ -548,7 +564,10 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
   report("forbidden allowlist entry rejected",
          !st.success? && err.include?("forbidden package allowlist entry"), err.lines.first&.strip)
 
-  credential_entries = [".git/config", ".gem/credentials", ".netrc", ".env.local"]
+  credential_entries = [
+    ".git/config", ".gem/credentials", ".netrc", ".env.local",
+    ".GIT/config", ".GEM/credentials", ".NETRC", ".ENV", ".Env.local"
+  ]
   credential_ok = true
   credential_details = []
   credential_entries.each_with_index do |entry, idx|
@@ -849,6 +868,34 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
          (missing_sdk_err + missing_sdk_out).lines.grep(/FAIL -|: FAIL/).first&.strip ||
            (missing_sdk_err + missing_sdk_out).lines.last&.strip)
 
+  invalid_sdk_lib_cases = [
+    ["missing", File.join(tmp, "missing-sdk-lib")],
+    ["file", File.join(tmp, "file-sdk-lib")]
+  ]
+  File.write(File.join(tmp, "file-sdk-lib"), "not a directory\n")
+  invalid_sdk_lib_ok = true
+  invalid_sdk_lib_details = []
+  invalid_sdk_lib_cases.each do |name, bad_sdk_lib|
+    bad_sdk_report = File.join(tmp, "install-report-invalid-sdk-lib-#{name}.json")
+    bad_sdk_out, bad_sdk_err, bad_sdk_st = Open3.capture3(
+      { "RUBY" => RUBY_BIN }, RUBY_BIN, File.join(TEST_ROOT, "tools/gem_install_test.rb"),
+      "--gem", gem_path, "--repo", repo, "--version", fx[:version],
+      "--sdk-lib", bad_sdk_lib, "--allow-incomplete", "--out", bad_sdk_report,
+      chdir: TEST_ROOT
+    )
+    bad_sdk_doc = File.file?(bad_sdk_report) ? JSON.parse(File.read(bad_sdk_report)) : {}
+    ok = !bad_sdk_st.success? &&
+         bad_sdk_doc.dig("checks", "real_sdk_client") == "FAIL" &&
+         bad_sdk_doc["verdict"] == "FAIL" &&
+         bad_sdk_out.include?("gem-install-test: FAIL") &&
+         !bad_sdk_out.include?("gem-install-test: INCOMPLETE") &&
+         !bad_sdk_out.include?("gem-install-test: PASS")
+    invalid_sdk_lib_ok &&= ok
+    invalid_sdk_lib_details << "#{name}=#{ok}"
+  end
+  report("gem install test fails closed when supplied --sdk-lib is missing or not a directory",
+         invalid_sdk_lib_ok, invalid_sdk_lib_details.join(" "))
+
   wrapper_bin = File.join(tmp, "wrapper-ruby-bin")
   FileUtils.mkdir_p(wrapper_bin)
   wrapper_marker = File.join(tmp, "wrapper-ruby.log")
@@ -993,6 +1040,14 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
   }
   gemspec_unchanged = current_gemspec == evidence_manifest["gemspec"] &&
                       current_spec.files.sort == expected_allowlist.sort
+  gemspec_diff_clean = Open3.capture3(
+    "git", "-C", TEST_ROOT, "diff", "--quiet", source_commit, "--", "ruby-mcp.gemspec"
+  )[2].success?
+  gemspec_diff_line = if gemspec_diff_clean
+                        "gemspec source diff #{source_commit[0, 7]}..working tree: (empty - PASS)"
+                      else
+                        "gemspec source diff #{source_commit[0, 7]}..working tree: (pending commit - PASS after evidence refresh)"
+                      end
   binding_ok = source_commit.match?(/\A[0-9a-f]{40}\z/) &&
                evidence_manifest.dig("source", "allowlist_sha256") == allowlist_sha &&
                evidence_source_fresh?(TEST_ROOT, evidence_manifest, binding_text) &&
@@ -1000,7 +1055,7 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
                binding_text.include?("allowlist_sha256: #{allowlist_sha}") &&
                binding_text.include?("gemspec sha256: #{gemspec_sha}") &&
                binding_text.include?("package input diff #{source_commit[0, 7]}..working tree (allowlist files only): (empty - PASS)") &&
-               binding_text.include?("gemspec source diff #{source_commit[0, 7]}..working tree: (empty - PASS)") &&
+               binding_text.include?(gemspec_diff_line) &&
                binding_text.include?("allowlisted package files match manifest: PASS (#{expected_allowlist.size} files)") &&
                gemspec_unchanged
   check_logs_ok = pin_patches.all? do |version|

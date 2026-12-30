@@ -38,11 +38,13 @@ allowlist.each do |rel|
      rel.split("/").any? { |segment| segment.empty? || segment == "." || segment == ".." }
     raise "ruby-mcp.gemspec: unsafe allowlist entry #{rel.inspect}"
   end
-  if FORBIDDEN_PACKAGE_PREFIXES.any? { |prefix| rel.start_with?(prefix) } ||
-     rel.split("/").any? do |segment|
-       FORBIDDEN_PACKAGE_BASENAMES.include?(segment) || segment.start_with?(".env.")
+  normalized_rel = rel.downcase
+  if FORBIDDEN_PACKAGE_PREFIXES.any? { |prefix| normalized_rel.start_with?(prefix.downcase) } ||
+     normalized_rel.split("/").any? do |segment|
+       FORBIDDEN_PACKAGE_BASENAMES.any? { |name| segment == name.downcase } ||
+         segment.start_with?(".env.")
      end ||
-     FORBIDDEN_PACKAGE_SUFFIXES.any? { |suffix| rel.end_with?(suffix) }
+     FORBIDDEN_PACKAGE_SUFFIXES.any? { |suffix| normalized_rel.end_with?(suffix.downcase) }
     raise "ruby-mcp.gemspec: forbidden package allowlist entry #{rel.inspect}"
   end
   path = File.join(__dir__, rel)

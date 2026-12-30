@@ -108,11 +108,19 @@ module GemPackage
   end
 
   def forbidden_entry?(rel)
-    FORBIDDEN_PREFIXES.any? { |prefix| rel.start_with?(prefix) } ||
-      rel.split("/").any? do |segment|
-        FORBIDDEN_BASENAMES.include?(segment) || segment.start_with?(".env.")
+    normalized = rel.to_s.downcase
+    FORBIDDEN_PREFIXES.any? { |prefix| normalized.start_with?(prefix.downcase) } ||
+      normalized.split("/").any? do |segment|
+        FORBIDDEN_BASENAMES.any? { |name| segment == name.downcase } ||
+          segment.start_with?(".env.")
       end ||
-      FORBIDDEN_SUFFIXES.any? { |suffix| rel.end_with?(suffix) }
+      FORBIDDEN_SUFFIXES.any? { |suffix| normalized.end_with?(suffix.downcase) }
+  end
+
+  def safe_version?(version)
+    version.is_a?(String) && !version.empty? &&
+      version.match?(/\A[0-9A-Za-z][0-9A-Za-z._+-]*\z/) &&
+      !version.include?("..")
   end
 
   def read_allowlist(repo)
@@ -479,8 +487,12 @@ module GemPackage
   def build(repo:, out_dir:, version:, tag:, source_commit:, manifest_path: nil, ignore_existing_tag: false)
     repo = File.expand_path(repo)
     out_dir = File.expand_path(out_dir)
+    fail!("unsafe gem version #{version.inspect}") unless safe_version?(version)
     filename = expected_filename(version)
-    gem_out = File.join(out_dir, filename)
+    gem_out = File.expand_path(File.join(out_dir, filename))
+    unless gem_out.start_with?("#{out_dir}#{File::SEPARATOR}")
+      fail!("gem output path #{gem_out} escapes output directory #{out_dir}")
+    end
     manifest_path = File.expand_path(manifest_path || File.join(out_dir, "#{NAME}-#{version}.manifest.json"))
     fail!("gem manifest path #{manifest_path} must not equal gem output #{gem_out}") if manifest_path == gem_out
     manifest_owned = manifest_path == out_dir ||
