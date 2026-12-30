@@ -95,6 +95,18 @@ def read(rel)
   File.read(File.join(ROOT, rel))
 end
 
+result_doc = read("docs/results/2026-12-30-ruby-41-support.md")
+report("Ruby 4.1 result separates completed 6-leg CI from final-head queue cancellations",
+       result_doc.include?("Scaffold PR CI run `52617486836`") &&
+       result_doc.include?("all 6 legs PASS") &&
+       result_doc.include?("Final-head Scaffold PR CI run `52632893380`") &&
+       result_doc.include?("cancelled in runner queue") &&
+       result_doc.include?("not claimed as PASS") &&
+       result_doc.include?("| NOT RUN |") &&
+       !result_doc.include?("PARTIAL / macOS queue-cancelled") &&
+       !result_doc.include?("PASS via retries (see PR checks)") &&
+       !result_doc.include?("PR #108 checks"))
+
 readme = read("README.md")
 readme_markers = [
   "Supported feature matrix", "Quickstart from a fresh checkout",

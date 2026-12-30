@@ -191,6 +191,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   end
   ruby34 = fake_ruby.call("3.4.13")
   ruby40 = fake_ruby.call("4.0.10")
+  ruby41 = fake_ruby.call("4.1.0")
   pins = read_json(PINS)
   pins_commit = pins.dig("spinel", "commit")
 
@@ -457,9 +458,9 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
     "--upstream-sha", up_sha, "--upstream-tag", "v2026.12.01",
     "--upstream-ref", "refs/tags/v2026.12.01", "--upstream-repo", up_bare,
     "--source-ref", "main", "--source-sha", source_sha, "--source-tree", source_tree,
-    "--upstream-src", up_src, "--cruby-supported", "3.4.13,4.0.10",
+    "--upstream-src", up_src, "--cruby-supported", "3.4.13,4.0.10,4.1.0",
     "--cruby-build-host", "4.0.10",
-    "--cruby-oracle", "4.0.10 --enable-frozen-string-literal"
+    "--cruby-oracle", "4.1.0 --enable-frozen-string-literal"
   ]
   empty_ledger = File.join(tmp, "empty-ledger.json")
   dec_linux_out = File.join(tmp, "decide-linux.json")
@@ -481,7 +482,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
          dec_linux["max_age_days"] == 30 &&
          dec_linux.dig("tuple", "compiler_deps") == { "prism" => "1.9.0", "rbs" => "4.0.1" } &&
          dec_linux.dig("tuple", "platform") == "linux-x86_64" &&
-         dec_linux.dig("tuple", "cruby_supported") == %w[3.4.13 4.0.10] &&
+         dec_linux.dig("tuple", "cruby_supported") == %w[3.4.13 4.0.10 4.1.0] &&
          dec_linux["tuple_sha256"].to_s.match?(/\A[0-9a-f]{64}\z/) &&
          dec_gh["status"] == "VERIFY" && dec_gh["skip"] == "false" &&
          dec_gh["stale"] == "true" && dec_gh["tuple_sha256"] == dec_linux["tuple_sha256"] &&
@@ -563,7 +564,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
   puts "== record =="
   record_env = lambda do |overrides = {}|
     base = {
-      "RUBY_34" => nil, "RUBY_40" => nil,
+      "RUBY_34" => nil, "RUBY_40" => nil, "RUBY_41" => nil,
       "SPINEL_COMPAT_TRACK" => "stable",
       "SPINEL_COMPAT_UPSTREAM_REPO" => up_bare,
       "SPINEL_COMPAT_UPSTREAM_SHA" => up_sha,
@@ -577,7 +578,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
       "SPINEL_COMPAT_RUNNER_LABEL" => "ubuntu-24.04",
       "SPINEL_COMPAT_SYSTEM" => "Linux",
       "SPINEL_COMPAT_MACHINE" => "x86_64",
-      "SPINEL_COMPAT_CRUBY_PATHS" => "3.4.13=#{ruby34};4.0.10=#{ruby40}",
+      "SPINEL_COMPAT_CRUBY_PATHS" => "3.4.13=#{ruby34};4.0.10=#{ruby40};4.1.0=#{ruby41}",
       "SPINEL_COMPAT_STARTED_AT" => "2026-12-30T00:00:00Z",
       "SPINEL_COMPAT_RUN_URL" => "https://github.com/ttbc-dev/ruby-mcp/actions/runs/100",
       "SPINEL_COMPAT_DECISION" => nil
@@ -632,7 +633,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
          obs_l["tuple_sha256"] == dec_linux["tuple_sha256"] &&
          obs_l.dig("known_good_pin_comparison", "pinned_commit") == pins_commit &&
          obs_l.dig("known_good_pin_comparison", "same_as_pin") == false &&
-         obs_l.dig("cruby", "pinned_supported") == %w[3.4.13 4.0.10] &&
+         obs_l.dig("cruby", "pinned_supported") == %w[3.4.13 4.0.10 4.1.0] &&
          obs_l.dig("cruby", "build_host_version") == "4.0.10" &&
          obs_l.dig("cruby", "oracle").include?("frozen-string-literal") &&
          obs_l.dig("compiler", "version_output") == "spinel unreleased (22e95820) [fake cc]" &&
@@ -842,7 +843,7 @@ Dir.mktmpdir("spinel-compat-test") do |tmp|
          last["evidence_artifact"] == "spinel-compat-evidence-100" &&
          last["targets"] == %w[darwin-arm64 linux-x86_64] &&
          last.dig("compiler_deps", "prism") == "1.9.0" &&
-         last["cruby_supported"] == %w[3.4.13 4.0.10] &&
+         last["cruby_supported"] == %w[3.4.13 4.0.10 4.1.0] &&
          last["tuple_sha256_by_target"].keys.sort == %w[darwin-arm64 linux-x86_64] &&
          ledger_doc["evidence"].size == 2 &&
          ledger_doc["evidence"].values.all? { |e| e["status"] == "PASS" && e["track"] == "stable" } &&
@@ -1613,6 +1614,17 @@ report("probe decides exact-tuple skip/verify and gates verification on skip/for
        end,
        "missing=#{verify_ids.reject { |id| find_step.call(id) && find_step.call(id)['if'] == "success() && steps.decide.outputs.skip != 'true'" }.inspect}")
 
+build_host_steps = %w[build_deps build_compile build_install].map { |id| find_step.call(id) }
+report("workflow Spinel build steps isolate and fail closed on the CRuby 4.0.10 build host",
+       build_host_steps.size == 3 && build_host_steps.all? do |step|
+         step.is_a?(Hash) &&
+           step["run"].to_s.include?('[ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }') &&
+           step["run"].to_s.include?('env -u GEM_HOME -u GEM_PATH "PATH=$(dirname "$RUBY_40"):$PATH"') &&
+           step["run"].to_s.include?(%q{ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"'}) &&
+           step["run"].to_s.match?(/env -u GEM_HOME -u GEM_PATH "PATH=\$\(dirname "\$RUBY_40"\):\$PATH" make/)
+       end,
+       "steps=#{build_host_steps.compact.map { |s| s['id'] }.inspect}")
+
 record_step = find_step.call("record") || {}
 record_env = record_step["env"].is_a?(Hash) ? record_step["env"] : {}
 report("probe records classified sanitized evidence even on failure",
@@ -1682,12 +1694,34 @@ doc_markers = [
   "runner_network_capacity_timeout",
   "infrastructure_setup",
   "is never presented as a new",
-  "docs/pins/toolchain.json"
+  "docs/pins/toolchain.json",
+  'prepends `dirname "$RUBY_40"` to PATH',
+  'asserts `RUBY_VERSION == "4.0.10"` before',
+  "The build host must also provide a C compiler"
 ]
 missing_markers = doc_markers.reject { |m| doc.include?(m) }
 report("developer docs cover policy, tracks, triage, promotion, security and evidence",
        missing_markers.empty?,
        "missing=#{missing_markers.inspect}")
+local_repro = doc[/Local reproduction of the full probe.*?^```sh\n(.*?)^```/m, 1].to_s
+repro_lines = local_repro.lines
+assert_line = repro_lines.index do |line|
+  line.include?(%q{ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"'})
+end
+make_line = repro_lines.index { |line| line.strip == "make deps" }
+report("documented local full-probe reproduction isolates the CRuby 4.0.10 build host",
+       !local_repro.empty? &&
+       local_repro.lines.first.to_s.strip == "set -eu" &&
+       local_repro.include?('RUBY_40=${RUBY_40-$HOME/.local/share/mise/installs/ruby/4.0.10/bin/ruby}') &&
+       local_repro.include?('[ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }') &&
+       local_repro.include?("unset GEM_HOME GEM_PATH") &&
+       local_repro.include?('export PATH="$(dirname "$RUBY_40"):$PATH"') &&
+       !assert_line.nil? && !make_line.nil? && assert_line < make_line &&
+       local_repro.scan("set -eu").size >= 2 &&
+       local_repro.include?(") || exit 1") &&
+       !local_repro.match?(/\(cd "\$SRC" && make deps/),
+       "assert_line=#{assert_line.inspect} make_line=#{make_line.inspect} repro_lines=#{repro_lines.size}")
+
 report("compatibility docs and workflow are tracked files with resolving local links",
        File.file?(DOC) && File.file?(WORKFLOW) &&
        File.file?(File.join(ROOT, "docs/compatibility/last-known-verified.json")) &&
