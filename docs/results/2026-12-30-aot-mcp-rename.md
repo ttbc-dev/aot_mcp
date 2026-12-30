@@ -16,9 +16,9 @@ sanitized evidence while preserving v0.1.0 history and all release gates.
 - Date: 2026-12-30 (UTC). Host: macOS `Darwin 25.6.0 arm64` (macOS 26
   local host observation; published release artifacts are not claimed
   from this local archive).
-- Base: `origin/main` `2622180` (merged #104/PR #107); rename
-  implementation/evidence source commit:
-  `f3c278dc1e0d2bf775c090cb40d81bbaf3c64bb8`.
+- Base: `origin/main` `2622180` (merged #104/PR #107); implementation
+  commits `f3c278d`, `7f59ff9`, `55a60f7`; final gem evidence source
+  commit `55a60f78053eab9819875e8107306e491f93955d`.
 - Toolchain pins: [docs/pins/toolchain.json](../pins/toolchain.json) —
   CRuby 3.4.13/4.0.10/4.1.0 supported (4.1.0 development pin + separate
   frozen-string-literal oracle), pinned Spinel
@@ -67,13 +67,13 @@ for v in 3.4.13 4.0.10 4.1.0; do
 done
 ruby tools/gem_release.rb stage --repo . --gem build/gems/aot_mcp-0.1.1.gem \
   --manifest build/gems/aot_mcp-0.1.1.manifest.json --version 0.1.1 \
-  --tag v0.1.1 --source-commit <f3c278d> \
+  --tag v0.1.1 --source-commit <55a60f7> \
   --install-report install-report-cruby-3.4.13.json \
   --install-report install-report-cruby-4.0.10.json \
   --install-report install-report-cruby-4.1.0.json --out .tmp/aot-gem-staging
 ruby tools/gem_release.rb publish --staging .tmp/aot-gem-staging --repo . \
-  --version 0.1.1 --tag v0.1.1 --source-commit <f3c278d> \
-  --authorization "authorize-rubygems v0.1.1 <f3c278d>"   # dry-run; refuses absent tag
+  --version 0.1.1 --tag v0.1.1 --source-commit <55a60f7> \
+  --authorization "authorize-rubygems v0.1.1 <55a60f7>"   # dry-run; refuses absent tag
 ```
 
 ## Availability and collision evidence
@@ -102,7 +102,7 @@ ruby tools/gem_release.rb publish --staging .tmp/aot-gem-staging --repo . \
 | Frozen-string-literal oracle (CRuby 4.1.0) | 21 product tests PASS | 21 PASS / 0 FAIL | PASS | [frozen-oracle-4.1.0.log](2026-12-30-aot-mcp-rename/frozen-oracle-4.1.0.log) |
 | Native macOS arm64 build + product/wire parity (pinned Spinel) | probes/smoke/native tests/server/wire/dists/sdk PASS; clean-runtime and wire parity required gates PASS | native smoke PASS, probes 6/6 PASS, native product tests 21/21 PASS, server driver 9/9 PASS, wire driver 13/13 PASS, SDK client CRuby+native PASS; `dist`, `dist-inspect`, `dist-verify`, `dist-clean-runtime REQUIRE=1`, `dist-wire-parity REQUIRE=1` PASS | PASS | [native logs](2026-12-30-aot-mcp-rename/native-test-darwin-arm64.log), [wire](2026-12-30-aot-mcp-rename/wire-test-darwin-arm64.log), [sdk](2026-12-30-aot-mcp-rename/sdk-smoke-darwin-arm64.log), [dist-verify](2026-12-30-aot-mcp-rename/dist-verify-darwin-arm64.log), [wire-parity](2026-12-30-aot-mcp-rename/dist-wire-parity-darwin-arm64.log) |
 | Native Linux x86-64 build/product/wire parity | Required CI target | No Linux host in this environment; **NOT RUN locally** (not claimed PASS; CI `native.yml` Linux leg remains required) | NOT RUN | — (CI run pending/recorded below) |
-| Gem build/verify exact identity | `aot_mcp-0.1.1.gem`, exact allowlist 32 files, metadata/notice/public-surface valid; no old files | Final verified/staged candidate `aot_mcp-0.1.1.gem`, 95,744 bytes, sha256 `bd21e7718ed102b42042236eecad1738e31b1bf58020c9f143168dc2d0d3ff8e`, 32 files; manifest schema `aot_mcp-gem-manifest/1`; source commit `f3c278d…`; tree sha `46d1534f…`; allowlist sha `09836537…` (first `make gem` build in `gem-build.log` produced an earlier timestamped digest `fd48cc47…`; final candidate is the one re-built and verified in `gem-verify.log` and staged in `gem-stage.log`) | PASS | [manifest](2026-12-30-aot-mcp-rename/gem-manifest.json), [final build+verify](2026-12-30-aot-mcp-rename/gem-verify.log), [stage](2026-12-30-aot-mcp-rename/gem-stage.log) |
+| Gem build/verify exact identity | `aot_mcp-0.1.1.gem`, exact allowlist 32 files, metadata/notice/public-surface valid; no old files | Final verified/staged candidate `aot_mcp-0.1.1.gem`, 96,256 bytes, sha256 `13c31eb4f1a117f20c7d5d88c3431e1d59eef444d5546d35c196ff1cd2b35181`, 32 files; manifest schema `aot_mcp-gem-manifest/1`; source commit `55a60f7…`; tree sha `46d1534f…`; allowlist sha `09836537…` (final verified/staged stable artifact; `gem-verify.log` and `gem-build.log` record the same final build+verify invocation, `gem-stage.log` binds it) | PASS | [manifest](2026-12-30-aot-mcp-rename/gem-manifest.json), [final build+verify](2026-12-30-aot-mcp-rename/gem-verify.log), [stage](2026-12-30-aot-mcp-rename/gem-stage.log) |
 | Isolated gem install / wire / real client / Bundler / coexistence (3.4.13, 4.0.10, 4.1.0) | All 15 checks PASS per series, including no old namespace/require/files and unrelated `ruby_mcp` coexistence | 15/15 PASS on each series (isolated install, require/namespace, no `RubyMCP`, old `require "ruby_mcp"` LoadError, no old package files, installed metadata, coexistence check, minimal stdio server, wire oracle, pinned real SDK client, uninstall/require-fail/reinstall, offline Bundler index/install/require) | PASS | [3.4.13](2026-12-30-aot-mcp-rename/install-cruby-3.4.13.log), [4.0.10](2026-12-30-aot-mcp-rename/install-cruby-4.0.10.log), [4.1.0](2026-12-30-aot-mcp-rename/install-cruby-4.1.0.log), [reports](2026-12-30-aot-mcp-rename/install-report-cruby-4.1.0.json) |
 | RubyGems release staging + publication gate | Exact staged gem/reports/checksums bound to source commit; no upload; absent tag refuses publication | `gem-stage: PASS` with exact sha above and 3 install reports; dry-run correctly fails closed `tag v0.1.1 is absent` and performs no upload | PASS (staging), expected refusal | [stage](2026-12-30-aot-mcp-rename/gem-stage.log), [release manifest](2026-12-30-aot-mcp-rename/gem-release-manifest.json), [refusal](2026-12-30-aot-mcp-rename/gem-publish-refusal-no-tag.log) |
 | Packaging/release negative controls, license/notice and public-surface audits | All check self-tests PASS; no relaxed gates; public-surface audit security findings NONE | PASS in `tools/check.rb` (gem packaging/release/release automation negative controls, notice inventory, public-surface audit, docs commands, scaffold matrix, spinel compat); public-surface audit run recorded | PASS | [check logs](2026-12-30-aot-mcp-rename/check-cruby-4.1.0.txt), [public audit](2026-12-30-aot-mcp-rename/public-surface-audit.txt) |
@@ -138,17 +138,17 @@ ruby tools/gem_release.rb publish --staging .tmp/aot-gem-staging --repo . \
 
 ### Exact artifact identity (local candidate verification; not publication)
 
-- Gem: `aot_mcp-0.1.1.gem`, 95,744 bytes, SHA256
-  `bd21e7718ed102b42042236eecad1738e31b1bf58020c9f143168dc2d0d3ff8e`
-  (final verified/staged build; each `gem build` creates a new timestamped
-  archive, so this exact digest is the built/staged artifact, not a
-  claim of reproducible-build byte identity). The earlier `make gem`
-  invocation in `gem-build.log` produced `fd48cc47…`; `make gem-verify`
-  rebuilt the final candidate recorded in `gem-verify.log` and stashed
-  in `gem-manifest.json`/`gem-release-manifest.json`/`gem-stage.log`
-  (digest `bd21e771…`); no artifact was published or replaced.
+- Gem: `aot_mcp-0.1.1.gem`, 96,256 bytes, SHA256
+  `13c31eb4f1a117f20c7d5d88c3431e1d59eef444d5546d35c196ff1cd2b35181`
+  (final verified/staged build from clean source commit `55a60f7`;
+  each `gem build` creates a new timestamped archive, so this exact
+  digest is the built/staged artifact, not a claim of reproducible-build
+  byte identity). `gem-build.log` and `gem-verify.log` record this same
+  final build/verify invocation; `gem-manifest.json`,
+  `gem-release-manifest.json` and `gem-stage.log` bind it; no artifact
+  was published or replaced.
 - Gem manifest schema `aot_mcp-gem-manifest/1`; source commit
-  `f3c278dc1e0d2bf775c090cb40d81bbaf3c64bb8`; source tree SHA256
+  `55a60f78053eab9819875e8107306e491f93955d`; source tree SHA256
   `46d1534f4dd7be37d1f978b1fd6ee4bdc064e9d2576794aa1bf2bc8e983638da`;
   allowlist SHA256 `09836537641a734b0abf4c01dc20db4aec386b565e25597487f978eee8752a26`.
 - Local candidate staging manifest schema
@@ -224,9 +224,33 @@ Remaining limitations/blockers (not claimed PASS):
   Release or external announcement occurred; final v0.1.1 candidate
   artifact generation and publication approval remain under #104.
 
+## Review convergence
+
+- External manifest cross-check review (pi packet-only reviewer, 2026-12-30):
+  no findings.
+- PR shadow review findings on `7f59ff9` (4 open) were addressed in
+  `55a60f7` and the refreshed evidence/check commit:
+  1. v0.1.1 notes/README now mark the pre-rename #104 approval package
+     draft/evidence as historical/superseded and require re-binding under
+     #104 for `aot_mcp`.
+  2. README/installation distinguish the pending operator-owned live
+     GitHub rename from the renamed source tree/canonical destination and
+     use the current live clone URL until it executes.
+  3. Final gem build evidence now consistently records the final
+     verified/staged artifact (`13c31eb4…`, 96,256 bytes) in build,
+     verify, manifest, staging and install reports.
+  4. Historical #104 evidence is checked against pinned SHA256
+     immutability constants, and the new rename evidence manifest is
+     validated against the current allowlist/source tree/files.
+- The initial PR macOS CI failure was a false positive in the new
+  installed-gem checks when `TMPDIR` lived under the PR workspace path
+  containing `ruby-mcp`; checks now compare repository-relative/
+  repository-`lib` prefixes instead of raw path substrings, and each
+  series passes.
+
 ## CI and follow-up references
 
-- PR/branch: `issue-124-agent`; implementation commit `f3c278d`; exact
+- PR/branch: `issue-124-agent`; implementation commits `f3c278d`/`7f59ff9`/`55a60f7`; exact
   PR CI run URL(s) are recorded here after push (Scaffold CRuby matrix
   and Native macOS/Linux workflows).
 - Downstream migration issue: https://github.com/ttbc-dev/dan/issues/98

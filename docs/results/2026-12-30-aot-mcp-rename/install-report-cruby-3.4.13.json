@@ -1,7 +1,7 @@
 {
   "schema": "aot_mcp-gem-install-report/1",
   "kind": "verification",
-  "recorded_at": "2026-12-30T13:27:19Z",
+  "recorded_at": "2026-12-30T14:17:27Z",
   "ruby_bin_kind": "ruby",
   "details": {
     "ruby": {
@@ -11,8 +11,8 @@
     "gem": {
       "filename": "aot_mcp-0.1.1.gem",
       "version": "0.1.1",
-      "sha256": "bd21e7718ed102b42042236eecad1738e31b1bf58020c9f143168dc2d0d3ff8e",
-      "bytes": 95744,
+      "sha256": "13c31eb4f1a117f20c7d5d88c3431e1d59eef444d5546d35c196ff1cd2b35181",
+      "bytes": 96256,
       "files": 32
     },
     "installed_files_count": 32,

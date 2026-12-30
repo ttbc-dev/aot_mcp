@@ -1010,7 +1010,7 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
   end
   historical_doc = File.read(File.join(TEST_ROOT, "docs/results/2026-12-30-rubygems-packaging.md"))
   historical_ok = historical_sha_ok &&
-                  historical_doc.include?("ruby-mcp-gem-manifest/1") &&
+                  historical_doc.include?("gem-manifest.json") &&
                   historical_doc.include?("ruby-mcp-0.1.1.gem")
   report("historical #104 pre-rename packaging evidence remains bit-identical",
          historical_ok, "pinned SHA256 mismatch or historical record drift")

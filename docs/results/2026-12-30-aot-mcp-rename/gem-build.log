@@ -1,4 +1,7 @@
 ruby tools/gem_package.rb build --repo . --out "build/gems" \
 		--version "0.1.1" --tag "v0.1.1" \
 		--allow-existing-tag-mismatch
-gem-package: PASS (built <checkout>/build/gems/aot_mcp-0.1.1.gem; version=0.1.1 sha256=fd48cc473d5e1c0f94904a5e1be8257974bd7e447e194c0ba2365432a1cf2f60 bytes=95744 files=32)
+gem-package: PASS (built <checkout>/build/gems/aot_mcp-0.1.1.gem; version=0.1.1 sha256=13c31eb4f1a117f20c7d5d88c3431e1d59eef444d5546d35c196ff1cd2b35181 bytes=96256 files=32)
+ruby tools/gem_package.rb verify "build/gems/aot_mcp-0.1.1.gem" --repo . \
+		--version "0.1.1" --manifest "build/gems/aot_mcp-0.1.1.manifest.json"
+gem-package: PASS (verified <checkout>/build/gems/aot_mcp-0.1.1.gem; version=0.1.1 sha256=13c31eb4f1a117f20c7d5d88c3431e1d59eef444d5546d35c196ff1cd2b35181 bytes=96256)

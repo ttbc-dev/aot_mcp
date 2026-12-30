@@ -1,17 +1,17 @@
 {
   "schema": "aot_mcp-gem-manifest/1",
   "kind": "candidate",
-  "recorded_at": "2026-12-30T13:27:02Z",
+  "recorded_at": "2026-12-30T14:17:22Z",
   "artifact": {
     "name": "aot_mcp",
     "version": "0.1.1",
     "filename": "aot_mcp-0.1.1.gem",
-    "sha256": "bd21e7718ed102b42042236eecad1738e31b1bf58020c9f143168dc2d0d3ff8e",
-    "bytes": 95744,
+    "sha256": "13c31eb4f1a117f20c7d5d88c3431e1d59eef444d5546d35c196ff1cd2b35181",
+    "bytes": 96256,
     "platform": "ruby"
   },
   "source": {
-    "git_commit": "f3c278dc1e0d2bf775c090cb40d81bbaf3c64bb8",
+    "git_commit": "55a60f78053eab9819875e8107306e491f93955d",
     "tree_clean": true,
     "version_source": "lib/aot_mcp/version.rb AotMCP::VERSION",
     "source_tree_sha256": "46d1534f4dd7be37d1f978b1fd6ee4bdc064e9d2576794aa1bf2bc8e983638da",
@@ -107,8 +107,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "639042bca73fe4f1fe58f20143543c65ddfe0a2a32e416047b4c677dbf84d060",
-      "bytes": 27384
+      "sha256": "a831b6861e8f31561fb7ae2044d1938e88d3df40b876777922adbbfe1a0b8efc",
+      "bytes": 28187
     },
     {
       "path": "SECURITY.md",
