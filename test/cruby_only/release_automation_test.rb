@@ -309,14 +309,25 @@ report("workflows configure no dependency cache action",
 scaffold_doc = workflow_docs["scaffold.yml"] || {}
 scaffold_on = scaffold_doc["on"] || scaffold_doc[true]
 scaffold_jobs = scaffold_doc["jobs"] || {}
-scaffold_matrix = scaffold_jobs.dig("scaffold", "strategy", "matrix", "include") || []
+scaffold_matrix = scaffold_jobs.dig("scaffold-linux", "strategy", "matrix", "include") || []
 scaffold_legs = scaffold_matrix.map { |e| [e["os"], e["ruby"]] }.sort
-report("scaffold preserves CRuby 3.4.13/4.0.10/4.1.0 x both standard runner targets",
+scaffold_macos_job = scaffold_jobs["scaffold-macos"] || {}
+scaffold_macos_steps = Array(scaffold_macos_job["steps"])
+scaffold_macos_rubies = scaffold_macos_steps.filter_map do |step|
+  next unless step.is_a?(Hash) && step["uses"].to_s.start_with?("ruby/setup-ruby@")
+  step.dig("with", "ruby-version").to_s
+end.sort
+scaffold_macos_run = scaffold_macos_steps.select { |s| s.is_a?(Hash) && s["run"].to_s.include?("tools/cruby_matrix_runner.rb") }
+                               .map { |s| s["run"].to_s }.join("\n")
+report("scaffold preserves CRuby 3.4.13/4.0.10/4.1.0 on parallel Linux and one consolidated macOS job",
        scaffold_legs == [
-         ["macos-15", "3.4.13"], ["macos-15", "4.0.10"], ["macos-15", "4.1.0"],
          ["ubuntu-24.04", "3.4.13"], ["ubuntu-24.04", "4.0.10"], ["ubuntu-24.04", "4.1.0"]
-       ],
-       scaffold_legs.inspect)
+       ] &&
+       scaffold_macos_job["runs-on"] == "macos-15" &&
+       scaffold_macos_rubies == %w[3.4.13 4.0.10 4.1.0] &&
+       scaffold_macos_run.include?("tools/cruby_matrix_runner.rb") &&
+       scaffold_macos_run.scan(/--leg "/).size == 3,
+       "linux=#{scaffold_legs.inspect} macos=#{scaffold_macos_rubies.inspect}")
 release_text_early = workflow_texts["release.yml"].to_s
 report("native and release verification cover CRuby 3.4.13/4.0.10/4.1.0 wire parity with the 74-case inventory",
        workflow_texts["native.yml"].to_s.include?("3.4.13=${RUBY_34};4.0.10=${RUBY_40};4.1.0=${RUBY_41}") &&

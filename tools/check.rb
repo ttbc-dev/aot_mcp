@@ -352,6 +352,10 @@ def check_tool_selftests
     # RubyGems staging/publication gate controls (issue #104): exact
     # artifact binding, authorization, tamper/substitution and redaction.
     [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/gem_release_test.rb"],
+    # Consolidated macOS CRuby scaffold matrix controls (issue #109):
+    # exact pins-driven matrix, per-version isolation/failure execution
+    # and fail-closed aggregation workflow/tool regression checks.
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/scaffold_matrix_test.rb"],
     # Advisory Spinel upstream compatibility lane controls (issue #105):
     # discover/decide/record/summary/update-ledger/status/standalone
     # against local git/observation fixtures plus workflow static checks.
