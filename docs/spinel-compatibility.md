@@ -110,9 +110,11 @@ oracle is `4.1.0 --enable-frozen-string-literal`.
 Building upstream Spinel has a distinct host requirement: the Spinel
 `Makefile` performs Ruby shell-outs, so the build host must provide the
 recorded CRuby build host (currently 4.0.10; separate from the 4.1.0
-product development pin and recorded as `cruby.build_host_version`)
-together with a C compiler, `make`, `curl`
-and `tar`. That build-host requirement is not the product support matrix
+product development pin and recorded as `cruby.build_host_version`).
+Each Spinel build step prepends `dirname "$RUBY_40"` to PATH, clears
+`GEM_HOME`/`GEM_PATH`, and asserts `RUBY_VERSION == "4.0.10"` before
+running `make`. The build host must also provide a C compiler, `make`,
+`curl` and `tar`. That build-host requirement is not the product support matrix
 and is recorded separately in every observation.
 
 **Coordination note (#103, landed):** Ruby 4.1 support is recorded in
