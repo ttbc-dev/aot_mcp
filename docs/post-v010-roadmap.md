@@ -173,7 +173,7 @@ Recommended start order:
   notification capabilities on top of the v0.2.0 core.
 - **Scope:** Resources (`resources/list`, `resources/read`,
   `resources/templates/list`, text/blob contents, annotations, error
-  `-32602`); resource subscriptions (`resources/subscribe`/
+  `-32002`); resource subscriptions (`resources/subscribe`/
   `unsubscribe`, `notifications/resources/updated`) and list-change
   notifications for tools/prompts/resources; dynamic registration/list
   change policy if approved; Prompts (`prompts/list`, `prompts/get`,
