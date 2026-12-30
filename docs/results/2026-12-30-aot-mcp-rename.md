@@ -226,6 +226,17 @@ Remaining limitations/blockers (not claimed PASS):
 
 ## Review convergence
 
+- Active evidence-case inventory: the current-schema copy
+  [evidence-inventory.json](2026-12-30-aot-mcp-rename/evidence-inventory.json)
+  (`aot_mcp-evidence-inventory/1`, same 74 required cases) is used by
+  `native.yml`, `release.yml`, `tools/release_promote.rb` default and
+  `make m3-readiness`; the historical
+  `docs/results/2026-12-30-ruby-41-support/evidence-inventory.json`
+  (`ruby-mcp-evidence-inventory/1`) remains untouched and is no longer
+  passed to current-schema tools. The rename evidence test also binds
+  `gem-manifest.json` and `gem-release-manifest.json` source commit/tree
+  SHA/pins to the current authoritative pins and tree.
+
 - External manifest cross-check review (pi packet-only reviewer, 2026-12-30):
   no findings.
 - PR shadow review findings on `7f59ff9` (4 open) were addressed in

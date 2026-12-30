@@ -18,6 +18,7 @@ require "rubygems"
 require "tmpdir"
 
 require_relative "../../tools/m3_readiness_gate"
+require_relative "../../tools/dist_candidate_check"
 
 Encoding.default_external = Encoding::UTF_8
 
@@ -1047,6 +1048,8 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
               rename_manifest.dig("artifact", "filename") == "aot_mcp-#{rename_manifest.dig('artifact', 'version')}.gem" &&
               rename_manifest.dig("source", "version_source") == "lib/aot_mcp/version.rb AotMCP::VERSION" &&
               rename_manifest.dig("source", "tree_clean") == true &&
+              rename_manifest.dig("source", "git_commit").to_s.match?(/\A[0-9a-f]{40}\z/) &&
+              rename_manifest.dig("pins") == DistCandidate.expected_pins(File.join(TEST_ROOT, "docs/pins/toolchain.json")) &&
               rename_manifest.dig("source", "source_tree_sha256") == M3Readiness.source_tree_digest(TEST_ROOT) &&
               rename_manifest.dig("source", "allowlist_sha256") ==
                 Digest::SHA256.file(File.join(TEST_ROOT, "packaging/gem_files.txt")).hexdigest &&
@@ -1080,7 +1083,12 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
                       rename_release["required_checks"].is_a?(Array) &&
                       rename_release["required_checks"].include?("unrelated_ruby_mcp_coexistence") &&
                       rename_release["verified_ruby_versions"] == %w[3.4.13 4.0.10 4.1.0] &&
-                      rename_release["required_ruby_versions"] == %w[3.4.13 4.0.10 4.1.0]
+                      rename_release["required_ruby_versions"] == %w[3.4.13 4.0.10 4.1.0] &&
+                      rename_release["source_git_commit"] == rename_manifest.dig("source", "git_commit") &&
+                      rename_release["source_tree_sha256"] == rename_manifest.dig("source", "source_tree_sha256") &&
+                      rename_release["source_tree_sha256"] == M3Readiness.source_tree_digest(TEST_ROOT) &&
+                      rename_release["pins"] == rename_manifest["pins"] &&
+                      rename_release["pins"] == DistCandidate.expected_pins(File.join(TEST_ROOT, "docs/pins/toolchain.json"))
   rename_reports_ok = rename_release_ok && %w[3.4.13 4.0.10 4.1.0].all? do |version|
     name = "install-report-#{version}.json"
     path = File.join(rename_root, "install-report-cruby-#{version}.json")

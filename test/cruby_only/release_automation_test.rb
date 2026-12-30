@@ -332,8 +332,8 @@ release_text_early = workflow_texts["release.yml"].to_s
 report("native and release verification cover CRuby 3.4.13/4.0.10/4.1.0 wire parity with the 74-case inventory",
        workflow_texts["native.yml"].to_s.include?("3.4.13=${RUBY_34};4.0.10=${RUBY_40};4.1.0=${RUBY_41}") &&
        release_text_early.include?("3.4.13=${RUBY_34};4.0.10=${RUBY_40};4.1.0=${RUBY_41}") &&
-       workflow_texts["native.yml"].to_s.scan("docs/results/2026-12-30-ruby-41-support/evidence-inventory.json").size == 2 &&
-       release_text_early.scan("docs/results/2026-12-30-ruby-41-support/evidence-inventory.json").size == 3 &&
+       workflow_texts["native.yml"].to_s.scan("docs/results/2026-12-30-aot-mcp-rename/evidence-inventory.json").size == 2 &&
+       release_text_early.scan("docs/results/2026-12-30-aot-mcp-rename/evidence-inventory.json").size == 3 &&
        workflow_texts["native.yml"].to_s.include?("ruby-version: '4.1.0'") &&
        release_text_early.include?("ruby-version: '4.1.0'"))
 build_host_fail_closed = lambda do |text, expected_steps|

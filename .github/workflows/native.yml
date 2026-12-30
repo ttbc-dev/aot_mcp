@@ -264,7 +264,7 @@ jobs:
         # required inventory (3.4.13/4.0.10/4.1.0 legs) before uploading evidence.
         run: |
           ruby tools/dist_evidence.rb --manifest .tmp/evidence/manifest.json \
-            --inventory docs/results/2026-12-30-ruby-41-support/evidence-inventory.json \
+            --inventory docs/results/2026-12-30-aot-mcp-rename/evidence-inventory.json \
             --report .tmp/evidence/manifest.json \
             --report .tmp/evidence/gate-clean-runtime.json \
             --report .tmp/evidence/gate-wire-parity.json \
@@ -323,7 +323,7 @@ jobs:
         run: |
           mkdir -p .tmp/m3-readiness
           ruby tools/m3_readiness_gate.rb \
-            --inventory docs/results/2026-12-30-ruby-41-support/evidence-inventory.json \
+            --inventory docs/results/2026-12-30-aot-mcp-rename/evidence-inventory.json \
             --target darwin-arm64=.tmp/m3-artifacts/darwin-arm64/evidence-aggregate.json,.tmp/m3-artifacts/darwin-arm64/native-test-report.json \
             --target linux-x86_64=.tmp/m3-artifacts/linux-x86_64/evidence-aggregate.json,.tmp/m3-artifacts/linux-x86_64/native-test-report.json \
             --out .tmp/m3-readiness/m3-readiness-report.json --require \

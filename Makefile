@@ -450,9 +450,10 @@ dist-measure: dist
 # required checks bound to one candidate per target and the same source
 # tree/commit/pins. M3_READINESS_DIR overrides the evidence directory.
 M3_READINESS_DIR ?= docs/results/2026-12-23-m3-readiness
+M3_INVENTORY ?= docs/results/2026-12-30-aot-mcp-rename/evidence-inventory.json
 m3-readiness:
 	ruby tools/m3_readiness_gate.rb \
-		--inventory "$(M3_READINESS_DIR)/evidence-inventory.json" \
+		--inventory "$(M3_INVENTORY)" \
 		--target "darwin-arm64=$(M3_READINESS_DIR)/macos15/evidence-aggregate.json,$(M3_READINESS_DIR)/macos15/native-test-report.json" \
 		--target "linux-x86_64=$(M3_READINESS_DIR)/linux/evidence-aggregate.json,$(M3_READINESS_DIR)/linux/native-test-report.json" \
 		--out "$(M3_READINESS_DIR)/m3-readiness-report.json" --require
