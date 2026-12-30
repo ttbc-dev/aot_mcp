@@ -300,6 +300,27 @@ Dir.mktmpdir("gem-release-test") do |tmp|
   report("stage rejects install report bound to different gem digest",
          !st.success? && err.include?("gem sha256"), err.lines.first&.strip)
 
+  identity_mismatch_ok = true
+  identity_details = []
+  [["filename", "substituted.gem"], ["bytes", gem_identity[:bytes] + 1]].each_with_index do |(field, value), idx|
+    bad_identity = install_report(File.join(tmp, "r34-bad-#{field}.json"),
+                                  gem: gem_identity, series: "3.4", ruby_version: "3.4.13")
+    doc = JSON.parse(File.read(bad_identity))
+    doc["details"]["gem"][field] = value
+    File.write(bad_identity, JSON.pretty_generate(doc) + "\n")
+    _o, ierr, ist = run_tool(
+      "stage", "--repo", repo, "--gem", gem_path, "--manifest", manifest_path,
+      "--version", fx[:version], "--tag", fx[:tag], "--source-commit", fx[:commit],
+      "--install-report", bad_identity, "--install-report", r40, "--install-report", r41,
+      "--out", File.join(tmp, "bad-identity-#{field}-staging")
+    )
+    ok = !ist.success? && ierr.include?(field == "filename" ? "gem filename" : "gem bytes")
+    identity_mismatch_ok &&= ok
+    identity_details << "#{field}=#{ok}"
+  end
+  report("stage rejects install report gem filename/bytes mismatch",
+         identity_mismatch_ok, identity_details.join(" "))
+
   tampered = File.join(tmp, "tampered-staging")
   FileUtils.rm_f(fake_log)
   FileUtils.cp_r(staging, tampered)

@@ -38,11 +38,12 @@ module GemPackage
   NAME = "ruby-mcp"
   ALLOWLIST_REL = "packaging/gem_files.txt"
   FORBIDDEN_PREFIXES = %w[
-    .github/ .tmp/ Gemfile build/ docs/decisions/ docs/pins/ docs/results/
-    experiments/ packaging/ probes/ test/ tools/ vendor/
+    .gem/ .github/ .git/ .tmp/ Gemfile build/ docs/decisions/ docs/pins/
+    docs/results/ experiments/ packaging/ probes/ test/ tools/ vendor/
   ].freeze
   FORBIDDEN_BASENAMES = %w[
-    .env .ruby-version Gemfile Gemfile.lock ruby-mcp.gemspec
+    .env .gem .git .netrc .ruby-version Gemfile Gemfile.lock
+    ruby-mcp.gemspec
   ].freeze
   FORBIDDEN_SUFFIXES = %w[.a .gem .o .pem .so .dylib .pyc .key].freeze
   REQUIRED_FILES = %w[
@@ -101,7 +102,9 @@ module GemPackage
 
   def forbidden_entry?(rel)
     FORBIDDEN_PREFIXES.any? { |prefix| rel.start_with?(prefix) } ||
-      FORBIDDEN_BASENAMES.include?(rel) ||
+      rel.split("/").any? do |segment|
+        FORBIDDEN_BASENAMES.include?(segment) || segment.start_with?(".env.")
+      end ||
       FORBIDDEN_SUFFIXES.any? { |suffix| rel.end_with?(suffix) }
   end
 
@@ -445,13 +448,20 @@ module GemPackage
     filename = expected_filename(version)
     gem_out = File.join(out_dir, filename)
     manifest_path = File.expand_path(manifest_path || File.join(out_dir, "#{NAME}-#{version}.manifest.json"))
+    fail!("gem manifest path #{manifest_path} must not equal gem output #{gem_out}") if manifest_path == gem_out
+    manifest_owned = manifest_path == out_dir ||
+                     manifest_path.start_with?("#{out_dir}#{File::SEPARATOR}")
+    cleanup_outputs = lambda do
+      FileUtils.rm_f(gem_out)
+      FileUtils.rm_f(manifest_path) if manifest_owned
+    end
     tmpdir = nil
     begin
       # Fail-closed cleanup: stale outputs are removed before any
       # validation can fail so a previous PASS artifact never survives
       # a dirty tree, version/tag/commit mismatch or invalid allowlist.
-      FileUtils.rm_f(gem_out)
-      FileUtils.rm_f(manifest_path)
+      # An externally supplied manifest path is never deleted on failure.
+      cleanup_outputs.call()
       inputs = ReleaseBuild.validate_common_inputs(
         repo: repo, version: version, tag: tag, source_commit: source_commit
       )
@@ -483,8 +493,7 @@ module GemPackage
         "manifest_doc" => manifest
       }
     rescue StandardError
-      FileUtils.rm_f(gem_out)
-      FileUtils.rm_f(manifest_path)
+      cleanup_outputs.call()
       raise
     ensure
       FileUtils.rm_rf(tmpdir) if tmpdir

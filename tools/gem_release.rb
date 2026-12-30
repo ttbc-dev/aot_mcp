@@ -96,7 +96,7 @@ module GemRelease
     "ruby-mcp-#{version}.gem"
   end
 
-  def verify_install_report(path, required_version:, gem_sha256:, required_series:)
+  def verify_install_report(path, required_version:, gem_sha256:, gem_filename:, gem_bytes:, required_series:)
     doc = parse_json(path, "install report")
     fail!("install report #{path} schema #{doc['schema'].inspect} != #{GemInstallTest::SCHEMA rescue 'ruby-mcp-gem-install-report/1'}") unless doc["schema"] == "ruby-mcp-gem-install-report/1"
     fail!("install report #{path} kind #{doc['kind'].inspect} != \"verification\"") unless doc["kind"] == "verification"
@@ -107,6 +107,10 @@ module GemRelease
     fail!("install report #{path} gem identity missing") unless gem.is_a?(Hash)
     fail!("install report #{path} version #{gem['version'].inspect} != #{required_version}") unless gem["version"] == required_version
     fail!("install report #{path} gem sha256 #{gem['sha256'].inspect} != #{gem_sha256}") unless gem["sha256"] == gem_sha256
+    fail!("install report #{path} gem filename #{gem['filename'].inspect} != #{gem_filename}") unless gem["filename"] == gem_filename
+    unless gem["bytes"].is_a?(Integer) && gem["bytes"] == gem_bytes
+      fail!("install report #{path} gem bytes #{gem['bytes'].inspect} != #{gem_bytes}")
+    end
     ruby = details["ruby"]
     fail!("install report #{path} ruby block missing") unless ruby.is_a?(Hash) && ruby["version"].is_a?(String)
     ruby_version = ruby["version"]
@@ -187,7 +191,9 @@ module GemRelease
     report_entries = []
     report_paths.each do |path|
       verified = verify_install_report(
-        path, required_version: version, gem_sha256: gem_sha, required_series: required_series
+        path, required_version: version, gem_sha256: gem_sha,
+        gem_filename: expected_name, gem_bytes: info.dig("artifact", "bytes"),
+        required_series: required_series
       )
       series = verified["series"]
       if reports_by_series.key?(series)
@@ -398,7 +404,9 @@ module GemRelease
         fail!("staged install report #{entry['name']} digest/bytes mismatch")
       end
       verified = verify_install_report(
-        path, required_version: version, gem_sha256: gem["sha256"], required_series: required_series
+        path, required_version: version, gem_sha256: gem["sha256"],
+        gem_filename: expected_name, gem_bytes: gem["bytes"],
+        required_series: required_series
       )
       unless verified["ruby_version"] == entry["ruby_version"] && verified["series"] == entry["series"]
         fail!("staged install report #{entry['name']} series identity mismatch")

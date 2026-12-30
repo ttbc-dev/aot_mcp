@@ -20,11 +20,12 @@ allowlist = File.readlines(allowlist_path, chomp: true)
                   .reject { |line| line.empty? || line.start_with?("#") }
 
 FORBIDDEN_PACKAGE_PREFIXES = %w[
-  .github/ .tmp/ Gemfile build/ docs/decisions/ docs/pins/ docs/results/
-  experiments/ packaging/ probes/ test/ tools/ vendor/
+  .gem/ .github/ .git/ .tmp/ Gemfile build/ docs/decisions/ docs/pins/
+  docs/results/ experiments/ packaging/ probes/ test/ tools/ vendor/
 ].freeze
 FORBIDDEN_PACKAGE_BASENAMES = %w[
-  .env .ruby-version Gemfile Gemfile.lock ruby-mcp.gemspec
+  .env .gem .git .netrc .ruby-version Gemfile Gemfile.lock
+  ruby-mcp.gemspec
 ].freeze
 FORBIDDEN_PACKAGE_SUFFIXES = %w[.a .gem .o .pem .so .dylib .pyc .key].freeze
 
@@ -38,7 +39,9 @@ allowlist.each do |rel|
     raise "ruby-mcp.gemspec: unsafe allowlist entry #{rel.inspect}"
   end
   if FORBIDDEN_PACKAGE_PREFIXES.any? { |prefix| rel.start_with?(prefix) } ||
-     FORBIDDEN_PACKAGE_BASENAMES.include?(rel) ||
+     rel.split("/").any? do |segment|
+       FORBIDDEN_PACKAGE_BASENAMES.include?(segment) || segment.start_with?(".env.")
+     end ||
      FORBIDDEN_PACKAGE_SUFFIXES.any? { |suffix| rel.end_with?(suffix) }
     raise "ruby-mcp.gemspec: forbidden package allowlist entry #{rel.inspect}"
   end

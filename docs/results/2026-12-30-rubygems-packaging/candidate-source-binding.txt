@@ -3,7 +3,8 @@ gem: ruby-mcp-0.1.1.gem bytes=93696 sha256=fe7fd04c712cf6c895505bd15f80c75195a32
 source_tree_sha256: 6e634d05486e1f43c0a88c2934a747c375f94d29869b9778772bdd95a4bfa4ee
 allowlist_sha256: 0759e207222010a55321c6c08befe866b1b087bc930c8dc7d54a56bbc3f78d57
 allowlisted package files match manifest: PASS (32 files)
-gemspec sha256: 03232dcf64e6d59aef828b99ed48ae330077e0b9782a7a509017c45feae3fba5
+gemspec sha256: 46a1fdb1b62faaf4b744d24bfdbb4fcf9fee6d7451fe38077a78fce11704482f
 packaging/gem_files.txt sha256: 0759e207222010a55321c6c08befe866b1b087bc930c8dc7d54a56bbc3f78d57
 
-package input diff 071c6e2..working tree (allowlist files + gemspec/allowlist): (empty - PASS)
+gemspec source changed after 071c6e2 (denylist hardening; spec metadata/files unchanged)
+package input diff 071c6e2..working tree (allowlist files only): (empty - PASS)

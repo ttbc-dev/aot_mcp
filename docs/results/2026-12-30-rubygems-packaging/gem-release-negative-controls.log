@@ -9,6 +9,7 @@
   ok   stage rejects failed install/wire verification report
   ok   stage rejects install report without pinned real SDK client PASS
   ok   stage rejects install report bound to different gem digest
+  ok   stage rejects install report gem filename/bytes mismatch
   ok   publish rejects tampered staged gem before upload
   ok   publish rejects extra staged files outside the exact asset set
   ok   publish rejects tampered asset metadata even with recomputed SHA256SUMS

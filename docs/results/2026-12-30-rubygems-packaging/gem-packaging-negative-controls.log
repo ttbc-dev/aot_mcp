@@ -7,6 +7,8 @@
   ok   verify rejects gem version that differs from repository RubyMCP::VERSION
   ok   dirty checkout rejected by build and removes stale gem/manifest outputs
   ok   version/tag mismatch rejected early and removes stale gem/manifest outputs
+  ok   build rejects manifest/gem output collision and preserves unrelated manifest paths on failure
+  ok   build normalizes relative --out for manifest collision and stale cleanup
   ok   wrong expected SHA256 rejected
   ok   tampered gem digest/package rejected by verify
   ok   tampered bytes with mismatched expected digest rejected
@@ -20,6 +22,8 @@
   ok   dependency metadata mismatch rejected
   ok   unexpected file in built gem rejected
   ok   forbidden allowlist entry rejected
+  ok   credential/git metadata allowlist entries rejected
+  ok   gemspec directly rejects credential/git metadata allowlist entries
   ok   missing required package license rejected
   ok   dangling relative link in packaged doc rejected
   ok   verify with manifest/source-commit rejects dirty checkout
