@@ -324,3 +324,46 @@ series are CRuby 3.4.x / 4.0.x / 4.1.x (tested 3.4.13 / 4.0.10 / 4.1.0).
 The pinned Spinel compiler `22e95820` and its CRuby 4.0.10 build host are
 unchanged, and the published v0.1.0 tag/assets/release notes remain
 immutable. Evidence: [results/2026-12-30-ruby-41-support.md](results/2026-12-30-ruby-41-support.md).
+
+## Post-v0.1.0 roadmap (2026-12-30)
+
+The post-v0.1.0 plan is recorded in
+[post-v010-roadmap.md](post-v010-roadmap.md), supported by
+[post-v010-feature-gap-analysis.md](post-v010-feature-gap-analysis.md),
+[post-v010-spinel-feasibility.md](post-v010-spinel-feasibility.md) and
+[post-v010-architecture-impact.md](post-v010-architecture-impact.md). It
+was prepared against main `bd20a03`, MCP 2025-11-25 (target) and
+2026-07-28 (latest published stable), and ruby-sdk v1.15.0 as behavior
+reference; an isolated pinned-Spinel probe is recorded in
+[results/2026-12-30-post-v010-spinel-feasibility-probe.md](results/2026-12-30-post-v010-spinel-feasibility-probe.md).
+
+Created GitHub milestones (existing M0–M4 remain unchanged):
+
+- [v0.1.1 — Ecosystem Readiness (#6)](https://github.com/ttbc-dev/ruby-mcp/milestone/6)
+  — existing release work (#103/#104/#105/#109/#110); no new feature
+  issues created.
+- [v0.2.0 — Server Core Expansion (#7)](https://github.com/ttbc-dev/ruby-mcp/milestone/7)
+  — active feature-planning milestone with issues
+  [#111](https://github.com/ttbc-dev/ruby-mcp/issues/111),
+  [#112](https://github.com/ttbc-dev/ruby-mcp/issues/112),
+  [#113](https://github.com/ttbc-dev/ruby-mcp/issues/113),
+  [#114](https://github.com/ttbc-dev/ruby-mcp/issues/114),
+  [#115](https://github.com/ttbc-dev/ruby-mcp/issues/115),
+  [#116](https://github.com/ttbc-dev/ruby-mcp/issues/116),
+  [#117](https://github.com/ttbc-dev/ruby-mcp/issues/117),
+  [#118](https://github.com/ttbc-dev/ruby-mcp/issues/118),
+  [#119](https://github.com/ttbc-dev/ruby-mcp/issues/119),
+  [#120](https://github.com/ttbc-dev/ruby-mcp/issues/120).
+- [v0.3.0 — Server Capability Expansion (#8)](https://github.com/ttbc-dev/ruby-mcp/milestone/8)
+  — milestone-level plan only.
+- [v0.4.0 — MCP Client Foundation (#9)](https://github.com/ttbc-dev/ruby-mcp/milestone/9)
+  — milestone-level plan only.
+- [v0.5.0 — Modern Protocol 2026-07-28 (#10)](https://github.com/ttbc-dev/ruby-mcp/milestone/10)
+  — milestone-level plan only.
+- [v0.6.0 — Remote MCP (#11)](https://github.com/ttbc-dev/ruby-mcp/milestone/11)
+  — milestone-level plan only; requires an HTTP/TLS Spinel feasibility
+  gate.
+
+Milestone-level planning does not authorize implementation outside the
+created issues, and no tag, release, publication, support-matrix change
+or API freeze is implied.

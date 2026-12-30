@@ -68,7 +68,11 @@ the verification policy and D01's reclassification.
 - Initially out of scope: MCP client, HTTP/SSE transports, OAuth,
   Resources, Prompts, sampling, tasks, the modern 2026-07-28 discovery
   generation, gem publication, and Dan-specific features. Dan is a
-  prospective future consumer, not a design driver.
+  prospective future consumer, not a design driver. Post-v0.1.0
+  milestones and conditional scope expansion are tracked in
+  [post-v010-roadmap.md](post-v010-roadmap.md); a later milestone does
+  not change the current v0.1.x scope until its issues are approved and
+  implemented.
 - ruby-mcp's completion must not block Dan's development.
 
 ## Design principles
