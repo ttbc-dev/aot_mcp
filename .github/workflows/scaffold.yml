@@ -76,8 +76,11 @@ jobs:
         run: |
           version=$(sed -n 's/^[[:space:]]*VERSION = "\([^"]*\)".*/\1/p' lib/ruby_mcp/version.rb | head -1)
           test -n "$version"
+          # Non-release scaffold build: a post-release commit may still carry
+          # the same version while the release tag points at the earlier commit.
           ruby tools/gem_package.rb build --repo . --out .tmp/gem \
-            --version "$version" --tag "v$version"
+            --version "$version" --tag "v$version" \
+            --allow-existing-tag-mismatch
           ruby tools/gem_package.rb verify ".tmp/gem/ruby-mcp-${version}.gem" --repo . \
             --version "$version" --manifest ".tmp/gem/ruby-mcp-${version}.manifest.json"
       - name: Isolated gem install, wire contract, uninstall/reinstall and Bundler checks

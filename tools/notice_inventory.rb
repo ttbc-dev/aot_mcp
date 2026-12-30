@@ -156,7 +156,7 @@ EXPECTED_NOTICE_SHA256 = {
   "docs/provenance-audit.md" => "8c127bc08302554efbf541a7e5dda0556b110c4e31024930d5a4d28614f12298",
   "docs/embedded-component-inventory.md" => "6d02387bbd3424b0fd23f32e2f64d0d64dc6abe1aaea5bb08de2dcf3b411c18a",
   "docs/decisions/0007-project-license-and-redistribution.md" => "8fe7ae3f62fe966190fbcdff3d9b0e93e1a5c597f603d2cf630f8a350d90a206",
-  "docs/m4-release-contract.md" => "b905030385a5593ba85168c157931ef66e3935614518d8c80f0f5bfe7668e21c",
+  "docs/m4-release-contract.md" => "224be6dde9f11fd744759f7c8287f25ce18fb3a2448542d8da601a71c28b636f",
   "docs/roadmap.md" => "557953496c469879063463e00bff2d1cab769ff247c4a6b366d61b83a033f4fb",
   "README.txt" => "51383cd47b6fd6dca9037120cedc96d030309869433b4f6eb6b58eaef464abff"
 }.freeze

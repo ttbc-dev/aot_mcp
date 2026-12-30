@@ -252,6 +252,33 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
          collision_rejected && unrelated_preserved,
          "collision=#{collision_rejected} unrelated=#{unrelated_preserved}")
 
+  post_tag_dir = clone_dir(repo, File.join(tmp, "post-tag-repo"))
+  File.write(File.join(post_tag_dir, "post-tag-note.txt"), "post-release commit\n")
+  post_git = lambda do |*args|
+    Open3.capture3("git", "-C", post_tag_dir, "-c", "user.email=t@example.com",
+                   "-c", "user.name=t", "-c", "commit.gpgsign=false", *args)
+  end
+  post_commit_ok = post_git.call("add", "-A")[2].success? &&
+                   post_git.call("commit", "-q", "-m", "post release commit")[2].success?
+  post_commit = post_commit_ok ? post_git.call("rev-parse", "HEAD")[0].strip : ""
+  _o, post_err, post_st = run_tool(
+    "build", "--repo", post_tag_dir, "--out", File.join(tmp, "post-tag-out-default"),
+    "--version", fx[:version], "--tag", "v#{fx[:version]}", "--source-commit", post_commit
+  )
+  post_out_dir = File.join(tmp, "post-tag-out-allowed")
+  _o, post_allow_err, post_allow_st = run_tool(
+    "build", "--repo", post_tag_dir, "--out", post_out_dir,
+    "--version", fx[:version], "--tag", "v#{fx[:version]}", "--source-commit", post_commit,
+    "--allow-existing-tag-mismatch"
+  )
+  post_manifest = File.join(post_out_dir, "ruby-mcp-#{fx[:version]}.manifest.json")
+  post_doc = File.file?(post_manifest) ? JSON.parse(File.read(post_manifest)) : {}
+  report("post-release same-version build default rejects tag mismatch and explicit non-release option builds HEAD",
+         post_commit_ok &&
+         !post_st.success? && post_err.include?("existing tag v#{fx[:version]} points to") &&
+         post_allow_st.success? && post_doc.dig("source", "git_commit") == post_commit,
+         "default=#{post_err.lines.first&.strip} allowed=#{post_allow_err.lines.first&.strip}")
+
   rel_root = File.join(tmp, "relative-out-root")
   rel_out_parent = File.join(tmp, "rel-parent")
   FileUtils.mkdir_p(File.join(tmp, "rel-work"))

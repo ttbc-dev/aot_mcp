@@ -24,9 +24,12 @@ GEM_OUT ?= build/gems
 GEM_FILE := $(GEM_OUT)/ruby-mcp-$(RUBY_MCP_VERSION).gem
 GEM_MANIFEST := $(GEM_OUT)/ruby-mcp-$(RUBY_MCP_VERSION).manifest.json
 
+# Local/non-release builds may run on post-tag commits that still carry the
+# same version; the release staging/publish gate still requires the exact tag.
 gem:
 	$(RUBY) tools/gem_package.rb build --repo . --out "$(GEM_OUT)" \
-		--version "$(RUBY_MCP_VERSION)" --tag "v$(RUBY_MCP_VERSION)"
+		--version "$(RUBY_MCP_VERSION)" --tag "v$(RUBY_MCP_VERSION)" \
+		--allow-existing-tag-mismatch
 
 gem-verify: gem
 	$(RUBY) tools/gem_package.rb verify "$(GEM_FILE)" --repo . \

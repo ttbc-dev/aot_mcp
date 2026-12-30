@@ -9,7 +9,8 @@
 # package file set before any artifact is accepted.
 #
 #   ruby tools/gem_package.rb build --repo DIR --out DIR \
-#     --version V --tag vV --source-commit SHA [--manifest PATH]
+#     --version V --tag vV --source-commit SHA [--manifest PATH] \
+#     [--allow-existing-tag-mismatch]
 #   ruby tools/gem_package.rb verify GEM --repo DIR --version V \
 #     [--source-commit SHA] [--manifest PATH] [--sha256 HEX] [--out PATH]
 #
@@ -475,7 +476,7 @@ module GemPackage
     manifest
   end
 
-  def build(repo:, out_dir:, version:, tag:, source_commit:, manifest_path: nil)
+  def build(repo:, out_dir:, version:, tag:, source_commit:, manifest_path: nil, ignore_existing_tag: false)
     repo = File.expand_path(repo)
     out_dir = File.expand_path(out_dir)
     filename = expected_filename(version)
@@ -496,7 +497,8 @@ module GemPackage
       # An externally supplied manifest path is never deleted on failure.
       cleanup_outputs.call()
       inputs = ReleaseBuild.validate_common_inputs(
-        repo: repo, version: version, tag: tag, source_commit: source_commit
+        repo: repo, version: version, tag: tag, source_commit: source_commit,
+        ignore_existing_tag: ignore_existing_tag
       )
       fail!("gem version #{version.inspect} != RubyMCP::VERSION #{read_version(repo).inspect}") unless version == read_version(repo)
       read_allowlist(repo)
@@ -546,7 +548,10 @@ module GemPackage
     i = 0
     while i < argv.length
       arg = argv[i]
-      if value_flags.key?(arg)
+      if arg == "--allow-existing-tag-mismatch"
+        opts[:allow_existing_tag_mismatch] = true
+        i += 1
+      elsif value_flags.key?(arg)
         value = argv[i + 1]
         raise ArgumentError, "#{arg} requires a value" if value.nil? || value.empty? || value.start_with?("--")
         opts[value_flags[arg]] = value
@@ -575,7 +580,8 @@ module GemPackage
       end
       out_dir = opts[:out] || File.join(repo, "build", "gems")
       result = build(repo: repo, out_dir: out_dir, version: version, tag: tag,
-                     source_commit: source_commit, manifest_path: opts[:manifest])
+                     source_commit: source_commit, manifest_path: opts[:manifest],
+                     ignore_existing_tag: opts[:allow_existing_tag_mismatch] == true)
       info = result["info"]
       puts "gem-package: PASS (built #{result['gem']}; version=#{info.dig('artifact', 'version')} " \
            "sha256=#{info.dig('artifact', 'sha256')} bytes=#{info.dig('artifact', 'bytes')} " \

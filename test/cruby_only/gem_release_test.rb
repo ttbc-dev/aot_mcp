@@ -258,7 +258,11 @@ Dir.mktmpdir("gem-release-test") do |tmp|
     bad_series = bad_version.split(".")[0, 2].join(".")
     bad = install_report(File.join(tmp, "unpinned-#{idx}.json"), gem: gem_identity,
                          series: bad_series, ruby_version: bad_version)
-    reports = [r34, r40, r41].reject { |p| JSON.parse(File.read(p)).dig("details", "ruby", "series") == bad_series }
+    reports = [r34, r40, r41].reject do |p|
+      version = JSON.parse(File.read(p)).dig("details", "ruby", "version").to_s
+      version.start_with?("#{bad_series}.")
+    end
+    raise "unpinned fixture must replace one pinned report" unless reports.size == 2
     unpinned_out = File.join(tmp, "unpinned-staging-#{idx}")
     _o, uerr, ust = run_tool(
       "stage", "--repo", repo, "--gem", gem_path, "--manifest", manifest_path,
