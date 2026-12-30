@@ -1620,6 +1620,17 @@ report("probe decides exact-tuple skip/verify and gates verification on skip/for
        end,
        "missing=#{verify_ids.reject { |id| find_step.call(id) && find_step.call(id)['if'] == "success() && steps.decide.outputs.skip != 'true'" }.inspect}")
 
+build_host_steps = %w[build_deps build_compile build_install].map { |id| find_step.call(id) }
+report("workflow Spinel build steps isolate and fail closed on the CRuby 4.0.10 build host",
+       build_host_steps.size == 3 && build_host_steps.all? do |step|
+         step.is_a?(Hash) &&
+           step["run"].to_s.include?('[ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }') &&
+           step["run"].to_s.include?('env -u GEM_HOME -u GEM_PATH "PATH=$(dirname "$RUBY_40"):$PATH"') &&
+           step["run"].to_s.include?(%q{ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"'}) &&
+           step["run"].to_s.match?(/env -u GEM_HOME -u GEM_PATH "PATH=\$\(dirname "\$RUBY_40"\):\$PATH" make/)
+       end,
+       "steps=#{build_host_steps.compact.map { |s| s['id'] }.inspect}")
+
 record_step = find_step.call("record") || {}
 record_env = record_step["env"].is_a?(Hash) ? record_step["env"] : {}
 report("probe records classified sanitized evidence even on failure",
@@ -1704,12 +1715,34 @@ doc_markers = [
   "runner_network_capacity_timeout",
   "infrastructure_setup",
   "is never presented as a new",
-  "docs/pins/toolchain.json"
+  "docs/pins/toolchain.json",
+  'prepends `dirname "$RUBY_40"` to PATH',
+  'asserts `RUBY_VERSION == "4.0.10"` before',
+  "The build host must also provide a C compiler"
 ]
 missing_markers = doc_markers.reject { |m| doc.include?(m) }
 report("developer docs cover policy, tracks, triage, promotion, security and evidence",
        missing_markers.empty?,
        "missing=#{missing_markers.inspect}")
+local_repro = doc[/Local reproduction of the full probe.*?^```sh\n(.*?)^```/m, 1].to_s
+repro_lines = local_repro.lines
+assert_line = repro_lines.index do |line|
+  line.include?(%q{ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"'})
+end
+make_line = repro_lines.index { |line| line.strip == "make deps" }
+report("documented local full-probe reproduction isolates the CRuby 4.0.10 build host",
+       !local_repro.empty? &&
+       local_repro.lines.first.to_s.strip == "set -eu" &&
+       local_repro.include?('RUBY_40=${RUBY_40-$HOME/.local/share/mise/installs/ruby/4.0.10/bin/ruby}') &&
+       local_repro.include?('[ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }') &&
+       local_repro.include?("unset GEM_HOME GEM_PATH") &&
+       local_repro.include?('export PATH="$(dirname "$RUBY_40"):$PATH"') &&
+       !assert_line.nil? && !make_line.nil? && assert_line < make_line &&
+       local_repro.scan("set -eu").size >= 2 &&
+       local_repro.include?(") || exit 1") &&
+       !local_repro.match?(/\(cd "\$SRC" && make deps/),
+       "assert_line=#{assert_line.inspect} make_line=#{make_line.inspect} repro_lines=#{repro_lines.size}")
+
 report("compatibility docs and workflow are tracked files with resolving local links",
        File.file?(DOC) && File.file?(WORKFLOW) &&
        File.file?(File.join(ROOT, "docs/compatibility/last-known-verified.json")) &&

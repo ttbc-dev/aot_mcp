@@ -105,24 +105,24 @@ The supported product CRuby matrix is read from
 the development pin; currently 3.4.13, 4.0.10 and 4.1.0). The workflow
 provisions the exact pinned patches and fails closed if the pinned matrix
 and probed patch paths do not match. The separate frozen-string-literal
-oracle is `4.1.0 --enable-frozen-string-literal` (issue #103 migrated the
-product development runtime and oracle to 4.1.0; the earlier 4.0.10
-oracle comparison remains recorded separately).
+oracle is `4.1.0 --enable-frozen-string-literal`.
 
 Building upstream Spinel has a distinct host requirement: the Spinel
 `Makefile` performs Ruby shell-outs, so the build host must provide the
-pinned CRuby compiler build host (currently 4.0.10; recorded separately
-as `cruby.build_host_version` and retained independently of the product
-development pin) together with a C compiler, `make`, `curl` and `tar`.
-That build-host requirement is not the product support matrix and is
-recorded separately in every observation.
+recorded CRuby build host (currently 4.0.10; separate from the 4.1.0
+product development pin and recorded as `cruby.build_host_version`).
+Each Spinel build step prepends `dirname "$RUBY_40"` to PATH, clears
+`GEM_HOME`/`GEM_PATH`, and asserts `RUBY_VERSION == "4.0.10"` before
+running `make`. The build host must also provide a C compiler, `make`,
+`curl` and `tar`. That build-host requirement is not the product support matrix
+and is recorded separately in every observation.
 
-**Coordination note (#103/#105):** #103 migrated the supported matrix to
-`3.4.13`/`4.0.10`/`4.1.0`, development pin 4.1.0 and oracle 4.1.0; this
-lane's workflow provisioning, `decide` `--cruby-supported` value and probe
-fixtures are kept aligned with that pinned matrix. The record step fails
-closed with `cruby_matrix` failure rather than claiming a PASS for a
-missing series.
+**Coordination note (#103, landed):** Ruby 4.1 support is recorded in
+the pins matrix; this lane provisions the current pinned
+`3.4.13`/`4.0.10`/`4.1.0` matrix, uses the 4.1.0 frozen-string-literal
+oracle, and retains the recorded 4.0.10 Spinel build host. The record
+step fails closed with `cruby_matrix` failure rather than claiming a
+PASS for a missing series.
 
 Full packaging, distribution and release validation remains required for
 pin promotion and any publication; this lane is lighter than `make dist` /
@@ -316,13 +316,27 @@ Local reproduction of the full probe follows the same build/tool commands
 used by the workflow:
 
 ```sh
+set -eu
 SRC=$HOME/.local/src/spinel-upstream
 PREFIX=$HOME/.local/spinel-upstream
+RUBY_40=${RUBY_40-$HOME/.local/share/mise/installs/ruby/4.0.10/bin/ruby}
 git init "$SRC"
 git -C "$SRC" remote add origin https://github.com/matz/spinel.git
 git -C "$SRC" fetch --depth 1 origin <resolved-40hex-sha>
 git -C "$SRC" checkout FETCH_HEAD
-(cd "$SRC" && make deps && make -j1 && make install PREFIX="$PREFIX")
+# Mirror the workflow build steps: isolate the recorded CRuby 4.0.10
+# build host (unset GEM env, prepend its bin to PATH, fail closed).
+[ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }
+(
+  set -eu
+  unset GEM_HOME GEM_PATH
+  export PATH="$(dirname "$RUBY_40"):$PATH"
+  ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"'
+  cd "$SRC"
+  make deps
+  make -j1
+  make install PREFIX="$PREFIX"
+) || exit 1
 SPINEL="$PREFIX/bin/spinel"
 ruby tools/product_test.rb
 RUBYOPT=--enable-frozen-string-literal ruby tools/product_test.rb
