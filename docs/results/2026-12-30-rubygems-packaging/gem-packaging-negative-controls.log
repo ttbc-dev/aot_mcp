@@ -8,6 +8,7 @@
   ok   dirty checkout rejected by build and removes stale gem/manifest outputs
   ok   version/tag mismatch rejected early and removes stale gem/manifest outputs
   ok   build rejects manifest/gem output collision and preserves unrelated manifest paths on failure
+  ok   post-release same-version build default rejects tag mismatch and explicit non-release option builds HEAD
   ok   build normalizes relative --out for manifest collision and stale cleanup
   ok   wrong expected SHA256 rejected
   ok   tampered gem digest/package rejected by verify
