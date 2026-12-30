@@ -448,10 +448,14 @@ dist-measure: dist
 # per-target evidence aggregates and native product-test reports for the
 # required CI candidates (macOS 15 arm64 + Linux x86-64), with all
 # required checks bound to one candidate per target and the same source
-# tree/commit/pins. M3_READINESS_DIR overrides the evidence directory.
-M3_READINESS_DIR ?= docs/results/2026-12-23-m3-readiness
-M3_INVENTORY ?= docs/results/2026-12-30-aot-mcp-rename/evidence-inventory.json
+# tree/commit/pins. The recorded 2026-12-23 M3 evidence is immutable and
+# predates the aot_mcp schema/version rename, so the current-schema gate
+# requires an explicit current-schema candidate directory/inventory
+# (M3_READINESS_DIR, optionally M3_INVENTORY) rather than mixing eras.
+M3_READINESS_DIR ?=
+M3_INVENTORY ?= $(if $(M3_READINESS_DIR),$(M3_READINESS_DIR)/evidence-inventory.json,docs/results/2026-12-30-aot-mcp-rename/evidence-inventory.json)
 m3-readiness:
+	@test -n "$(M3_READINESS_DIR)" || { echo "m3-readiness: FAIL - set M3_READINESS_DIR to a current-schema candidate evidence directory (historical 2026-12-23 evidence uses pre-rename schemas and is not mixed with the current inventory)" >&2; exit 2; }
 	ruby tools/m3_readiness_gate.rb \
 		--inventory "$(M3_INVENTORY)" \
 		--target "darwin-arm64=$(M3_READINESS_DIR)/macos15/evidence-aggregate.json,$(M3_READINESS_DIR)/macos15/native-test-report.json" \

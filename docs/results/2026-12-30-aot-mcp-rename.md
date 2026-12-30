@@ -181,14 +181,19 @@ inventory (2026-12-30; no internal endpoint or credential reproduced):
 
 - **`ttbc-dev/dan`**: audited read-only (references in optional MCP
   adapter/tests, `docs/pins/ruby-mcp.json`, `docs/pins/ruby-4.1-verification.json`,
-  upstream-compat lane, THIRD_PARTY/NOTICE/docs and fixtures). Created
-  migration issue [ttbc-dev/dan#98](https://github.com/ttbc-dev/dan/issues/98)
-  after checking existing issues (only closed #22 overlapped) covering
-  require/namespace, pinned source dependency (`RUBY_MCP_LIB`/pin file),
-  canonical URL, optional MCP stdio re-verification on supported CRuby
-  series, clean missing-optional-dependency behavior and no implicit
-  unrelated `ruby_mcp` import. Previously released Dan assets are not
-  changed; Dan native MCP support is not claimed.
+  upstream-compat lane, THIRD_PARTY/NOTICE/docs and fixtures). Under the
+  issue #124 downstream-consumer coordination instruction (which
+  explicitly permits creating/linking a Dan migration issue), a migration
+  issue [ttbc-dev/dan#98](https://github.com/ttbc-dev/dan/issues/98) was
+  created after checking existing issues (only closed #22 overlapped)
+  covering require/namespace, pinned source dependency
+  (`RUBY_MCP_LIB`/pin file), canonical URL, optional MCP stdio
+  re-verification on supported CRuby series, clean
+  missing-optional-dependency behavior and no implicit unrelated
+  `ruby_mcp` import. This is an issue-only coordination exception; Dan
+  source, pins, branches, releases and previously released assets were
+  not modified, and Dan native MCP support is not claimed. All other
+  reference repositories remain read-only under `AGENTS.md`.
 - **`ttbc-dev/.github`**: profile README references `ruby-mcp` (3 lines
   around the project entry); owner-approved link/text update recorded
   above.
@@ -196,7 +201,8 @@ inventory (2026-12-30; no internal endpoint or credential reproduced):
   consumers, caches/artifacts and automation configs are not all
   exhaustively controllable from this checkout; unresolved external
   references remain operator/downstream-owned and must be audited before
-  rename/publication. No other TTBC repository was modified.
+  rename/publication. No other TTBC repository content was modified (only
+  the explicitly requested downstream Dan migration issue was created).
 
 ## Bounded conclusion and residual limitations
 
@@ -260,6 +266,18 @@ Remaining limitations/blockers (not claimed PASS):
   replacing the recorded snapshot artifact; the final v0.1.1 candidate is
   rebuilt/re-frozen under #104.
 
+- Later PR review fixes: active user-facing doc links use the currently
+  live repository URL while canonical post-rename destinations remain
+  `aot_mcp`; rename evidence check logs are pinned by SHA256 plus exact
+  CRuby version/self-test/doc/green markers (immutable committed snapshot
+  bytes, not cross-platform byte reproducibility); Bundler
+  source-checkout guard rejects repo root/lib (including symlink
+  realpath) while allowing vendored/temp paths; historical #104
+  packaging evidence pins every file in its directory; `make
+  m3-readiness` requires an explicit current-schema `M3_READINESS_DIR`
+  instead of mixing historical pre-rename evidence with the new
+  inventory; the Dan migration issue is documented as the explicit
+  issue-only coordination exception under #124.
 - External manifest cross-check review (pi packet-only reviewer, 2026-12-30):
   no findings.
 - PR shadow review findings on `7f59ff9` (4 open) were addressed in

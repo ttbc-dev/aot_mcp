@@ -1001,15 +1001,35 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
   # Pin exact SHA256 digests so the historical record cannot drift silently.
   historical_root = File.join(TEST_ROOT, "docs/results/2026-12-30-rubygems-packaging")
   historical_expected = {
-    "gem-manifest.json" => "66ac5d6ebaa3c18c73f5dd8ed19e4dc0275b9f27c01c1154c25f7c0a81892cd0",
-    "gem-release-manifest.json" => "298780a3d1aad9c8c91666b412d3fde3df5e1531d9bcb26aa06b2e09f86fc6ca",
     "candidate-source-binding.txt" => "5fabe7f6c767c498700895b81b990639d545ad9ccd25087c457109d0d780a336",
-    "gem-staging-SHA256SUMS.txt" => "b088d2cd057516a0a9028a1842f9edf83a7f039d9b3518275c6e41fd1b943b68"
+    "check-cruby-3.4.13.txt" => "3dc2a8b6cf7afdcb7d0eb553cf3c78fc02cd0e2a32263aa27ca80c1061f6e85a",
+    "check-cruby-4.0.10.txt" => "87b2361da81aa694e5d3e2bbd9457956e8797c9dd9c469ba8906386035908b18",
+    "check-cruby-4.1.0.txt" => "ce875f83327128cce62e068b5f37fb2370665708f5ce04428922f83ea432fa49",
+    "frozen-oracle-4.1.0.log" => "9fa423b70cac19c7b211946baf7ec14e4efe91df93e1f45018d00ed9fbf5055e",
+    "gem-build.log" => "a89799b08004cc8ae118cb85081900cf195d1db08a35b5a5390fe0352bff5dfb",
+    "gem-manifest.json" => "66ac5d6ebaa3c18c73f5dd8ed19e4dc0275b9f27c01c1154c25f7c0a81892cd0",
+    "gem-packaging-negative-controls.log" => "0e83ebf59ea39f3b3cbbe04625c75679dcec5db179e76485288ba893b639005e",
+    "gem-release-manifest.json" => "298780a3d1aad9c8c91666b412d3fde3df5e1531d9bcb26aa06b2e09f86fc6ca",
+    "gem-release-negative-controls.log" => "6fcbf9e2d20dfec0564874c5805e19ee89c4242a46d6fd094c0c7d45e05aa026",
+    "gem-staging-SHA256SUMS.txt" => "b088d2cd057516a0a9028a1842f9edf83a7f039d9b3518275c6e41fd1b943b68",
+    "gem-verify.log" => "bbe651967502ecacb956fd6989cd61aa959c2f91b376e63426406eb82a656ec6",
+    "install-cruby-3.4.13.log" => "55a8d833431df11d2eba0c4d943a4a9426f39f70f4d1801ab9630022e632e3d6",
+    "install-cruby-4.0.10.log" => "fca74c2d4d8d49736dc7da9e0e0a9c8b13bddf51a7d42addee02870cd710750e",
+    "install-cruby-4.1.0.log" => "d639b2e080672d9c6d1ec32108e21ad4faaf632c4c6250f0d887e40db0c70aa3",
+    "install-report-cruby-3.4.13.json" => "c85867bc9e7e4e5731d55ab7462c9f8dbecfae28e403ba815786b8d08ee6df68",
+    "install-report-cruby-4.0.10.json" => "18afc2b8bf96cd798c074414006d37bdf633088bf6c8d2307b3f3b04d436fc1d",
+    "install-report-cruby-4.1.0.json" => "e5b07326f3fe29f7deb1510b661c5fa9f63f8ddb1b842c8ef9e142b3d11cebd6",
+    "publish-dry-run-no-tag.log" => "0989451ed24f9682acf7a324a345c89506a0ee3156243e9b384cf3bc23b9fd1f",
+    "rubygems-identity.txt" => "31866c9f61bbf6ec8431a6992ac622ca4f806b4160fd776e43404d425279acdd",
+    "stage.log" => "42f79320660f9ab8251eac1320386ab685e1f1f13e6a308512f60de5c8715320",
   }
-  historical_sha_ok = historical_expected.all? do |name, sha|
-    path = File.join(historical_root, name)
-    File.file?(path) && Digest::SHA256.file(path).hexdigest == sha
-  end
+  historical_dir_entries = Dir.children(historical_root).sort
+  historical_sha_ok = historical_dir_entries == historical_expected.keys.sort &&
+                      historical_expected.all? do |name, sha|
+                        path = File.join(historical_root, name)
+                        File.file?(path) && !File.symlink?(path) &&
+                          Digest::SHA256.file(path).hexdigest == sha
+                      end
   historical_doc = File.read(File.join(TEST_ROOT, "docs/results/2026-12-30-rubygems-packaging.md"))
   historical_ok = historical_sha_ok &&
                   historical_doc.include?("gem-manifest.json") &&
