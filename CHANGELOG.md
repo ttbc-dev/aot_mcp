@@ -16,7 +16,7 @@ the RubyGem `aot_mcp` is not available on RubyGems.org, and no GitHub
 release has been created.** Publication requires the explicit v0.1.1
 approval package and a final common-candidate rebuild/re-verification.
 The frozen `v0.1.0` release is unchanged. Draft notes:
-[docs/release-notes/v0.1.1.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.1.1.md).
+[docs/release-notes/v0.1.1.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/release-notes/v0.1.1.md).
 
 ### Added
 
@@ -39,7 +39,7 @@ The frozen `v0.1.0` release is unchanged. Draft notes:
 - CRuby **4.1.x** support (tested patch 4.1.0), verified by the complete
   CRuby check suite, native product tests and wire parity against the
   unchanged pinned Spinel compiler on macOS arm64 and Linux x86-64
-  ([docs/results/2026-12-30-ruby-41-support.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2026-12-30-ruby-41-support.md)).
+  ([docs/results/2026-12-30-ruby-41-support.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/results/2026-12-30-ruby-41-support.md)).
 - Pure-Ruby RubyGem `aot_mcp` (`require "aot_mcp"`) with an explicit,
   deterministic allowlist (`packaging/gem_files.txt`), single-source
   version derivation from `AotMCP::VERSION`, `required_ruby_version >=
@@ -116,8 +116,8 @@ The frozen `v0.1.0` release is unchanged. Draft notes:
   dispatch behavior are unchanged. The historical v0.1.0 release notes
   and publication evidence keep their original identifiers and remain
   byte-identical.
-- See [docs/release-notes/v0.1.1.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.1.1.md#breaking-changes-and-migration)
-  and [docs/decisions/0008-rename-to-aot-mcp.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0008-rename-to-aot-mcp.md).
+- See [docs/release-notes/v0.1.1.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/release-notes/v0.1.1.md#breaking-changes-and-migration)
+  and [docs/decisions/0008-rename-to-aot-mcp.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/decisions/0008-rename-to-aot-mcp.md).
 
 ### Known limitations
 

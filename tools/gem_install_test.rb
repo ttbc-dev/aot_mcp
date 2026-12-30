@@ -37,6 +37,17 @@ module GemInstallTest
     raise Error, reason
   end
 
+  # Guard used by the installed-gem Bundler check: a gem resolved directly
+  # from this checkout or its lib/ tree (not a temporary/vendored install
+  # directory that happens to live under the repository) is a source leak.
+  def source_checkout_path?(loaded_path, repo)
+    canonical = ->(path) { File.exist?(path) ? File.realpath(path) : File.expand_path(path) }
+    root = canonical.call(repo)
+    loaded = canonical.call(loaded_path)
+    lib = File.join(root, "lib")
+    loaded == root || loaded == lib || loaded.start_with?(lib + File::SEPARATOR)
+  end
+
   def make_env(ruby_bin, gem_home, home, extra = {})
     ruby_dir = File.dirname(ruby_bin)
     {
@@ -492,17 +503,20 @@ module GemInstallTest
                     "exit=#{st.exitstatus.inspect} timeout=#{to} #{err.lines.first&.strip}")
         if st.success? && !to
           bundle_run_code = <<~'RUBY'
+            require ENV.fetch("GEM_INSTALL_TEST_TOOL")
             require "aot_mcp"
             raise "version" unless AotMCP::VERSION == ENV.fetch("EXPECTED_VERSION")
             path = Gem.loaded_specs["aot_mcp"].full_gem_path
-            forbidden_lib = File.join(File.expand_path(ENV.fetch("FORBIDDEN_REPO")), "lib")
-            raise "bundler used source checkout" if File.expand_path(path).start_with?(forbidden_lib + File::SEPARATOR)
+            if GemInstallTest.source_checkout_path?(path, ENV.fetch("FORBIDDEN_REPO"))
+              raise "bundler used source checkout"
+            end
             raise "bundler path not vendored" unless path.start_with?(ENV.fetch("EXPECTED_BUNDLE_PATH"))
             puts "BUNDLER_REQUIRE_OK #{AotMCP::VERSION}"
           RUBY
           bundle_run_env = bundle_env.merge(
             "EXPECTED_VERSION" => version,
             "FORBIDDEN_REPO" => repo,
+            "GEM_INSTALL_TEST_TOOL" => File.expand_path(__FILE__),
             "EXPECTED_BUNDLE_PATH" => File.realpath(File.join(bundle_proj, "vendor", "bundle"))
           )
           out, err, st, to = run_bounded(

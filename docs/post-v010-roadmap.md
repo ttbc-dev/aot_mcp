@@ -28,12 +28,12 @@ existing milestone history is in [roadmap.md](roadmap.md).
 
 | Milestone | Focus | GitHub milestone | Issue state |
 | --- | --- | --- | --- |
-| v0.1.1 — Ecosystem Readiness | Finish existing release/channel readiness work; no new feature surface | [#6](https://github.com/ttbc-dev/aot_mcp/milestone/6) | Existing issues #104/#109 plus #124 comprehensive `aot_mcp` rename (#103/#105 completed, PR #110 merged); no new feature issues created here |
-| v0.2.0 — Server Core Expansion | Complete 2025-11-25 tools-server core and settle execution/transport/client boundaries | [#7](https://github.com/ttbc-dev/aot_mcp/milestone/7) | Issues #111–#120 created |
-| v0.3.0 — Server Capability Expansion | Resources, Prompts, subscriptions/list changes, completion, capability advertisement | [#8](https://github.com/ttbc-dev/aot_mcp/milestone/8) | Milestone-level plan only |
-| v0.4.0 — MCP Client Foundation | Shared protocol core + independent stdio MCP Client | [#9](https://github.com/ttbc-dev/aot_mcp/milestone/9) | Milestone-level plan only |
-| v0.5.0 — Modern Protocol 2026-07-28 | Dual-era/latest stable revision: per-request metadata, discover, resultType, MRTR, caching, subscriptions/listen | [#10](https://github.com/ttbc-dev/aot_mcp/milestone/10) | Milestone-level plan only |
-| v0.6.0 — Remote MCP | Streamable HTTP transport, sessions/stateless behavior, OAuth 2.1, remote security | [#11](https://github.com/ttbc-dev/aot_mcp/milestone/11) | Milestone-level plan only; starts with a feasibility investigation |
+| v0.1.1 — Ecosystem Readiness | Finish existing release/channel readiness work; no new feature surface | [#6](https://github.com/ttbc-dev/ruby-mcp/milestone/6) | Existing issues #104/#109 plus #124 comprehensive `aot_mcp` rename (#103/#105 completed, PR #110 merged); no new feature issues created here |
+| v0.2.0 — Server Core Expansion | Complete 2025-11-25 tools-server core and settle execution/transport/client boundaries | [#7](https://github.com/ttbc-dev/ruby-mcp/milestone/7) | Issues #111–#120 created |
+| v0.3.0 — Server Capability Expansion | Resources, Prompts, subscriptions/list changes, completion, capability advertisement | [#8](https://github.com/ttbc-dev/ruby-mcp/milestone/8) | Milestone-level plan only |
+| v0.4.0 — MCP Client Foundation | Shared protocol core + independent stdio MCP Client | [#9](https://github.com/ttbc-dev/ruby-mcp/milestone/9) | Milestone-level plan only |
+| v0.5.0 — Modern Protocol 2026-07-28 | Dual-era/latest stable revision: per-request metadata, discover, resultType, MRTR, caching, subscriptions/listen | [#10](https://github.com/ttbc-dev/ruby-mcp/milestone/10) | Milestone-level plan only |
+| v0.6.0 — Remote MCP | Streamable HTTP transport, sessions/stateless behavior, OAuth 2.1, remote security | [#11](https://github.com/ttbc-dev/ruby-mcp/milestone/11) | Milestone-level plan only; starts with a feasibility investigation |
 
 Existing M0–M4 milestones (#1–#5) remain open and unchanged. The new
 v0.1.1 milestone description lists the existing release issues without
@@ -354,25 +354,25 @@ v0.2.0+ implementation or release beyond the created v0.2.0 issues.
 
 ## Links to created milestones and issues
 
-- Milestones: [v0.1.1 #6](https://github.com/ttbc-dev/aot_mcp/milestone/6),
-  [v0.2.0 #7](https://github.com/ttbc-dev/aot_mcp/milestone/7),
-  [v0.3.0 #8](https://github.com/ttbc-dev/aot_mcp/milestone/8),
-  [v0.4.0 #9](https://github.com/ttbc-dev/aot_mcp/milestone/9),
-  [v0.5.0 #10](https://github.com/ttbc-dev/aot_mcp/milestone/10),
-  [v0.6.0 #11](https://github.com/ttbc-dev/aot_mcp/milestone/11).
-- v0.2.0 issues: [#111 A](https://github.com/ttbc-dev/aot_mcp/issues/111),
-  [#112 B](https://github.com/ttbc-dev/aot_mcp/issues/112),
-  [#113 I](https://github.com/ttbc-dev/aot_mcp/issues/113),
-  [#114 C](https://github.com/ttbc-dev/aot_mcp/issues/114),
-  [#115 D](https://github.com/ttbc-dev/aot_mcp/issues/115),
-  [#116 E](https://github.com/ttbc-dev/aot_mcp/issues/116),
-  [#117 F](https://github.com/ttbc-dev/aot_mcp/issues/117),
-  [#118 G](https://github.com/ttbc-dev/aot_mcp/issues/118),
-  [#119 H](https://github.com/ttbc-dev/aot_mcp/issues/119),
-  [#120 J](https://github.com/ttbc-dev/aot_mcp/issues/120).
-- Existing release-readiness issues: [#104](https://github.com/ttbc-dev/aot_mcp/issues/104)
-  (RubyGems/v0.1.1, PR #107), [#109](https://github.com/ttbc-dev/aot_mcp/issues/109)
-  (macOS CI consolidation), [#110](https://github.com/ttbc-dev/aot_mcp/pull/110)
+- Milestones: [v0.1.1 #6](https://github.com/ttbc-dev/ruby-mcp/milestone/6),
+  [v0.2.0 #7](https://github.com/ttbc-dev/ruby-mcp/milestone/7),
+  [v0.3.0 #8](https://github.com/ttbc-dev/ruby-mcp/milestone/8),
+  [v0.4.0 #9](https://github.com/ttbc-dev/ruby-mcp/milestone/9),
+  [v0.5.0 #10](https://github.com/ttbc-dev/ruby-mcp/milestone/10),
+  [v0.6.0 #11](https://github.com/ttbc-dev/ruby-mcp/milestone/11).
+- v0.2.0 issues: [#111 A](https://github.com/ttbc-dev/ruby-mcp/issues/111),
+  [#112 B](https://github.com/ttbc-dev/ruby-mcp/issues/112),
+  [#113 I](https://github.com/ttbc-dev/ruby-mcp/issues/113),
+  [#114 C](https://github.com/ttbc-dev/ruby-mcp/issues/114),
+  [#115 D](https://github.com/ttbc-dev/ruby-mcp/issues/115),
+  [#116 E](https://github.com/ttbc-dev/ruby-mcp/issues/116),
+  [#117 F](https://github.com/ttbc-dev/ruby-mcp/issues/117),
+  [#118 G](https://github.com/ttbc-dev/ruby-mcp/issues/118),
+  [#119 H](https://github.com/ttbc-dev/ruby-mcp/issues/119),
+  [#120 J](https://github.com/ttbc-dev/ruby-mcp/issues/120).
+- Existing release-readiness issues: [#104](https://github.com/ttbc-dev/ruby-mcp/issues/104)
+  (RubyGems/v0.1.1, PR #107), [#109](https://github.com/ttbc-dev/ruby-mcp/issues/109)
+  (macOS CI consolidation), [#110](https://github.com/ttbc-dev/ruby-mcp/pull/110)
   (#103 post-merge docs PR), plus merged #103 and #105.
 - Supporting records: [post-v010-feature-gap-analysis.md](post-v010-feature-gap-analysis.md),
   [post-v010-spinel-feasibility.md](post-v010-spinel-feasibility.md),

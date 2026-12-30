@@ -148,16 +148,16 @@ THIRD_PARTY_MARKERS = [
 EXPECTED_NOTICE_SHA256 = {
   "NOTICE" => "023de0665e4f4753ca4d2c9f7ffc44e1f559d6ffd0bcc01356aac446c8d947dd",
   "THIRD_PARTY.md" => "951905df5508d99707fbbf05fc471341144baf729ce597c3788dbd6630656433",
-  "README.md" => "a831b6861e8f31561fb7ae2044d1938e88d3df40b876777922adbbfe1a0b8efc",
+  "README.md" => "f3ae3a074a6a9e7891358afb94ba419611f2c26ca076fea39e40a9fadcc3a8c7",
   "README.dist.txt" => "dfc345e5b4695f21d830b207defbef5eab1f433c65277faf8404b0a205a4dc5c",
   "CONTRIBUTING.md" => "3cb5b36cf16d10ae7310d9032a745faab04003f3bb4f2bd3015e8a8e513a3bcb",
   "AGENTS.md" => "c1177145ae62b741fa62625e6bd6c15bf41317ba6b89e9ba0d237d0845e29411",
-  "docs/licensing.md" => "683d9245462f22725d8a161fd3251325619b56b3b240ab527c3491a12267984c",
-  "docs/provenance-audit.md" => "3ae392052e1fcd70374a6904100c015c7611542bfa536e4fc78924f63fe8e57f",
+  "docs/licensing.md" => "b53062c940aacaa856ff7fb6d002798306003ce73f3108b8b3b27e8789aae9fb",
+  "docs/provenance-audit.md" => "01843aad23fbd7f6f0d08edba8ab58b9483bb3fbcaa5e23117a0939281bb431d",
   "docs/embedded-component-inventory.md" => "343fccdd1b1167f1192ff0fd30fc462f834e78d619b3fb002265da9db85bf12b",
   "docs/decisions/0007-project-license-and-redistribution.md" => "8fe7ae3f62fe966190fbcdff3d9b0e93e1a5c597f603d2cf630f8a350d90a206",
-  "docs/m4-release-contract.md" => "23d876c329bfb723f373bc0ebb672ac4e1180b86d10679c3f400f4b15af576b1",
-  "docs/roadmap.md" => "a769afc2bcbdaee6d23882afef89bec1788d307c2ea84a7d2d3ceae7a46a96cd",
+  "docs/m4-release-contract.md" => "5026aa16656ee8195d6081fde96f839a2e23484d7d9f3d6311f4e0dd71ef130d",
+  "docs/roadmap.md" => "e890ced8e2d3f2960d991a8e63eedf5e58935f68f2899d58d73d64937f61d570",
   "README.txt" => "dfc345e5b4695f21d830b207defbef5eab1f433c65277faf8404b0a205a4dc5c"
 }.freeze
 

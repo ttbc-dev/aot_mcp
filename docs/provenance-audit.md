@@ -1,7 +1,7 @@
 # Provenance audit (M4-C, issue #69)
 
 Audited 2026-12-24 against the maintainer decisions recorded in issue
-#67/#69 and the pins in [pins/toolchain.json](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/pins/toolchain.json). This
+#67/#69 and the pins in [pins/toolchain.json](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/pins/toolchain.json). This
 document records the per-file audit of material in the repository and in
 distributed native binaries, separates original aot_mcp work from
 third-party obligations, and is checked by `tools/notice_inventory.rb`.
@@ -16,7 +16,7 @@ third-party obligations, and is checked by `tools/notice_inventory.rb`.
   license. Embedded Spinel/mruby/json material is not copied into this
   repository; it is compiled/linked into the native candidate by the
   pinned Spinel toolchain and inventoried from the exact build/link
-  evidence in [embedded-component-inventory.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/embedded-component-inventory.md).
+  evidence in [embedded-component-inventory.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/embedded-component-inventory.md).
 - Verify upstream license texts are copied byte-for-byte and record
   their SHA256 digests below.
 - Confirm reference-only sources (MCP specification/schema, Ruby SDK,
@@ -71,7 +71,7 @@ preserved. The earlier repository-only reuse restriction is removed;
 these files are project-licensed TTBC-owned material, not third-party
 material. Every file below was re-derived or ported deliberately; this
 repository-only provenance (not staged in product archives) is
-summarized in [THIRD_PARTY.md](https://github.com/ttbc-dev/aot_mcp/blob/main/THIRD_PARTY.md):
+summarized in [THIRD_PARTY.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/THIRD_PARTY.md):
 
 | Local path | Source | Modifications |
 | --- | --- | --- |
@@ -95,7 +95,7 @@ All other `tools/**` and `experiments/**` files are original TTBC work.
 
 These components are not copied into this repository; the pinned Spinel
 toolchain compiles/links them into the native example binary. Full
-build/link evidence is in [embedded-component-inventory.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/embedded-component-inventory.md).
+build/link evidence is in [embedded-component-inventory.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/embedded-component-inventory.md).
 Exact upstream license texts are shipped in `licenses/`.
 
 ### 3.1 Spinel runtime core and builtins

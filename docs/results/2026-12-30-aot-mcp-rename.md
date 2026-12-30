@@ -240,7 +240,11 @@ Remaining limitations/blockers (not claimed PASS):
   allowlist/file hashes, source-tree digest and pins — not live checkout
   files, so future valid edits or version/pin bumps cannot break it;
   release manifest, install reports, staging checksums and check logs are
-  cross-validated to the same recorded identity.
+  cross-validated to the same recorded identity (check logs are pinned by
+  SHA256 as immutable committed local macOS arm64 snapshot bytes — not a
+  claim of cross-platform byte identity — and checked for exact CRuby
+  version, isolation/packaging/release self-tests, doc links and green
+  status).
 - Active evidence-case inventory: the current-schema copy
   [evidence-inventory.json](2026-12-30-aot-mcp-rename/evidence-inventory.json)
   (`aot_mcp-evidence-inventory/1`, same 74 required cases) is used by
@@ -251,7 +255,10 @@ Remaining limitations/blockers (not claimed PASS):
   passed to current-schema tools. The rename evidence test verifies the
   recorded snapshot hashes/allowlist/tree/pins of `gem-manifest.json` and
   `gem-release-manifest.json` (with pinned manifest digests fail-closed
-  when git history is shallow) rather than live checkout files.
+  when git history is shallow) rather than live checkout files. Later
+  documentation/review commits update active-doc links and checks without
+  replacing the recorded snapshot artifact; the final v0.1.1 candidate is
+  rebuilt/re-frozen under #104.
 
 - External manifest cross-check review (pi packet-only reviewer, 2026-12-30):
   no findings.

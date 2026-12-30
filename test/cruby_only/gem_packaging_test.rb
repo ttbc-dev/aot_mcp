@@ -19,6 +19,7 @@ require "tmpdir"
 
 require_relative "../../tools/m3_readiness_gate"
 require_relative "../../tools/dist_candidate_check"
+require_relative "../../tools/gem_install_test"
 
 Encoding.default_external = Encoding::UTF_8
 
@@ -1173,13 +1174,44 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
           File.size(File.join(rename_root, "install-report-cruby-#{r['ruby_version']}.json")) == r["bytes"]
       end
   end
+  # These hashes pin the committed local macOS arm64 evidence snapshot bytes
+  # (not cross-platform byte reproducibility); refresh evidence explicitly
+  # rather than regenerating logs in place.
+  check_log_expected_sha = {
+    "3.4.13" => "dd42f17931e1f131ffbfe7920ea9e72167a73a82ea4be1db4ebfaa684c2934c9",
+    "4.0.10" => "79d61584a1e574f6508bbd6f2625e9a3bc63f79401868f66cca731f0e3a578e0",
+    "4.1.0" => "9304ac29b723491caaae93b48a63bf68b1873624a2369f283707018ab06176dd"
+  }
   rename_check_logs_ok = %w[3.4.13 4.0.10 4.1.0].all? do |version|
     path = File.join(rename_root, "check-cruby-#{version}.txt")
-    File.file?(path) && File.read(path).include?("check: all green")
+    next false unless File.file?(path)
+    text = File.read(path)
+    Digest::SHA256.file(path).hexdigest == check_log_expected_sha.fetch(version) &&
+      text.include?("PASS runtime is a supported CRuby series (3.4.x / 4.0.x / 4.1.x) — #{version}") &&
+      text.include?("PASS gemspec version/allowlist/metadata") &&
+      text.include?("PASS self-test test/cruby_only/aot_mcp_isolation_test.rb") &&
+      text.include?("PASS self-test test/cruby_only/gem_packaging_test.rb") &&
+      text.include?("PASS self-test test/cruby_only/release_automation_test.rb") &&
+      text.include?("PASS doc links") &&
+      text.include?("check: all green")
   end
   report("rename evidence release manifest, install reports, staging checksums and check logs are bound",
          rename_release_ok && rename_reports_ok && rename_checksums_ok && rename_check_logs_ok,
          "release=#{rename_release_ok} reports=#{rename_reports_ok} checksums=#{rename_checksums_ok} check_logs=#{rename_check_logs_ok}")
+
+  source_guard_ok = GemInstallTest.source_checkout_path?(TEST_ROOT, TEST_ROOT) &&
+                    GemInstallTest.source_checkout_path?(File.join(TEST_ROOT, "lib"), TEST_ROOT) &&
+                    !GemInstallTest.source_checkout_path?(File.join(TEST_ROOT, ".tmp", "vendored"), TEST_ROOT) &&
+                    !GemInstallTest.source_checkout_path?(File.join(TEST_ROOT, "vendor", "bundle", "ruby", "3.4.0", "gems", "aot_mcp-0.1.1"), TEST_ROOT)
+  Dir.mktmpdir("aot-source-guard-symlink") do |dir|
+    link = File.join(dir, "repo-link")
+    File.symlink(TEST_ROOT, link)
+    source_guard_ok &&= GemInstallTest.source_checkout_path?(TEST_ROOT, link) &&
+                        GemInstallTest.source_checkout_path?(link, TEST_ROOT) &&
+                        GemInstallTest.source_checkout_path?(File.join(link, "lib"), TEST_ROOT)
+  end
+  report("Bundler source-checkout guard rejects repo root/lib (including symlinks) while allowing vendored/temp paths",
+         source_guard_ok)
 
   # Native path independence: packaging/native tooling must not require
   # RubyGems or an installed aot_mcp gem.

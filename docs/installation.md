@@ -145,10 +145,10 @@ on CRuby 3.4.13, 4.0.10 and 4.1.0.
 
 ## Native example archives (GitHub release)
 
-The published `v0.1.0` GitHub release
-(https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.1.0 after the
-operator-coordinated rename; currently live at
-https://github.com/ttbc-dev/ruby-mcp/releases/tag/v0.1.0; the tag, assets
+The published `v0.1.0` GitHub release (currently live at
+https://github.com/ttbc-dev/ruby-mcp/releases/tag/v0.1.0; canonical
+destination after the operator-coordinated rename is
+https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.1.0; the tag, assets
 and archives are unchanged) provides:
 
 - `mcp-example-server-0.1.0-darwin-arm64.tar.gz`

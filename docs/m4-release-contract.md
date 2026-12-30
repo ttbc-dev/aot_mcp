@@ -1,6 +1,6 @@
 # M4 initial OSS release contract and approval gates
 
-Status: **frozen for M4 preparation**, 2026-12-24 ([issue #67](https://github.com/ttbc-dev/aot_mcp/issues/67)).
+Status: **frozen for M4 preparation**, 2026-12-24 ([issue #67](https://github.com/ttbc-dev/ruby-mcp/issues/67)).
 This contract defines the bounded first public release prepared from M3's
 verified candidate distribution and the explicit maintainer approval
 gates. It separates release preparation from final public execution; it

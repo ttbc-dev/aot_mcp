@@ -1,7 +1,7 @@
 # Session lifecycle and method admission (M2-B)
 
 Status: implementation notes for
-[issue #41](https://github.com/ttbc-dev/aot_mcp/issues/41), 2026-12-21.
+[issue #41](https://github.com/ttbc-dev/ruby-mcp/issues/41), 2026-12-21.
 This document describes `AotMCP::Session::Lifecycle`
 (`lib/aot_mcp/session/lifecycle.rb`) — the transport- and
 registry-independent M2 session lifecycle implementing

@@ -1,6 +1,6 @@
 # M3 compatibility and distribution verification contract
 
-Status: **frozen for M3 implementation**, 2026-12-21 ([issue #60](https://github.com/ttbc-dev/aot_mcp/issues/60)).
+Status: **frozen for M3 implementation**, 2026-12-21 ([issue #60](https://github.com/ttbc-dev/ruby-mcp/issues/60)).
 This contract translates the M2-H hand-off
 ([results/2026-12-21-m2-h-wire-gate.md](results/2026-12-21-m2-h-wire-gate.md))
 into a verifiable distribution contract. It does not reopen the M2
