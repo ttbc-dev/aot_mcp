@@ -1,18 +1,35 @@
-# M4 initial OSS release checklist
+# M4 release checklist
 
-Status: preparation checklist for the M4 initial release contract
-([m4-release-contract.md](m4-release-contract.md), issue #67).
-Repository remains **private** while preparing. **Do not perform any
-irreversible or public operation** (visibility change, tag push, GitHub
-release/asset upload, package publication) without the explicit
-maintainer approval required by #73 and §8 of the contract. History
-rewrite/deletion/redaction requires the separate explicit maintainer
-approval for that exact restricted #70 remediation under §7/§8 before it
-runs and must complete before #73 candidate freeze (never a #73
-execution operation). Checked boxes require a tracked evidence link and
-independent review, not assertion alone.
+Status (2026-12-30, post-v0.1.0): the repository is **public** and
+`v0.1.0` was published on GitHub on 2026-12-29 with immutable native
+assets. The next candidate is **`v0.1.1`**: Ruby 4.1 support (#103) is
+complete and merged on `main`, and the candidate adds the pure-Ruby
+RubyGem channel (#104) alongside the retained GitHub Release native
+archives (**dual-channel publication**: GitHub Release + RubyGems). The
+existing protected `release` environment is reused and re-verified
+before publication. Explicit maintainer approval is required for the
+**actual staged artifacts** (gem bytes/manifest/install reports and the
+matching GitHub native assets/release notes), and the first RubyGems
+upload additionally requires confirmation of the `ruby-mcp` name claim,
+RubyGems account ownership, MFA and Trusted Publishing / pending trusted
+publisher configuration. **Do not perform any irreversible or public
+operation** (tag push, GitHub release/asset upload, RubyGems name claim,
+ownership/account/credential change, package publication) without that
+explicit maintainer approval. History rewrite/deletion/redaction
+requires the separate explicit maintainer approval for that exact
+restricted #70 remediation under the contract §7/§8 before it runs.
+Checked boxes require a tracked evidence link and independent review,
+not assertion alone.
 
-## A. Preparation gates (must all pass before #73 preflight is GO)
+**Historical record:** sections A–D below preserve the completed
+#67–#73 v0.1.0 preparation, execution and post-release evidence
+(including the then-private repository visibility Gate 1 and the
+initial RubyGems exclusion that was correct for v0.1.0). They are kept
+as audit history and are not re-executed for `v0.1.1`. Current `v0.1.1`
+procedure is section E. The release contract is
+[m4-release-contract.md](m4-release-contract.md).
+
+## A. Preparation gates (historical v0.1.0 record; #67–#72 completed)
 
 - [ ] **#67 M4-A** — release contract, issue graph, freeze rules and
   approval gates reviewed and committed ([contract](m4-release-contract.md)).
@@ -142,7 +159,7 @@ independent review, not assertion alone.
   verified immediately after the approved public visibility change and
   before any `release-draft` run).
 
-## B. Release freeze and preflight (#73)
+## B. Release freeze and preflight (historical v0.1.0 #73 record)
 
 - [ ] Record explicit maintainer approval of the #73 contract/checklist
   amendment (separate visibility/publication gates, deferred post-
@@ -204,7 +221,7 @@ independent review, not assertion alone.
   **If approval is absent or any applicable Gate 1 blocker remains: STOP
   — release is BLOCKED and repository remains private.**
 
-## C. Execution (only after explicit maintainer approval in B)
+## C. Execution (historical v0.1.0 record)
 
 - [ ] **Gate 1 execution:** authorized operator changes repository
   visibility to public per approved scope (after confirming #70's
@@ -261,7 +278,7 @@ independent review, not assertion alone.
   configured least-privilege, no secrets are required for public test
   gates, and release build/publish authority remains separated.
 
-## D. Post-release verification (#73)
+## D. Post-release verification (historical v0.1.0 record)
 
 - [ ] Repository is publicly accessible; exact tag resolves to the
   approved source commit.
@@ -288,58 +305,79 @@ independent review, not assertion alone.
 
 ## E. v0.1.1 RubyGems packaging and dual-channel publication (issue #104)
 
-Status: packaging implementation/verification prepared; **publication is
-BLOCKED pending the final v0.1.1 candidate freeze/staging (the #103 Ruby
-4.1 integration is merged on this branch), the explicit maintainer
-approval package and channel authorization.** The frozen v0.1.0 release
-assets/tags are unchanged. The earlier v0.1.0 RubyGems exclusion remains
-historical; this section is the v0.1.1 amendment.
+Status (2026-12-30): packaging implementation/verification is prepared;
+the repository is public, `v0.1.0` is published and immutable, and Ruby
+4.1 support from #103 is complete on `main`. The next candidate is
+`v0.1.1`, prepared for **dual-channel publication**: GitHub Release
+(native archives + notes via the existing protected `release` environment)
+and the first RubyGems.org publication of `ruby-mcp`. Publication is
+**BLOCKED** pending final common-candidate freeze/staging, explicit
+maintainer approval naming the actual staged artifacts, and the
+name/ownership/MFA/Trusted-Publishing confirmations below. The earlier
+v0.1.0 RubyGems exclusion remains a historical record in sections A–D.
 
-- [ ] Maintainer approves the gem name/namespace `ruby-mcp` (with require
-  name `ruby_mcp`) and ownership claim plan after reviewing the read-only
-  RubyGems.org availability/collision check and alternatives
+- [ ] Maintainer approves the gem name/namespace `ruby-mcp` (require name
+  `ruby_mcp`) and the first-claim/ownership plan after reviewing the
+  read-only RubyGems.org availability/collision check and alternatives
   ([results/2026-12-30-rubygems-packaging.md](results/2026-12-30-rubygems-packaging.md)).
-  No name claim, ownership/account change or publication occurs before
-  this approval.
-- [ ] Common v0.1.1 candidate integrates #103 Ruby 4.1 verification with
-  the packaging branch; supported CRuby lines (3.4, 4.0, 4.1) have fresh
-  install/wire/uninstall/reinstall/Bundler evidence, and all native
-  targets/source-tree/native archive checks are re-run from the same
-  frozen source commit/tree/version.
+  Confirm RubyGems account ownership, MFA enabled, and Trusted Publishing
+  (pending trusted publisher for the first upload with the account ID, or
+  existing trusted publisher) for `ttbc-dev/ruby-mcp`, `rubygems.yml`,
+  environment `release`. No name claim, ownership/account change or
+  publication occurs before this approval.
+- [ ] Common v0.1.1 candidate combines the completed #103 Ruby 4.1
+  support (merged on `main`) with the #104 packaging branch; fresh
+  install/wire/uninstall/reinstall/Bundler evidence covers pinned CRuby
+  3.4.13, 4.0.10 and 4.1.0, and all native targets/source-tree/native
+  archive checks are rebuilt and re-run from the same frozen source
+  commit/tree/version.
 - [ ] Clean-checkout gem build binds `RubyMCP::VERSION` (`0.1.1`), tag
-  `v0.1.1`, `packaging/gem_files.txt` allowlist, manifest SHA256, gem
+  `v0.1.1`, allowlist `packaging/gem_files.txt`, manifest SHA256, gem
   bytes/SHA256, dependency metadata (zero runtime/development deps,
-  stdlib `json` default gem review) and public surface; negative controls
-  (unexpected files, forbidden allowlist entries, version/dependency/
-  digest/content tamper, manifest substitution, missing/failed install
-  reports) pass on all supported CRuby series (3.4, 4.0, 4.1).
+  stdlib `json` default gem review) and public surface. Release evidence
+  is bound to the exact pinned patches in `docs/pins/toolchain.json`
+  (3.4.13, 4.0.10, 4.1.0; same-series unverified patches, missing,
+  duplicate or extra reports are rejected fail-closed), without
+  conflating that evidence gate with the consumer gem requirement
+  `>= 3.4`. Packaging negative and positive controls pass for all
+  supported CRuby series.
 - [ ] Dual-channel staging (`release.yml` native artifacts + `rubygems.yml`
-  gem artifact) verifies exact bytes/SHA256SUMS and records source/tag/
-  version, artifact IDs and digests before any upload; no rebuild or
+  gem artifact) verifies exact bytes/SHA256SUMS, records source/tag/
+  version, artifact IDs and digests, and binds the gem manifest,
+  install-report digests and matching GitHub native assets/release notes
+  to one common source commit before any upload; no rebuild or
   substitution after approval.
 - [ ] Security configuration verified before any `publish-gem` run:
-  public repository, protected `release` environment (required reviewer,
+  public repository; existing protected `release` environment re-verified
+  via `tools/release_environment_gate.rb` (required reviewer `shimpeiws`,
   no admin bypass, wait timer 0, `main`-only branch policy, no environment
-  secrets), RubyGems MFA on the owning account, and Trusted Publishing
-  configured (pending trusted publisher for the first upload or an
-  existing trusted publisher for repository/workflow filename/environment
-  `release`); least-privilege OIDC `id-token: write` only on
-  `publish-gem`; no long-lived API token in logs or repository files.
-- [ ] Maintainer gives explicit v0.1.1 RubyGems channel approval in the
-  approval package naming the exact gem bytes/SHA256, manifest and
-  install-report digests, common source commit/tag/version, matching
-  GitHub native assets/notes and publication order; absent approval =>
-  BLOCKED (no publication/name claim/ownership change).
-- [ ] Publication order: staged/verified dual-channel artifacts ->
-  explicit approval -> GitHub release from exact staged bytes (existing
-  two-gate flow) and RubyGems `publish-gem` with exact authorization text
-  `authorize-rubygems v0.1.1 <source_commit>` under protected environment
-  -> never yank/retag/republish a version as a workaround.
+  secrets); RubyGems account ownership and MFA; Trusted Publishing /
+  pending trusted publisher configured for the first upload;
+  least-privilege OIDC `id-token: write` only on `publish-gem`; no
+  long-lived API token in logs or repository files.
+- [ ] Maintainer gives explicit approval naming the **actual staged
+  artifacts** for `v0.1.1`: exact common source commit/tree/version/tag,
+  exact gem filename/bytes/SHA256 plus manifest and install-report
+  digests, exact GitHub native asset/release-note digests, the
+  `ruby-mcp` name/ownership/MFA/Trusted-Publishing confirmation, reuse of
+  the existing protected `release` environment, and publication order.
+  Absent approval => BLOCKED (no name claim, ownership change, tag,
+  release, or upload).
+- [ ] Publication order: (1) complete both channel stagings from the
+  exact frozen source; (2) explicit maintainer approval of those actual
+  staged artifacts; (3) create/push tag `v0.1.1` at the exact source
+  commit and publish the GitHub release from exact staged bytes through
+  the existing protected `release` environment flow; (4) run RubyGems
+  `publish-gem` with exact authorization text
+  `authorize-rubygems v0.1.1 <source_commit>` under the existing
+  protected `release` environment for the exact staged gem bytes; never
+  yank/retag/republish a version as a workaround.
 - [ ] Post-publication verification of both channels: anonymous
   `gem fetch`/`gem install ruby-mcp -v 0.1.1`, Bundler install, checksum/
   provenance/metadata, docs/license links, GitHub release native assets
   and quickstart, public CI green; record evidence and only then announce
-  availability.
+  availability. Keep issue #104 open until both channels are published
+  and verified.
 - [ ] Partial-failure/recovery plan applied: if either channel fails
   after approval, stop, do not mutate approved immutable bytes/tags or
   yank/retag silently; record the exact failed stage/run/artifact digest

@@ -13,7 +13,8 @@
 #     [--gem-bin PATH] [--execute]
 #
 # `stage` binds the exact built .gem, its candidate manifest and isolated
-# install/wire verification reports (one per supported CRuby series) to
+# install/wire verification reports (one per pinned supported CRuby
+# patch from docs/pins/toolchain.json) to
 # the exact reviewed source commit/version/tag/tree, writes a flat
 # staging directory with SHA256SUMS and a release manifest, and removes
 # stale staging before any validation. `publish` revalidates everything
@@ -40,7 +41,6 @@ module GemRelease
   RELEASE_MANIFEST_NAME = "gem-release-manifest.json"
   CHECKSUMS_NAME = "SHA256SUMS"
   PUBLISH_HOST = "https://rubygems.org"
-  KNOWN_SUPPORTED_SERIES = %w[3.4 4.0 4.1].freeze
   REQUIRED_CHECKS = %w[
     supported_cruby_series gem_package_verify isolated_install
     require_installed_gem installed_metadata minimal_stdio_server
@@ -82,21 +82,29 @@ module GemRelease
     fail!("cannot read #{rel}: #{e.message}")
   end
 
-  def required_ruby_series(repo)
+  def required_ruby_versions(repo)
     pins = read_json(repo, "docs/pins/toolchain.json")
-    series = (pins.dig("cruby", "supported_series") || []).map do |entry|
-      value = entry["series"] || entry["latest_patch"].to_s.split(".")[0, 2].join(".")
-      value.to_s
+    entries = pins.dig("cruby", "supported_series")
+    fail!("cannot determine pinned supported Ruby versions from docs/pins/toolchain.json") unless entries.is_a?(Array) && !entries.empty?
+    pairs = entries.map do |entry|
+      fail!("malformed cruby.supported_series entry in docs/pins/toolchain.json") unless entry.is_a?(Hash)
+      series = entry["series"].to_s
+      patch = entry["latest_patch"].to_s
+      unless series.match?(/\A\d+\.\d+\z/) && patch.match?(/\A\d+\.\d+\.\d+\z/) && patch.start_with?("#{series}.")
+        fail!("malformed cruby supported series/patch pin #{series.inspect}/#{patch.inspect}")
+      end
+      [series, patch]
     end
-    fail!("cannot determine supported Ruby series from docs/pins/toolchain.json") if series.empty?
-    series.uniq.sort
+    fail!("duplicate Ruby series in docs/pins/toolchain.json") unless pairs.map(&:first).uniq.size == pairs.size
+    fail!("duplicate Ruby patch in docs/pins/toolchain.json") unless pairs.map(&:last).uniq.size == pairs.size
+    pairs.map(&:last).sort_by { |v| v.split(".").map(&:to_i) }
   end
 
   def expected_filename(version)
     "ruby-mcp-#{version}.gem"
   end
 
-  def verify_install_report(path, required_version:, gem_sha256:, gem_filename:, gem_bytes:, required_series:)
+  def verify_install_report(path, required_version:, gem_sha256:, gem_filename:, gem_bytes:, required_ruby_versions:)
     doc = parse_json(path, "install report")
     fail!("install report #{path} schema #{doc['schema'].inspect} != #{GemInstallTest::SCHEMA rescue 'ruby-mcp-gem-install-report/1'}") unless doc["schema"] == "ruby-mcp-gem-install-report/1"
     fail!("install report #{path} kind #{doc['kind'].inspect} != \"verification\"") unless doc["kind"] == "verification"
@@ -116,8 +124,8 @@ module GemRelease
     ruby_version = ruby["version"]
     version_match = ruby_version.match(/\A(\d+\.\d+)\.\d+\z/)
     series = version_match && version_match[1]
-    unless series && KNOWN_SUPPORTED_SERIES.include?(series) && required_series.include?(series)
-      fail!("install report #{path} ruby #{ruby_version.inspect} is not a supported series #{required_series.inspect}")
+    unless series && required_ruby_versions.include?(ruby_version)
+      fail!("install report #{path} ruby #{ruby_version.inspect} is not a pinned supported patch #{required_ruby_versions.inspect}")
     end
     checks = doc["checks"]
     fail!("install report #{path} checks missing") unless checks.is_a?(Hash)
@@ -186,36 +194,42 @@ module GemRelease
       fail!("gem manifest source/pins binding does not match the reviewed checkout")
     end
 
-    required_series = required_ruby_series(repo)
+    required_versions = required_ruby_versions(repo)
+    reports_by_version = {}
     reports_by_series = {}
     report_entries = []
     report_paths.each do |path|
       verified = verify_install_report(
         path, required_version: version, gem_sha256: gem_sha,
         gem_filename: expected_name, gem_bytes: info.dig("artifact", "bytes"),
-        required_series: required_series
+        required_ruby_versions: required_versions
       )
+      ruby_version = verified["ruby_version"]
       series = verified["series"]
+      if reports_by_version.key?(ruby_version)
+        fail!("duplicate install report for pinned Ruby patch #{ruby_version}")
+      end
       if reports_by_series.key?(series)
         fail!("duplicate install report for Ruby series #{series}")
       end
+      reports_by_version[ruby_version] = verified
       reports_by_series[series] = verified
-      staged_name = "install-report-#{verified['ruby_version']}.json"
+      staged_name = "install-report-#{ruby_version}.json"
       unless staged_name.match?(/\Ainstall-report-\d+\.\d+\.\d+\.json\z/)
         fail!("install report #{path} produced an unsafe staged asset name")
       end
       report_entries << {
         "path" => path,
         "name" => staged_name,
-        "ruby_version" => verified["ruby_version"],
+        "ruby_version" => ruby_version,
         "series" => series,
         "sha256" => sha256_file(path),
         "bytes" => File.size(path)
       }
     end
-    missing_series = required_series - reports_by_series.keys
-    unless missing_series.empty?
-      fail!("missing install verification report(s) for Ruby series: #{missing_series.join(', ')}")
+    missing_versions = required_versions - reports_by_version.keys
+    unless missing_versions.empty?
+      fail!("missing install verification report(s) for pinned Ruby version(s): #{missing_versions.join(', ')}")
     end
 
     staging_parent = File.dirname(staging)
@@ -291,8 +305,8 @@ module GemRelease
           { "name" => e["name"], "ruby_version" => e["ruby_version"],
             "series" => e["series"], "sha256" => e["sha256"], "bytes" => e["bytes"] }
         end,
-        "required_ruby_series" => required_series,
-        "verified_ruby_series" => staged_reports.map { |e| e["series"] }.uniq.sort,
+        "required_ruby_versions" => required_versions,
+        "verified_ruby_versions" => staged_reports.map { |e| e["ruby_version"] }.uniq.sort,
         "required_checks" => REQUIRED_CHECKS,
         "assets" => assets
       }
@@ -340,13 +354,13 @@ module GemRelease
     unless doc["source_tree_sha256"] == tree
       fail!("gem release manifest source tree differs from checkout source tree")
     end
-    required_series = required_ruby_series(repo)
-    unless doc["required_ruby_series"] == required_series
-      fail!("gem release manifest required_ruby_series != #{required_series.inspect}")
+    required_versions = required_ruby_versions(repo)
+    unless doc["required_ruby_versions"] == required_versions
+      fail!("gem release manifest required_ruby_versions != #{required_versions.inspect}")
     end
-    known_top = doc["verified_ruby_series"]
-    unless known_top.is_a?(Array) && known_top.all? { |s| KNOWN_SUPPORTED_SERIES.include?(s) } && known_top == known_top.uniq.sort
-      fail!("gem release manifest verified_ruby_series malformed")
+    known_top = doc["verified_ruby_versions"]
+    unless known_top.is_a?(Array) && known_top.all? { |v| required_versions.include?(v) } && known_top == known_top.uniq.sort
+      fail!("gem release manifest verified_ruby_versions malformed")
     end
     fail!("gem release manifest required_checks mismatch") unless doc["required_checks"] == REQUIRED_CHECKS
 
@@ -392,6 +406,7 @@ module GemRelease
 
     reports = doc["install_reports"]
     fail!("gem release manifest install_reports malformed") unless reports.is_a?(Array) && !reports.empty?
+    seen_versions = []
     seen_series = []
     reports.each do |entry|
       fail!("install report entry malformed") unless entry.is_a?(Hash) &&
@@ -406,18 +421,20 @@ module GemRelease
       verified = verify_install_report(
         path, required_version: version, gem_sha256: gem["sha256"],
         gem_filename: expected_name, gem_bytes: gem["bytes"],
-        required_series: required_series
+        required_ruby_versions: required_versions
       )
       unless verified["ruby_version"] == entry["ruby_version"] && verified["series"] == entry["series"]
-        fail!("staged install report #{entry['name']} series identity mismatch")
+        fail!("staged install report #{entry['name']} version/series identity mismatch")
       end
+      fail!("duplicate install report patch #{entry['ruby_version']}") if seen_versions.include?(entry["ruby_version"])
       fail!("duplicate install report series #{entry['series']}") if seen_series.include?(entry["series"])
+      seen_versions << entry["ruby_version"]
       seen_series << entry["series"]
     end
-    missing = required_series - seen_series
-    fail!("gem staging missing install verification for series: #{missing.join(', ')}") unless missing.empty?
-    unless known_top == seen_series.sort
-      fail!("gem release manifest verified_ruby_series does not match staged install reports")
+    missing = required_versions - seen_versions
+    fail!("gem staging missing install verification for pinned Ruby version(s): #{missing.join(', ')}") unless missing.empty?
+    unless known_top == seen_versions.sort
+      fail!("gem release manifest verified_ruby_versions does not match staged install reports")
     end
 
     assets = doc["assets"]
@@ -632,7 +649,7 @@ module GemRelease
       )
       doc = result["manifest"]
       puts "gem-stage: PASS (#{result['staging']}; gem=#{doc.dig('gem', 'filename')} " \
-           "sha256=#{doc.dig('gem', 'sha256')} series=#{doc['required_ruby_series'].join(',')})"
+           "sha256=#{doc.dig('gem', 'sha256')} ruby=#{doc['required_ruby_versions'].join(',')})"
       0
     when "publish"
       %i[staging version tag source_commit authorization].each do |key|

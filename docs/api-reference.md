@@ -3,7 +3,7 @@
 Status: **frozen for the v0.x line**, 2026-12-24
 ([issue #68](https://github.com/ttbc-dev/ruby-mcp/issues/68)).
 Reference revision: `v0.1` (first authored version; applies to the
-`v0.1.0` release proposal and subsequent 0.x releases unless a later
+published `v0.1.0` release and subsequent 0.x releases unless a later
 release-note migration entry says otherwise). The reviewed decision is
 [ADR 0006](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/decisions/0006-v0x-public-consumer-api-freeze.md). The
 normative wire/protocol behavior remains

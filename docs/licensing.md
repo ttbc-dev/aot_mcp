@@ -114,8 +114,10 @@ license texts shipped under [`licenses/`](https://github.com/ttbc-dev/ruby-mcp/t
    runtime file accesses). The #98 decision accepts this static metadata
    as non-sensitive; the final candidate rebuild/recheck remains #73
    work. It is not a license/notice blocker.
-3. **Publication** — repository remains private; no tag, release,
-   visibility change or publication is authorized by this document.
-   Visibility change also remains blocked on the carried #98 pre-visibility
-   conditions (webhook receiver security confirmation and release
-   environment protection) and #73 explicit approval.
+3. **Publication** — the repository is public and `v0.1.0` is published
+   on GitHub (2026-12-29) with immutable assets. `v0.1.1` preparation,
+   including the pure-Ruby RubyGem and its packaged `docs/licensing.md`
+   text, is not a publication authorization: no new tag, GitHub release,
+   RubyGems name claim, ownership/account/credential change or RubyGems
+   upload occurs without explicit maintainer approval of the actual
+   staged artifacts. This document grants no publication approval.

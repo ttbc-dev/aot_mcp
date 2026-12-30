@@ -117,10 +117,16 @@ Dir.mktmpdir("gem-release-test") do |tmp|
   gem_info = built["info"]
   gem_identity = { version: fx[:version], sha256: gem_info.dig("artifact", "sha256"),
                    bytes: gem_info.dig("artifact", "bytes") }
+  pin_doc = JSON.parse(File.read(File.join(repo, "docs/pins/toolchain.json")))
+  pin_by_series = pin_doc.dig("cruby", "supported_series").to_h { |entry| [entry["series"], entry["latest_patch"]] }
+  pinned_versions = pin_by_series.values.sort_by { |v| v.split(".").map(&:to_i) }
+  r34_version = pin_by_series.fetch("3.4")
+  r40_version = pin_by_series.fetch("4.0")
+  r41_version = pin_by_series.fetch("4.1")
 
-  r34 = install_report(File.join(tmp, "r34.json"), gem: gem_identity, series: "3.4", ruby_version: "3.4.13")
-  r40 = install_report(File.join(tmp, "r40.json"), gem: gem_identity, series: "4.0", ruby_version: "4.0.10")
-  r41 = install_report(File.join(tmp, "r41.json"), gem: gem_identity, series: "4.1", ruby_version: "4.1.0")
+  r34 = install_report(File.join(tmp, "r34.json"), gem: gem_identity, series: "3.4", ruby_version: r34_version)
+  r40 = install_report(File.join(tmp, "r40.json"), gem: gem_identity, series: "4.0", ruby_version: r40_version)
+  r41 = install_report(File.join(tmp, "r41.json"), gem: gem_identity, series: "4.1", ruby_version: r41_version)
   staging = File.join(tmp, "staging")
   out, err, st = run_tool(
     "stage", "--repo", repo, "--gem", gem_path, "--manifest", manifest_path,
@@ -133,19 +139,18 @@ Dir.mktmpdir("gem-release-test") do |tmp|
   release_manifest = File.file?(File.join(staging, "gem-release-manifest.json")) ?
     JSON.parse(File.read(File.join(staging, "gem-release-manifest.json"))) : nil
   report("stage builds flat staging with exact gem, manifest, reports and SHA256SUMS",
-         st.success? && staged_files == %w[
-           SHA256SUMS gem-candidate-manifest.json gem-release-manifest.json
-           install-report-3.4.13.json install-report-4.0.10.json install-report-4.1.0.json
-           ruby-mcp-0.0.0.gem
-         ].sort &&
+         st.success? && staged_files == ([
+           "SHA256SUMS", "gem-candidate-manifest.json", "gem-release-manifest.json",
+           "ruby-mcp-0.0.0.gem"
+         ] + pinned_versions.map { |v| "install-report-#{v}.json" }).sort &&
          release_manifest.is_a?(Hash) &&
          release_manifest["schema"] == GemRelease::SCHEMA &&
          release_manifest["kind"] == "gem-release-staging" &&
          release_manifest["version"] == fx[:version] &&
          release_manifest["tag"] == fx[:tag] &&
          release_manifest["source_git_commit"] == fx[:commit] &&
-         release_manifest["required_ruby_series"] == %w[3.4 4.0 4.1] &&
-         release_manifest["verified_ruby_series"] == %w[3.4 4.0 4.1] &&
+         release_manifest["required_ruby_versions"] == pinned_versions &&
+         release_manifest["verified_ruby_versions"] == pinned_versions &&
          release_manifest["required_checks"] == GemRelease::REQUIRED_CHECKS &&
          release_manifest["required_checks"].include?("real_sdk_client") &&
          release_manifest.dig("gem", "sha256") == gem_identity[:sha256] &&
@@ -242,13 +247,60 @@ Dir.mktmpdir("gem-release-test") do |tmp|
     "--version", fx[:version], "--tag", fx[:tag], "--source-commit", fx[:commit],
     "--install-report", r34, "--install-report", r41, "--out", missing
   )
-  report("stage rejects missing supported Ruby series report",
-         !st.success? && err.include?("missing install verification report(s) for Ruby series: 4.0") &&
+  report("stage rejects missing pinned Ruby patch report",
+         !st.success? && err.include?("missing install verification report(s) for pinned Ruby version(s): #{r40_version}") &&
          !File.exist?(missing),
          err.lines.first&.strip)
 
+  unpinned_ok = true
+  unpinned_details = []
+  ["3.4.1", "4.0.11", "4.1.99"].each_with_index do |bad_version, idx|
+    bad_series = bad_version.split(".")[0, 2].join(".")
+    bad = install_report(File.join(tmp, "unpinned-#{idx}.json"), gem: gem_identity,
+                         series: bad_series, ruby_version: bad_version)
+    reports = [r34, r40, r41].reject { |p| JSON.parse(File.read(p)).dig("details", "ruby", "series") == bad_series }
+    unpinned_out = File.join(tmp, "unpinned-staging-#{idx}")
+    _o, uerr, ust = run_tool(
+      "stage", "--repo", repo, "--gem", gem_path, "--manifest", manifest_path,
+      "--version", fx[:version], "--tag", fx[:tag], "--source-commit", fx[:commit],
+      "--install-report", bad,
+      "--install-report", reports[0], "--install-report", reports[1],
+      "--out", unpinned_out
+    )
+    ok = !ust.success? && uerr.include?("is not a pinned supported patch") && !File.exist?(unpinned_out)
+    unpinned_ok &&= ok
+    unpinned_details << "#{bad_version}=#{ok}"
+  end
+  report("stage rejects same-series unpinned Ruby patch versions",
+         unpinned_ok, unpinned_details.join(" "))
+
+  duplicate_out = File.join(tmp, "duplicate-staging")
+  out, err, st = run_tool(
+    "stage", "--repo", repo, "--gem", gem_path, "--manifest", manifest_path,
+    "--version", fx[:version], "--tag", fx[:tag], "--source-commit", fx[:commit],
+    "--install-report", r34, "--install-report", r34, "--install-report", r40, "--install-report", r41,
+    "--out", duplicate_out
+  )
+  report("stage rejects duplicate install report for a pinned Ruby patch",
+         !st.success? && err.include?("duplicate install report") && !File.exist?(duplicate_out),
+         err.lines.first&.strip)
+
+  extra_version = "#{r40_version.split('.')[0, 2].join('.')}.99"
+  extra = install_report(File.join(tmp, "extra-pinned.json"), gem: gem_identity,
+                         series: extra_version.split(".")[0, 2].join("."), ruby_version: extra_version)
+  extra_out = File.join(tmp, "extra-staging")
+  out, err, st = run_tool(
+    "stage", "--repo", repo, "--gem", gem_path, "--manifest", manifest_path,
+    "--version", fx[:version], "--tag", fx[:tag], "--source-commit", fx[:commit],
+    "--install-report", r34, "--install-report", r40, "--install-report", r41,
+    "--install-report", extra, "--out", extra_out
+  )
+  report("stage rejects extra install report beyond the pinned patch set",
+         !st.success? && err.include?("is not a pinned supported patch") && !File.exist?(extra_out),
+         err.lines.first&.strip)
+
   traversal = install_report(File.join(tmp, "r34-traversal.json"), gem: gem_identity,
-                             series: "3.4", ruby_version: "3.4.13/../evil")
+                             series: "3.4", ruby_version: "#{r34_version}/../evil")
   traversal_out = File.join(tmp, "traversal-staging")
   out, err, st = run_tool(
     "stage", "--repo", repo, "--gem", gem_path, "--manifest", manifest_path,
@@ -257,13 +309,13 @@ Dir.mktmpdir("gem-release-test") do |tmp|
     "--out", traversal_out
   )
   report("stage rejects path-traversal install report ruby_version with clean validation error",
-         !st.success? && err.include?("is not a supported series") &&
+         !st.success? && err.include?("is not a pinned supported patch") &&
          !err.include?("Errno") && !File.exist?(traversal_out) &&
          !File.exist?(File.join(tmp, "evil.json")),
          err.lines.first&.strip)
 
   bad_check = install_report(File.join(tmp, "r34-bad.json"), gem: gem_identity,
-                             series: "3.4", ruby_version: "3.4.13",
+                             series: "3.4", ruby_version: r34_version,
                              checks: { "wire_contract_oracle" => "FAIL" })
   out, err, st = run_tool(
     "stage", "--repo", repo, "--gem", gem_path, "--manifest", manifest_path,
@@ -276,7 +328,7 @@ Dir.mktmpdir("gem-release-test") do |tmp|
          err.lines.first&.strip)
 
   no_sdk = install_report(File.join(tmp, "r34-nosdk.json"), gem: gem_identity,
-                          series: "3.4", ruby_version: "3.4.13",
+                          series: "3.4", ruby_version: r34_version,
                           checks: { "real_sdk_client" => "NOT RUN" })
   out, err, st = run_tool(
     "stage", "--repo", repo, "--gem", gem_path, "--manifest", manifest_path,
@@ -290,7 +342,7 @@ Dir.mktmpdir("gem-release-test") do |tmp|
 
   wrong_sha = install_report(File.join(tmp, "r40-wrongsha.json"),
                              gem: gem_identity.merge(sha256: "0" * 64),
-                             series: "4.0", ruby_version: "4.0.10")
+                             series: "4.0", ruby_version: r40_version)
   out, err, st = run_tool(
     "stage", "--repo", repo, "--gem", gem_path, "--manifest", manifest_path,
     "--version", fx[:version], "--tag", fx[:tag], "--source-commit", fx[:commit],
@@ -304,7 +356,7 @@ Dir.mktmpdir("gem-release-test") do |tmp|
   identity_details = []
   [["filename", "substituted.gem"], ["bytes", gem_identity[:bytes] + 1]].each_with_index do |(field, value), idx|
     bad_identity = install_report(File.join(tmp, "r34-bad-#{field}.json"),
-                                  gem: gem_identity, series: "3.4", ruby_version: "3.4.13")
+                                  gem: gem_identity, series: "3.4", ruby_version: r34_version)
     doc = JSON.parse(File.read(bad_identity))
     doc["details"]["gem"][field] = value
     File.write(bad_identity, JSON.pretty_generate(doc) + "\n")

@@ -27,7 +27,6 @@ require_relative "gem_package"
 
 module GemInstallTest
   SCHEMA = "ruby-mcp-gem-install-report/1"
-  SUPPORTED_SERIES = %w[3.4. 4.0. 4.1.].freeze
   DEADLINE_SECONDS = 60
 
   class Error < StandardError; end
@@ -106,8 +105,26 @@ module GemInstallTest
     end
   end
 
-  def supported_series?(version)
-    SUPPORTED_SERIES.any? { |prefix| version.start_with?(prefix) }
+  def supported_series(repo)
+    path = File.join(repo, "docs", "pins", "toolchain.json")
+    pins = JSON.parse(File.read(path))
+    entries = pins.dig("cruby", "supported_series")
+    fail!("cannot determine supported Ruby series from #{path}") unless entries.is_a?(Array) && !entries.empty?
+    series = entries.map do |entry|
+      fail!("malformed cruby.supported_series entry in #{path}") unless entry.is_a?(Hash)
+      value = entry["series"].to_s
+      fail!("malformed supported Ruby series #{value.inspect} in #{path}") unless value.match?(/\A\d+\.\d+\z/)
+      value
+    end
+    fail!("duplicate supported Ruby series in #{path}") unless series.uniq.size == series.size
+    series.sort
+  rescue JSON::ParserError, SystemCallError => e
+    fail!("cannot read supported Ruby series from #{path}: #{e.message}")
+  end
+
+  def supported_series?(version, series_list)
+    version.is_a?(String) &&
+      series_list.any? { |series| version.match?(/\A#{Regexp.escape(series)}\.\d+\z/) }
   end
 
   def command_script(ruby_bin, name)
@@ -188,7 +205,8 @@ module GemInstallTest
         "version" => ruby_version,
         "description" => ruby_st.success? ? run_bounded(base_env, [ruby_bin, "-e", "print RUBY_DESCRIPTION"], chdir: work, deadline: 30)[0].strip : ruby_err.lines.first.to_s.strip
       }
-      record.call("supported_cruby_series", ruby_st.success? && !ruby_to && supported_series?(ruby_version),
+      series_list = supported_series(repo)
+      record.call("supported_cruby_series", ruby_st.success? && !ruby_to && supported_series?(ruby_version, series_list),
                   "version=#{ruby_version.inspect}")
 
       begin
@@ -309,25 +327,51 @@ module GemInstallTest
       details["wire_oracle"] = verify_st.success? && !verify_to ? "PASS" : "FAIL"
 
       # 5. Optional pinned real SDK client smoke against the same gem server.
+      # The SDK harness dependency may live under the operator's real user
+      # gem directory (for example `gem install --user-install`); resolve
+      # the target CRuby's host Gem.path with the real host HOME so that
+      # directory is found. These host paths are exposed only to this SDK
+      # smoke process, never to the isolated gem install/require/Bundler
+      # checks above or below.
       sdk_lib = opts[:sdk_lib] && File.expand_path(opts[:sdk_lib])
       if sdk_lib && File.directory?(sdk_lib)
-        host_gem_path = run_bounded(
-          base_env.merge("GEM_HOME" => nil, "GEM_PATH" => nil),
+        host_home = ENV["HOME"].to_s
+        if host_home.empty?
+          begin
+            host_home = Dir.home
+          rescue ArgumentError => e
+            fail!("cannot determine host HOME for SDK harness gem discovery: #{e.message}")
+          end
+        end
+        host_env = base_env.merge(
+          "HOME" => host_home, "GEM_HOME" => nil, "GEM_PATH" => nil,
+          "RUBYOPT" => nil, "RUBYLIB" => nil
+        )
+        host_out, host_err, host_st, host_to = run_bounded(
+          host_env,
           [ruby_bin, "-e", 'print Gem.path.join(File::PATH_SEPARATOR)'],
           chdir: work, deadline: 30
-        )[0].strip
-        sdk_gem_path = ([gem_home] + host_gem_path.split(File::PATH_SEPARATOR))
-                       .reject(&:empty?).uniq.join(File::PATH_SEPARATOR)
-        sdk_env = base_env.merge("GEM_PATH" => sdk_gem_path)
-        sdk_out, sdk_err, sdk_st, sdk_to = run_bounded(
-          sdk_env,
-          [ruby_bin, "-I", sdk_lib, File.join(repo, "test", "cruby_only", "sdk_client_smoke.rb"),
-           "--runtime", "cruby", "--server", server_path, "--server-version", version],
-          chdir: work, deadline: 60
         )
-        record.call("real_sdk_client", sdk_st.success? && !sdk_to,
-                    "exit=#{sdk_st.exitstatus.inspect} #{(sdk_err + sdk_out).lines.last&.strip}")
-        checks["real_sdk_client"] = "PASS" if sdk_st.success? && !sdk_to
+        host_paths = host_out.split(File::PATH_SEPARATOR)
+                             .reject(&:empty?)
+                             .reject { |path| path == gem_home || path.start_with?("#{home}#{File::SEPARATOR}") }
+                             .uniq
+        if !host_st.success? || host_to || host_paths.empty?
+          record.call("real_sdk_client", false,
+                      "cannot resolve target Ruby host gem paths: exit=#{host_st.exitstatus.inspect} " \
+                      "timeout=#{host_to} #{host_err.lines.first&.strip}")
+        else
+          sdk_gem_path = ([gem_home] + host_paths).uniq.join(File::PATH_SEPARATOR)
+          sdk_env = base_env.merge("GEM_PATH" => sdk_gem_path)
+          sdk_out, sdk_err, sdk_st, sdk_to = run_bounded(
+            sdk_env,
+            [ruby_bin, "-I", sdk_lib, File.join(repo, "test", "cruby_only", "sdk_client_smoke.rb"),
+             "--runtime", "cruby", "--server", server_path, "--server-version", version],
+            chdir: work, deadline: 60
+          )
+          record.call("real_sdk_client", sdk_st.success? && !sdk_to,
+                      "exit=#{sdk_st.exitstatus.inspect} #{(sdk_err + sdk_out).lines.last&.strip}")
+        end
       else
         checks["real_sdk_client"] = "NOT RUN"
         details["real_sdk_client"] = "NOT RUN (--sdk-lib absent or not a directory)"
