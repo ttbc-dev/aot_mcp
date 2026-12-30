@@ -1,1 +1,1 @@
-gem-stage: PASS (<tmp-clone>/repo/.tmp/staging; gem=ruby-mcp-0.1.1.gem sha256=fe7fd04c712cf6c895505bd15f80c75195a32f42397278f083ec02f29d44432b series=3.4,4.0,4.1)
+gem-stage: PASS (<checkout>/.tmp/staging; gem=ruby-mcp-0.1.1.gem sha256=96f28d89db6d0af09f2d9032f9ead3f58222e01e53cd919425d73997372b5032 ruby=3.4.13,4.0.10,4.1.0)

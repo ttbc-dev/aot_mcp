@@ -4,7 +4,10 @@
   ok   execute without configured RubyGems credentials fails closed
   ok   execute pushes exact staged gem path to RubyGems.org and never echoes token
   ok   failed upload surfaces failure with token redacted and preserves staged bytes
-  ok   stage rejects missing supported Ruby series report
+  ok   stage rejects missing pinned Ruby patch report
+  ok   stage rejects same-series unpinned Ruby patch versions
+  ok   stage rejects duplicate install report for a pinned Ruby patch
+  ok   stage rejects extra install report beyond the pinned patch set
   ok   stage rejects path-traversal install report ruby_version with clean validation error
   ok   stage rejects failed install/wire verification report
   ok   stage rejects install report without pinned real SDK client PASS

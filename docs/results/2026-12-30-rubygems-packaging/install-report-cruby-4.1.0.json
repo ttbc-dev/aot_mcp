@@ -1,7 +1,7 @@
 {
   "schema": "ruby-mcp-gem-install-report/1",
   "kind": "verification",
-  "recorded_at": "2026-12-30T04:05:45Z",
+  "recorded_at": "2026-12-30T09:03:55Z",
   "ruby_bin_kind": "ruby",
   "details": {
     "ruby": {
@@ -11,7 +11,7 @@
     "gem": {
       "filename": "ruby-mcp-0.1.1.gem",
       "version": "0.1.1",
-      "sha256": "fe7fd04c712cf6c895505bd15f80c75195a32f42397278f083ec02f29d44432b",
+      "sha256": "96f28d89db6d0af09f2d9032f9ead3f58222e01e53cd919425d73997372b5032",
       "bytes": 93696,
       "files": 32
     },

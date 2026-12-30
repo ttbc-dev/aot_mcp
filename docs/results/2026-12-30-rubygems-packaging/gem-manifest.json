@@ -1,17 +1,17 @@
 {
   "schema": "ruby-mcp-gem-manifest/1",
   "kind": "candidate",
-  "recorded_at": "2026-12-30T00:49:56Z",
+  "recorded_at": "2026-12-30T09:03:34Z",
   "artifact": {
     "name": "ruby-mcp",
     "version": "0.1.1",
     "filename": "ruby-mcp-0.1.1.gem",
-    "sha256": "fe7fd04c712cf6c895505bd15f80c75195a32f42397278f083ec02f29d44432b",
+    "sha256": "96f28d89db6d0af09f2d9032f9ead3f58222e01e53cd919425d73997372b5032",
     "bytes": 93696,
     "platform": "ruby"
   },
   "source": {
-    "git_commit": "071c6e223710df74975cc7bc71d6dbeb495c6764",
+    "git_commit": "d89b0a568b250b645444495b2fc283b63e132654",
     "tree_clean": true,
     "version_source": "lib/ruby_mcp/version.rb RubyMCP::VERSION",
     "source_tree_sha256": "6e634d05486e1f43c0a88c2934a747c375f94d29869b9778772bdd95a4bfa4ee",
@@ -91,13 +91,13 @@
     },
     {
       "path": "docs/api-reference.md",
-      "sha256": "98525a55baf4c63a1f18bf7a29852b1f7049df6ac0cd79034c74d1156c4a5a2b",
-      "bytes": 28705
+      "sha256": "7c34f3516153f85173716f244212c20231e0be3e8f506e4a43966220b7413baf",
+      "bytes": 28706
     },
     {
       "path": "docs/licensing.md",
-      "sha256": "dbdf139e828ff69e2681c1336dcd36257904ae6a81976f9db59d5783b62c4b84",
-      "bytes": 9782
+      "sha256": "f3d9cdc40442aa79d246be79d4efeacbaf38418cebf16917b9c71b32f0fd3ac6",
+      "bytes": 9947
     },
     {
       "path": "lib/ruby_mcp.rb",

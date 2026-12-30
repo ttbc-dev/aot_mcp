@@ -19,6 +19,7 @@
   ok   manifest artifact bytes/platform tamper rejected
   ok   manifest missing/null/non-hex source commit rejected by verify
   ok   manifest valid 40-hex commit differing from checkout HEAD rejected by verify --manifest
+  ok   stale/recomputed source-tree freshness rejected by verify and evidence freshness check
   ok   dependency metadata mismatch rejected
   ok   unexpected file in built gem rejected
   ok   forbidden allowlist entry rejected
@@ -31,7 +32,8 @@
   ok   valid title/angle/reference relative links in packaged doc accepted
   ok   gem install verification rejects mismatched --sha256 before install
   ok   gem install test reports NOT RUN SDK honestly instead of PASS
-  ok   gem install test SDK branch resolves host harness gem path and reports PASS
+  ok   gem install test SDK branch finds user-installed harness gem under host HOME and reports PASS
+  ok   gem install test fails closed when SDK harness dependency is missing
   ok   gem install test runs wire oracle with target --ruby interpreter
   ok   frozen v0.1.0 release notes and publication record unchanged
   ok   public v0.1.1 docs retain publication-pending disclaimers and reject unqualified availability claims
