@@ -222,7 +222,22 @@ module GemInstallTest
         }
         record.call("gem_package_verify", true)
       rescue GemPackage::Error => e
-        details["gem"] = { "filename" => File.basename(gem_path), "sha256" => GemPackage.sha256_file(gem_path), "bytes" => File.size(gem_path) }
+        safe_sha = nil
+        safe_bytes = nil
+        if File.file?(gem_path)
+          begin
+            safe_sha = GemPackage.sha256_file(gem_path)
+            safe_bytes = File.size(gem_path)
+          rescue SystemCallError
+            safe_sha = nil
+            safe_bytes = nil
+          end
+        end
+        details["gem"] = {
+          "filename" => File.basename(gem_path),
+          "sha256" => safe_sha,
+          "bytes" => safe_bytes
+        }
         record.call("gem_package_verify", false, e.message)
       end
 

@@ -66,6 +66,12 @@ module GemPackage
   REQUIRED_LICENSES = %w[MIT Apache-2.0].freeze
   REQUIRED_HOMEPAGE = "https://github.com/ttbc-dev/ruby-mcp"
   REQUIRED_SUMMARY = "Independent MCP 2025-11-25 stdio tools server library for Ruby"
+  REQUIRED_DESCRIPTION =
+    "An independent, pure-Ruby implementation of the MCP 2025-11-25 stdio " \
+    "tools server protocol with static tool registration, bounded JSON " \
+    "Schema validation and zero external runtime gem dependencies. This is " \
+    "not the official Model Context Protocol Ruby SDK and is not affiliated " \
+    "with or endorsed by the MCP project."
   REQUIRED_RUBY = ">= 3.4"
   SHA256_PATTERN = /\A[0-9a-f]{64}\z/
   COMMIT_PATTERN = /\A[0-9a-f]{40}\z/
@@ -170,10 +176,25 @@ module GemPackage
     fail!("authors #{spec.authors.inspect} != [\"TTBC\"]") unless spec.authors == ["TTBC"]
     fail!("gem homepage #{spec.homepage.inspect} != #{REQUIRED_HOMEPAGE.inspect}") unless spec.homepage == REQUIRED_HOMEPAGE
     fail!("gem summary #{spec.summary.inspect} != #{REQUIRED_SUMMARY.inspect}") unless spec.summary == REQUIRED_SUMMARY
+    unless spec.description == REQUIRED_DESCRIPTION
+      fail!("gem description #{spec.description.inspect} != reviewed description")
+    end
     metadata = spec.metadata || {}
+    unless metadata.is_a?(Hash) && metadata.keys.sort == REQUIRED_METADATA.keys.sort
+      fail!("gem metadata keys #{metadata.is_a?(Hash) ? metadata.keys.sort.inspect : metadata.inspect} != #{REQUIRED_METADATA.keys.sort.inspect}")
+    end
     metadata_expected.each do |key, want|
       fail!("metadata[#{key.inspect}] #{metadata[key].inspect} != #{want.inspect}") unless metadata[key] == want
     end
+    fail!("gem email must be empty") unless Array(spec.email).empty?
+    fail!("gem requirements must be empty") unless spec.requirements.empty?
+    fail!("gem post_install_message must be empty") unless spec.post_install_message.nil? || spec.post_install_message.to_s.empty?
+    fail!("gem extra_rdoc_files must be empty") unless spec.extra_rdoc_files.empty?
+    fail!("gem rdoc_options must be empty") unless spec.rdoc_options.empty?
+    fail!("gem test_files must be empty") unless spec.test_files.empty?
+    fail!("gem signing_key must be empty") unless spec.signing_key.nil?
+    fail!("gem required_rubygems_version #{spec.required_rubygems_version} != >= 0") unless spec.required_rubygems_version == Gem::Requirement.new(">= 0")
+    fail!("gem bindir #{spec.bindir.inspect} != \"bin\"") unless spec.bindir == "bin"
     if require_dependencies_empty
       runtime = spec.runtime_dependencies.map { |d| "#{d.name} #{d.requirement}" }.sort
       development = (spec.development_dependencies || []).map { |d| "#{d.name} #{d.requirement}" }.sort
@@ -182,7 +203,6 @@ module GemPackage
     end
     fail!("gem extensions must be empty") unless spec.extensions.empty?
     fail!("gem executables must be empty") unless spec.executables.empty?
-    fail!("gem description must identify the independent implementation") unless spec.description.to_s.include?("not the official")
     spec
   end
 
@@ -336,10 +356,23 @@ module GemPackage
           "platform" => spec.platform.to_s,
           "require_paths" => spec.require_paths,
           "required_ruby_version" => spec.required_ruby_version.to_s,
+          "required_rubygems_version" => spec.required_rubygems_version.to_s,
           "licenses" => spec.licenses,
           "authors" => spec.authors,
+          "email" => Array(spec.email),
           "homepage" => spec.homepage,
+          "summary" => spec.summary,
+          "description" => spec.description,
           "metadata" => spec.metadata,
+          "requirements" => spec.requirements.map(&:to_s),
+          "post_install_message" => spec.post_install_message,
+          "extra_rdoc_files" => spec.extra_rdoc_files,
+          "rdoc_options" => spec.rdoc_options,
+          "test_files" => spec.test_files,
+          "bindir" => spec.bindir,
+          "date" => spec.date && spec.date.utc.strftime("%Y-%m-%d"),
+          "extensions" => spec.extensions,
+          "executables" => spec.executables,
           "runtime_dependencies" => spec.runtime_dependencies.map { |d| { "name" => d.name, "requirement" => d.requirement.to_s } },
           "development_dependencies" => spec.development_dependencies.map { |d| { "name" => d.name, "requirement" => d.requirement.to_s } }
         },

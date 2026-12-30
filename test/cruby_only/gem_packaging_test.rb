@@ -352,6 +352,35 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
   end
   report("substituted homepage and summary rejected", metadata_ok)
 
+  exact_metadata_variants = [
+    ["description", 'spec.description = spec.description + " Substituted."', "gem description"],
+    ["extra-metadata", 'spec.metadata["extra_key"] = "unexpected"', "gem metadata keys"],
+    ["email", 'spec.email = "tampered@example.invalid"', "gem email"],
+    ["post-install", 'spec.post_install_message = "tampered"', "gem post_install_message"]
+  ]
+  exact_metadata_ok = true
+  exact_metadata_details = []
+  exact_metadata_variants.each do |name, injected, needle_text|
+    variant_dir = clone_dir(repo, File.join(tmp, "exact-meta-#{name}-repo"))
+    gemspec_path = File.join(variant_dir, "ruby-mcp.gemspec")
+    marker = "  # No runtime or development gem dependencies"
+    text = File.read(gemspec_path)
+    variant_ok = text.include?(marker)
+    File.write(gemspec_path, text.sub(marker, "  #{injected}\n\n#{marker}")) if variant_ok
+    variant_gem = File.join(tmp, "exact-meta-#{name}.gem")
+    _o, _berr, bst = run_gem_build(variant_dir, variant_gem)
+    if variant_ok && bst.success? && File.file?(variant_gem)
+      _o, verr, vst = run_tool("verify", variant_gem, "--repo", repo, "--version", fx[:version])
+      variant_ok &&= !vst.success? && verr.include?(needle_text)
+    else
+      variant_ok = false
+    end
+    exact_metadata_ok &&= variant_ok
+    exact_metadata_details << "#{name}=#{variant_ok}"
+  end
+  report("substituted description/extra metadata/unrecorded gemspec fields rejected",
+         exact_metadata_ok, exact_metadata_details.join(" "))
+
   platform_manifest = File.join(tmp, "platform-manifest.json")
   platform_doc = JSON.parse(File.read(manifest_path))
   platform_doc["artifact"]["platform"] = "java"
@@ -627,6 +656,33 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
   report("gem install verification rejects mismatched --sha256 before install",
          !st.success? && (err + _o).include?("gem sha256"), err.lines.first&.strip)
 
+  missing_gem_cases = [
+    ["missing", File.join(tmp, "missing-gem", "ruby-mcp-#{fx[:version]}.gem"), ->(path) { FileUtils.mkdir_p(File.dirname(path)) }],
+    ["directory", File.join(tmp, "directory-gem", "ruby-mcp-#{fx[:version]}.gem"), ->(path) { FileUtils.mkdir_p(path) }]
+  ]
+  missing_gem_ok = true
+  missing_gem_details = []
+  missing_gem_cases.each do |name, bad_gem, prepare|
+    prepare.call(bad_gem)
+    bad_report = File.join(tmp, "install-report-bad-gem-#{name}.json")
+    bad_out, bad_err, bad_st = Open3.capture3(
+      { "RUBY" => RUBY_BIN }, RUBY_BIN, File.join(TEST_ROOT, "tools/gem_install_test.rb"),
+      "--gem", bad_gem, "--repo", repo, "--version", fx[:version],
+      "--out", bad_report, chdir: TEST_ROOT
+    )
+    bad_doc = File.file?(bad_report) ? JSON.parse(File.read(bad_report)) : {}
+    ok = !bad_st.success? &&
+         !(bad_err + bad_out).include?("Errno::") &&
+         !(bad_err + bad_out).include?("Traceback") &&
+         bad_doc.dig("checks", "gem_package_verify") == "FAIL" &&
+         bad_doc["verdict"] == "FAIL" &&
+         bad_out.include?("gem-install-test: FAIL")
+    missing_gem_ok &&= ok
+    missing_gem_details << "#{name}=#{ok}"
+  end
+  report("gem install verification reports clean FAIL for missing/directory --gem and writes --out",
+         missing_gem_ok, missing_gem_details.join(" "))
+
   no_sdk_report = File.join(tmp, "install-report-no-sdk.json")
   no_sdk_out, no_sdk_err, no_sdk_st = Open3.capture3(
     { "RUBY" => RUBY_BIN }, RUBY_BIN, File.join(TEST_ROOT, "tools/gem_install_test.rb"),
@@ -888,10 +944,23 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
     "platform" => current_spec.platform.to_s,
     "require_paths" => current_spec.require_paths,
     "required_ruby_version" => current_spec.required_ruby_version.to_s,
+    "required_rubygems_version" => current_spec.required_rubygems_version.to_s,
     "licenses" => current_spec.licenses,
     "authors" => current_spec.authors,
+    "email" => Array(current_spec.email),
     "homepage" => current_spec.homepage,
+    "summary" => current_spec.summary,
+    "description" => current_spec.description,
     "metadata" => current_spec.metadata,
+    "requirements" => current_spec.requirements.map(&:to_s),
+    "post_install_message" => current_spec.post_install_message,
+    "extra_rdoc_files" => current_spec.extra_rdoc_files,
+    "rdoc_options" => current_spec.rdoc_options,
+    "test_files" => current_spec.test_files,
+    "bindir" => current_spec.bindir,
+    "date" => current_spec.date && current_spec.date.utc.strftime("%Y-%m-%d"),
+    "extensions" => current_spec.extensions,
+    "executables" => current_spec.executables,
     "runtime_dependencies" => current_spec.runtime_dependencies.map { |d| { "name" => d.name, "requirement" => d.requirement.to_s } },
     "development_dependencies" => current_spec.development_dependencies.map { |d| { "name" => d.name, "requirement" => d.requirement.to_s } }
   }
