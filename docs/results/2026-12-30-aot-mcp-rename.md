@@ -264,11 +264,15 @@ Remaining limitations/blockers (not claimed PASS):
      GitHub rename from the renamed source tree/canonical destination and
      use the current live clone URL until it executes.
   3. Final gem build evidence now consistently records the final
-     verified/staged artifact (`13c31eb4…`, 96,256 bytes) in build,
-     verify, manifest, staging and install reports.
+     verified/staged artifact (`39d5d620e79bcf4d595848e8fdc29395b1018eb9dbfec31bb5e0c27716db7ee6`,
+     96,256 bytes) in build, verify, manifest, staging and install
+     reports.
   4. Historical #104 evidence is checked against pinned SHA256
-     immutability constants, and the new rename evidence manifest is
-     validated against the current allowlist/source tree/files.
+     immutability constants, and the rename evidence manifest/release
+     manifest are validated against their pinned digests and recorded
+     source commit snapshot (allowlist/file hashes, source-tree digest
+     and pins; fail-closed even when git history is shallow), not live
+     checkout files.
 - The initial PR macOS CI failure was a false positive in the new
   installed-gem checks when `TMPDIR` lived under the PR workspace path
   containing `ruby-mcp`; checks now compare repository-relative/
@@ -279,17 +283,18 @@ Remaining limitations/blockers (not claimed PASS):
 
 - PR/branch: `issue-124-agent` (PR #125); implementation commits
   `f3c278d`, `7f59ff9`, `55a60f7`, `789e1eb`, `48b2253`, `dd3daf5`,
-  `d7a9fb5`, plus the final evidence refresh commit on this branch.
+  `d7a9fb5`, `d05d2a2`, `43c8bdd`.
 - PR Scaffold CI run
-  [52772320698](https://github.com/ttbc-dev/ruby-mcp/actions/runs/52772320698)
-  at `789e1eb` **PASS**: Linux CRuby 3.4.13 / 4.0.10 / 4.1.0, macOS
+  [52789557145](https://github.com/ttbc-dev/ruby-mcp/actions/runs/52789557145)
+  at `43c8bdd` **PASS**: Linux CRuby 3.4.13 / 4.0.10 / 4.1.0, macOS
   consolidated matrix (3.4.13 / 4.0.10 / 4.1.0), and `scaffold-required`
-  all PASS. PR-triggered CI is the CRuby Scaffold matrix; the pinned-Spinel
-  `native.yml` workflow is main-push/workflow_dispatch-only and is not
-  triggered by this PR, so **Linux x86-64 native remains NOT RUN for this
-  PR/workspace** and must be executed/recorded under the required
-  post-merge/freeze gate. Local macOS arm64 native evidence is recorded
-  above. Final review-hardening commit CI run is reported in PR #125
-  checks/final summary.
+  all PASS. Earlier PR Scaffold run
+  [52772320698](https://github.com/ttbc-dev/ruby-mcp/actions/runs/52772320698)
+  at `789e1eb` was also PASS. PR-triggered CI is the CRuby Scaffold
+  matrix; the pinned-Spinel `native.yml` workflow is
+  main-push/workflow_dispatch-only and is not triggered by this PR, so
+  **Linux x86-64 native remains NOT RUN for this PR/workspace** and must
+  be executed/recorded under the required post-merge/freeze gate. Local
+  macOS arm64 native evidence is recorded above.
 - Downstream migration issue: https://github.com/ttbc-dev/dan/issues/98
 - Rename decision/execution plan: [ADR 0008](../decisions/0008-rename-to-aot-mcp.md)
