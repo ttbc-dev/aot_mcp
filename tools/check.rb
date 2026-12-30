@@ -379,7 +379,13 @@ def check_tool_selftests
   tools.each do |entry|
     env, cmd, script, *args = entry
     out, status = Open3.capture2e(env, cmd, File.join(ROOT, script), *args, chdir: ROOT)
-    report(status.success?, ["self-test", script, *args].join(" "), status.success? ? nil : out.lines.last&.strip)
+    detail = if status.success?
+               nil
+             else
+               failures = out.lines.map(&:strip).grep(/\AFAIL /).uniq
+               failures.empty? ? out.lines.last&.strip : failures.first(8).join(" | ")
+             end
+    report(status.success?, ["self-test", script, *args].join(" "), detail)
   end
 end
 
