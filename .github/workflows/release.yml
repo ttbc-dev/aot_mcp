@@ -194,7 +194,7 @@ jobs:
           APPROVAL_DIGEST: ${{ inputs.approval_digest }}
           RELEASE_AUTHORIZATION: ${{ inputs.authorization }}
         run: |
-          args=(toolbox/tools/release_candidate.rb verify-staging
+          args=(ruby toolbox/tools/release_candidate.rb verify-staging
             --staging "$RUNNER_TEMP/candidate-staging" --repo source
             --repository "$RELEASE_REPOSITORY"
             --version "$RELEASE_VERSION" --tag "$RELEASE_TAG"

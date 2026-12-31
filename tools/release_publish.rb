@@ -21,13 +21,13 @@
 #   ruby tools/release_publish.rb --staging DIR --repo DIR \
 #     --version V --tag TAG --source-commit SHA \
 #     --authorization "authorize-release <tag> <commit>" \
-#     [--repository OWNER/REPO] [--gh PATH] [--execute]
+#     [--repository OWNER/REPO] [--gh PATH]
 #
-# Without --execute the tool validates everything and prints a safe
-# dry-run plan without calling gh. With --execute it invokes
-# `gh release create ... --draft --verify-tag` with the exact staged
-# asset files; it never publishes a release (no --draft flag removal)
-# and requires GH_TOKEN in the environment.
+# This tool is retained for legacy dry-run validation only (issue #126):
+# the old same-run `--execute` publication path is disabled and fails
+# closed. GitHub promotion now consumes a byte-bound approval package
+# through tools/release_candidate.rb publish-draft (annotated tag +
+# draft release only).
 
 require "digest"
 require "fileutils"

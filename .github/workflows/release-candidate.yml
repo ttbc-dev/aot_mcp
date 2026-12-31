@@ -98,7 +98,7 @@ jobs:
           RELEASE_REPOSITORY: ${{ github.repository }}
         run: |
           git -C source fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-          args=(toolbox/tools/release_candidate.rb validate
+          args=(ruby toolbox/tools/release_candidate.rb validate
             --repo source --version "$RELEASE_VERSION" --tag "$RELEASE_TAG"
             --source-commit "$RELEASE_SOURCE_COMMIT" --mode "$RELEASE_MODE"
             --ref "$RELEASE_REF" --event-name "$RELEASE_EVENT"
@@ -925,7 +925,7 @@ jobs:
           printf 'release-candidate: native input artifact id=%s gem input artifact id=%s\n' "$NATIVE_ARTIFACT_ID" "$GEM_ARTIFACT_ID"
           test -n "$NATIVE_ARTIFACT_ID" && test -n "$GEM_ARTIFACT_ID"
           git -C source fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-          args=(toolbox/tools/release_candidate.rb stage
+          args=(ruby toolbox/tools/release_candidate.rb stage
             --repo source --version "$RELEASE_VERSION" --tag "$RELEASE_TAG"
             --source-commit "$RELEASE_SOURCE_COMMIT" --repository "$RELEASE_REPOSITORY"
             --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
