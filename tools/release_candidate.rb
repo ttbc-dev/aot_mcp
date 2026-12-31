@@ -29,6 +29,7 @@ require "net/http"
 require "open3"
 require "rbconfig"
 require "time"
+require "tmpdir"
 require "uri"
 
 require_relative "release_approval"
@@ -560,7 +561,7 @@ module ReleaseCandidate
 
     inputs = ReleaseBuild.validate_common_inputs(
       repo: repo, version: version, tag: tag, source_commit: source_commit,
-      ignore_existing_tag: true
+      ignore_existing_tag: override
     )
     validate_main_ancestry!(repo, source_commit, opts[:main_ref]) unless override
     pins = inputs["pins"]
@@ -1255,6 +1256,7 @@ module ReleaseCandidate
       expected_artifact_name: opts[:candidate_artifact_name],
       expected_channel: "github-release",
       now: opts[:now],
+      max_age_hours: opts[:max_age_hours] ? opts[:max_age_hours].to_f : nil,
       require_source_binding: true,
       main_ref: opts[:main_ref]
     )

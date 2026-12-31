@@ -894,6 +894,13 @@ Dir.mktmpdir("release-candidate-test") do |tmp|
          s_gs2.success? && File.directory?(tag_gem_stage),
          (e_gs1 + e_gs2).lines.first&.strip)
 
+  strict_tag_out = File.join(tmp, "candidate-strict-tag-mismatch")
+  out, err, st = stage_package(tmp, info, native_staging, gem_staging, records,
+                               out_name: "candidate-strict-tag-mismatch")
+  report("strict candidate stage rejects existing local tag mismatch without override",
+         !st.success? && (out + err).include?("existing tag") &&
+         !File.exist?(strict_tag_out), (err + out).lines.first&.strip)
+
   override_dir = File.join(tmp, "candidate-override")
   out, err, st = stage_package(tmp, info, native_staging, gem_staging, records,
                                out_name: "candidate-override",

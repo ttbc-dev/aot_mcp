@@ -7,23 +7,19 @@
 #     --version V --tag vV --source-commit SHA \
 #     --install-report REPORT.json [--install-report REPORT.json ...] \
 #     --out STAGING_DIR
-#   ruby tools/gem_release.rb publish --staging DIR --repo DIR \
-#     --version V --tag vV --source-commit SHA \
-#     --authorization "authorize-rubygems vV SHA" \
-#     [--gem-bin PATH] [--execute]
+#   ruby tools/gem_release.rb publish ...   # disabled legacy same-run path
 #
 # `stage` binds the exact built .gem, its candidate manifest and isolated
 # install/wire verification reports (one per pinned supported CRuby
-# patch from docs/pins/toolchain.json) to
-# the exact reviewed source commit/version/tag/tree, writes a flat
-# staging directory with SHA256SUMS and a release manifest, and removes
-# stale staging before any validation. `publish` revalidates everything
-# before calling `gem push` for the exact staged gem bytes only, requires
-# exact explicit authorization text and an existing matching tag, never
-# rebuilds/substitutes the gem, and never accepts a tag/push trigger.
-# Without --execute it prints a dry-run plan and performs no network call.
-# A RubyGems version is non-overwritable: this tool never yanks, retags
-# or republishes.
+# patch from docs/pins/toolchain.json) to the exact reviewed source
+# commit/version/tag/tree, writes a flat staging directory with
+# SHA256SUMS and a release manifest, and removes stale staging before any
+# validation. The legacy same-run `publish` subcommand is disabled
+# (issue #126): approved RubyGems publication consumes a byte-bound
+# candidate package through tools/release_candidate.rb rubygems-publish
+# and pushes only the exact approved staged gem bytes via
+# GemRelease.push_exact. A RubyGems version is non-overwritable: this
+# tool never yanks, retags or republishes.
 
 require "digest"
 require "fileutils"
