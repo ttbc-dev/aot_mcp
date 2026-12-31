@@ -1,0 +1,339 @@
+spinel-timing: phase=frontend ms=603.2
+warning: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/client/http.rb:255: cannot load such file -- event_stream_parser (the LoadError is raised where MCP::Client is first used)
+warning: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/client/http.rb:1160: cannot load such file -- faraday (the LoadError is raised where MCP::Client is first used)
+warning: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/client/oauth/flow.rb:204: cannot load such file -- faraday (the LoadError is raised where MCP::Client is first used)
+warning: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/client/oauth/id_jag_token_exchange.rb:102: cannot load such file -- faraday (the LoadError is raised where MCP::Client is first used)
+warning: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/server/oauth/jwt_verifier.rb:11: cannot load such file -- jwt (the LoadError is raised where MCP::Server is first used)
+warning: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/server/transports/streamable_http_transport.rb:14: cannot load such file -- rack (the LoadError is raised where MCP::Server is first used)
+spinel-timing: phase=an_elab_record ms=511.4
+spinel-timing: phase=an_desugar_register ms=5010.9
+spinel-timing: phase=an_class_structure ms=3200.6
+spinel-timing: phase=an_block_inline ms=154.6
+spinel-timing: phase=an_pre_fixpoint ms=26486.5
+spinel-timing: phase=an_cls_facts ms=7119.7
+spinel-timing: phase=analysis_fixpoint ms=2780981.0 rounds=25 total_rounds=42
+spinel-timing: phase=analysis_renarrow ms=550016.7 rounds=3
+spinel-timing: pass=infer_param_types_settle ms=693790.3 calls=42 changed=24
+spinel-timing: pass=infer_param_types ms=413542.9 calls=21 changed=0
+spinel-timing: pass=infer_write_types ms=383205.3 calls=64 changed=49
+spinel-timing: pass=desugar_builtin_method_obj ms=271654.8 calls=42 changed=5
+spinel-timing: pass=desugar_missing_method_calls ms=166413.3 calls=42 changed=2
+spinel-timing: pass=desugar_missing_method_obj ms=114831.8 calls=42 changed=4
+spinel-timing: pass=infer_return_types ms=93607.0 calls=45 changed=24
+spinel-timing: pass=ver_entries_demand ms=65145.6 calls=42 changed=6
+spinel-timing: pass=desugar_enum_method_recv ms=58689.1 calls=42 changed=14
+spinel-timing: pass=an_settle_seed_boxes ms=31211.4 calls=2 changed=1
+spinel-timing: pass=desugar_dynamic_send ms=30526.2 calls=42 changed=13
+spinel-timing: pass=infer_block_params ms=26921.5 calls=60 changed=22
+spinel-timing: pass=narrow_object_arrays ms=26648.3 calls=42 changed=1
+spinel-timing: pass=desugar_class_value_builtin_cmethod ms=18179.0 calls=42 changed=16
+spinel-timing: pass=desugar_missing_cmethod_calls ms=17826.3 calls=42 changed=0
+spinel-timing: pass=build_ie_map ms=17564.5 calls=42 changed=0
+spinel-timing: pass=desugar_value_callable_forwards ms=16264.5 calls=42 changed=9
+spinel-timing: pass=desugar_nilable_object_nil_methods ms=14421.2 calls=42 changed=1
+spinel-timing: pass=infer_ivar_types ms=11881.9 calls=60 changed=24
+spinel-timing: pass=desugar_symbol_var_block_arg ms=11688.6 calls=42 changed=2
+spinel-timing: pass=desugar_enum_no_each_call ms=8549.3 calls=42 changed=0
+spinel-timing: pass=bind_coerce_operator_params ms=7539.2 calls=60 changed=6
+spinel-timing: pass=desugar_builtin_enum_calls ms=5768.4 calls=42 changed=14
+spinel-timing: pass=desugar_missing_cvalue_calls ms=4930.8 calls=42 changed=0
+spinel-timing: pass=desugar_respond_to_missing ms=4250.9 calls=42 changed=6
+spinel-timing: pass=mark_kept_blocks ms=3948.7 calls=42 changed=16
+spinel-timing: pass=desugar_boxed_splat_arity_raise ms=3599.8 calls=42 changed=0
+spinel-timing: pass=desugar_builtin_splat_forward ms=3097.9 calls=42 changed=2
+spinel-timing: pass=desugar_dynamic_method ms=2894.2 calls=42 changed=3
+spinel-timing: pass=desugar_io_enum_via_each ms=2736.5 calls=42 changed=0
+spinel-timing: pass=desugar_splat_to_a ms=2550.4 calls=42 changed=0
+spinel-timing: pass=desugar_masgn_to_ary ms=2529.4 calls=42 changed=0
+spinel-timing: pass=infer_global_const_types ms=2445.7 calls=60 changed=9
+spinel-timing: pass=mark_empty_hash_key_ctx ms=2317.3 calls=42 changed=10
+spinel-timing: pass=desugar_conv_method_missing ms=2149.3 calls=42 changed=1
+spinel-timing: pass=desugar_reduce_proc_arg ms=2079.6 calls=42 changed=2
+spinel-timing: pass=desugar_method_missing_why ms=1647.6 calls=42 changed=6
+spinel-timing: pass=fold_static_is_a ms=1600.7 calls=8 changed=1
+spinel-timing: pass=desugar_method_block_arg ms=1575.1 calls=42 changed=0
+spinel-timing: pass=desugar_builtin_scalar_calls ms=1562.0 calls=42 changed=5
+spinel-timing: pass=desugar_enum_pair_lone_param ms=1553.6 calls=42 changed=0
+spinel-timing: pass=desugar_super_method_missing ms=1535.0 calls=42 changed=0
+spinel-timing: pass=desugar_dead_load_error_rescue ms=1433.8 calls=42 changed=0
+spinel-timing: pass=infer_cvar_types ms=1426.8 calls=60 changed=1
+spinel-timing: pass=desugar_open_sym_block ms=1375.7 calls=42 changed=0
+spinel-timing: pass=mark_empty_literal_args ms=1354.2 calls=14 changed=0
+spinel-timing: pass=desugar_builtin_iter_block_shapes ms=1333.6 calls=42 changed=2
+spinel-timing: pass=desugar_compose_method_operand ms=1265.7 calls=42 changed=0
+spinel-timing: pass=infer_multiwrite_const_types ms=1241.5 calls=60 changed=1
+spinel-timing: pass=desugar_yielder_block_arg ms=1239.6 calls=42 changed=0
+spinel-timing: pass=desugar_arith_seq_step ms=1199.2 calls=42 changed=0
+spinel-timing: pass=desugar_symbol_string_methods ms=1179.8 calls=42 changed=0
+spinel-timing: pass=infer_param_hash_value ms=1173.0 calls=60 changed=0
+spinel-timing: pass=desugar_builtin_class_var_recv ms=973.4 calls=42 changed=0
+spinel-timing: pass=desugar_const_fall_out ms=915.0 calls=42 changed=0
+spinel-timing: pass=desugar_index_op_write_user ms=867.7 calls=42 changed=6
+spinel-timing: pass=give_self_predicates_a_receiver ms=779.1 calls=42 changed=1
+spinel-timing: pass=desugar_bare_object_reopen_calls ms=777.7 calls=42 changed=1
+spinel-timing: pass=desugar_bare_kernel_split ms=752.4 calls=42 changed=0
+spinel-timing: pass=desugar_index_assign_value ms=721.4 calls=42 changed=6
+spinel-timing: pass=desugar_empty_block_body ms=697.6 calls=42 changed=7
+spinel-timing: pass=desugar_value_const_missing ms=646.3 calls=42 changed=1
+spinel-timing: pass=desugar_to_hash_splat ms=638.2 calls=42 changed=0
+spinel-timing: pass=desugar_block_capture_wrap ms=630.4 calls=42 changed=3
+spinel-timing: pass=desugar_curry_block_arg ms=627.5 calls=42 changed=0
+spinel-timing: pass=type_block_rest_params ms=617.8 calls=42 changed=11
+spinel-timing: pass=narrow_empty_array_args_by_yield ms=595.5 calls=42 changed=0
+spinel-timing: pass=desugar_yield_recv_hold ms=574.3 calls=42 changed=0
+spinel-timing: pass=widen_block_key_cmp_params ms=565.8 calls=39 changed=0
+spinel-timing: pass=narrow_locals_from_arrays ms=562.3 calls=42 changed=2
+spinel-timing: pass=desugar_env_enum ms=558.7 calls=42 changed=0
+spinel-timing: pass=desugar_to_proc_block_arg ms=557.9 calls=42 changed=1
+spinel-timing: pass=desugar_obj_range_via_a ms=525.2 calls=42 changed=0
+spinel-timing: pass=desugar_self_kernel_call ms=522.8 calls=42 changed=0
+spinel-timing: pass=desugar_array_op_to_ary ms=512.7 calls=42 changed=0
+spinel-timing: pass=desugar_raise_own_exception ms=497.5 calls=42 changed=0
+spinel-timing: pass=desugar_main_singleton_calls ms=480.8 calls=42 changed=0
+spinel-timing: pass=desugar_dir_surface ms=465.5 calls=42 changed=14
+spinel-timing: pass=desugar_bare_class_self_calls ms=458.5 calls=42 changed=1
+spinel-timing: pass=desugar_blockless_enum_chain ms=439.7 calls=42 changed=0
+spinel-timing: pass=desugar_reopen_implicit_self ms=436.3 calls=42 changed=1
+spinel-timing: pass=desugar_fresh_array_map_bang ms=421.6 calls=42 changed=1
+spinel-timing: pass=desugar_enumerable_chain ms=412.3 calls=42 changed=1
+spinel-timing: pass=desugar_kind_query_nonclass ms=411.9 calls=42 changed=0
+spinel-timing: pass=desugar_handle_reopen_self_recv ms=411.4 calls=42 changed=0
+spinel-timing: pass=mark_int_pow_signed ms=391.8 calls=42 changed=2
+spinel-timing: pass=widen_mixed_key_hash_slots ms=384.7 calls=42 changed=3
+spinel-timing: pass=narrow_nonblock_guards ms=357.3 calls=42 changed=0
+spinel-timing: pass=desugar_blockless_tap ms=339.7 calls=42 changed=0
+spinel-timing: pass=undo_enum_direct_calls ms=335.8 calls=42 changed=6
+spinel-timing: pass=desugar_open_block_ensure ms=324.0 calls=42 changed=3
+spinel-timing: pass=desugar_callable_index_splat ms=323.1 calls=42 changed=0
+spinel-timing: pass=desugar_sym_to_proc_call ms=322.6 calls=42 changed=0
+spinel-timing: pass=backprop_hash_return_types ms=322.3 calls=42 changed=0
+spinel-timing: pass=infer_string_params ms=319.8 calls=60 changed=1
+spinel-timing: pass=widen_default_cmp_eq_params ms=304.0 calls=60 changed=0
+spinel-timing: pass=desugar_builtin_new_init_args ms=294.2 calls=42 changed=0
+spinel-timing: pass=desugar_hash_new_capacity ms=277.7 calls=42 changed=0
+spinel-timing: pass=desugar_bare_reopen_override_calls ms=265.8 calls=42 changed=0
+spinel-timing: pass=infer_default_param_types ms=248.6 calls=78 changed=10
+spinel-timing: pass=desugar_ie_bare_object_calls ms=241.4 calls=42 changed=0
+spinel-timing: pass=desugar_class_eval_value ms=236.8 calls=42 changed=0
+spinel-timing: pass=desugar_kernel_recv ms=224.0 calls=42 changed=6
+spinel-timing: pass=desugar_dynamic_const_get_arms ms=223.2 calls=42 changed=3
+spinel-timing: pass=desugar_print_last_line ms=219.3 calls=42 changed=0
+spinel-timing: pass=desugar_descendant_reader_calls ms=218.7 calls=42 changed=0
+spinel-timing: pass=desugar_hash_merge_fold ms=193.0 calls=42 changed=0
+spinel-timing: pass=desugar_main_self_call ms=187.6 calls=42 changed=0
+spinel-timing: pass=desugar_lazy_method_call ms=185.4 calls=42 changed=0
+spinel-timing: pass=desugar_lines_wait ms=184.5 calls=42 changed=0
+spinel-timing: pass=desugar_lazy_nilable_local ms=180.8 calls=42 changed=0
+spinel-timing: pass=desugar_fork_hook ms=175.7 calls=42 changed=0
+spinel-timing: pass=desugar_class_value_unused_block ms=162.2 calls=42 changed=0
+spinel-timing: pass=desugar_mutator_receiver_value ms=160.7 calls=42 changed=5
+spinel-timing: pass=desugar_poly_symbol_block_arg ms=158.2 calls=42 changed=1
+spinel-timing: pass=give_native_self_calls_a_receiver ms=156.9 calls=42 changed=1
+spinel-timing: pass=widen_shared_cmp_params ms=154.5 calls=60 changed=1
+spinel-timing: pass=desugar_enum_walk_calls ms=153.7 calls=42 changed=2
+spinel-timing: pass=desugar_kw_init_hash_new ms=148.2 calls=42 changed=0
+spinel-timing: pass=desugar_gets_sets_lastline ms=145.7 calls=42 changed=0
+spinel-timing: pass=desugar_unused_block_arg ms=141.6 calls=42 changed=6
+spinel-timing: pass=desugar_transform_wait ms=140.6 calls=42 changed=1
+spinel-timing: pass=desugar_class_value_class_eval ms=138.3 calls=42 changed=0
+spinel-timing: pass=desugar_conv_keywords ms=135.6 calls=42 changed=0
+spinel-timing: pass=desugar_const_get_missing ms=134.8 calls=42 changed=0
+spinel-timing: pass=give_exception_self_calls_a_receiver ms=117.7 calls=42 changed=0
+spinel-timing: pass=reset_locked_iter_block_params ms=112.6 calls=3 changed=3
+spinel-timing: pass=desugar_class_literal_ctors ms=109.6 calls=42 changed=0
+spinel-timing: pass=desugar_open_range_walk ms=107.0 calls=42 changed=0
+spinel-timing: pass=expand_literal_splat_args ms=106.3 calls=42 changed=0
+spinel-timing: pass=desugar_hash_iter_with_index ms=105.4 calls=42 changed=1
+spinel-timing: pass=desugar_multi_yield_map_param ms=105.0 calls=42 changed=0
+spinel-timing: pass=pad_unsupplied_params ms=104.6 calls=42 changed=0
+spinel-timing: pass=seed_unsupplied_nil_defaults ms=103.8 calls=60 changed=0
+spinel-timing: pass=desugar_hash_block_arg ms=102.5 calls=42 changed=0
+spinel-timing: pass=desugar_str_range_methods ms=95.9 calls=42 changed=2
+spinel-timing: pass=desugar_instance_eval_builtin ms=95.0 calls=42 changed=1
+spinel-timing: pass=desugar_user_not_match ms=91.5 calls=42 changed=4
+spinel-timing: pass=desugar_method_missing_super ms=85.0 calls=42 changed=1
+spinel-timing: pass=desugar_builtin_alias_calls ms=83.0 calls=42 changed=0
+spinel-timing: pass=bind_marshal_hook_params ms=75.3 calls=60 changed=4
+spinel-timing: pass=desugar_exception_class_ctor ms=73.0 calls=42 changed=1
+spinel-timing: pass=register_ie_block_ivars ms=72.9 calls=42 changed=0
+spinel-timing: pass=reassert_rbs_param_seeds ms=69.0 calls=42 changed=0
+spinel-timing: pass=desugar_value_form_drop_block ms=67.0 calls=42 changed=0
+spinel-timing: pass=desugar_enum_iter_splat_args ms=52.8 calls=42 changed=0
+spinel-timing: pass=desugar_array_at ms=49.2 calls=42 changed=0
+spinel-timing: pass=an_latch_string_self_boxed ms=48.3 calls=42 changed=0
+spinel-timing: pass=desugar_public_send_recv ms=45.5 calls=42 changed=5
+spinel-timing: pass=rewrite_time_maker_class_value ms=44.9 calls=42 changed=2
+spinel-timing: pass=desugar_nil_count_arg ms=44.7 calls=42 changed=2
+spinel-timing: pass=give_object_methods_a_class_self ms=44.1 calls=42 changed=1
+spinel-timing: pass=desugar_class_body_bare_new ms=43.1 calls=42 changed=1
+spinel-timing: pass=desugar_tail_return ms=41.3 calls=42 changed=1
+spinel-timing: pass=lower_pty_spawn_block ms=39.2 calls=42 changed=0
+spinel-timing: pass=desugar_iter_splat_args ms=36.2 calls=42 changed=2
+spinel-timing: pass=narrow_int_table_ivars ms=35.3 calls=42 changed=0
+spinel-timing: pass=desugar_copy_hook_supers ms=33.5 calls=42 changed=0
+spinel-timing: pass=desugar_array_first_last ms=32.3 calls=42 changed=0
+spinel-timing: pass=desugar_dynamic_respond_to ms=30.4 calls=42 changed=0
+spinel-timing: pass=desugar_concurrency_raise_class ms=30.3 calls=42 changed=1
+spinel-timing: pass=desugar_var_op_write_user ms=30.1 calls=43 changed=1
+spinel-timing: pass=desugar_proc_expr_block_arg ms=28.8 calls=42 changed=0
+spinel-timing: pass=desugar_array_op_write_to_ary ms=27.2 calls=42 changed=0
+spinel-timing: pass=desugar_bare_attr_method_obj ms=26.4 calls=42 changed=0
+spinel-timing: pass=desugar_kernel_method_block_arg ms=26.4 calls=42 changed=0
+spinel-timing: pass=desugar_respond_to_probe ms=23.2 calls=42 changed=6
+spinel-timing: pass=desugar_enumerable_via_to_a ms=23.1 calls=43 changed=0
+spinel-timing: pass=desugar_user_match_operand ms=21.7 calls=42 changed=0
+spinel-timing: pass=desugar_std_stream_bare_warn ms=21.2 calls=42 changed=0
+spinel-timing: pass=desugar_ewi_pack_values ms=18.1 calls=42 changed=0
+spinel-timing: pass=desugar_kw_init_zsuper ms=16.9 calls=42 changed=0
+spinel-timing: pass=desugar_masgn_store_evidence ms=16.4 calls=42 changed=0
+spinel-timing: pass=infer_inherited_ivars ms=14.3 calls=60 changed=3
+spinel-timing: pass=desugar_interp_elided_to_s ms=13.2 calls=42 changed=0
+spinel-timing: pass=desugar_json_state_to_json ms=12.4 calls=42 changed=5
+spinel-timing: pass=desugar_string_upto ms=11.8 calls=42 changed=0
+spinel-timing: pass=widen_dig_walk_params ms=11.6 calls=60 changed=0
+spinel-timing: pass=desugar_quant_callable_pattern ms=11.3 calls=42 changed=0
+spinel-timing: pass=desugar_index_assign_user_recv ms=11.3 calls=42 changed=0
+spinel-timing: pass=desugar_file_stat_new ms=10.8 calls=42 changed=0
+spinel-timing: pass=desugar_ewi_block_answer ms=10.7 calls=42 changed=0
+spinel-timing: pass=desugar_kernel_conv_builtin_owned ms=10.5 calls=42 changed=0
+spinel-timing: pass=desugar_class_value_eval_blocks ms=10.3 calls=42 changed=0
+spinel-timing: pass=desugar_poly_symbol_to_proc ms=10.0 calls=42 changed=0
+spinel-timing: pass=desugar_bare_main_split ms=8.3 calls=42 changed=0
+spinel-timing: pass=desugar_owned_require_loads ms=8.2 calls=42 changed=0
+spinel-timing: pass=desugar_held_const_get ms=7.8 calls=42 changed=0
+spinel-timing: pass=desugar_to_h_block ms=7.1 calls=42 changed=4
+spinel-timing: pass=desugar_call_or_write_reopen ms=6.9 calls=42 changed=0
+spinel-timing: pass=desugar_lazy_terminal ms=6.7 calls=42 changed=0
+spinel-timing: pass=propagate_prep_params ms=6.7 calls=60 changed=4
+spinel-timing: pass=desugar_exc_missing_calls ms=6.6 calls=42 changed=0
+spinel-timing: pass=desugar_std_stream_bare_input ms=6.0 calls=42 changed=0
+spinel-timing: pass=desugar_reduce_splat_args ms=5.7 calls=42 changed=3
+spinel-timing: pass=desugar_defined_method_call ms=5.5 calls=42 changed=1
+spinel-timing: pass=desugar_lastline_frame_local ms=5.4 calls=42 changed=0
+spinel-timing: pass=desugar_exception_super_new ms=5.4 calls=42 changed=0
+spinel-timing: pass=an_retract_stale_reverse_widening ms=5.3 calls=2 changed=0
+spinel-timing: pass=desugar_reduce_method_symbol ms=4.9 calls=42 changed=1
+spinel-timing: pass=desugar_builtin_super_method ms=4.8 calls=42 changed=0
+spinel-timing: pass=desugar_splat_view_scalars ms=4.8 calls=42 changed=0
+spinel-timing: pass=desugar_native_open_none ms=4.8 calls=42 changed=0
+spinel-timing: pass=desugar_unpack_block ms=4.6 calls=42 changed=0
+spinel-timing: pass=desugar_interp_reopened_to_s ms=4.5 calls=42 changed=0
+spinel-timing: pass=desugar_respond_to_flag ms=4.3 calls=42 changed=0
+spinel-timing: pass=desugar_call_op_write ms=4.1 calls=42 changed=0
+spinel-timing: pass=desugar_toplevel_instance_exec ms=4.0 calls=42 changed=0
+spinel-timing: pass=desugar_method_curry ms=3.9 calls=42 changed=0
+spinel-timing: pass=desugar_to_enum ms=3.8 calls=42 changed=2
+spinel-timing: pass=desugar_argv_global ms=3.7 calls=42 changed=0
+spinel-timing: pass=desugar_method_call_runtime_name ms=3.4 calls=42 changed=0
+spinel-timing: pass=desugar_lazy_stateful_stage ms=3.4 calls=42 changed=0
+spinel-timing: pass=desugar_random_number_calls ms=3.3 calls=42 changed=1
+spinel-timing: pass=desugar_core_initialize_calls ms=3.3 calls=42 changed=0
+spinel-timing: pass=desugar_match_block ms=3.3 calls=42 changed=0
+spinel-timing: pass=desugar_index_value_block_pass ms=3.2 calls=42 changed=0
+spinel-timing: pass=desugar_masgn_class_setters ms=2.9 calls=42 changed=0
+spinel-timing: pass=desugar_io_console_modes ms=2.8 calls=42 changed=0
+spinel-timing: pass=desugar_boxed_lazy_ignored_block ms=2.8 calls=42 changed=0
+spinel-timing: pass=infer_catch_block_params ms=2.7 calls=60 changed=0
+spinel-timing: pass=desugar_bare_sg_reader_calls ms=2.5 calls=42 changed=0
+spinel-timing: pass=desugar_send_splat_name ms=2.4 calls=42 changed=0
+spinel-timing: pass=desugar_match_nil_to_s ms=2.3 calls=42 changed=0
+spinel-timing: pass=desugar_marshal_dump_to ms=2.3 calls=42 changed=1
+spinel-timing: pass=desugar_binding_eval_backref ms=2.1 calls=42 changed=0
+spinel-timing: pass=desugar_ostruct_delete_field_block ms=2.0 calls=42 changed=0
+spinel-timing: pass=desugar_slice_callable_pattern ms=1.5 calls=42 changed=0
+spinel-timing: pass=desugar_catch_without_block ms=1.3 calls=42 changed=0
+spinel-timing: pass=desugar_step_kwargs ms=1.2 calls=42 changed=0
+spinel-timing: pass=desugar_cmethod_cvar_reflection ms=1.2 calls=42 changed=0
+spinel-timing: pass=desugar_lister_flag_arg ms=1.2 calls=42 changed=0
+spinel-timing: pass=desugar_public_method ms=0.9 calls=42 changed=0
+spinel-timing: pass=desugar_include_math ms=0.8 calls=42 changed=0
+spinel-timing: pass=desugar_implicit_send ms=0.8 calls=42 changed=0
+spinel-timing: pass=an_latch_range_self_boxed ms=0.5 calls=42 changed=0
+spinel-timing: pass=desugar_program_name_op_write ms=0.4 calls=42 changed=0
+spinel-timing: pass=desugar_match_last_line ms=0.3 calls=42 changed=0
+spinel-timing: pass=desugar_int_enum_with_index ms=0.2 calls=42 changed=0
+spinel-timing: pass=desugar_bare_spawn ms=0.2 calls=42 changed=0
+spinel-timing: pass=desugar_settled_hash_walks ms=0.2 calls=1 changed=0
+spinel-timing: pass=desugar_ostruct_member_shadow ms=0.2 calls=42 changed=0
+spinel-timing: pass=desugar_display_port ms=0.1 calls=42 changed=0
+spinel-timing: pass=desugar_scrub_bang_block ms=0.1 calls=42 changed=0
+spinel-timing: pass=infer_for_index ms=0.0 calls=60 changed=0
+spinel-timing: pass=desugar_ostruct_walk ms=0.0 calls=42 changed=0
+spinel-timing: pass=desugar_for_enumerable ms=0.0 calls=42 changed=0
+spinel-timing: pass=desugar_random_draws_typed ms=0.0 calls=42 changed=0
+spinel-timing: pass=desugar_std_stream_bare_output ms=0.0 calls=42 changed=0
+spinel-timing: pass=desugar_kernel_array_conv ms=0.0 calls=42 changed=0
+spinel-timing: pass=desugar_rangesub_splat ms=0.0 calls=42 changed=0
+spinel-timing: pass=desugar_io_nonblock_block ms=0.0 calls=42 changed=0
+spinel-timing: pass=desugar_record_value_aliases ms=0.0 calls=42 changed=0
+spinel-timing: pass=cls_fact_join_verify ms=0.0 calls=6 changed=0
+spinel-timing: pass=desugar_curry_arity_to_int ms=0.0 calls=42 changed=0
+spinel-timing: pass=desugar_ostruct_boxed_writer ms=0.0 calls=42 changed=0
+spinel-timing: pass=desugar_binding_lvget ms=0.0 calls=42 changed=0
+spinel-timing: pass=cls_fact_join_settle ms=0.0 calls=1 changed=0
+spinel-timing: pass=pivs_box_stores_widened ms=0.0 calls=3 changed=3
+spinel-timing: pass=ie_rself_mark_mm_literals ms=0.0 calls=2 changed=0
+spinel-timing: pass=pivs_arr_stores_widened ms=0.0 calls=2 changed=0
+spinel-timing: phase=an_post_fixpoint ms=149847.2
+spinel-timing: phase=an_enum_late ms=761.6
+spinel-timing: phase=an_procs ms=21208.8
+spinel-timing: phase=an_method_backstops ms=238037.3
+spinel-timing: phase=an_late_widen ms=58493.1
+spinel-timing: phase=an_nullable_returns ms=23658.0
+spinel-timing: phase=an_procs_settled ms=76.5
+spinel-timing: phase=an_proc_returns ms=1934.2
+spinel-timing: phase=an_storage ms=1831.3
+spinel-timing: phase=an_value_types ms=2495.0
+spinel-timing: phase=an_env_value_recv_check ms=8.8
+spinel-timing: phase=an_env_value_flows ms=0.1
+spinel-timing: phase=an_reconcile_check ms=12316.2
+spinel-timing: phase=an_unread_returns ms=0.3
+spinel-timing: phase=an_builtin_entries ms=207.8
+spinel-timing: phase=an_operand_order ms=1107.5
+spinel-timing: phase=an_arm_facts ms=1084.6
+spinel-timing: phase=an_accessor_arms ms=79.6
+spinel-timing: phase=an_builtin_arm_facts ms=5001.6
+spinel-timing: phase=an_held_methods ms=0.1
+spinel-timing: phase=an_raise_facts ms=265.5
+spinel-timing: phase=analysis ms=3430201.9
+spinel-timing: phase=cg_prepare ms=18050.0
+spinel-timing: phase=cg_preamble ms=22576.8
+spinel-timing: phase=cg_classes ms=180.0
+spinel: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/client/oauth/flow.rb:206: warning: uninitialized constant Faraday: defined nowhere in the program (raises NameError when reached)
+spinel: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/client/http.rb:256: warning: uninitialized constant EventStreamParser: defined nowhere in the program (raises NameError when reached)
+spinel: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/prompt.rb:96: Class.new with a non-constant superclass is not supported; use a constant superclass (see docs/limitations.md)
+spinel: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/resource.rb:128: Class.new with a non-constant superclass is not supported; use a constant superclass (see docs/limitations.md)
+spinel: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/resource_template.rb:169: Class.new with a non-constant superclass is not supported; use a constant superclass (see docs/limitations.md)
+spinel: /Users/shin/.herdr/worktrees/spinel/verify-20863/packages/net/net/protocol.rb:33: module_eval of a String is supported only where the text and the body it runs in are known at compile time (see docs/limitations.md)
+spinel: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/server/oauth/jwt_verifier.rb:106: warning: uninitialized constant JWT: defined nowhere in the program (raises NameError when reached)
+spinel: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/server/oauth/jwt_verifier.rb:164: warning: uninitialized constant JWT::JWK::KeyBase: defined nowhere in the program (raises NameError when reached)
+spinel: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/server/oauth/jwt_verifier.rb:345: warning: uninitialized constant JWT::JWK: defined nowhere in the program (raises NameError when reached)
+spinel: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/server/transports/streamable_http_transport.rb:555: warning: uninitialized constant Rack: defined nowhere in the program (raises NameError when reached)
+spinel: /private/tmp/mcp-gemhome113/gems/regexp_parser-2.14.0/lib/regexp_parser/scanner.rb:2456: warning: uninitialized constant Ractor: defined nowhere in the program (raises NameError when reached)
+spinel: /private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/result.rb:43: warning: uninitialized constant I18n: defined nowhere in the program (raises NameError when reached)
+spinel: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/tool.rb:130: Class.new with a non-constant superclass is not supported; use a constant superclass (see docs/limitations.md)
+spinel: /private/tmp/mcp-gemhome113/gems/regexp_parser-2.14.0/lib/regexp_parser/expression/methods/match_length.rb:80: a def under a condition only the run time decides, of a name another method answers (a builtin's, another def's or an accessor's), is not supported: which one answers when the branch did not run is not known at compile time; see docs/limitations.md
+spinel-timing: phase=cg_methods ms=592072.7 methods=22701
+spinel-timing: phase=cg_dispatch ms=1309.5
+spinel-timing: phase=cg_main ms=18.9
+spinel-timing: phase=cg_assemble ms=6502.7
+spinel-timing: phase=cg_write_barriers ms=5555.2
+spinel: 6 refusals, nothing written
+     4081.51 real      3097.43 user       343.99 sys
+          1938817024  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+            75131758  page reclaims
+                8173  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+               36738  voluntary context switches
+            13088549  involuntary context switches
+      29079440764984  instructions retired
+       8816654720488  cycles elapsed
+          9685165128  peak memory footprint
