@@ -15,7 +15,6 @@
 #
 # Prints "release_candidate_test: PASS" only when every control holds.
 
-require "base64"
 require "digest"
 require "fileutils"
 require "json"
@@ -507,8 +506,7 @@ end
 def fake_gh_script(path)
   File.write(path, <<~'RUBY')
     #!/usr/bin/env ruby
-    require "base64"
-    require "digest"
+        require "digest"
     require "json"
     require "uri"
 
@@ -586,7 +584,7 @@ def fake_gh_script(path)
         "name" => name,
         "size" => data.bytesize,
         "digest" => "sha256:" + Digest::SHA256.hexdigest(data),
-        "data" => Base64.strict_encode64(data)
+        "data" => [data].pack("m0")
       }
       assets << asset
       save_state.call
@@ -647,7 +645,7 @@ def fake_gh_script(path)
         asset = state["assets"].values.flatten.find { |a| a["id"] == id }
         not_found.call("asset") unless asset
         STDOUT.binmode
-        STDOUT.write(Base64.decode64(asset["data"]))
+        STDOUT.write(asset["data"].unpack1("m0"))
       elsif method == "GET" && (m = rest.match(%r{\Aactions/runs/(\d+)\z}))
         run = state["runs"][m[1]]
         not_found.call("run") unless run
