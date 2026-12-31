@@ -1,0 +1,44 @@
+gem file sha256 (fetched 2026-12-31T22:43:45Z):
+786b23cdc1f7d300c68400d618781cf8c812a5eceb657e7792774569a8cae593  /tmp/mcp-gems/bigdecimal-4.1.4.gem
+5425db42d651fea08859811c29d20446f16af196308162894db208cac5ce9b0d  /tmp/mcp-gems/hana-1.3.7.gem
+2f01fb4cce721a4e08dd068fc2030cffd0702a7f333f1ea2be6e8991f00ae396  /tmp/mcp-gems/json_schemer-2.5.0.gem
+0ced6143750f865330fdf3e37fc82309a9bcb175d8e9ed435c89599967d35e60  /tmp/mcp-gems/mcp-1.10.0.gem
+3039afe5da1b4d76f222db2336eb91458495099ccb4bbc86e324e0d559ed4012  /tmp/mcp-gems/mcp-1.13.1.gem
+60e5a6d8b164c8d679f4526682ebcba51d6c8e2cd0f372d2999885d46704c476  /tmp/mcp-gems/regexp_parser-2.14.0.gem
+12ca730bed2f3db04d11e9bfd1bca3e11fb37f55b21eb2e9793fb5814bf54d03  /tmp/mcp-gems/simpleidn-0.3.0.gem
+
+documented in logs/mcp-gem/dependencies.txt:
+CRuby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+gem executable: 4.0.20
+version source install command: gem install --no-document --install-dir /tmp/mcp-gemhome{110,113} /tmp/mcp-gems/mcp-{1.10.0,1.13.1}.gem
+mcp 1.10.0 gem sha256: 0ced6143750f865330fdf3e37fc82309a9bcb175d8e9ed435c89599967d35e60
+mcp 1.13.1 gem sha256: 3039afe5da1b4d76f222db2336eb91458495099ccb4bbc86e324e0d559ed4012
+gemhome110 resolved gems:
+  bigdecimal-4.1.4 sha256=786b23cdc1f7d300c68400d618781cf8c812a5eceb657e7792774569a8cae593
+  hana-1.3.7 sha256=5425db42d651fea08859811c29d20446f16af196308162894db208cac5ce9b0d
+  json_schemer-2.5.0 sha256=2f01fb4cce721a4e08dd068fc2030cffd0702a7f333f1ea2be6e8991f00ae396
+  mcp-1.10.0 sha256=0ced6143750f865330fdf3e37fc82309a9bcb175d8e9ed435c89599967d35e60
+  regexp_parser-2.14.0 sha256=60e5a6d8b164c8d679f4526682ebcba51d6c8e2cd0f372d2999885d46704c476
+  simpleidn-0.3.0 sha256=12ca730bed2f3db04d11e9bfd1bca3e11fb37f55b21eb2e9793fb5814bf54d03
+gemhome113 resolved gems:
+  bigdecimal-4.1.4 sha256=786b23cdc1f7d300c68400d618781cf8c812a5eceb657e7792774569a8cae593
+  hana-1.3.7 sha256=5425db42d651fea08859811c29d20446f16af196308162894db208cac5ce9b0d
+  json_schemer-2.5.0 sha256=2f01fb4cce721a4e08dd068fc2030cffd0702a7f333f1ea2be6e8991f00ae396
+  mcp-1.13.1 sha256=3039afe5da1b4d76f222db2336eb91458495099ccb4bbc86e324e0d559ed4012
+  regexp_parser-2.14.0 sha256=60e5a6d8b164c8d679f4526682ebcba51d6c8e2cd0f372d2999885d46704c476
+  simpleidn-0.3.0 sha256=12ca730bed2f3db04d11e9bfd1bca3e11fb37f55b21eb2e9793fb5814bf54d03
+
+installed gems in /tmp/mcp-gemhome113/gems:
+bigdecimal-4.1.4
+hana-1.3.7
+json_schemer-2.5.0
+mcp-1.13.1
+regexp_parser-2.14.0
+simpleidn-0.3.0
+installed gems in /tmp/mcp-gemhome110/gems:
+bigdecimal-4.1.4
+hana-1.3.7
+json_schemer-2.5.0
+mcp-1.10.0
+regexp_parser-2.14.0
+simpleidn-0.3.0

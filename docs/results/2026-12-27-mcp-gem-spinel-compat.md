@@ -1084,3 +1084,273 @@ Body draft:
 > reproducer yet; small `each_with_index` programs with captured
 > locals/predicate method compiled at both SHAs. Evidence:
 > ttbc-dev/ruby-mcp `docs/results/2026-12-27-mcp-gem-spinel-compat/logs/verify-20119-2/json_schemer/`.
+
+## Follow-up verification (2026-12-31 UTC / 2027-01-01 JST): Spinel #20863 at master `d30d6d267a`
+
+This follow-up re-verifies unmodified `regexp_parser` 2.14.0 standalone
+and the unmodified official `mcp` 1.13.1 dependency graph after
+matz's #20863 update (`cb3e47c9a5`, comment 8258188637). All earlier
+sections are kept unchanged. The tested upstream master revision is
+`d30d6d267af4f391bf5014dfa067975008b64cd5` (origin/master observed
+2027-01-01 JST; `cb3e47c9a5c6ceb22c44dcf986993bc601cfdecf` verified as
+an ancestor). No `mcp` gem patch, dependency downgrade, require
+workaround, or monkey patch was used.
+
+Status: standalone `regexp_parser` 2.14.0 **PASS** (compile and run
+match CRuby 4.0.10); the original large-dependency-graph #20863
+condition **FAIL** (the `Regexp.method_defined?(:match?)` guarded-def
+refusal at `match_length.rb:80` persists in the `mcp` graph); full
+`mcp` 1.13.1 AOT **COMPILE-FAIL** (6 codegen refusals, nothing written,
+no C/binary; server/exchange stages **NOT RUN**). `#20119` observation:
+analysis completed in 3430.2 s (total 4081.5 s, within the 7200 s
+budget), but the run still does not reach C emission or execution; this
+single run does not establish that `#20119` is resolved or faster.
+macOS arm64 only; Linux x86-64 **NOT RUN**.
+
+### Environment, build, and gem inputs
+
+- Date/host: 2026-12-31 UTC / 2027-01-01 JST, macOS 26.7.1
+  (Darwin 25.6.0), arm64, Apple A18 Pro, 8 GB RAM, 6 cores; shared host
+  with other agents (load averages 36.78 / 82.39 / 59.35 at compile
+  start, 5.98 / 13.38 / 13.46 at end).
+- CRuby: `ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM
+  [arm64-darwin25]`; `gem` 4.0.20. Compiler: Apple clang 21.0.0
+  (clang-2100.1.1.101), target `arm64-apple-darwin25.6.0`.
+- Spinel worktree: `~/.herdr/worktrees/spinel/verify-20863` (branch
+  `verify-20863`, clean; no local patches) at
+  `d30d6d267af4f391bf5014dfa067975008b64cd5` (commit
+  `Merge PR #21565: Rebuild the index of container stores less often,
+  and by name`), containing `cb3e47c9a5`. Source-tree build with CRuby
+  4.0.10 on PATH: `make deps` 1.66 s; `make -j1` 344.99 s real;
+  `make fluxpinel` 116.02 s real.
+  `bin/spinel --version` = `spinel 2026.12.22+10669 (d30d6d267af4)
+  [apple clang 21.0.0 (cc)]`; `bin/fluxpinel --version` =
+  `fluxpinel 1 (spinel d30d6d267, ruby 4.0.10) [aarch64-darwin]`.
+  Binary/archive SHA256 and exact build timings are in
+  [provenance.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/provenance.txt)
+  and [build/](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/build/).
+- **Gem homes recreated:** `/tmp/mcp-gemhome113` and
+  `/tmp/mcp-gemhome110` were absent at task start (cleaned by the OS
+  since the previous run). They were recreated with `gem fetch` +
+  `gem install --no-document --local` using the exact pinned versions:
+  `mcp` 1.13.1 / 1.10.0, `json_schemer` 2.5.0, `hana` 1.3.7,
+  `regexp_parser` 2.14.0, `simpleidn` 0.3.0, `bigdecimal` 4.1.4. All
+  seven fetched `.gem` SHA256s match
+  [logs/mcp-gem/dependencies.txt](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/dependencies.txt)
+  exactly; see
+  [gem-sha256.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/build/gem-sha256.txt),
+  [gem-install-113.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/build/gem-install-113.log),
+  and [gem-install-110.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/build/gem-install-110.log).
+  CRuby resolution confirmed `mcp=1.13.1`, `regexp_parser=2.14.0`, with
+  loaded paths under `gems/regexp_parser-2.14.0/lib` and
+  `gems/mcp-1.13.1/lib`.
+- The external `bigdecimal` gem `lib` directory was excluded from every
+  Spinel `-I` list (Spinel uses its bundled bigdecimal); compile/probe
+  logs contain zero references to `bigdecimal-4.1.4`.
+  `GEM_HOME`/`GEM_PATH`/`BUNDLE_GEMFILE`/`RUBYOPT` were unset for every
+  Spinel compile and run.
+- New authored fixture: [regexp_parser_probe.rb](2026-12-27-mcp-gem-spinel-compat/inputs/regexp_parser_probe.rb)
+  (85 output lines; exercises `require`, `Regexp::Parser.parse`,
+  `each_expression`, `traverse`, expression predicates/length methods,
+  quantifiers, `to_re`, `Scanner.scan`, `Lexer.lex`,
+  `MatchLength#include?`/`to_re`, option handling, and a parse error).
+- Compile options: `--timing --jobs=2 --split-parts=32` (default
+  optimization); wall-clock budget **7200 s** per AOT compile via
+  [run_bounded.py](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/run_bounded.py)
+  (process-group SIGTERM/SIGKILL; samples process-group RSS every 3 s),
+  wrapped with `caffeinate -i /usr/bin/time -l`.
+- Exact commands are in
+  [commands.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/commands.txt).
+
+### Observations
+
+| Check | Expected | Actual | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| Build Spinel at `d30d6d267a` (contains `cb3e47c9a5`) | build + fluxpinel | `make deps` + `make -j1` (345.0 s) + `make fluxpinel` (116.0 s); `spinel 2026.12.22+10669 (d30d6d267af4)` | PASS | [provenance.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/provenance.txt), [build/](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/build/) |
+| Recreated gem homes match pinned artifacts | same six gems per version, matching SHA256 | all seven `.gem` SHA256s match `dependencies.txt`; installs exited 0 | PASS | [gem-sha256.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/build/gem-sha256.txt) |
+| CRuby `regexp_parser` 2.14.0 probe | deterministic 85-line reference | `regexp_parser_version=2.14.0` through `regexp_parser_probe: DONE`; exit 0 | PASS | [probe.cruby.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/regexp_parser/probe.cruby.log) |
+| Spinel AOT standalone `regexp_parser` 2.14.0 compile | no refusal, emit C/binary | exit 0, no refusals; 118.65 s (analysis 71.2 s, codegen through `codegen_program` 76.9 s cumulative, C compile 39.9 s, link 0.36 s); binary `/tmp/rp_probe_20863` (6,129,440 B) | PASS | [probe.spinel.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/regexp_parser/probe.spinel.compile.log), [probe.spinel.compile.summary](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/regexp_parser/probe.spinel.compile.summary) |
+| Spinel AOT standalone `regexp_parser` 2.14.0 run | match CRuby line-for-line | exit 0; 85 lines; output SHA256 identical to CRuby (`717494c9…`) | PASS | [probe.spinel.run.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/regexp_parser/probe.spinel.run.log), [probe.spinel.run.rc](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/regexp_parser/probe.spinel.run.rc) |
+| CRuby unmodified `mcp` 1.13.1 stages | version, server name, 3 JSON-RPC frames | `mcp_version=1.13.1`; `server_name=probe server_version=1.0.0`; 3 frames including `sum=5`; all exit 0 | PASS | [mcp/cruby/](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/mcp/cruby/) |
+| Spinel AOT unmodified `mcp` 1.13.1 `require "mcp"` compile | compile to binary | analysis completes (3430.2 s); codegen stops with **6 refusals, nothing written**; exit 1; no C emitted; no timeout (4081.5 s total) | COMPILE-FAIL | [require_mcp_113.aot.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/mcp/require_mcp_113.aot.compile.log), [require_mcp_113.compile.summary](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/mcp/require_mcp_113.compile.summary) |
+| Spinel AOT `mcp` 1.13.1 `require "mcp"` run / `MCP::Server.new` / minimal stdio exchange | print version / server / 3 frames | no binary produced because compile failed; all three unexecuted | NOT RUN | same compile log; prior gating pattern followed |
+| Spinel AOT `mcp` 1.10.0 stages | compile/run parity | skipped because 1.13.1 did not pass the compile gate (same dependency graph) | NOT RUN | rationale |
+| Linux x86-64 | compile/run parity | not executed in this task | NOT RUN | — |
+
+### Stage-by-stage verdict
+
+1. **`regexp_parser` 2.14.0 standalone — PASS.** Unmodified 2.14.0
+   compiles without refusal at `d30d6d267a` (118.65 s) and its probe
+   output is byte-identical to CRuby 4.0.10 (85 lines, exit 0). This
+   exercises parsing, scanning, lexing, expression/traversal methods,
+   and `MatchLength` (including the `Regexp.method_defined?(:match?)`
+   guard path).
+2. **Original `#20863` condition in the `mcp` dependency graph —
+   FAIL (still unresolved in this graph).** Standalone success alone
+   does not establish the large-graph condition; compiling unmodified
+   `mcp` 1.13.1 still reports the same guarded-def refusal at
+   `regexp_parser-2.14.0/lib/regexp_parser/expression/methods/match_length.rb:80`:
+   `a def under a condition only the run time decides, of a name
+   another method answers (a builtin's, another def's or an accessor's),
+   is not supported...`. The compile log confirms
+   `regexp_parser-2.14.0` was loaded from the pinned gem path. No
+   minimal standalone reproducer was isolated; the failure currently
+   requires the `mcp` dependency graph (the standalone probe with the
+   same 2.14.0 gem does not reproduce it).
+3. **Full `mcp` compile and execution — COMPILE-FAIL / NOT RUN.**
+   Codegen ends with 6 refusals and writes nothing; no C is emitted, no
+   binary is produced, and `server_new.rb` / `minimal_server.rb` are not
+   reached. This is not an `aot_mcp` build result and not an official
+   `mcp` gem success.
+4. **`#20119` compile time — observed, not overclaimed.** Analysis
+   completed in 3430.2 s (`analysis_fixpoint` 2781.0 s, 25 rounds / 42
+   total; `analysis_renarrow` 550.0 s, 3 rounds; `an_post_fixpoint`
+   149.8 s); total wall 4081.5 s, under the 7200 s budget with no
+   timeout. Compared with the 2026-12-30 `11fa5ec5c6` run (analysis
+   4006.2 s, total 4376.8 s, both on heavily loaded hosts), this single
+   run is shorter, but host load and commits differ, so it is recorded
+   as an observation rather than a proven performance improvement.
+   `cg_methods` alone took 592.1 s for 22,701 methods; no C compile or
+   link time exists because nothing was written. This is an observation
+   only: `#20119` remains open, and no performance improvement is
+   claimed from a single run.
+
+### Refusal diagnostics at `d30d6d267a` (6 total)
+
+These are six refusal diagnostics observed in one compile run; they are
+not claimed to be six independent root causes. Non-fatal warnings
+(`Faraday`, `EventStreamParser`, `JWT`, `Rack`, `Ractor`, `I18n`) are
+not counted as refusals.
+
+1. `mcp-1.13.1/lib/mcp/prompt.rb:96`: `Class.new` with a non-constant
+   superclass
+2. `mcp-1.13.1/lib/mcp/resource.rb:128`: `Class.new` with a
+   non-constant superclass
+3. `mcp-1.13.1/lib/mcp/resource_template.rb:169`: `Class.new` with a
+   non-constant superclass
+4. Spinel's bundled `packages/net/net/protocol.rb:33`: `module_eval of
+   a String` where text/body are not known at compile time
+5. `mcp-1.13.1/lib/mcp/tool.rb:130`: `Class.new` with a non-constant
+   superclass
+6. `regexp_parser-2.14.0/lib/regexp_parser/expression/methods/match_length.rb:80`:
+   `def` under a run-time-only condition for a name another method
+   answers
+
+Compared with `11fa5ec5c6`, the two `jwt_verifier.rb` unsupported-call
+refusals and `protocol_deprecations.rb:44` `warn(uplevel:)` are gone,
+and the bundled `net/protocol.rb:33` `module_eval` refusal is newly
+observed; the `regexp_parser` `match_length.rb:80` refusal persists.
+
+### Timings and memory
+
+| Run | Wall (`/usr/bin/time` real) | Phase breakdown | Max RSS (`/usr/bin/time -l`) | Peak memory footprint | Sampler peak tree RSS |
+| --- | --- | --- | --- | --- | --- |
+| Standalone `regexp_parser` 2.14.0 probe @ `d30d6d267a` | 118.55 s (runner 118.65 s) | analysis 71.2 s (`fixpoint` 44.6 s, 25 rounds); `codegen_program` 76.9 s; `cc_compile` 39.9 s; `cc_total` 41.1 s | 499,073,024 B (~476 MiB) | 640,222,168 B (~610 MiB) | 562,080 KiB (~549 MiB) |
+| `require "mcp"` 1.13.1 @ `d30d6d267a` | 4081.51 s (runner 4081.53 s) | analysis 3430.2 s (`fixpoint` 2781.0 s, 25 rounds / 42 total; `renarrow` 550.0 s, 3 rounds; `post_fixpoint` 149.8 s); codegen `cg_methods` 592.1 s (22,701 methods); 6 refusals, nothing written | 1,938,817,024 B (~1.81 GiB) | 9,685,165,128 B (~9.02 GiB) | 1,860,320 KiB (~1.77 GiB) |
+
+### Remaining blockers and classified result
+
+- **Failure classification:** `(a)` the original guarded-def refusal
+  (`Regexp.method_defined?(:match?)` in `regexp_parser` 2.14.0)
+  remains in the `mcp` graph, and `(b)` other codegen refusals remain
+  (four `Class.new` non-constant superclass in `mcp`, one bundled
+  `net/protocol.rb` `module_eval`). There was no C compile/link error
+  (`c`), no runtime/CRuby output difference (`d`), no timeout (`e`),
+  and no environment/dependency-resolution failure (`f`): the recreated
+  gem homes match pinned SHA256s and all CRuby stages pass.
+- Standalone `regexp_parser` 2.14.0 compiles and runs without refusal
+  on this master; the `mcp` graph still reports the guarded-def refusal
+  plus the `Class.new` / `module_eval` refusals before C emission and
+  server stages can be attempted.
+- `mcp` 1.10.0 and Linux x86-64 remain unverified.
+
+### Draft comment for #20863 (not posted)
+
+> macOS arm64 follow-up at master `d30d6d267af4f391bf5014dfa067975008b64cd5`
+> (contains `cb3e47c9a5`), unmodified gems (external bigdecimal gem
+> excluded from `-I`, `GEM_HOME`/`GEM_PATH`/`BUNDLE_GEMFILE`/`RUBYOPT`
+> unset), `--timing --jobs=2 --split-parts=32`, 7200 s budget:
+>
+> - Standalone `regexp_parser` 2.14.0 **compiles now**: 118.7 s, no
+>   refusals; a probe covering parse/scan/lex/expression
+>   traversal/MatchLength prints 85 lines identical to CRuby 4.0.10
+>   (exit 0 both).
+> - In the unmodified `mcp` 1.13.1 dependency graph, `require "mcp"`
+>   still hits **6 codegen refusals, nothing written**. One is the same
+>   `regexp_parser-2.14.0/lib/regexp_parser/expression/methods/match_length.rb:80`
+>   diagnostic (`a def under a condition only the run time decides, of
+>   a name another method answers...`), so the
+>   `Regexp.method_defined?(:match?)` guarded `def` remains unresolved
+>   for 2.14.0 in this larger graph. The others are `Class.new` with a
+>   non-constant superclass in `mcp/prompt.rb:96`, `resource.rb:128`,
+>   `resource_template.rb:169`, `tool.rb:130`, and
+>   `module_eval of a String` in Spinel's bundled
+>   `packages/net/net/protocol.rb:33`.
+> - Analysis took 3430.2 s (total 4081.5 s, within the 7200 s budget;
+>   fixpoint 2781.0 s, 25 rounds). This is a single-run observation and
+>   does not claim #20119 is resolved or faster. No C/binary was
+>   produced, so `MCP::Server.new` and the minimal stdio exchange were
+>   not reached; `mcp` 1.10.0 was not re-run.
+> - No minimal standalone reproducer was isolated; the refusal requires
+>   the `mcp` dependency graph (the same 2.14.0 gem compiles standalone).
+>
+> Per your request, I've opened a separate issue with the 2.14.0
+> refusal message. Logs/commands: ttbc-dev/aot_mcp,
+> `docs/results/2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/`.
+
+### Draft new issue for `matz/spinel` (not created)
+
+Title: `Guarded-def refusal persists in mcp 1.13.1 dependency graph with regexp_parser 2.14.0`
+
+Body draft:
+
+> Tested on macOS arm64 (Apple clang 21.0.0, CRuby 4.0.10), Spinel
+> master `d30d6d267af4f391bf5014dfa067975008b64cd5` (contains
+> `cb3e47c9a5`), unmodified `mcp` 1.13.1 with `json_schemer` 2.5.0,
+> `hana` 1.3.7, `regexp_parser` 2.14.0, `simpleidn` 0.3.0 (external
+> bigdecimal gem excluded from `-I`; `GEM_HOME`/`GEM_PATH`/
+> `BUNDLE_GEMFILE`/`RUBYOPT` unset), `--timing --jobs=2 --split-parts=32`.
+>
+> Standalone `regexp_parser` 2.14.0 compiles without refusal on this
+> master (118.7 s) and its behavioral probe matches CRuby 4.0.10.
+>
+> However, compiling `require "mcp"` with the unmodified 1.13.1
+> dependency graph still stops at codegen with:
+>
+> ```
+> spinel: .../regexp_parser-2.14.0/lib/regexp_parser/expression/methods/match_length.rb:80: a def under a condition only the run time decides, of a name another method answers (a builtin's, another def's or an accessor's), is not supported: which one answers when the branch did not run is not known at compile time; see docs/limitations.md
+> ```
+>
+> The source is:
+>
+> ```ruby
+> if Regexp.method_defined?(:match?) # ruby >= 2.4
+>   def test_regexp
+>     @test_regexp ||= /^#{to_re}$/
+>   end
+> else
+>   def test_regexp
+>     @test_regexp ||= /^#{to_re}$/.tap { |r| def r.match?(s); !!match(s) end }
+>   end
+> end
+> ```
+>
+> This is the same refusal seen at `11fa5ec5c6`, still present in the
+> `mcp` 1.13.1 graph at current master; the same gem file compiles
+> standalone. No minimal standalone reproducer was isolated; the
+> reproducer currently requires the larger dependency graph (at least
+> loading unmodified `mcp` 1.13.1 with the gem libs above; standalone
+> `require "regexp_parser"` with the same probe does not reproduce it).
+> The same compile also stops on 4 `Class.new` with non-constant
+> superclass refusals (`mcp/prompt.rb:96`, `resource.rb:128`,
+> `resource_template.rb:169`, `tool.rb:130`) and `module_eval of a
+> String` in bundled `packages/net/net/protocol.rb:33` (6 refusal
+> diagnostics total, nothing written; no C emitted, so C compile and
+> server stages not reached). Analysis took 3430.2 s (total 4081.5 s
+> within a 7200 s budget); this single-run observation does not claim
+> performance improvement or #20119 resolution.
+>
+> Full log and commands:
+> ttbc-dev/aot_mcp,
+> `docs/results/2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/mcp/require_mcp_113.aot.compile.log`
+> and `.../logs/verify-20863/commands.txt`.
