@@ -130,6 +130,7 @@ Download and inspect the exact staged package (the package and digest are
 human-readable/downloadable):
 
 ```sh
+git fetch origin main
 RUN_ID=<candidate-run-id>
 RUN_ATTEMPT=<attempt; 1 unless rerun>
 ARTIFACT="release-candidate-$RUN_ID-$RUN_ATTEMPT"

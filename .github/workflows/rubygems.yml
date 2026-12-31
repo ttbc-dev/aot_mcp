@@ -192,6 +192,7 @@ jobs:
           CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
           CANDIDATE_ARTIFACT_NAME: ${{ inputs.candidate_artifact_name }}
         run: |
+          git -C source fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
           mkdir -p "$RUNNER_TEMP/candidate-staging"
           gh run download "$CANDIDATE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
             --name "$CANDIDATE_ARTIFACT_NAME" --dir "$RUNNER_TEMP/candidate-staging"
@@ -274,6 +275,7 @@ jobs:
           CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
           CANDIDATE_ARTIFACT_NAME: ${{ inputs.candidate_artifact_name }}
         run: |
+          git -C source fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
           mkdir -p "$RUNNER_TEMP/candidate-staging"
           gh run download "$CANDIDATE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
             --name "$CANDIDATE_ARTIFACT_NAME" --dir "$RUNNER_TEMP/candidate-staging"

@@ -184,10 +184,24 @@ module ReleaseCandidate
     gh_api_json(gh, "repos/#{repository}/git/tags/#{sha}", allow_not_found: true)
   end
 
+  def gh_paginated_array(gh, base_path, extract: nil, label:)
+    results = []
+    page = 1
+    loop do
+      sep = base_path.include?("?") ? "&" : "?"
+      doc = gh_api_json(gh, "#{base_path}#{sep}per_page=100&page=#{page}")
+      items = extract ? extract.call(doc) : doc
+      fail!("gh #{label} response was not an array") unless items.is_a?(Array)
+      results.concat(items)
+      break if items.size < 100
+      page += 1
+      fail!("gh #{label} pagination exceeded bounded page limit") if page > 50
+    end
+    results
+  end
+
   def gh_list_releases(gh, repository)
-    doc = gh_api_json(gh, "repos/#{repository}/releases?per_page=100")
-    fail!("gh releases response was not an array") unless doc.is_a?(Array)
-    doc
+    gh_paginated_array(gh, "repos/#{repository}/releases", label: "releases")
   end
 
   def gh_find_release(gh, repository, tag)
@@ -197,9 +211,7 @@ module ReleaseCandidate
   end
 
   def gh_list_release_assets(gh, repository, release_id)
-    doc = gh_api_json(gh, "repos/#{repository}/releases/#{release_id}/assets?per_page=100")
-    fail!("gh release assets response was not an array") unless doc.is_a?(Array)
-    doc
+    gh_paginated_array(gh, "repos/#{repository}/releases/#{release_id}/assets", label: "release assets")
   end
 
   def gh_get_run(gh, repository, run_id)
@@ -209,10 +221,13 @@ module ReleaseCandidate
   end
 
   def gh_list_run_artifacts(gh, repository, run_id)
-    doc = gh_api_json(gh, "repos/#{repository}/actions/runs/#{run_id}/artifacts?per_page=100")
-    list = doc.is_a?(Hash) ? doc["artifacts"] : doc
-    fail!("gh run artifacts response malformed") unless list.is_a?(Array)
-    list
+    gh_paginated_array(
+      gh, "repos/#{repository}/actions/runs/#{run_id}/artifacts",
+      extract: lambda do |doc|
+        doc.is_a?(Hash) ? doc["artifacts"] : doc
+      end,
+      label: "run artifacts"
+    )
   end
 
   def gh_create_tag_object(gh, repository, tag, source_commit, now)
@@ -296,12 +311,19 @@ module ReleaseCandidate
   # Git helpers
   # ---------------------------------------------------------------------
 
-  def validate_main_ancestry!(repo, source_commit, main_ref)
-    ref = main_ref && !main_ref.empty? ? main_ref : "origin/main"
-    main_out, _err, main_status = ReleaseBuild.git(repo, "rev-parse", "--verify", "#{ref}^{commit}")
-    unless main_status.success?
-      fail!("cannot resolve trusted main ref #{ref.inspect}; fetch origin main before validation")
+  def trusted_main_ref(repo, explicit = nil)
+    candidates = explicit && !explicit.to_s.empty? ? [explicit.to_s] : %w[origin/main main]
+    candidates.each do |ref|
+      _out, _err, status = ReleaseBuild.git(repo, "rev-parse", "--verify", "#{ref}^{commit}")
+      return ref if status.success?
     end
+    fail!("cannot resolve trusted main ref (#{candidates.join(', ')}); fetch origin main before validation")
+  end
+
+  def validate_main_ancestry!(repo, source_commit, main_ref = nil)
+    ref = trusted_main_ref(repo, main_ref)
+    main_out, _err, main_status = ReleaseBuild.git(repo, "rev-parse", "--verify", "#{ref}^{commit}")
+    fail!("cannot resolve trusted main ref #{ref.inspect}; fetch origin main before validation") unless main_status.success?
     main_sha = main_out.strip
     _out, _err, ancestor = ReleaseBuild.git(repo, "merge-base", "--is-ancestor", source_commit, main_sha)
     unless ancestor.success?
@@ -375,7 +397,7 @@ module ReleaseCandidate
       # candidate_override is a dry-run-only infrastructure rehearsal; it
       # may run on a pushed branch head and tolerate existing tag/release.
     else
-      main_sha = validate_main_ancestry!(repo, source_commit, opts[:main_ref] || "origin/main")
+      main_sha = validate_main_ancestry!(repo, source_commit, opts[:main_ref])
     end
 
     local_tag = tag_ref_local(repo, tag)
@@ -540,6 +562,7 @@ module ReleaseCandidate
       repo: repo, version: version, tag: tag, source_commit: source_commit,
       ignore_existing_tag: true
     )
+    validate_main_ancestry!(repo, source_commit, opts[:main_ref]) unless override
     pins = inputs["pins"]
     repo_tree = M3Readiness.source_tree_digest(repo)
     registered_candidate = "release-candidate-#{run_id}-#{run_attempt}"
@@ -841,7 +864,7 @@ module ReleaseCandidate
                       require_publication_eligible: false, expected_approval_digest: nil,
                       expected_run_id: nil, expected_artifact_name: nil,
                       expected_channel: nil, authorization: nil, now: nil,
-                      max_age_hours: nil, require_source_binding: true)
+                      max_age_hours: nil, require_source_binding: true, main_ref: nil)
     package, digest = ReleaseApproval.validate_package!(
       staging, repository: repository, version: version, tag: tag,
       source_commit: source_commit,
@@ -856,11 +879,12 @@ module ReleaseCandidate
       require_source_binding: require_source_binding,
       repo: repo
     )
-    fail!("--repo is required for channel verification") if require_source_binding && (repo.nil? || repo.empty?)
+    fail!("--repo is required for channel verification") if repo.nil? || repo.empty?
     if require_source_binding
       git_dir = File.join(File.expand_path(staging), "github")
       gem_dir = File.join(File.expand_path(staging), "rubygems")
       override = package["candidate_override"] == true
+      validate_main_ancestry!(repo, package["source_git_commit"], main_ref) unless override
       ReleasePublish.validate_staging_content(
         staging: git_dir, repo: repo, version: package["version"],
         tag: package["tag"], source_commit: package["source_git_commit"],
@@ -926,7 +950,7 @@ module ReleaseCandidate
     )
     pins = inputs["pins"]
     repo_tree = M3Readiness.source_tree_digest(repo)
-    validate_main_ancestry!(repo, source_commit, opts[:main_ref] || "origin/main")
+    validate_main_ancestry!(repo, source_commit, opts[:main_ref])
 
     run = gh_get_run(gh, repository, run_id)
     path = run["path"].to_s
@@ -1095,7 +1119,7 @@ module ReleaseCandidate
       expected_approval_digest: expected_digest,
       expected_run_id: run_id, expected_artifact_name: artifact_name,
       expected_channel: "github-release", authorization: authorization,
-      now: opts[:now], max_age_hours: max_age_hours
+      now: opts[:now], max_age_hours: max_age_hours, main_ref: opts[:main_ref]
     )
     unless execute
       puts "release-candidate: PASS (dry-run; verified publication-eligible staging #{artifact_name} approval_digest=#{digest} for #{tag} @ #{source_commit[0, 12]}; no GitHub write performed)"
@@ -1219,7 +1243,7 @@ module ReleaseCandidate
     expect = opts.fetch(:expect).to_s
     download_dir = File.expand_path(opts.fetch(:download_dir))
     gh = (opts[:gh] || "gh").to_s
-    repo = opts[:repo] ? File.expand_path(opts[:repo]) : nil
+    repo = File.expand_path(opts.fetch(:repo))
     now = now_time(opts[:now])
     fail!("expect must be draft or published") unless %w[draft published].include?(expect)
     package, digest = verify_staging!(
@@ -1231,7 +1255,8 @@ module ReleaseCandidate
       expected_artifact_name: opts[:candidate_artifact_name],
       expected_channel: "github-release",
       now: opts[:now],
-      require_source_binding: !repo.nil?
+      require_source_binding: true,
+      main_ref: opts[:main_ref]
     )
     tag_sha = verify_tag_object!(gh, repository, tag, source_commit)
     release = gh_find_release(gh, repository, tag)
@@ -1351,7 +1376,7 @@ module ReleaseCandidate
       expected_approval_digest: expected_digest,
       expected_run_id: run_id, expected_artifact_name: artifact_name,
       expected_channel: "rubygems", authorization: authorization,
-      now: opts[:now], max_age_hours: max_age_hours
+      now: opts[:now], max_age_hours: max_age_hours, main_ref: opts[:main_ref]
     )
     gem_doc = package.dig("channels", "rubygems", "gem")
     gem_path = File.join(staging, gem_doc["path"])
@@ -1487,7 +1512,9 @@ module ReleaseCandidate
         expected_run_id: opts[:candidate_run_id] || opts[:staging_run_id],
         expected_artifact_name: opts[:candidate_artifact_name] || opts[:staging_artifact_name],
         expected_channel: opts[:channel], authorization: opts[:authorization],
-        now: opts[:now], max_age_hours: opts[:max_age_hours] || opts[:max_staging_age_hours] ? (opts[:max_age_hours] || opts[:max_staging_age_hours]).to_f : nil
+        now: opts[:now],
+        max_age_hours: opts[:max_age_hours] || opts[:max_staging_age_hours] ? (opts[:max_age_hours] || opts[:max_staging_age_hours]).to_f : nil,
+        main_ref: opts[:main_ref]
       )
       doc = {
         "schema" => "aot_mcp-release-staging-verification/1",
@@ -1511,7 +1538,7 @@ module ReleaseCandidate
       required_options!(opts, %i[staging repo version tag source_commit repository candidate_run_id candidate_artifact_name approval_digest authorization])
       publish_draft!(opts)
     when "verify-release"
-      required_options!(opts, %i[staging version tag source_commit repository expect download_dir])
+      required_options!(opts, %i[staging repo version tag source_commit repository expect download_dir])
       doc = verify_release!(opts)
       puts "release-candidate: PASS (verified #{opts[:expect]} release #{doc['tag']} #{doc['assets_verified'].size} assets approval_digest=#{doc['approval_digest']})"
       doc

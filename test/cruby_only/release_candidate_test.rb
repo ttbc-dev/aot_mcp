@@ -624,8 +624,9 @@ def fake_gh_script(path)
         state["refs"]["tags/#{tag}"] = ref
         save_state.call
         puts JSON.generate(ref)
-      elsif method == "GET" && rest == "releases?per_page=100"
-        puts JSON.generate(state["releases"])
+      elsif method == "GET" && (m = rest.match(%r{\Areleases\?per_page=100(?:&page=(\d+))?\z}))
+        page = (m[1] || "1").to_i
+        puts JSON.generate(state["releases"].slice((page - 1) * 100, 100) || [])
       elsif method == "POST" && rest == "releases"
         id = (state["next_release_id"] ||= 500)
         state["next_release_id"] = id + 1
@@ -639,9 +640,10 @@ def fake_gh_script(path)
         state["assets"][id.to_s] ||= []
         save_state.call
         puts JSON.generate(release)
-      elsif method == "GET" && (m = rest.match(%r{\Areleases/(\d+)/assets\?per_page=100\z}))
-        assets = (state["assets"][m[1]] || []).map { |a| a.reject { |k, _| k == "data" } }
-        puts JSON.generate(assets)
+      elsif method == "GET" && (m = rest.match(%r{\Areleases/(\d+)/assets\?per_page=100(?:&page=(\d+))?\z}))
+        page = (m[2] || "1").to_i
+        assets = (state["assets"][m[1]] || []).slice((page - 1) * 100, 100) || []
+        puts JSON.generate(assets.map { |a| a.reject { |k, _| k == "data" } })
       elsif method == "GET" && (m = rest.match(%r{\Areleases/assets/(\d+)\z}))
         id = m[1].to_i
         asset = state["assets"].values.flatten.find { |a| a["id"] == id }
@@ -652,8 +654,10 @@ def fake_gh_script(path)
         run = state["runs"][m[1]]
         not_found.call("run") unless run
         puts JSON.generate(run)
-      elsif method == "GET" && (m = rest.match(%r{\Aactions/runs/(\d+)/artifacts\?per_page=100\z}))
-        puts JSON.generate({ "artifacts" => state["run_artifacts"][m[1]] || [] })
+      elsif method == "GET" && (m = rest.match(%r{\Aactions/runs/(\d+)/artifacts\?per_page=100(?:&page=(\d+))?\z}))
+        page = (m[2] || "1").to_i
+        items = (state["run_artifacts"][m[1]] || []).slice((page - 1) * 100, 100) || []
+        puts JSON.generate({ "artifacts" => items })
       else
         fail_http.call(404, "unexpected fake gh request #{method} #{rest}")
       end
@@ -1028,6 +1032,23 @@ Dir.mktmpdir("release-candidate-test") do |tmp|
   report("candidate stage rejects tampered gem staging bytes",
          !st.success? && (out + err).include?("digest"), (err + out).lines.first&.strip)
 
+  # A clean commit not reachable from trusted main cannot be staged as a
+  # publication-eligible candidate.
+  git_run(info[:repo], "checkout", "-q", "-b", "untrusted-side", info[:commit])
+  File.write(File.join(info[:repo], "README.md"), File.read(File.join(info[:repo], "README.md")) + "\nside\n")
+  git_run(info[:repo], "add", "-A")
+  git_run(info[:repo], "commit", "-q", "-m", "side commit not on main")
+  side_commit = git_run(info[:repo], "rev-parse", "HEAD")[0].strip
+  side_info = info.merge(commit: side_commit)
+  out, err, st = stage_package(tmp, side_info, native_staging, gem_staging, records,
+                               out_name: "candidate-side-commit")
+  git_run(info[:repo], "checkout", "-q", "main")
+  report("candidate stage rejects source commit not reachable from trusted main",
+         !st.success? && (out + err).include?("not an ancestor of trusted"),
+         (err + out).lines.first&.strip)
+  report("rejected non-ancestor candidate leaves no staging",
+         !File.exist?(File.join(tmp, "candidate-side-commit")))
+
   puts "== package validation negative controls =="
   verify_base = [
     "verify-staging", "--repo", info[:repo],
@@ -1090,6 +1111,17 @@ Dir.mktmpdir("release-candidate-test") do |tmp|
   )
   report("verify-staging rejects digest-valid package with incomplete mandatory verifications",
          !s.success? && (o + e).include?("missing mandatory verification"),
+         (e + o).lines.first&.strip)
+
+  o, e, s = run_candidate(
+    "verify-release", "--staging", a_dir,
+    "--repository", ReleaseApproval::REPOSITORY,
+    "--version", info[:version], "--tag", info[:tag],
+    "--source-commit", info[:commit], "--expect", "draft",
+    "--download-dir", File.join(tmp, "draft-download"),
+    "--gh", fake_gh, "--now", CHECK_TIME
+  )
+  report("verify-release requires --repo source binding", !s.success? && (o + e).include?("--repo"),
          (e + o).lines.first&.strip)
 
   wrong_channel = run_candidate(
