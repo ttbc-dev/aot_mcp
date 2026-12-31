@@ -477,7 +477,7 @@ def write_verification_records(dir, info)
     "tag" => info[:tag],
     "source_git_commit" => info[:commit],
     "status" => "PASS",
-    "check" => "gem packaging controls",
+    "check" => "gem_packaging_test.rb,gem_release_test.rb,release_candidate_test.rb",
     "recorded_at" => SEED_TIME
   })
   paths + [oracle, gem]
@@ -497,6 +497,7 @@ def stage_package(dir, info, native_staging, gem_staging, records, out_name: "ca
     "--retention-days", "14", "--max-age-hours", "168",
     "--native-staging", native_staging, "--gem-staging", gem_staging,
     "--artifact-id", "native=101", "--artifact-id", "gem=202",
+    "--artifact-list-json", File.join(dir, "artifact-list.json"),
     "--out", out
   ]
   records.each { |path| args += ["--verification-record", path] }
@@ -671,7 +672,7 @@ end
 
 def write_gh_state(path, doc)
   File.write(path, JSON.pretty_generate(doc))
-  doc
+  path
 end
 
 def read_gh_state(path)
@@ -720,6 +721,14 @@ Dir.mktmpdir("release-candidate-test") do |tmp|
   gh_log_path = File.join(tmp, "gh.log")
   gh_env = { "FAKE_GH_STATE" => gh_state_path, "FAKE_GH_LOG" => gh_log_path }
   write_gh_state(gh_state_path, base_gh_state)
+  write_json(File.join(tmp, "artifact-list.json"), {
+    "artifacts" => [
+      { "id" => 101, "name" => "release-candidate-native-4242-1", "expired" => false,
+        "created_at" => "2026-12-30T01:00:00Z", "retention_days" => 14 },
+      { "id" => 202, "name" => "release-candidate-gem-4242-1", "expired" => false,
+        "created_at" => "2026-12-30T01:00:00Z", "retention_days" => 14 }
+    ]
+  })
 
   puts "== candidate preflight (strict main/read-only/conflicts) =="
   validation_out = File.join(tmp, "validation.json")
@@ -950,9 +959,10 @@ Dir.mktmpdir("release-candidate-test") do |tmp|
     "--repository", ReleaseApproval::REPOSITORY,
     "--run-id", "4242", "--run-attempt", "1",
     "--ref", "refs/heads/main", "--event-name", "workflow_dispatch",
-    "--github-sha", info[:commit], "--recorded-at", SEED_TIME,
+    "--github-sha", info[:commit], "--recorded-at", SEED_TIME, "--now", CHECK_TIME,
     "--native-staging", native_staging, "--gem-staging", gem_staging,
-    "--artifact-id", "native=101", "--artifact-id", "gem=202", "--out", missing_out
+    "--artifact-id", "native=101", "--artifact-id", "gem=202",
+    "--artifact-list-json", File.join(tmp, "artifact-list.json"), "--out", missing_out
   ]
   (records - [records.find { |p| File.basename(p).start_with?("oracle-") }]).each do |p|
     args += ["--verification-record", p]
@@ -977,6 +987,36 @@ Dir.mktmpdir("release-candidate-test") do |tmp|
   out, err, st = stage_package(tmp, info, native_staging, gem_staging, failed_list, out_name: "candidate-failed-record")
   report("candidate stage rejects failed verification record",
          !st.success? && (out + err).include?("status \"FAIL\" != PASS"),
+         (err + out).lines.first&.strip)
+
+  expired_list = write_json(File.join(tmp, "artifact-list-expired.json"), {
+    "artifacts" => [
+      { "id" => 101, "name" => "release-candidate-native-4242-1", "expired" => true,
+        "created_at" => "2026-12-30T01:00:00Z", "retention_days" => 14 },
+      { "id" => 202, "name" => "release-candidate-gem-4242-1", "expired" => false,
+        "created_at" => "2026-12-30T01:00:00Z", "retention_days" => 14 }
+    ]
+  })
+  out, err, st = stage_package(tmp, info, native_staging, gem_staging, records,
+                               out_name: "candidate-expired-artifact",
+                               extra: ["--artifact-list-json", expired_list])
+  report("candidate stage rejects expired input artifact identity",
+         !st.success? && (out + err).include?("is expired"),
+         (err + out).lines.first&.strip)
+
+  stale_list = write_json(File.join(tmp, "artifact-list-stale.json"), {
+    "artifacts" => [
+      { "id" => 101, "name" => "release-candidate-native-4242-1", "expired" => false,
+        "created_at" => "2026-01-01T00:00:00Z", "retention_days" => 14 },
+      { "id" => 202, "name" => "release-candidate-gem-4242-1", "expired" => false,
+        "created_at" => "2026-12-30T01:00:00Z", "retention_days" => 14 }
+    ]
+  })
+  out, err, st = stage_package(tmp, info, native_staging, gem_staging, records,
+                               out_name: "candidate-stale-artifact",
+                               extra: ["--artifact-list-json", stale_list])
+  report("candidate stage rejects stale input artifact created_at",
+         !st.success? && (out + err).include?("stale/future-dated"),
          (err + out).lines.first&.strip)
 
   tampered_gem_staging = File.join(tmp, "gem-staging-tampered")
@@ -1029,6 +1069,28 @@ Dir.mktmpdir("release-candidate-test") do |tmp|
   report("missing verification evidence failure names the absent evidence",
          text.include?("oracle-4.1.0.json") || text.include?("verification evidence") || text.include?("required verification evidence"),
          text.lines.first&.strip)
+
+  nested_extra_dir = File.join(tmp, "nested-extra")
+  FileUtils.cp_r(a_dir, nested_extra_dir)
+  FileUtils.mkdir_p(File.join(nested_extra_dir, "github", "sub"))
+  FileUtils.cp(File.join(nested_extra_dir, "github", "SHA256SUMS"),
+               File.join(nested_extra_dir, "github", "sub", "SHA256SUMS"))
+  expect_verify_fail.call("extra nested file duplicating an asset basename", nested_extra_dir)
+
+  missing_verif_dir = File.join(tmp, "missing-verification-entry")
+  FileUtils.cp_r(a_dir, missing_verif_dir)
+  mv_path = File.join(missing_verif_dir, "approval-package.json")
+  mv_doc = JSON.parse(File.read(mv_path))
+  mv_doc["required_verifications"].reject! { |r| r["name"].start_with?("cruby-") }
+  mv_doc["approval_digest"] = ReleaseApproval.compute_digest(mv_doc)
+  write_json(mv_path, mv_doc)
+  o, e, s = run_candidate(
+    *(verify_base + ["--staging", missing_verif_dir, "--require-publication-eligible",
+                    "--approval-digest", mv_doc["approval_digest"], "--now", CHECK_TIME])
+  )
+  report("verify-staging rejects digest-valid package with incomplete mandatory verifications",
+         !s.success? && (o + e).include?("missing mandatory verification"),
+         (e + o).lines.first&.strip)
 
   wrong_channel = run_candidate(
     "verify-staging", "--staging", a_dir, "--repo", info[:repo],
@@ -1101,6 +1163,24 @@ Dir.mktmpdir("release-candidate-test") do |tmp|
     report("promotion preflight rejects #{label}", !s.success?, (e + o).lines.first&.strip)
   end
 
+  rg_promo_state = JSON.parse(JSON.generate(promotion_state))
+  rg_promo_state["tag_objects"]["d" * 40] = {
+    "sha" => "d" * 40, "tag" => info[:tag], "message" => "x",
+    "object" => { "type" => "commit", "sha" => info[:commit] }
+  }
+  rg_promo_state["refs"]["tags/#{info[:tag]}"] = {
+    "ref" => "refs/tags/#{info[:tag]}",
+    "object" => { "type" => "tag", "sha" => "d" * 40 }
+  }
+  rg_promo_state["releases"] << {
+    "id" => 620, "tag_name" => info[:tag], "name" => "aot_mcp #{info[:tag]}",
+    "body" => File.read(File.join(a_dir, "github", "RELEASE_NOTES.md")),
+    "draft" => false, "prerelease" => false,
+    "html_url" => "https://github.com/ttbc-dev/aot_mcp/releases/tag/#{info[:tag]}"
+  }
+  rg_promo_path = File.join(tmp, "gh-promotion-rubygems.json")
+  write_gh_state(rg_promo_path, rg_promo_state)
+  rg_promo_env = promo_env.merge("FAKE_GH_STATE" => rg_promo_path)
   out, err, st = run_candidate(
     "validate-promotion", "--repo", info[:repo], "--version", info[:version],
     "--tag", info[:tag], "--source-commit", info[:commit], "--mode", "rubygems-publish",
@@ -1110,10 +1190,27 @@ Dir.mktmpdir("release-candidate-test") do |tmp|
     "--ref", "refs/heads/main", "--event-name", "workflow_dispatch",
     "--github-sha", info[:commit], "--repository", ReleaseApproval::REPOSITORY,
     "--main-ref", "main", "--gh", fake_gh, "--now", CHECK_TIME,
-    env: promo_env
+    env: rg_promo_env
   )
-  report("RubyGems promotion preflight accepts exact channel authorization/digest",
+  report("RubyGems promotion preflight accepts exact channel authorization/digest after GitHub publication",
          st.success? && out.include?("promotion preflight rubygems"), (err + out).lines.first&.strip)
+
+  draft_only_state = JSON.parse(JSON.generate(rg_promo_state))
+  draft_only_state["releases"].last["draft"] = true
+  draft_only_path = write_gh_state(File.join(tmp, "gh-promotion-rubygems-draft.json"), draft_only_state)
+  o, e, s = run_candidate(
+    "validate-promotion", "--repo", info[:repo], "--version", info[:version],
+    "--tag", info[:tag], "--source-commit", info[:commit], "--mode", "rubygems-publish",
+    "--channel", "rubygems", "--candidate-run-id", "4242",
+    "--candidate-artifact-name", "release-candidate-4242-1",
+    "--approval-digest", digest, "--authorization", rg_auth,
+    "--ref", "refs/heads/main", "--event-name", "workflow_dispatch",
+    "--github-sha", info[:commit], "--repository", ReleaseApproval::REPOSITORY,
+    "--main-ref", "main", "--gh", fake_gh, "--now", CHECK_TIME,
+    env: promo_env.merge("FAKE_GH_STATE" => draft_only_path)
+  )
+  report("RubyGems promotion preflight rejects GitHub draft release before final disposition",
+         !s.success? && (o + e).include?("still a draft"), (e + o).lines.first&.strip)
 
   out, err, st = run_candidate(
     "validate-promotion", "--repo", info[:repo], "--version", info[:version],

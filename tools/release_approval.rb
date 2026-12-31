@@ -156,6 +156,24 @@ module ReleaseApproval
            source.dig("toolchain", "sha256") == toolchain_sha
       fail!("approval package toolchain digest does not match docs/pins/toolchain.json")
     end
+    pins_doc = parse_json(toolchain_path, "toolchain pins")
+    expected_versions = pins_doc.dig("cruby", "supported_series").map { |e| e["latest_patch"] }
+                               .sort_by { |v| v.split(".").map(&:to_i) }
+    oracle_version = pins_doc.dig("cruby", "semantic_oracle", "version").to_s
+    ruby_block = source["ruby"]
+    unless ruby_block.is_a?(Hash) &&
+           ruby_block["required_versions"] == expected_versions &&
+           ruby_block.dig("oracle", "version") == oracle_version &&
+           ruby_block.dig("oracle", "flags").is_a?(Array) &&
+           ruby_block.dig("oracle", "flags").include?("--enable-frozen-string-literal")
+      fail!("approval package CRuby required versions/oracle do not match docs/pins/toolchain.json")
+    end
+    spinel_pin = source["spinel_pin"]
+    unless spinel_pin.is_a?(Hash) &&
+           spinel_pin["commit"] == pins["spinel_commit"] &&
+           spinel_pin["ref"] == pins["spinel_ref"]
+      fail!("approval package Spinel pin does not match docs/pins/toolchain.json")
+    end
     notes_rel = "docs/release-notes/#{package['tag']}.md"
     notes_path = File.join(root, notes_rel)
     fail!("approved release notes absent: #{notes_rel}") unless File.file?(notes_path)
@@ -281,10 +299,21 @@ module ReleaseApproval
         fail!("approval package provenance is not a trusted main workflow_dispatch candidate run")
       end
     end
+    unless provenance["github_sha"] == package["source_git_commit"]
+      fail!("approval package provenance github_sha does not equal source commit")
+    end
+    source_block = package["source"]
+    unless source_block.is_a?(Hash) &&
+           source_block["commit"] == package["source_git_commit"] &&
+           source_block["source_tree_sha256"] == package["source_tree_sha256"] &&
+           source_block["tree_clean"] == true
+      fail!("approval package source block does not bind source commit/tree")
+    end
     computed_eligible = package["candidate_override"] != true &&
                         provenance["candidate_override"] != true &&
                         provenance["ref"] == "refs/heads/main" &&
                         provenance["head_branch"] == "main" &&
+                        provenance["github_sha"] == package["source_git_commit"] &&
                         package["repository"] == ReleaseApproval::REPOSITORY &&
                         reasons.empty?
     if eligible
@@ -321,11 +350,22 @@ module ReleaseApproval
     unless records.is_a?(Array) && !records.empty?
       fail!("approval package required_verifications missing")
     end
+    expected_verifications = expected_required_verifications(package)
+    by_name = {}
     records.each do |entry|
       fail!("required verification entry malformed") unless entry.is_a?(Hash)
-      fail!("required verification #{entry['name'].inspect} status #{entry['status'].inspect} != PASS") unless entry["status"] == "PASS"
-      fail!("required verification #{entry['name'].inspect} missing evidence digest") unless digest?(entry["evidence_sha256"])
-      fail!("required verification #{entry['name'].inspect} missing evidence path") unless relative_flat_or_nested?(entry["evidence_path"])
+      name = entry["name"]
+      fail!("required verification name malformed") unless name.is_a?(String) && !name.empty?
+      fail!("duplicate required verification #{name}") if by_name.key?(name)
+      by_name[name] = entry
+      fail!("required verification #{name.inspect} status #{entry['status'].inspect} != PASS") unless entry["status"] == "PASS"
+      fail!("required verification #{name.inspect} missing evidence digest") unless digest?(entry["evidence_sha256"])
+      fail!("required verification #{name.inspect} missing evidence path") unless relative_flat_or_nested?(entry["evidence_path"])
+      expected_path = expected_verifications[name]
+      fail!("unexpected required verification #{name.inspect}") if expected_path.nil?
+      unless entry["evidence_path"] == expected_path
+        fail!("required verification #{name.inspect} evidence path #{entry['evidence_path'].inspect} != expected #{expected_path.inspect}")
+      end
       evidence_path = File.join(staging, entry["evidence_path"])
       fail!("required verification evidence #{entry['evidence_path']} absent") unless File.file?(evidence_path)
       actual = sha256_file(evidence_path)
@@ -333,6 +373,11 @@ module ReleaseApproval
         fail!("required verification evidence #{entry['evidence_path']} digest mismatch (package #{entry['evidence_sha256']} actual #{actual})")
       end
     end
+    missing_verifications = expected_verifications.keys - by_name.keys
+    unless missing_verifications.empty?
+      fail!("approval package missing mandatory verification(s): #{missing_verifications.sort.join(', ')}")
+    end
+    validate_verification_records!(staging, package)
 
     vr = package["verification_record"]
     unless vr.is_a?(Hash) && vr["path"] == "verification-record.json" && digest?(vr["sha256"]) && vr["bytes"].is_a?(Integer)
@@ -361,6 +406,112 @@ module ReleaseApproval
     [package, digest]
   end
 
+  def expected_required_verifications(package)
+    ruby = package.dig("source", "ruby")
+    fail!("approval package source.ruby block malformed") unless ruby.is_a?(Hash)
+    versions = ruby["required_versions"]
+    oracle = ruby.dig("oracle", "version")
+    unless versions.is_a?(Array) && !versions.empty? &&
+           versions.all? { |v| v.is_a?(String) && v.match?(/\A\d+\.\d+\.\d+\z/) } &&
+           oracle.is_a?(String) && oracle.match?(/\A\d+\.\d+\.\d+\z/)
+      fail!("approval package source.ruby versions/oracle malformed")
+    end
+    expected = {}
+    versions.each { |v| expected["cruby-#{v}"] = "verification/cruby-#{v}.json" }
+    expected["oracle-#{oracle}"] = "verification/oracle-#{oracle}.json"
+    expected["gem-packaging-controls"] = "verification/gem-packaging-controls.json"
+    expected["license-notice-provenance"] = "verification/cruby-#{versions.first}.json"
+    native_files = {
+      "verification-manifest" => "verification-manifest.json",
+      "aggregate" => "aggregate.json",
+      "native-report" => "native-report.json",
+      "candidate-manifest" => "candidate-manifest.json"
+    }
+    ReleaseBuild::TARGET_ORDER.each do |label|
+      native_files.each do |kind, filename|
+        expected["native-#{label}-#{kind}"] = "github/evidence/#{label}/#{filename}"
+      end
+    end
+    expected["m3-readiness"] = "github/evidence/m3-readiness-report.json"
+    expected["evidence-inventory"] = "github/evidence/evidence-inventory.json"
+    reports = package.dig("channels", "rubygems", "install_reports")
+    fail!("approval package rubygems install_reports malformed") unless reports.is_a?(Array) && !reports.empty?
+    report_versions = reports.map do |r|
+      name = r.is_a?(Hash) ? r["name"].to_s : ""
+      m = name.match(/\Ainstall-report-(\d+\.\d+\.\d+)\.json\z/)
+      fail!("approval package install report name malformed: #{name.inspect}") unless m
+      m[1]
+    end
+    unless report_versions.sort == versions.sort
+      fail!("approval package install reports do not cover pinned CRuby versions #{versions.inspect}")
+    end
+    report_versions.each do |v|
+      expected["rubygem-install-#{v}"] = "rubygems/install-report-#{v}.json"
+    end
+    expected["release-notes"] = "github/RELEASE_NOTES.md"
+    expected
+  end
+
+  def validate_verification_records!(staging, package)
+    ruby = package.dig("source", "ruby")
+    versions = ruby["required_versions"]
+    oracle = ruby.dig("oracle", "version")
+    expected_files = versions.map { |v| "cruby-#{v}.json" } +
+                      ["oracle-#{oracle}.json", "gem-packaging-controls.json"]
+    dir = File.join(staging, "verification")
+    actual = Dir.glob(File.join(dir, "**", "*"), File::FNM_DOTMATCH)
+                 .select { |p| (File.lstat(p).file? rescue false) }
+                 .map { |p| p.delete_prefix("#{dir}/") }
+    non_plain = Dir.glob(File.join(dir, "**", "*"), File::FNM_DOTMATCH).reject do |p|
+      base = File.basename(p)
+      next true if base == "." || base == ".."
+      stat = File.lstat(p)
+      stat.file? || stat.directory?
+    rescue Errno::ENOENT
+      false
+    end
+    fail!("verification directory contains non-plain entry") unless non_plain.empty?
+    unless actual.sort == expected_files.sort
+      fail!("verification directory files #{actual.sort.inspect} != expected #{expected_files.sort.inspect}")
+    end
+    expected_files.each do |filename|
+      doc = parse_json(File.join(dir, filename), "verification record #{filename}")
+      fail!("verification record #{filename} schema mismatch") unless doc["schema"] == VERIFICATION_RECORD_SCHEMA
+      unless doc["version"] == package["version"] &&
+             doc["tag"] == package["tag"] &&
+             doc["source_git_commit"] == package["source_git_commit"] &&
+             doc["status"] == "PASS"
+        fail!("verification record #{filename} identity/status mismatch")
+      end
+      if filename.start_with?("cruby-")
+        expected_kind = "cruby-matrix"
+        rv = filename[/\Acruby-(.+)\.json\z/, 1]
+        fail!("cruby verification record #{filename} kind mismatch") unless doc["kind"] == expected_kind && doc["ruby_version"] == rv
+        fail!("cruby verification record #{filename} check mismatch") unless doc["check"] == "tools/check.rb"
+        includes = doc["includes"]
+        unless includes.is_a?(Array) &&
+               %w[license-notice-provenance release-automation product-tests].all? { |m| includes.include?(m) }
+          fail!("cruby verification record #{filename} includes mismatch")
+        end
+      elsif filename.start_with?("oracle-")
+        rv = filename[/\Aoracle-(.+)\.json\z/, 1]
+        unless doc["kind"] == "frozen-string-literal-oracle" &&
+               doc["ruby_version"] == rv &&
+               doc["rubyopt"].to_s.include?("--enable-frozen-string-literal") &&
+               doc["check"] == "tools/check.rb"
+          fail!("oracle verification record #{filename} malformed")
+        end
+      elsif doc["kind"] == "gem-packaging-controls"
+        check = doc["check"].to_s
+        unless %w[gem_packaging_test.rb gem_release_test.rb release_candidate_test.rb].all? { |name| check.include?(name) }
+          fail!("gem-packaging-controls verification record #{filename} missing required control suites")
+        end
+      else
+        fail!("verification record #{filename} kind mismatch")
+      end
+    end
+  end
+
   def format_age(age)
     format("%.2f", age)
   end
@@ -383,14 +534,13 @@ module ReleaseApproval
            input["retention_days"].is_a?(Integer) && input["retention_days"].positive?
       fail!("approval package channel #{name} input artifact identity/retention malformed")
     end
-    if name == "github-release"
-      unless input["name"].start_with?("release-candidate-native-")
-        fail!("github-release input artifact name #{input['name'].inspect} is not a native candidate staging artifact")
-      end
-    elsif input["name"].start_with?("release-candidate-gem-")
-      # ok
+    expected_input_name = if name == "github-release"
+      "release-candidate-native-#{run_id}-#{run_attempt}"
     else
-      fail!("rubygems input artifact name #{input['name'].inspect} is not a gem candidate staging artifact")
+      "release-candidate-gem-#{run_id}-#{run_attempt}"
+    end
+    unless input["name"] == expected_input_name
+      fail!("approval package channel #{name} input artifact name #{input['name'].inspect} != #{expected_input_name.inspect}")
     end
     unless channel_doc["retention_days"] == input["retention_days"]
       fail!("approval package channel #{name} retention_days disagrees with input artifact")
@@ -454,10 +604,25 @@ module ReleaseApproval
     actual_gh_files = Dir.glob(File.join(gh_dir, "**", "*"), File::FNM_DOTMATCH)
                         .select { |p| (File.lstat(p).file? rescue false) }
                         .map { |p| p.delete_prefix("#{staging}/") }
-    unexpected_gh = actual_gh_files.reject { |rel| seen[File.basename(rel)] || rel.start_with?("github/evidence/") }
-    unless unexpected_gh.empty?
-      fail!("github staging contains unexpected non-asset file(s): #{unexpected_gh.sort.inspect}")
+    expected_gh_files = assets.map { |a| a["path"] } +
+                        ["github/evidence/m3-readiness-report.json",
+                         "github/evidence/evidence-inventory.json"] +
+                        ReleaseBuild::TARGET_ORDER.flat_map do |label|
+                          %w[verification-manifest.json aggregate.json native-report.json candidate-manifest.json]
+                            .map { |f| "github/evidence/#{label}/#{f}" }
+                        end
+    unless actual_gh_files.sort == expected_gh_files.sort
+      fail!("github staging files #{actual_gh_files.sort.inspect} != expected #{expected_gh_files.sort.inspect}")
     end
+    non_plain_gh = Dir.glob(File.join(gh_dir, "**", "*"), File::FNM_DOTMATCH).reject do |p|
+      base = File.basename(p)
+      next true if base == "." || base == ".."
+      stat = File.lstat(p)
+      stat.file? || stat.directory?
+    rescue Errno::ENOENT
+      false
+    end
+    fail!("github staging contains non-plain entry") unless non_plain_gh.empty?
     manifest_file = File.join(gh_dir, "release-manifest.json")
     manifest = parse_json(manifest_file, "staged release manifest")
     unless manifest["schema"] == "aot_mcp-release-manifest/1" &&
@@ -542,12 +707,26 @@ module ReleaseApproval
     end
     actual_gem_files = Dir.glob(File.join(gem_dir, "**", "*"), File::FNM_DOTMATCH)
                            .select { |p| (File.lstat(p).file? rescue false) }
-                           .map { |p| File.basename(p) }.sort
-    expected_gem_files = (["SHA256SUMS", "gem-release-manifest.json", "gem-candidate-manifest.json", expected_gem_name] +
-                          reports.map { |r| r["name"] }).sort
+                           .map { |p| p.delete_prefix("#{staging}/") }.sort
+    gem_manifest_candidate = gem_manifest.dig("candidate_manifest", "name")
+    unless gem_manifest_candidate.is_a?(String) && !gem_manifest_candidate.empty? && !gem_manifest_candidate.include?("/")
+      fail!("rubygems gem release manifest candidate_manifest name malformed")
+    end
+    expected_gem_files = (["rubygems/SHA256SUMS", "rubygems/gem-release-manifest.json",
+                           "rubygems/#{gem_manifest_candidate}", "rubygems/#{expected_gem_name}"] +
+                          reports.map { |r| r["path"] }).sort
     unless actual_gem_files == expected_gem_files
       fail!("rubygems staging files #{actual_gem_files.inspect} != expected #{expected_gem_files.inspect}")
     end
+    non_plain_gem = Dir.glob(File.join(gem_dir, "**", "*"), File::FNM_DOTMATCH).reject do |p|
+      base = File.basename(p)
+      next true if base == "." || base == ".."
+      stat = File.lstat(p)
+      stat.file? || stat.directory?
+    rescue Errno::ENOENT
+      false
+    end
+    fail!("rubygems staging contains non-plain entry") unless non_plain_gem.empty?
     checksum = File.readlines(checksum_path, chomp: true).reject(&:empty?)
     unless checksum.any? { |line| line == "#{gem_doc['sha256']}  #{expected_gem_name}" }
       fail!("rubygems SHA256SUMS does not authenticate exact staged gem bytes")

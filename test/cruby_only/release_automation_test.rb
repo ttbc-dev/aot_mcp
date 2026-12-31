@@ -201,6 +201,8 @@ workflow_docs.each do |name, doc|
       { "contents" => "read", "actions" => "read", "id-token" => "write" }
     elsif %w[release.yml rubygems.yml].include?(name)
       { "contents" => "read", "actions" => "read" }
+    elsif name == "release-candidate.yml" && job_name == "stage-package"
+      { "contents" => "read", "actions" => "read" }
     else
       { "contents" => "read" }
     end

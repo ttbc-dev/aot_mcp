@@ -857,6 +857,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      actions: read
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -901,6 +902,12 @@ jobs:
           pattern: release-verification-*-${{ github.run_id }}-${{ github.run_attempt }}
           merge-multiple: true
           path: .tmp/candidate-verification
+      - name: Resolve current-run input artifact identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+            > .tmp/candidate-artifacts.json
       - name: Stage exact verified channel bytes and canonical approval package
         env:
           RELEASE_VERSION: ${{ inputs.version }}
@@ -934,6 +941,7 @@ jobs:
             --verification-record .tmp/candidate-verification/gem-packaging-controls.json
             --artifact-id "native=$NATIVE_ARTIFACT_ID"
             --artifact-id "gem=$GEM_ARTIFACT_ID"
+            --artifact-list-json .tmp/candidate-artifacts.json
             --out source/.tmp/release-candidate-staging
             --output source/.tmp/release-candidate-staging-result.json)
           if [ "$CANDIDATE_OVERRIDE" = "true" ]; then args+=(--candidate-override); fi

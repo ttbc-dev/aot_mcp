@@ -428,45 +428,34 @@ module ReleaseCandidate
   # stage
   # ---------------------------------------------------------------------
 
-  def resolve_input_artifact!(opts, key, expected_name, run_id, run_attempt, default_retention)
+  def resolve_input_artifact!(opts, key, expected_name, run_id, run_attempt, default_retention, max_age_hours, now)
     explicit = Array(opts[:artifact_id]).map { |spec| k, v = spec.to_s.split("=", 2); [k.to_sym, v] }.to_h
-    list_doc = opts[:artifact_list_json] ? parse_json(opts[:artifact_list_json], "artifact list") : nil
-    if list_doc
-      list = list_doc.is_a?(Hash) ? list_doc["artifacts"] : list_doc
-      fail!("artifact list JSON must contain an artifacts array") unless list.is_a?(Array)
-      matches = list.select { |a| a.is_a?(Hash) && a["name"] == expected_name }
-      fail!("artifact #{expected_name} not found uniquely in run #{run_id}") unless matches.size == 1
-      artifact = matches[0]
-      fail!("input artifact #{expected_name} is expired") if artifact["expired"] == true
-      if artifact["created_at"]
-        age = (now_time(opts[:now]) - ReleaseApproval.parse_time(artifact["created_at"], "artifact created_at")) / 3600.0
-        fail!("input artifact #{expected_name} is stale/future-dated (age #{age.round(2)}h)") if age > DEFAULT_MAX_AGE_HOURS || age < -0.1
-      end
-      id = artifact["id"].to_s
-      fail!("artifact #{expected_name} id invalid") unless id.match?(/\A\d+\z/)
-      if explicit[key] && explicit[key] != id
-        fail!("explicit artifact id for #{key} (#{explicit[key]}) disagrees with run artifact #{expected_name} (#{id})")
-      end
-      return {
-        "id" => id,
-        "name" => expected_name,
-        "run_id" => run_id.to_s,
-        "run_attempt" => run_attempt.to_s,
-        "retention_days" => (artifact["retention_days"] || default_retention).to_i,
-        "expired" => false,
-        "created_at" => artifact["created_at"]
-      }
+    list_path = opts[:artifact_list_json]
+    fail!("--artifact-list-json is required to verify input artifact identity/expiry/freshness (explicit --artifact-id alone is not accepted)") if list_path.nil? || list_path.to_s.empty?
+    list_doc = parse_json(list_path, "artifact list")
+    list = list_doc.is_a?(Hash) ? list_doc["artifacts"] : list_doc
+    fail!("artifact list JSON must contain an artifacts array") unless list.is_a?(Array)
+    matches = list.select { |a| a.is_a?(Hash) && a["name"] == expected_name }
+    fail!("artifact #{expected_name} not found uniquely in run #{run_id}") unless matches.size == 1
+    artifact = matches[0]
+    fail!("input artifact #{expected_name} is expired") if artifact["expired"] == true
+    created_raw = artifact["created_at"]
+    fail!("input artifact #{expected_name} missing created_at for freshness validation") unless created_raw.is_a?(String)
+    age = (now - ReleaseApproval.parse_time(created_raw, "artifact created_at")) / 3600.0
+    fail!("input artifact #{expected_name} is stale/future-dated (age #{age.round(2)}h; max #{max_age_hours}h)") if age > max_age_hours || age < -0.1
+    id = artifact["id"].to_s
+    fail!("artifact #{expected_name} id invalid") unless id.match?(/\A\d+\z/)
+    if explicit[key] && explicit[key] != id
+      fail!("explicit artifact id for #{key} (#{explicit[key]}) disagrees with run artifact #{expected_name} (#{id})")
     end
-    id = explicit[key]
-    fail!("missing input artifact identity for #{key}; provide --artifact-list-json or --artifact-id #{key}=<id>") if id.nil? || id.empty?
-    fail!("artifact id for #{key} must be numeric: #{id.inspect}") unless id.match?(/\A\d+\z/)
     {
       "id" => id,
       "name" => expected_name,
       "run_id" => run_id.to_s,
       "run_attempt" => run_attempt.to_s,
-      "retention_days" => default_retention,
-      "expired" => false
+      "retention_days" => (artifact["retention_days"] || default_retention).to_i,
+      "expired" => false,
+      "created_at" => created_raw
     }
   end
 
@@ -478,6 +467,7 @@ module ReleaseCandidate
       doc = parse_json(path, "verification record")
       fail!("verification record #{path} schema #{doc['schema'].inspect} != #{ReleaseApproval::VERIFICATION_RECORD_SCHEMA}") unless doc["schema"] == ReleaseApproval::VERIFICATION_RECORD_SCHEMA
       fail!("verification record #{path} version mismatch") unless doc["version"] == version
+      fail!("verification record #{path} tag mismatch") unless doc["tag"] == "v#{version}"
       fail!("verification record #{path} source commit mismatch") unless doc["source_git_commit"] == source_commit
       fail!("verification record #{path} status #{doc['status'].inspect} != PASS") unless doc["status"] == "PASS"
       kind = doc["kind"]
@@ -500,7 +490,10 @@ module ReleaseCandidate
         fail!("oracle record #{path} missing tools/check.rb evidence") unless doc["check"] == "tools/check.rb"
         "oracle-#{rv}"
       when "gem-packaging-controls"
-        fail!("gem-packaging-controls record #{path} status/commands malformed") unless doc["status"] == "PASS"
+        check = doc["check"].to_s
+        unless %w[gem_packaging_test.rb gem_release_test.rb release_candidate_test.rb].all? { |name| check.include?(name) }
+          fail!("gem-packaging-controls record #{path} missing required control suites")
+        end
         "gem-packaging-controls"
       else
         fail!("unknown verification record kind #{kind.inspect} in #{path}")
@@ -552,8 +545,9 @@ module ReleaseCandidate
     registered_candidate = "release-candidate-#{run_id}-#{run_attempt}"
     native_expected = "release-candidate-native-#{run_id}-#{run_attempt}"
     gem_expected = "release-candidate-gem-#{run_id}-#{run_attempt}"
-    native_input = resolve_input_artifact!(opts, :native, native_expected, run_id, run_attempt, retention_days)
-    gem_input = resolve_input_artifact!(opts, :gem, gem_expected, run_id, run_attempt, retention_days)
+    stage_now = now_time(opts[:now] || opts[:recorded_at])
+    native_input = resolve_input_artifact!(opts, :native, native_expected, run_id, run_attempt, retention_days, max_age_hours, stage_now)
+    gem_input = resolve_input_artifact!(opts, :gem, gem_expected, run_id, run_attempt, retention_days, max_age_hours, stage_now)
 
     native_staging = File.expand_path(opts.fetch(:native_staging))
     gem_staging = File.expand_path(opts.fetch(:gem_staging))
@@ -980,10 +974,26 @@ module ReleaseCandidate
       end
       warnings << "existing-matching-annotated-tag-will-be-reused"
     end
-    unless release.nil?
-      fail!("published release #{tag} already exists; refusing to overwrite") unless release["draft"] == true
-      fail!("draft release exists without an existing tag; refusing ambiguous state") if tag_ref.nil?
-      warnings << "existing-draft-release-may-be-resumed"
+    if channel == "rubygems"
+      if release.nil?
+        fail!("published GitHub release #{tag} is required for RubyGems promotion")
+      end
+      unless release["draft"] == false
+        fail!("GitHub release #{tag} is still a draft; final publication is required before RubyGems promotion")
+      end
+      unless tag_ref
+        fail!("published GitHub release #{tag} has no matching annotated tag")
+      end
+      unless release["name"] == "aot_mcp #{tag}"
+        fail!("published GitHub release name mismatch")
+      end
+      warnings << "published-github-release-required-by-rubygems-channel"
+    else
+      unless release.nil?
+        fail!("published release #{tag} already exists; refusing to overwrite") unless release["draft"] == true
+        fail!("draft release exists without an existing tag; refusing ambiguous state") if tag_ref.nil?
+        warnings << "existing-draft-release-may-be-resumed"
+      end
     end
 
     {
@@ -1001,7 +1011,8 @@ module ReleaseCandidate
       "candidate_artifact_name" => artifact_name,
       "candidate_artifact_id" => artifact_id,
       "approval_digest" => digest,
-      "publication_eligible" => true,
+      "metadata_validated" => true,
+      "package_verification_required" => "verify-staging",
       "warnings" => warnings.uniq,
       "validated_at" => ReleaseApproval.format_time(now)
     }

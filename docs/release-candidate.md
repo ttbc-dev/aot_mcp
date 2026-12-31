@@ -204,6 +204,8 @@ ruby tools/release_candidate.rb verify-release \
   --staging /tmp/aot-candidate --repo . \
   --repository ttbc-dev/aot_mcp \
   --version 0.2.0 --tag v0.2.0 --source-commit <40-hex-commit> \
+  --candidate-run-id "$RUN_ID" --candidate-artifact-name "$ARTIFACT" \
+  --approval-digest "$DIGEST" \
   --expect draft --download-dir /tmp/aot-draft-assets
 ```
 
@@ -294,6 +296,8 @@ ruby tools/release_candidate.rb verify-release \
   --staging /tmp/aot-candidate --repo . \
   --repository ttbc-dev/aot_mcp \
   --version 0.2.0 --tag v0.2.0 --source-commit <40-hex-commit> \
+  --candidate-run-id "$RUN_ID" --candidate-artifact-name "$ARTIFACT" \
+  --approval-digest "$DIGEST" \
   --expect published --download-dir /tmp/aot-published
 
 # Verify native archive checksums/manifest/quickstart smoke for both
