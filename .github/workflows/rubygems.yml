@@ -1,39 +1,58 @@
-name: RubyGems release candidate
+name: RubyGems promotion
 
-# Operator-approved dispatch only: never runs on pull requests, pushes or
-# tags. Build/verify/stage jobs are read-only and use no repository
-# secrets. The separate publish-gem job requires explicit authorization
-# text, the protected "release" environment and short-lived OIDC
-# credentials from rubygems/configure-rubygems-credentials; it pushes
-# only the exact staged .gem bytes with no rebuild or substitution.
-# Trusted Publisher/OIDC identity must be bound to the canonical
-# owner ttbc-dev, repository aot_mcp, workflow rubygems.yml and
-# environment release; the publish job fails closed outside that repo.
+# Separate authorized RubyGems promotion workflow (issue #126). It
+# consumes the exact previously staged candidate artifact from
+# release-candidate.yml, verified by run/attempt/artifact identity and
+# byte-bound approval digest; it never rebuilds, repackages or
+# substitutes gem bytes. Candidate generation and GitHub draft creation
+# never publish to RubyGems. The protected-environment publish-gem job
+# uses short-lived OIDC Trusted Publishing credentials only (no
+# long-lived API keys or repository secrets), requires explicit channel
+# authorization, and verifies that the matching GitHub release is
+# already published from the same approved package before pushing the
+# exact staged gem bytes. It never overwrites, yanks or auto-republishes
+# a RubyGems version.
+#
+# Trusted Publisher/OIDC identity must remain bound to canonical owner
+# ttbc-dev, repository aot_mcp, workflow rubygems.yml and environment
+# release; the publish job fails closed outside that identity.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Exact release version matching AotMCP::VERSION (for example 0.1.1)
+        description: Exact approved release version
         required: true
         type: string
       tag:
-        description: Exact release tag matching v<version> (for example v0.1.1)
+        description: Exact approved release tag v<version>
         required: true
         type: string
       source_commit:
-        description: Exact reviewed full 40-hex source commit
+        description: Exact approved full 40-hex source commit
         required: true
         type: string
       mode:
-        description: dry-run stages and verifies the gem only; rubygems-publish enables the separately gated publish job
+        description: dry-run validates the previous candidate only; rubygems-publish pushes the exact approved staged gem
         required: true
         default: dry-run
         type: choice
         options:
           - dry-run
           - rubygems-publish
+      candidate_run_id:
+        description: Successful release-candidate.yml workflow run id containing the approval package
+        required: true
+        type: string
+      candidate_artifact_name:
+        description: Exact release-candidate-<run_id>-<run_attempt> artifact name
+        required: true
+        type: string
+      approval_digest:
+        description: Exact approval_digest from the downloaded approval-package.json
+        required: true
+        type: string
       authorization:
-        description: Required for rubygems-publish; exact text "authorize-rubygems <tag> <source_commit>"
+        description: 'rubygems-publish only; exact text authorize-rubygems <tag> <source_commit> <approval_digest>'
         required: false
         default: ''
         type: string
@@ -50,19 +69,27 @@ defaults:
     shell: bash
 
 concurrency:
-  group: rubygems-${{ inputs.source_commit }}-${{ inputs.version }}
+  group: rubygems-${{ inputs.version }}-${{ inputs.source_commit }}-${{ inputs.approval_digest }}
   cancel-in-progress: false
 
 jobs:
   preflight:
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
+      actions: read
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ github.sha }}
+          path: toolbox
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
           ref: ${{ inputs.source_commit }}
+          path: source
           fetch-depth: 0
           persist-credentials: false
       - name: Verify runner architecture
@@ -82,151 +109,64 @@ jobs:
         with:
           ruby-version: '4.0.10'
           bundler-cache: false
-      - name: Validate exact reviewed source commit, version and tag
+      - name: Validate previous candidate run/artifact, exact source and conflicts
         env:
+          GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_TAG: ${{ inputs.tag }}
           RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+          RELEASE_MODE: ${{ inputs.mode }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          CANDIDATE_ARTIFACT_NAME: ${{ inputs.candidate_artifact_name }}
+          APPROVAL_DIGEST: ${{ inputs.approval_digest }}
+          RELEASE_AUTHORIZATION: ${{ inputs.authorization }}
+          RELEASE_REF: ${{ github.ref }}
+          RELEASE_EVENT: ${{ github.event_name }}
+          RELEASE_GITHUB_SHA: ${{ github.sha }}
+          RELEASE_REPOSITORY: ${{ github.repository }}
         run: |
-          ruby tools/release_build.rb --validate-only --repo . \
-            --version "$RELEASE_VERSION" \
-            --tag "$RELEASE_TAG" \
-            --source-commit "$RELEASE_SOURCE_COMMIT"
+          git -C source fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          ruby toolbox/tools/release_candidate.rb validate-promotion \
+            --repo source --version "$RELEASE_VERSION" --tag "$RELEASE_TAG" \
+            --source-commit "$RELEASE_SOURCE_COMMIT" --mode "$RELEASE_MODE" \
+            --channel rubygems \
+            --candidate-run-id "$CANDIDATE_RUN_ID" \
+            --candidate-artifact-name "$CANDIDATE_ARTIFACT_NAME" \
+            --approval-digest "$APPROVAL_DIGEST" \
+            --authorization "$RELEASE_AUTHORIZATION" \
+            --ref "$RELEASE_REF" --event-name "$RELEASE_EVENT" \
+            --github-sha "$RELEASE_GITHUB_SHA" --repository "$RELEASE_REPOSITORY" \
+            --main-ref origin/main --gh gh --output "$RUNNER_TEMP/promotion-validation.json"
       - name: Verify rubygems-publish preconditions (public repository + protected release environment)
         if: ${{ inputs.mode == 'rubygems-publish' }}
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          ruby tools/release_environment_gate.rb \
+          ruby toolbox/tools/release_environment_gate.rb \
             --repository "$GITHUB_REPOSITORY" \
             --environment release \
             --branch main \
             --reviewer shimpeiws
 
-  build:
+  staging-check:
     needs: preflight
-    timeout-minutes: 45
-    permissions:
-      contents: read
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ inputs.source_commit }}
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Verify runner architecture
-        run: |
-          actual_system=$(uname -s)
-          actual_machine=$(uname -m)
-          test "$actual_system" = "Linux" || {
-            echo "runner architecture mismatch: system $actual_system != Linux" >&2
-            exit 1
-          }
-          test "$actual_machine" = "x86_64" || {
-            echo "runner architecture mismatch: machine $actual_machine != x86_64" >&2
-            exit 1
-          }
-          echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
-      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
-        with:
-          ruby-version: '3.4.13'
-          bundler-cache: false
-      - name: Record CRuby 3.4.13 path
-        run: echo "RUBY_34=$(which ruby)" >> "$GITHUB_ENV"
-      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
-        with:
-          ruby-version: '4.1.0'
-          bundler-cache: false
-      - name: Record CRuby 4.1.0 path
-        run: echo "RUBY_41=$(which ruby)" >> "$GITHUB_ENV"
-      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
-        with:
-          ruby-version: '4.0.10'
-          bundler-cache: false
-      - name: Record resolved ruby
-        run: |
-          ruby -v
-          echo "RUBY_40=$(which ruby)" >> "$GITHUB_ENV"
-      - name: Fetch pinned ruby-sdk (real client, docs/pins/toolchain.json)
-        run: |
-          mkdir -p "$HOME/.local/src"
-          git init "$HOME/.local/src/ruby-sdk"
-          git -C "$HOME/.local/src/ruby-sdk" remote add origin https://github.com/modelcontextprotocol/ruby-sdk 2>/dev/null \
-            || git -C "$HOME/.local/src/ruby-sdk" remote set-url origin https://github.com/modelcontextprotocol/ruby-sdk
-          git -C "$HOME/.local/src/ruby-sdk" fetch --depth 1 origin "$(./tools/sdk_pin.sh --commit)"
-          git -C "$HOME/.local/src/ruby-sdk" checkout FETCH_HEAD
-      - name: Install SDK harness dependency
-        # Runtime dep of the SDK's client (>= 2.4 per mcp.gemspec at the
-        # pin); harness-side only — the gem has no gem dependencies.
-        run: |
-          for ruby in "$RUBY_34" "$RUBY_41" "$RUBY_40"; do
-            env -u GEM_HOME -u GEM_PATH PATH="$(dirname "$ruby"):$PATH" gem install "$(./tools/sdk_pin.sh --gem-name)" -v "$(./tools/sdk_pin.sh --gem-version)" --no-document
-          done
-      - name: Build and verify the RubyGem candidate from the exact commit
-        env:
-          RELEASE_VERSION: ${{ inputs.version }}
-          RELEASE_TAG: ${{ inputs.tag }}
-          RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
-        run: |
-          ruby tools/gem_package.rb build --repo . --out .tmp/rubygems-candidate \
-            --version "$RELEASE_VERSION" \
-            --tag "$RELEASE_TAG" \
-            --source-commit "$RELEASE_SOURCE_COMMIT"
-          ruby tools/gem_package.rb verify ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.gem" \
-            --repo . --version "$RELEASE_VERSION" \
-            --source-commit "$RELEASE_SOURCE_COMMIT" \
-            --manifest ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.manifest.json"
-      - name: Isolated install and wire checks on CRuby 3.4.13
-        env:
-          RELEASE_VERSION: ${{ inputs.version }}
-        run: |
-          ruby tools/gem_install_test.rb \
-            --gem ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.gem" \
-            --repo . --version "$RELEASE_VERSION" --ruby "$RUBY_34" \
-            --sdk-lib "$HOME/.local/src/ruby-sdk/lib" \
-            --out ".tmp/rubygems-candidate/install-report-3.4.json"
-      - name: Isolated install and wire checks on CRuby 4.0.10
-        env:
-          RELEASE_VERSION: ${{ inputs.version }}
-        run: |
-          ruby tools/gem_install_test.rb \
-            --gem ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.gem" \
-            --repo . --version "$RELEASE_VERSION" --ruby "$RUBY_40" \
-            --sdk-lib "$HOME/.local/src/ruby-sdk/lib" \
-            --out ".tmp/rubygems-candidate/install-report-4.0.json"
-      - name: Isolated install and wire checks on CRuby 4.1.0
-        env:
-          RELEASE_VERSION: ${{ inputs.version }}
-        run: |
-          ruby tools/gem_install_test.rb \
-            --gem ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.gem" \
-            --repo . --version "$RELEASE_VERSION" --ruby "$RUBY_41" \
-            --sdk-lib "$HOME/.local/src/ruby-sdk/lib" \
-            --out ".tmp/rubygems-candidate/install-report-4.1.json"
-      - name: Packaging and publication negative controls
-        run: |
-          ruby test/cruby_only/gem_packaging_test.rb
-          ruby test/cruby_only/gem_release_test.rb
-      - name: Upload RubyGem candidate and install reports
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: rubygems-candidate
-          path: .tmp/rubygems-candidate/
-          if-no-files-found: error
-          retention-days: 7
-
-  stage:
-    needs: build
     timeout-minutes: 15
     permissions:
       contents: read
+      actions: read
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ github.sha }}
+          path: toolbox
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
           ref: ${{ inputs.source_commit }}
+          path: source
           fetch-depth: 0
           persist-credentials: false
       - name: Verify runner architecture
@@ -246,55 +186,70 @@ jobs:
         with:
           ruby-version: '4.0.10'
           bundler-cache: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: rubygems-candidate
-          path: .tmp/rubygems-candidate
-      - name: Stage exact verified gem bytes with install evidence (fail-closed)
+      - name: Download exact candidate artifact from approved run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          CANDIDATE_ARTIFACT_NAME: ${{ inputs.candidate_artifact_name }}
+        run: |
+          git -C source fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          mkdir -p "$RUNNER_TEMP/candidate-staging"
+          gh run download "$CANDIDATE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "$CANDIDATE_ARTIFACT_NAME" --dir "$RUNNER_TEMP/candidate-staging"
+      - name: Verify staging bytes, approval package, digest, channel and eligibility
         env:
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_TAG: ${{ inputs.tag }}
           RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+          RELEASE_REPOSITORY: ${{ github.repository }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          CANDIDATE_ARTIFACT_NAME: ${{ inputs.candidate_artifact_name }}
+          APPROVAL_DIGEST: ${{ inputs.approval_digest }}
+          RELEASE_AUTHORIZATION: ${{ inputs.authorization }}
         run: |
-          ruby tools/gem_release.rb stage --repo . \
-            --gem ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.gem" \
-            --manifest ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.manifest.json" \
-            --version "$RELEASE_VERSION" \
-            --tag "$RELEASE_TAG" \
-            --source-commit "$RELEASE_SOURCE_COMMIT" \
-            --install-report ".tmp/rubygems-candidate/install-report-3.4.json" \
-            --install-report ".tmp/rubygems-candidate/install-report-4.0.json" \
-            --install-report ".tmp/rubygems-candidate/install-report-4.1.json" \
-            --out .tmp/rubygems-staging
-      - name: Upload RubyGems staging (exact verified bytes, never uploaded automatically)
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: rubygems-staging
-          path: .tmp/rubygems-staging/
-          if-no-files-found: error
-          retention-days: 7
+          args=(ruby toolbox/tools/release_candidate.rb verify-staging
+            --staging "$RUNNER_TEMP/candidate-staging" --repo source
+            --repository "$RELEASE_REPOSITORY"
+            --version "$RELEASE_VERSION" --tag "$RELEASE_TAG"
+            --source-commit "$RELEASE_SOURCE_COMMIT"
+            --candidate-run-id "$CANDIDATE_RUN_ID"
+            --candidate-artifact-name "$CANDIDATE_ARTIFACT_NAME"
+            --approval-digest "$APPROVAL_DIGEST"
+            --channel rubygems --require-publication-eligible
+            --now "$(date -u +%Y-%m-%dT%H:%M:%SZ)")
+          if [ -n "$RELEASE_AUTHORIZATION" ]; then args+=(--authorization "$RELEASE_AUTHORIZATION"); fi
+          ruby "${args[@]}"
 
   publish-gem:
-    # Separate publication authority: only this job has id-token: write
-    # and the protected release environment. It requires explicit
-    # operator dispatch in rubygems-publish mode with exact authorization
-    # text and only ever pushes the already staged verified .gem bytes.
-    # OIDC Trusted Publisher binding: owner ttbc-dev, repository aot_mcp,
-    # workflow .github/workflows/rubygems.yml, environment release.
+    # Separate RubyGems publication authority: only this job has
+    # id-token: write and the protected release environment. Requires
+    # explicit rubygems-publish mode, exact channel authorization bound
+    # to the approval digest, and a matching already-published GitHub
+    # release from the same approved package. Uses only short-lived OIDC
+    # Trusted Publishing credentials and pushes only exact staged gem
+    # bytes. Never yanks, overwrites or auto-republishes.
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'rubygems-publish' && inputs.authorization != '' }}
     needs:
       - preflight
-      - stage
+      - staging-check
     timeout-minutes: 15
     environment: release
     permissions:
       contents: read
+      actions: read
       id-token: write
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ github.sha }}
+          path: toolbox
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
           ref: ${{ inputs.source_commit }}
+          path: source
           fetch-depth: 0
           persist-credentials: false
       - name: Verify runner architecture
@@ -314,16 +269,22 @@ jobs:
         with:
           ruby-version: '4.0.10'
           bundler-cache: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: rubygems-staging
-          path: .tmp/rubygems-staging
+      - name: Download exact candidate artifact from approved run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          CANDIDATE_ARTIFACT_NAME: ${{ inputs.candidate_artifact_name }}
+        run: |
+          git -C source fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          mkdir -p "$RUNNER_TEMP/candidate-staging"
+          gh run download "$CANDIDATE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "$CANDIDATE_ARTIFACT_NAME" --dir "$RUNNER_TEMP/candidate-staging"
       - name: Re-verify public repository and protected release environment
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          ruby tools/release_environment_gate.rb \
+          ruby toolbox/tools/release_environment_gate.rb \
             --repository "$GITHUB_REPOSITORY" \
             --environment release \
             --branch main \
@@ -337,25 +298,61 @@ jobs:
             exit 1
           }
           echo "publish-gem: canonical repository $GITHUB_REPOSITORY, workflow rubygems.yml, environment release"
-      - name: Configure short-lived RubyGems trusted-publishing credentials (OIDC)
-        uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
-        with:
-          owner: ${{ inputs.rubygems_owner_id }}
-      - name: Re-verify staging and push exact staged gem (explicit authorization only)
+      - name: Re-verify staged package and channel authorization before OIDC credentials
         env:
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_TAG: ${{ inputs.tag }}
           RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+          RELEASE_REPOSITORY: ${{ github.repository }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          CANDIDATE_ARTIFACT_NAME: ${{ inputs.candidate_artifact_name }}
+          APPROVAL_DIGEST: ${{ inputs.approval_digest }}
           RELEASE_AUTHORIZATION: ${{ inputs.authorization }}
         run: |
-          ruby tools/gem_release.rb publish \
-            --staging .tmp/rubygems-staging \
-            --repo . \
-            --version "$RELEASE_VERSION" \
-            --tag "$RELEASE_TAG" \
+          ruby toolbox/tools/release_candidate.rb rubygems-publish \
+            --staging "$RUNNER_TEMP/candidate-staging" --repo source \
+            --repository "$RELEASE_REPOSITORY" \
+            --version "$RELEASE_VERSION" --tag "$RELEASE_TAG" \
             --source-commit "$RELEASE_SOURCE_COMMIT" \
+            --candidate-run-id "$CANDIDATE_RUN_ID" \
+            --candidate-artifact-name "$CANDIDATE_ARTIFACT_NAME" \
+            --approval-digest "$APPROVAL_DIGEST" \
+            --authorization "$RELEASE_AUTHORIZATION"
+      - name: Configure short-lived RubyGems trusted-publishing credentials (OIDC)
+        uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
+        with:
+          owner: ${{ inputs.rubygems_owner_id }}
+      - name: Re-verify package/bytes, published GitHub release and push exact staged gem
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+          RELEASE_REPOSITORY: ${{ github.repository }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          CANDIDATE_ARTIFACT_NAME: ${{ inputs.candidate_artifact_name }}
+          APPROVAL_DIGEST: ${{ inputs.approval_digest }}
+          RELEASE_AUTHORIZATION: ${{ inputs.authorization }}
+        run: |
+          ruby toolbox/tools/release_candidate.rb rubygems-publish \
+            --staging "$RUNNER_TEMP/candidate-staging" --repo source \
+            --repository "$RELEASE_REPOSITORY" \
+            --version "$RELEASE_VERSION" --tag "$RELEASE_TAG" \
+            --source-commit "$RELEASE_SOURCE_COMMIT" \
+            --candidate-run-id "$CANDIDATE_RUN_ID" \
+            --candidate-artifact-name "$CANDIDATE_ARTIFACT_NAME" \
+            --approval-digest "$APPROVAL_DIGEST" \
             --authorization "$RELEASE_AUTHORIZATION" \
-            --execute
+            --gh gh --execute \
+            --output "$RUNNER_TEMP/rubygems-publish-result.json"
+      - name: Upload RubyGems publication record
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rubygems-publish-record-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rubygems-publish-result.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Remove ephemeral RubyGems credentials
         if: always()
         run: rm -f "$HOME/.gem/credentials"

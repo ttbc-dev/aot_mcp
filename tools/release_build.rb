@@ -72,7 +72,8 @@ module ReleaseBuild
   COMMIT_PATTERN = /\A[0-9a-f]{40}\z/
   SHA256_PATTERN = /\A[0-9a-f]{64}\z/
   CLI_FLAG_ONLY = {
-    "--validate-only" => :validate_only, "--require-tag" => :require_tag
+    "--validate-only" => :validate_only, "--require-tag" => :require_tag,
+    "--allow-existing-tag-mismatch" => :allow_existing_tag_mismatch
   }.freeze
   CLI_VALUE_FLAGS = {
     "--repo" => :repo, "--version" => :version, "--tag" => :tag,
@@ -613,16 +614,19 @@ module ReleaseBuild
     FileUtils.rm_f(tmp) if defined?(tmp) && tmp && File.exist?(tmp)
   end
 
-  def validate_cli_inputs(repo:, version:, tag:, source_commit:)
-    validate_common_inputs(repo: repo, version: version, tag: tag, source_commit: source_commit)
+  def validate_cli_inputs(repo:, version:, tag:, source_commit:, ignore_existing_tag: false)
+    validate_common_inputs(repo: repo, version: version, tag: tag,
+                           source_commit: source_commit,
+                           ignore_existing_tag: ignore_existing_tag)
   end
 
-  def build_candidate_manifest(repo:, tarball:, version:, tag:, source_commit:, target:, out:, checksums_out: nil, require_tag: false)
+  def build_candidate_manifest(repo:, tarball:, version:, tag:, source_commit:, target:, out:, checksums_out: nil, require_tag: false, ignore_existing_tag: false)
     root = File.expand_path(repo)
     inputs = validate_common_inputs(repo: root,
                                     version: version, tag: tag,
                                     source_commit: source_commit, target: target,
-                                    require_tag: require_tag)
+                                    require_tag: require_tag,
+                                    ignore_existing_tag: ignore_existing_tag)
     tarball_abs = File.expand_path(tarball)
     fail!("archive #{tarball_abs} absent") unless File.file?(tarball_abs)
     expected = expected_artifact_name(version, target)
@@ -691,7 +695,8 @@ module ReleaseBuild
     opts = {
       repo: File.expand_path("..", __dir__), version: nil, tag: nil,
       source_commit: nil, target: nil, tarball: nil, out: nil,
-      checksums_out: nil, validate_only: false, require_tag: false
+      checksums_out: nil, validate_only: false, require_tag: false,
+      allow_existing_tag_mismatch: false
     }
     i = 0
     while i < argv.length
@@ -769,7 +774,8 @@ module ReleaseBuild
     end
     if opts[:validate_only]
       inputs = validate_cli_inputs(repo: opts[:repo], version: opts[:version],
-                                   tag: opts[:tag], source_commit: opts[:source_commit])
+                                   tag: opts[:tag], source_commit: opts[:source_commit],
+                                   ignore_existing_tag: opts[:allow_existing_tag_mismatch] == true)
       puts "release-build: PASS (inputs commit #{inputs['source_commit'][0, 12]}, version #{inputs['version']}, tag #{inputs['tag']})"
       return 0
     end
@@ -780,7 +786,8 @@ module ReleaseBuild
       repo: opts[:repo], tarball: opts[:tarball], version: opts[:version],
       tag: opts[:tag], source_commit: opts[:source_commit],
       target: opts[:target], out: opts[:out],
-      checksums_out: opts[:checksums_out], require_tag: opts[:require_tag]
+      checksums_out: opts[:checksums_out], require_tag: opts[:require_tag],
+      ignore_existing_tag: opts[:allow_existing_tag_mismatch] == true
     )
     puts "release-build: PASS (#{result['artifact']} tarball #{result['tarball_sha256'][0, 12]}…; candidate manifest #{opts[:out]})"
     0

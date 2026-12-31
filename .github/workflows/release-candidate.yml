@@ -1,0 +1,975 @@
+name: Release candidate
+
+# Strict read-only candidate generation (issue #126). Manual dispatch on
+# trusted main with exact version/tag/source commit and pinned
+# toolchains; default dry-run performs no tag, draft release, asset
+# upload or registry publication. It builds and verifies both native
+# example-server distributions and the RubyGem from one reviewed source
+# commit, then stages the exact user-facing bytes plus a canonical
+# byte-bound approval package/digest. The separate release.yml and
+# rubygems.yml promotion workflows consume this previously staged
+# artifact by run/attempt/artifact identity and approval digest.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact release version matching AotMCP::VERSION (for example 0.2.0)
+        required: true
+        type: string
+      tag:
+        description: Exact release tag matching v<version> (for example v0.2.0)
+        required: true
+        type: string
+      source_commit:
+        description: Exact reviewed full 40-hex source commit on main
+        required: true
+        type: string
+      mode:
+        description: Candidate generation is strictly read-only dry-run staging
+        required: true
+        default: dry-run
+        type: choice
+        options:
+          - dry-run
+      candidate_override:
+        description: 'dry-run only: allow a non-main branch head or existing tag/release for hosted infrastructure rehearsal; result is never publication eligible'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: release-candidate-${{ inputs.version }}-${{ inputs.source_commit }}
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Validate candidate inputs
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          path: toolbox
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.source_commit }}
+          path: source
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "Linux" || {
+            echo "runner architecture mismatch: system $actual_system != Linux" >&2
+            exit 1
+          }
+          test "$actual_machine" = "x86_64" || {
+            echo "runner architecture mismatch: machine $actual_machine != x86_64" >&2
+            exit 1
+          }
+          echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '4.1.0'
+          bundler-cache: false
+      - name: Validate exact version/tag/source and no publication conflicts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+          RELEASE_MODE: ${{ inputs.mode }}
+          CANDIDATE_OVERRIDE: ${{ inputs.candidate_override }}
+          RELEASE_REF: ${{ github.ref }}
+          RELEASE_EVENT: ${{ github.event_name }}
+          RELEASE_GITHUB_SHA: ${{ github.sha }}
+          RELEASE_REPOSITORY: ${{ github.repository }}
+        run: |
+          git -C source fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          args=(ruby toolbox/tools/release_candidate.rb validate
+            --repo source --version "$RELEASE_VERSION" --tag "$RELEASE_TAG"
+            --source-commit "$RELEASE_SOURCE_COMMIT" --mode "$RELEASE_MODE"
+            --ref "$RELEASE_REF" --event-name "$RELEASE_EVENT"
+            --github-sha "$RELEASE_GITHUB_SHA" --repository "$RELEASE_REPOSITORY"
+            --main-ref origin/main --gh gh --output "$RUNNER_TEMP/validation.json")
+          if [ "$CANDIDATE_OVERRIDE" = "true" ]; then args+=(--candidate-override); fi
+          "${args[@]}"
+          ruby -rjson - "$RUNNER_TEMP/validation.json" >> "$GITHUB_STEP_SUMMARY" <<'RUBY'
+          doc = JSON.parse(File.read(ARGV[0]))
+          puts "## Release candidate preflight"
+          puts "- version/tag: `#{doc['version']}` / `#{doc['tag']}`"
+          puts "- source commit/tree: `#{doc['source_commit']}` / `#{doc['source_tree_sha256']}`"
+          puts "- publication_eligible: `#{doc['publication_eligible']}`"
+          puts "- warnings: `#{(doc['warnings'] || []).join(', ')}`"
+          RUBY
+
+  verify-cruby:
+    name: CRuby matrix check (${{ matrix.ruby }})
+    needs: preflight
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ruby: '3.4.13'
+            runner: ubuntu-24.04
+            system: Linux
+            machine: x86_64
+          - ruby: '4.0.10'
+            runner: ubuntu-24.04
+            system: Linux
+            machine: x86_64
+          - ruby: '4.1.0'
+            runner: ubuntu-24.04
+            system: Linux
+            machine: x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.source_commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "${{ matrix.system }}" || {
+            echo "runner architecture mismatch: system $actual_system != ${{ matrix.system }}" >&2
+            exit 1
+          }
+          test "$actual_machine" = "${{ matrix.machine }}" || {
+            echo "runner architecture mismatch: machine $actual_machine != ${{ matrix.machine }}" >&2
+            exit 1
+          }
+          echo "runner=${{ matrix.runner }} system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: false
+      - run: ruby -v
+      - name: Required release source check suite (check.rb)
+        run: |
+          mkdir -p .tmp/verification-records
+          ruby tools/check.rb 2>&1 | tee .tmp/verification-records/check-${RUBY_VERSION}.log
+      - name: Record CRuby matrix verification
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+          RUBY_LEG: ${{ matrix.ruby }}
+        run: |
+          ruby -rjson -e '
+            doc = {
+              "schema" => "aot_mcp-release-verification-record/1",
+              "kind" => "cruby-matrix",
+              "version" => ENV.fetch("RELEASE_VERSION"),
+              "tag" => ENV.fetch("RELEASE_TAG"),
+              "source_git_commit" => ENV.fetch("RELEASE_SOURCE_COMMIT"),
+              "status" => "PASS",
+              "ruby_version" => ENV.fetch("RUBY_LEG"),
+              "check" => "tools/check.rb",
+              "includes" => %w[syntax smoke product-tests probes pins gemspec public-api doc-links license-notice-provenance release-automation],
+              "recorded_at" => Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+            }
+            File.write(".tmp/verification-records/cruby-#{ENV.fetch("RUBY_LEG")}.json", JSON.pretty_generate(doc) + "\n")
+          '
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-verification-cruby-${{ matrix.ruby }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/verification-records/cruby-${{ matrix.ruby }}.json
+          if-no-files-found: error
+          retention-days: 7
+
+  verify-oracle:
+    name: Frozen string literal oracle check
+    needs: preflight
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.source_commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "Linux" || {
+            echo "runner architecture mismatch: system $actual_system != Linux" >&2
+            exit 1
+          }
+          test "$actual_machine" = "x86_64" || {
+            echo "runner architecture mismatch: machine $actual_machine != x86_64" >&2
+            exit 1
+          }
+          echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '4.1.0'
+          bundler-cache: false
+      - run: ruby -v
+      - name: Oracle check suite under --enable-frozen-string-literal
+        run: |
+          mkdir -p .tmp/verification-records
+          RUBYOPT=--enable-frozen-string-literal ruby tools/check.rb 2>&1 | tee .tmp/verification-records/check-oracle.log
+      - name: Record frozen-string-literal oracle verification
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+        run: |
+          ruby -rjson -e '
+            doc = {
+              "schema" => "aot_mcp-release-verification-record/1",
+              "kind" => "frozen-string-literal-oracle",
+              "version" => ENV.fetch("RELEASE_VERSION"),
+              "tag" => ENV.fetch("RELEASE_TAG"),
+              "source_git_commit" => ENV.fetch("RELEASE_SOURCE_COMMIT"),
+              "status" => "PASS",
+              "ruby_version" => "4.1.0",
+              "rubyopt" => "--enable-frozen-string-literal",
+              "check" => "tools/check.rb",
+              "recorded_at" => Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+            }
+            File.write(".tmp/verification-records/oracle-4.1.0.json", JSON.pretty_generate(doc) + "\n")
+          '
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-verification-oracle-4.1.0-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/verification-records/oracle-4.1.0.json
+          if-no-files-found: error
+          retention-days: 7
+
+  candidate-gem:
+    name: Build, verify and stage RubyGem candidate
+    needs: preflight
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    outputs:
+      artifact_id: ${{ steps.upload_gem.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.source_commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "Linux" || {
+            echo "runner architecture mismatch: system $actual_system != Linux" >&2
+            exit 1
+          }
+          test "$actual_machine" = "x86_64" || {
+            echo "runner architecture mismatch: machine $actual_machine != x86_64" >&2
+            exit 1
+          }
+          echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '3.4.13'
+          bundler-cache: false
+      - name: Record CRuby 3.4.13 path
+        run: echo "RUBY_34=$(which ruby)" >> "$GITHUB_ENV"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '4.1.0'
+          bundler-cache: false
+      - name: Record CRuby 4.1.0 path
+        run: echo "RUBY_41=$(which ruby)" >> "$GITHUB_ENV"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: false
+      - name: Record resolved ruby
+        run: |
+          ruby -v
+          echo "RUBY_40=$(which ruby)" >> "$GITHUB_ENV"
+      - name: Fetch pinned ruby-sdk (real client, docs/pins/toolchain.json)
+        run: |
+          mkdir -p "$HOME/.local/src"
+          git init "$HOME/.local/src/ruby-sdk"
+          git -C "$HOME/.local/src/ruby-sdk" remote add origin https://github.com/modelcontextprotocol/ruby-sdk 2>/dev/null \
+            || git -C "$HOME/.local/src/ruby-sdk" remote set-url origin https://github.com/modelcontextprotocol/ruby-sdk
+          git -C "$HOME/.local/src/ruby-sdk" fetch --depth 1 origin "$(./tools/sdk_pin.sh --commit)"
+          git -C "$HOME/.local/src/ruby-sdk" checkout FETCH_HEAD
+      - name: Install SDK harness dependency
+        run: |
+          for ruby in "$RUBY_34" "$RUBY_41" "$RUBY_40"; do
+            env -u GEM_HOME -u GEM_PATH PATH="$(dirname "$ruby"):$PATH" gem install "$(./tools/sdk_pin.sh --gem-name)" -v "$(./tools/sdk_pin.sh --gem-version)" --no-document
+          done
+      - name: Build and verify the RubyGem candidate from the exact commit
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+          CANDIDATE_OVERRIDE: ${{ inputs.candidate_override }}
+        run: |
+          args=(tools/gem_package.rb build --repo . --out .tmp/rubygems-candidate
+            --version "$RELEASE_VERSION"
+            --tag "$RELEASE_TAG"
+            --source-commit "$RELEASE_SOURCE_COMMIT")
+          if [ "$CANDIDATE_OVERRIDE" = "true" ]; then args+=(--allow-existing-tag-mismatch); fi
+          ruby "${args[@]}"
+          ruby tools/gem_package.rb verify ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.gem" \
+            --repo . --version "$RELEASE_VERSION" \
+            --source-commit "$RELEASE_SOURCE_COMMIT" \
+            --manifest ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.manifest.json"
+      - name: Isolated install and wire checks on CRuby 3.4.13
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          ruby tools/gem_install_test.rb \
+            --gem ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.gem" \
+            --repo . --version "$RELEASE_VERSION" --ruby "$RUBY_34" \
+            --sdk-lib "$HOME/.local/src/ruby-sdk/lib" \
+            --out ".tmp/rubygems-candidate/install-report-3.4.json"
+      - name: Isolated install and wire checks on CRuby 4.0.10
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          ruby tools/gem_install_test.rb \
+            --gem ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.gem" \
+            --repo . --version "$RELEASE_VERSION" --ruby "$RUBY_40" \
+            --sdk-lib "$HOME/.local/src/ruby-sdk/lib" \
+            --out ".tmp/rubygems-candidate/install-report-4.0.json"
+      - name: Isolated install and wire checks on CRuby 4.1.0
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          ruby tools/gem_install_test.rb \
+            --gem ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.gem" \
+            --repo . --version "$RELEASE_VERSION" --ruby "$RUBY_41" \
+            --sdk-lib "$HOME/.local/src/ruby-sdk/lib" \
+            --out ".tmp/rubygems-candidate/install-report-4.1.json"
+      - name: Packaging and publication negative controls
+        run: |
+          ruby test/cruby_only/gem_packaging_test.rb
+          ruby test/cruby_only/gem_release_test.rb
+          ruby test/cruby_only/release_candidate_test.rb
+          mkdir -p .tmp/verification-records
+          ruby -rjson -e '
+            doc = {
+              "schema" => "aot_mcp-release-verification-record/1",
+              "kind" => "gem-packaging-controls",
+              "version" => ENV.fetch("RELEASE_VERSION"),
+              "tag" => ENV.fetch("RELEASE_TAG"),
+              "source_git_commit" => ENV.fetch("RELEASE_SOURCE_COMMIT"),
+              "status" => "PASS",
+              "check" => "test/cruby_only/gem_packaging_test.rb,test/cruby_only/gem_release_test.rb,test/cruby_only/release_candidate_test.rb",
+              "recorded_at" => Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+            }
+            File.write(".tmp/verification-records/gem-packaging-controls.json", JSON.pretty_generate(doc) + "\n")
+          '
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+      - name: Stage exact verified gem bytes with install evidence (fail-closed)
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+          CANDIDATE_OVERRIDE: ${{ inputs.candidate_override }}
+        run: |
+          args=(tools/gem_release.rb stage --repo .
+            --gem ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.gem"
+            --manifest ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.manifest.json"
+            --version "$RELEASE_VERSION"
+            --tag "$RELEASE_TAG"
+            --source-commit "$RELEASE_SOURCE_COMMIT"
+            --install-report ".tmp/rubygems-candidate/install-report-3.4.json"
+            --install-report ".tmp/rubygems-candidate/install-report-4.0.json"
+            --install-report ".tmp/rubygems-candidate/install-report-4.1.json"
+            --out .tmp/rubygems-staging)
+          if [ "$CANDIDATE_OVERRIDE" = "true" ]; then args+=(--allow-existing-tag-mismatch); fi
+          ruby "${args[@]}"
+      - name: Upload exact RubyGem channel staging artifact
+        id: upload_gem
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-candidate-gem-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/rubygems-staging/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload gem packaging controls verification record
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-verification-gem-packaging-controls-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/verification-records/gem-packaging-controls.json
+          if-no-files-found: error
+          retention-days: 7
+
+  build-native:
+    name: Build native candidate (${{ matrix.target }})
+    needs: preflight
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: darwin-arm64
+            runner: macos-15
+            system: Darwin
+            machine: arm64
+          - target: linux-x86_64
+            runner: ubuntu-24.04
+            system: Linux
+            machine: x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.source_commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify and record runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "${{ matrix.system }}" || {
+            echo "runner architecture mismatch: system $actual_system != ${{ matrix.system }}" >&2
+            exit 1
+          }
+          test "$actual_machine" = "${{ matrix.machine }}" || {
+            echo "runner architecture mismatch: machine $actual_machine != ${{ matrix.machine }}" >&2
+            exit 1
+          }
+          echo "runner=${{ matrix.runner }} target=${{ matrix.target }} system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: false
+      - name: Record CRuby 4.0.10 build-host path
+        run: echo "RUBY_40=$(which ruby)" >> "$GITHUB_ENV"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '4.1.0'
+          bundler-cache: false
+      - name: Record resolved primary ruby
+        run: |
+          ruby -v
+          echo "RUBY_41=$(which ruby)" >> "$GITHUB_ENV"
+      - name: Fetch pinned Spinel toolchain (docs/pins/toolchain.json)
+        run: |
+          SRC=$(./tools/spinel_pin.sh --src)
+          mkdir -p "$HOME/.local/src"
+          git init "$SRC"
+          git -C "$SRC" remote add origin https://github.com/matz/spinel 2>/dev/null \
+            || git -C "$SRC" remote set-url origin https://github.com/matz/spinel
+          git -C "$SRC" fetch --depth 1 origin "$(./tools/spinel_pin.sh --commit)"
+          git -C "$SRC" checkout FETCH_HEAD
+      - name: Build and install pinned Spinel
+        run: |
+          SRC=$(./tools/spinel_pin.sh --src)
+          PREFIX=$(./tools/spinel_pin.sh --prefix)
+          [ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }
+          export PATH="$(dirname "$RUBY_40"):$PATH"
+          unset GEM_HOME GEM_PATH
+          ruby -v
+          ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"'
+          cd "$SRC"
+          make deps
+          make -j1
+          make install PREFIX="$PREFIX"
+          echo "$PREFIX/bin" >> "$GITHUB_PATH"
+      - name: Record built Spinel version
+        run: |
+          "$(./tools/spinel_pin.sh --bin)" --version
+      - name: Build reviewed candidate archive and manifest
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+          CANDIDATE_OVERRIDE: ${{ inputs.candidate_override }}
+        run: |
+          make dist
+          tarball=$(tools/dist_name.sh)
+          test -f "$tarball"
+          bundle=".tmp/release/${{ matrix.target }}"
+          mkdir -p "$bundle"
+          artifact="$(basename "$tarball")"
+          cp "$tarball" "$bundle/$artifact"
+          args=(tools/release_build.rb --repo .
+            --tarball "$bundle/$artifact"
+            --version "$RELEASE_VERSION"
+            --tag "$RELEASE_TAG"
+            --source-commit "$RELEASE_SOURCE_COMMIT"
+            --target "${{ matrix.target }}"
+            --out "$bundle/candidate-manifest.json"
+            --checksums-out "$bundle/SHA256SUMS")
+          if [ "$CANDIDATE_OVERRIDE" = "true" ]; then args+=(--allow-existing-tag-mismatch); fi
+          ruby "${args[@]}"
+      - name: Upload native build input artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-native-build-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/release/${{ matrix.target }}/
+          if-no-files-found: error
+          retention-days: 7
+
+  verify-native:
+    name: Verify native candidate (${{ matrix.target }})
+    needs: build-native
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: darwin-arm64
+            runner: macos-15
+            system: Darwin
+            machine: arm64
+          - target: linux-x86_64
+            runner: ubuntu-24.04
+            system: Linux
+            machine: x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.source_commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "${{ matrix.system }}" || {
+            echo "runner architecture mismatch: system $actual_system != ${{ matrix.system }}" >&2
+            exit 1
+          }
+          test "$actual_machine" = "${{ matrix.machine }}" || {
+            echo "runner architecture mismatch: machine $actual_machine != ${{ matrix.machine }}" >&2
+            exit 1
+          }
+          echo "runner=${{ matrix.runner }} target=${{ matrix.target }} system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '3.4.13'
+          bundler-cache: false
+      - name: Record CRuby 3.4.13 path
+        run: echo "RUBY_34=$(which ruby)" >> "$GITHUB_ENV"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: false
+      - name: Record CRuby 4.0.10 path
+        run: echo "RUBY_40=$(which ruby)" >> "$GITHUB_ENV"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '4.1.0'
+          bundler-cache: false
+      - name: Record resolved primary ruby
+        run: |
+          ruby -v
+          echo "RUBY_41=$(which ruby)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Fetch pinned Spinel toolchain (docs/pins/toolchain.json)
+        run: |
+          SRC=$(./tools/spinel_pin.sh --src)
+          mkdir -p "$HOME/.local/src"
+          git init "$SRC"
+          git -C "$SRC" remote add origin https://github.com/matz/spinel 2>/dev/null \
+            || git -C "$SRC" remote set-url origin https://github.com/matz/spinel
+          git -C "$SRC" fetch --depth 1 origin "$(./tools/spinel_pin.sh --commit)"
+          git -C "$SRC" checkout FETCH_HEAD
+      - name: Build and install pinned Spinel
+        run: |
+          SRC=$(./tools/spinel_pin.sh --src)
+          PREFIX=$(./tools/spinel_pin.sh --prefix)
+          [ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }
+          export PATH="$(dirname "$RUBY_40"):$PATH"
+          unset GEM_HOME GEM_PATH
+          ruby -v
+          ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"'
+          cd "$SRC"
+          make deps
+          make -j1
+          make install PREFIX="$PREFIX"
+          echo "$PREFIX/bin" >> "$GITHUB_PATH"
+      - name: Record built Spinel version
+        run: |
+          "$(./tools/spinel_pin.sh --bin)" --version
+      - name: Fetch pinned ruby-sdk (interop client, docs/pins/toolchain.json)
+        run: |
+          mkdir -p "$HOME/.local/src"
+          git init "$HOME/.local/src/ruby-sdk"
+          git -C "$HOME/.local/src/ruby-sdk" remote add origin https://github.com/modelcontextprotocol/ruby-sdk 2>/dev/null \
+            || git -C "$HOME/.local/src/ruby-sdk" remote set-url origin https://github.com/modelcontextprotocol/ruby-sdk
+          git -C "$HOME/.local/src/ruby-sdk" fetch --depth 1 origin "$(./tools/sdk_pin.sh --commit)"
+          git -C "$HOME/.local/src/ruby-sdk" checkout FETCH_HEAD
+      - name: Install SDK harness dependency
+        run: gem install "$(./tools/sdk_pin.sh --gem-name)" -v "$(./tools/sdk_pin.sh --gem-version)"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-native-build-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/release-inputs/${{ matrix.target }}
+      - name: Verify candidate checksum file before extraction
+        run: |
+          ruby -rdigest -e '
+            dir = ARGV[0]
+            lines = File.readlines(File.join(dir, "SHA256SUMS"), chomp: true)
+            abort "release-inputs: FAIL - empty SHA256SUMS" if lines.empty?
+            lines.each do |line|
+              sha, name = line.split(/\s+/, 2)
+              unless sha&.match?(/\A[0-9a-f]{64}\z/) && name && !name.empty?
+                abort "release-inputs: FAIL - malformed SHA256SUMS line: #{line.inspect}"
+              end
+              path = File.join(dir, name)
+              abort "release-inputs: FAIL - missing artifact #{name}" unless File.file?(path)
+              unless Digest::SHA256.file(path).hexdigest == sha
+                abort "release-inputs: FAIL - checksum mismatch for #{name}"
+              end
+            end
+            puts "release-inputs: PASS (#{lines.size} candidate checksum(s) verified)"
+          ' ".tmp/release-inputs/${{ matrix.target }}"
+      - name: Verify the one candidate with the M3 suite (required)
+        run: |
+          mkdir -p .tmp/evidence
+          dir=".tmp/release-inputs/${{ matrix.target }}"
+          manifest="$dir/candidate-manifest.json"
+          artifact=$(ruby -rjson -e 'print JSON.parse(File.read(ARGV[0])).dig("artifact", "tarball")' "$manifest")
+          export DIST_WIRE_RUBIES="3.4.13=${RUBY_34};4.0.10=${RUBY_40};4.1.0=${RUBY_41}"
+          ./tools/dist_verify.sh "$dir/$artifact" \
+            --manifest "$manifest" \
+            --require \
+            --check 'clean-runtime=bash "$DIST_REPO_ROOT/tools/clean_runtime_gate.sh" --from-env --require' \
+            --check 'wire-parity=$RUBY "$DIST_REPO_ROOT/tools/wire_parity_gate.rb" --from-env --require' \
+            --check 'measurement=$RUBY "$DIST_REPO_ROOT/tools/measure_gate.rb" --from-env --require' \
+            --out .tmp/evidence 2>&1 | tee .tmp/evidence/dist-verify.log
+      - name: Toolchain divergence check (R01 / yield-ensure / I02)
+        run: |
+          experiments/toolchain/run_repros.sh --require \
+            "$(./tools/spinel_pin.sh --bin)" .tmp/evidence/toolchain-repros \
+            2>&1 | tee .tmp/evidence/toolchain-repros.log
+      - name: Product contract tests under pinned Spinel (required)
+        run: |
+          ruby tools/native_test.rb --require --report .tmp/evidence/native-test-report.json \
+            --out .tmp/evidence/native-test \
+            2>&1 | tee .tmp/evidence/native-test.log
+      - name: Product server wire driver under pinned Spinel (required)
+        run: |
+          make wire-test 2>&1 | tee .tmp/evidence/wire-test.log
+      - name: Real SDK client smoke against product server (required)
+        run: |
+          make sdk-smoke 2>&1 | tee .tmp/evidence/sdk-smoke.log
+      - name: Join M3 candidate evidence (required)
+        run: |
+          dir=".tmp/release-inputs/${{ matrix.target }}"
+          manifest="$dir/candidate-manifest.json"
+          ruby tools/dist_evidence.rb --manifest "$manifest" \
+            --inventory docs/results/2026-12-30-aot-mcp-rename/evidence-inventory.json \
+            --report .tmp/evidence/manifest.json \
+            --report .tmp/evidence/gate-clean-runtime.json \
+            --report .tmp/evidence/gate-wire-parity.json \
+            --report .tmp/evidence/gate-measurement.json \
+            --out .tmp/evidence/evidence-aggregate.json --require \
+            2>&1 | tee .tmp/evidence/dist-evidence.log
+      - name: Upload per-target verification evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: release-native-verification-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/evidence/
+          if-no-files-found: error
+          retention-days: 7
+
+  native-readiness:
+    name: Join native readiness evidence
+    needs: verify-native
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.source_commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "Linux" || {
+            echo "runner architecture mismatch: system $actual_system != Linux" >&2
+            exit 1
+          }
+          test "$actual_machine" = "x86_64" || {
+            echo "runner architecture mismatch: machine $actual_machine != x86_64" >&2
+            exit 1
+          }
+          echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '4.1.0'
+          bundler-cache: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-native-verification-darwin-arm64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/m3-artifacts/darwin-arm64
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-native-verification-linux-x86_64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/m3-artifacts/linux-x86_64
+      - name: Gate M3 readiness across both native targets (required)
+        run: |
+          mkdir -p .tmp/m3-readiness
+          ruby tools/m3_readiness_gate.rb \
+            --inventory docs/results/2026-12-30-aot-mcp-rename/evidence-inventory.json \
+            --target darwin-arm64=.tmp/m3-artifacts/darwin-arm64/evidence-aggregate.json,.tmp/m3-artifacts/darwin-arm64/native-test-report.json \
+            --target linux-x86_64=.tmp/m3-artifacts/linux-x86_64/evidence-aggregate.json,.tmp/m3-artifacts/linux-x86_64/native-test-report.json \
+            --out .tmp/m3-readiness/m3-readiness-report.json --require \
+            2>&1 | tee .tmp/m3-readiness/m3-readiness-run.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-native-readiness-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/m3-readiness/
+          if-no-files-found: error
+          retention-days: 7
+
+  native-stage:
+    name: Stage exact native channel bytes
+    needs: native-readiness
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    outputs:
+      artifact_id: ${{ steps.upload_native.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.source_commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "Linux" || {
+            echo "runner architecture mismatch: system $actual_system != Linux" >&2
+            exit 1
+          }
+          test "$actual_machine" = "x86_64" || {
+            echo "runner architecture mismatch: machine $actual_machine != x86_64" >&2
+            exit 1
+          }
+          echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '4.1.0'
+          bundler-cache: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-native-build-darwin-arm64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/release-inputs/darwin-arm64
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-native-build-linux-x86_64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/release-inputs/linux-x86_64
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-native-verification-darwin-arm64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/release-evidence/darwin-arm64
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-native-verification-linux-x86_64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/release-evidence/linux-x86_64
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-native-readiness-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/release-readiness
+      - name: Promote exact verified native bytes to staging (fail-closed)
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+          CANDIDATE_OVERRIDE: ${{ inputs.candidate_override }}
+        run: |
+          candidate_d=".tmp/release-inputs/darwin-arm64/candidate-manifest.json"
+          artifact_d=".tmp/release-inputs/darwin-arm64/$(ruby -rjson -e 'print JSON.parse(File.read(ARGV[0])).dig("artifact", "tarball")' "$candidate_d")"
+          candidate_l=".tmp/release-inputs/linux-x86_64/candidate-manifest.json"
+          artifact_l=".tmp/release-inputs/linux-x86_64/$(ruby -rjson -e 'print JSON.parse(File.read(ARGV[0])).dig("artifact", "tarball")' "$candidate_l")"
+          args=(tools/release_promote.rb --repo .
+            --version "$RELEASE_VERSION"
+            --tag "$RELEASE_TAG"
+            --source-commit "$RELEASE_SOURCE_COMMIT"
+            --mode release-draft
+            --artifact "darwin-arm64=$artifact_d"
+            --candidate "darwin-arm64=$candidate_d"
+            --verification darwin-arm64=.tmp/release-evidence/darwin-arm64/manifest.json
+            --aggregate darwin-arm64=.tmp/release-evidence/darwin-arm64/evidence-aggregate.json
+            --native-report darwin-arm64=.tmp/release-evidence/darwin-arm64/native-test-report.json
+            --artifact "linux-x86_64=$artifact_l"
+            --candidate "linux-x86_64=$candidate_l"
+            --verification linux-x86_64=.tmp/release-evidence/linux-x86_64/manifest.json
+            --aggregate linux-x86_64=.tmp/release-evidence/linux-x86_64/evidence-aggregate.json
+            --native-report linux-x86_64=.tmp/release-evidence/linux-x86_64/native-test-report.json
+            --readiness .tmp/release-readiness/m3-readiness-report.json
+            --inventory docs/results/2026-12-30-aot-mcp-rename/evidence-inventory.json
+            --staging .tmp/release-native-staging)
+          if [ "$CANDIDATE_OVERRIDE" = "true" ]; then args+=(--allow-existing-tag-mismatch); fi
+          ruby "${args[@]}"
+      - name: Upload exact native channel staging artifact
+        id: upload_native
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-candidate-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/release-native-staging/
+          if-no-files-found: error
+          retention-days: 14
+
+  stage-package:
+    name: Stage byte-bound approval package
+    needs:
+      - native-stage
+      - candidate-gem
+      - verify-cruby
+      - verify-oracle
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          path: toolbox
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.source_commit }}
+          path: source
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify runner architecture
+        run: |
+          actual_system=$(uname -s)
+          actual_machine=$(uname -m)
+          test "$actual_system" = "Linux" || {
+            echo "runner architecture mismatch: system $actual_system != Linux" >&2
+            exit 1
+          }
+          test "$actual_machine" = "x86_64" || {
+            echo "runner architecture mismatch: machine $actual_machine != x86_64" >&2
+            exit 1
+          }
+          echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '4.1.0'
+          bundler-cache: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-candidate-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/candidate-inputs/native
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-candidate-gem-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/candidate-inputs/gem
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: release-verification-*-${{ github.run_id }}-${{ github.run_attempt }}
+          merge-multiple: true
+          path: .tmp/candidate-verification
+      - name: Resolve current-run input artifact identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+            > .tmp/candidate-artifacts.json
+      - name: Stage exact verified channel bytes and canonical approval package
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+          RELEASE_REPOSITORY: ${{ github.repository }}
+          RELEASE_REF: ${{ github.ref }}
+          RELEASE_EVENT: ${{ github.event_name }}
+          RELEASE_GITHUB_SHA: ${{ github.sha }}
+          CANDIDATE_OVERRIDE: ${{ inputs.candidate_override }}
+          NATIVE_ARTIFACT_ID: ${{ needs.native-stage.outputs.artifact_id }}
+          GEM_ARTIFACT_ID: ${{ needs.candidate-gem.outputs.artifact_id }}
+        run: |
+          printf 'release-candidate: native input artifact id=%s gem input artifact id=%s\n' "$NATIVE_ARTIFACT_ID" "$GEM_ARTIFACT_ID"
+          test -n "$NATIVE_ARTIFACT_ID" && test -n "$GEM_ARTIFACT_ID"
+          git -C source fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          args=(ruby toolbox/tools/release_candidate.rb stage
+            --repo source --version "$RELEASE_VERSION" --tag "$RELEASE_TAG"
+            --source-commit "$RELEASE_SOURCE_COMMIT" --repository "$RELEASE_REPOSITORY"
+            --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
+            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            --ref "$RELEASE_REF" --event-name "$RELEASE_EVENT"
+            --github-sha "$RELEASE_GITHUB_SHA"
+            --recorded-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            --retention-days 14 --max-age-hours 168
+            --native-staging .tmp/candidate-inputs/native
+            --gem-staging .tmp/candidate-inputs/gem
+            --verification-record .tmp/candidate-verification/cruby-3.4.13.json
+            --verification-record .tmp/candidate-verification/cruby-4.0.10.json
+            --verification-record .tmp/candidate-verification/cruby-4.1.0.json
+            --verification-record .tmp/candidate-verification/oracle-4.1.0.json
+            --verification-record .tmp/candidate-verification/gem-packaging-controls.json
+            --artifact-id "native=$NATIVE_ARTIFACT_ID"
+            --artifact-id "gem=$GEM_ARTIFACT_ID"
+            --artifact-list-json .tmp/candidate-artifacts.json
+            --out source/.tmp/release-candidate-staging
+            --output source/.tmp/release-candidate-staging-result.json)
+          if [ "$CANDIDATE_OVERRIDE" = "true" ]; then args+=(--candidate-override); fi
+          "${args[@]}"
+          ruby -rjson - "$GITHUB_STEP_SUMMARY" <<'RUBY'
+          result_path = File.join(ENV.fetch("GITHUB_WORKSPACE"), "source/.tmp/release-candidate-staging-result.json")
+          doc = JSON.parse(File.read(result_path))
+          File.open(ARGV[0], "a") do |fh|
+            fh.puts "## Release candidate staged"
+            fh.puts "- artifact: `#{doc['candidate_artifact_name']}`"
+            fh.puts "- approval_digest: `#{doc['approval_digest']}`"
+            fh.puts "- publication_eligible: `#{doc['publication_eligible']}`"
+            fh.puts "- gem: `#{doc.dig('gem', 'name')}` `#{doc.dig('gem', 'sha256')}`"
+          end
+          RUBY
+      - name: Upload canonical candidate staging artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: source/.tmp/release-candidate-staging/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload candidate staging result
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-candidate-result-${{ github.run_id }}-${{ github.run_attempt }}
+          path: source/.tmp/release-candidate-staging-result.json
+          if-no-files-found: error
+          retention-days: 14

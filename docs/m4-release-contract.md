@@ -571,3 +571,81 @@ artifact mismatch remain mandatory for the gate they govern.
   artifacts described above. Missing approval leaves publication BLOCKED
   and the frozen `v0.1.0` assets/tag unchanged. The release checklist is
   in [m4-release-checklist.md](m4-release-checklist.md).
+
+## 9. Byte-bound candidate/promotion contract (issue #126; mandatory from the next release)
+
+Status (2026-12-31): **mandatory for the next release (`v0.2.0`) and any
+intervening patch release.** The historical sections above and all
+`v0.1.0`/`v0.1.1` tags, releases, assets and publication records remain
+immutable provenance. This section supersedes the historical same-run
+publication path for future releases.
+
+- **Read-only candidate generation**: `.github/workflows/release-candidate.yml`
+  is manually dispatched on trusted `main` with exact version/tag/full
+  source commit and pinned toolchains; default strict `dry-run` produces
+  no tag, draft release, asset upload or registry publication. It builds
+  and verifies both native example-server distributions (macOS arm64 and
+  Linux x86-64) and the RubyGem from the same reviewed source/tree while
+  preserving the required CRuby matrix, frozen-string-literal oracle,
+  pinned Spinel/native tests, clean-runtime/wire/interop/distribution
+  contracts, packaging negative controls and license/provenance checks.
+  It stages exact verified bytes, manifests, checksums, release notes,
+  verification records and a canonical, versioned approval package
+  (`aot_mcp-release-approval-package/1`) with a deterministic canonical
+  SHA256 `approval_digest` binding repository, version, tag, source
+  commit/tree, toolchain, verification results, channel staging
+  run/attempt/artifact identities and every artifact filename/size/SHA256.
+  Incomplete, expired (168 hours), substituted, mismatched, unverified,
+  overridden or non-publication-eligible packages are refused. The
+  package and digest are downloadable/reviewable; verification-only
+  material is staged separately from user-facing release assets/gem
+  contents.
+- **Separate promotion workflows**: `release.yml` (GitHub) and
+  `rubygems.yml` consume the exact previously staged candidate artifact
+  by approved run/attempt/artifact identity and approval digest; they
+  never rebuild, repackage or substitute bytes in publication-mode jobs.
+  Write-capable jobs use trusted workflow/control code from the
+  dispatched commit, the protected `release` environment (required
+  reviewer `shimpeiws`, no admin bypass, `main`-only deployment policy,
+  no environment secrets), least-privilege permissions and full-SHA
+  pinned actions. `release.yml` creates an annotated tag at the approved
+  commit only after authorization, rejects conflicting/lightweight/wrong
+  target tags, creates only a **draft** GitHub Release from approved
+  assets/notes and verifies tag/draft identity/metadata/digests/downloaded
+  bytes; final publication of the draft is a separate explicit maintainer
+  action. `rubygems.yml` retains canonical `ttbc-dev/aot_mcp` / workflow
+  `rubygems.yml` / environment `release` OIDC Trusted Publishing with no
+  long-lived key/secret, requires explicit channel authorization and a
+  matching already-published GitHub release, pushes only exact staged gem
+  bytes, and never overwrites/yanks/auto-republishes. Required workflow
+  identity changes require maintainer approval of a Trusted Publisher
+  migration (stop condition).
+- **Explicit authorization binding**: approval metadata and maintainer
+  approval must name the exact candidate run/attempt/artifact,
+  `approval_digest`, source commit/tree, tag/version and both channels.
+  Promotion authorization strings are exact:
+  `authorize-release-draft <tag> <source_commit> <approval_digest>` for
+  GitHub draft promotion and
+  `authorize-rubygems <tag> <source_commit> <approval_digest>` for
+  RubyGems. Missing/wrong authorization, wrong source/tag/run/attempt/
+  artifact/digest, altered package/asset/evidence, expired/missing
+  evidence, failed verification, untrusted branch/source or tag/release
+  conflicts fail closed with no write. A retry changing approved source
+  or bytes requires a new candidate run and new package/approval.
+- **Sequencing and partial success**: candidate staging/approval →
+  GitHub annotated tag + draft → separate maintainer draft verification
+  and final publication → RubyGems explicit publication. GitHub and
+  RubyGems are non-atomic; if one channel already published exact bytes,
+  verify and stop/preserve immutable bytes, never retag/overwrite/yank/
+  auto-republish. Safe retry reuses matching annotated tag/draft and
+  uploads only missing approved assets; mismatches fail closed.
+- **Legacy path disabled**: the historical same-run workflow path and
+  weak tag/source-only authorization are no longer authorized for future
+  releases. `tools/release_publish.rb --execute` and
+  `tools/gem_release.rb publish` fail closed; operator runbook and
+  post-publication anonymous download/digest/clean-install/native-smoke
+  and closure steps are in
+  [release-candidate.md](release-candidate.md). Tests and mock promotion
+  rehearsals do not claim a real publication was exercised; actual
+  publication remains a separate explicit maintainer-approved release
+  execution.

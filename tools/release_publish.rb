@@ -21,13 +21,13 @@
 #   ruby tools/release_publish.rb --staging DIR --repo DIR \
 #     --version V --tag TAG --source-commit SHA \
 #     --authorization "authorize-release <tag> <commit>" \
-#     [--repository OWNER/REPO] [--gh PATH] [--execute]
+#     [--repository OWNER/REPO] [--gh PATH]
 #
-# Without --execute the tool validates everything and prints a safe
-# dry-run plan without calling gh. With --execute it invokes
-# `gh release create ... --draft --verify-tag` with the exact staged
-# asset files; it never publishes a release (no --draft flag removal)
-# and requires GH_TOKEN in the environment.
+# This tool is retained for legacy dry-run validation only (issue #126):
+# the old same-run `--execute` publication path is disabled and fails
+# closed. GitHub promotion now consumes a byte-bound approval package
+# through tools/release_candidate.rb publish-draft (annotated tag +
+# draft release only).
 
 require "digest"
 require "fileutils"
@@ -75,21 +75,32 @@ module ReleasePublish
 
   def validate_staging(opts)
     staging = File.expand_path(opts.fetch(:staging))
+    fail!("staging directory #{staging} absent") unless File.directory?(staging)
+    required_auth = expected_authorization(opts.fetch(:tag), opts.fetch(:source_commit))
+    unless opts.fetch(:authorization).to_s == required_auth
+      fail!("authorization does not match exact approved tag/commit (expected #{required_auth.inspect})")
+    end
+    validate_staging_content(opts)
+  end
+
+  # Validate a native release-staging directory without requiring the
+  # legacy same-run authorization string or an already-created tag.
+  # Used by the byte-bound candidate package verifier (issue #126).
+  def validate_staging_content(opts)
+    staging = File.expand_path(opts.fetch(:staging))
     root = File.expand_path(opts.fetch(:repo))
     version = opts.fetch(:version)
     tag = opts.fetch(:tag)
     source_commit = opts.fetch(:source_commit)
-    authorization = opts.fetch(:authorization).to_s
+    require_tag = opts.key?(:require_tag) ? opts[:require_tag] : true
+    ignore_existing_tag = opts[:ignore_existing_tag] == true
 
     fail!("staging directory #{staging} absent") unless File.directory?(staging)
-    required_auth = expected_authorization(tag, source_commit)
-    unless authorization == required_auth
-      fail!("authorization does not match exact approved tag/commit (expected #{required_auth.inspect})")
-    end
 
     inputs = ReleaseBuild.validate_common_inputs(
       repo: root, version: version, tag: tag,
-      source_commit: source_commit, require_tag: true
+      source_commit: source_commit, require_tag: require_tag,
+      ignore_existing_tag: ignore_existing_tag
     )
     pins = inputs["pins"]
     repo_tree = M3Readiness.source_tree_digest(root)
@@ -321,9 +332,10 @@ module ReleasePublish
     auth = expected_authorization(opts[:tag], opts[:source_commit])
 
     unless opts[:execute]
-      puts "release-publish: PASS (dry-run; validated staged draft inputs for #{manifest['tag']} @ #{manifest['source_git_commit'][0, 12]}; no GitHub operation performed)"
+      puts "release-publish: PASS (legacy dry-run validation only; use tools/release_candidate.rb publish-draft for byte-bound promotion)"
       return 0
     end
+    fail!("legacy release_publish --execute path is disabled; use tools/release_candidate.rb publish-draft with a byte-bound approval package and channel authorization")
 
     repository = opts[:repository].to_s
     unless repository.match?(REPO_SLUG_PATTERN)

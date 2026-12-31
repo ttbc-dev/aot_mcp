@@ -1,6 +1,6 @@
 # CI runner policy and workflow inventory
 
-Status: current policy and inventory (issue #109). The mandatory gates
+Status: current policy and inventory (issues #109, #126). The mandatory gates
 and release-authorization rules in [m4-release-contract.md](m4-release-contract.md)
 and [m4-release-checklist.md](m4-release-checklist.md) remain
 authoritative; this page records how the workflows are structured and
@@ -24,8 +24,9 @@ disable dependency caches.
 | --- | --- | --- | --- |
 | `scaffold.yml` | `push` to `main`, `pull_request`; head-SHA concurrency with cancel-in-progress (#21) | `scaffold-linux` matrix (15m), `scaffold-macos` (30m), `scaffold-required` aggregate (10m) | CRuby 3.4.13 / 4.0.10 / 4.1.0; `ruby tools/check.rb`; mandatory cheap gate |
 | `native.yml` | `push` to `main` (`docs/**` ignored), `workflow_dispatch`; head-SHA concurrency with cancel-in-progress (#21) | `native` matrix `linux-x86_64`/`darwin-arm64` (45m), `m3-readiness` (10m) | Exact pinned Spinel `22e95820`, CRuby build host 4.0.10, wire parity across 3.4.13/4.0.10/4.1.0; mandatory native/distribution gate |
-| `release.yml` | `workflow_dispatch` only; per-source/version concurrency without cancellation | `preflight` (10m), `build` matrix (60m), `verify` matrix (45m), `readiness` (10m), `promote` (15m), `publish-draft` (write + protected `release` environment) | Exact reviewed source commit/tag/version, both native targets, M3 suite, readiness join and approval gating; mandatory for release authorization |
-| `rubygems.yml` | `workflow_dispatch` only; per-source/version concurrency without cancellation (#104) | `preflight` (10m), `build` (45m), `stage` (15m), `publish-gem` (`id-token: write` + protected `release` environment, 15m) | RubyGems release candidate: exact reviewed source commit, pinned ruby-sdk install/wire checks on 3.4.13/4.0.10/4.1.0, packaging negative controls, fail-closed staging and operator-authorized publication; mandatory for RubyGems publication |
+| `release-candidate.yml` | `workflow_dispatch` only on trusted `main` (default strict read-only `dry-run`; optional dry-run-only `candidate_override` for branch infrastructure rehearsal, never publication eligible); per-version/source concurrency without cancellation | `preflight` (15m), `verify-cruby` matrix 3.4.13/4.0.10/4.1.0 (25m), `verify-oracle` 4.1.0 frozen-string-literal (25m), `candidate-gem` (75m), `build-native` matrix (60m), `verify-native` matrix (45m), `native-readiness` (10m), `native-stage` (15m), `stage-package` (20m) | Read-only candidate generation: exact version/tag/source/toolchain, required CRuby matrix + frozen oracle + pinned Spinel/native/clean-runtime/wire/interop/packaging/license checks, both native targets, real RubyGem build/install tests, and one canonical byte-bound approval package/digest binding both channels; no tag/release/asset/registry mutation; mandatory before any release promotion |
+| `release.yml` | `workflow_dispatch` only; per-version/source/approval-digest concurrency without cancellation | `preflight` (15m), `staging-check` (15m), `publish-draft` (write + protected `release` environment, 15m) | Separate GitHub draft promotion: consumes the exact previous `release-candidate.yml` run/attempt/artifact by identity + approval digest, creates an annotated tag at the approved commit and a DRAFT release only (never final publication), safe-retry/mismatch fail-closed; mandatory for GitHub release draft creation |
+| `rubygems.yml` | `workflow_dispatch` only; per-version/source/approval-digest concurrency without cancellation (#104/#126) | `preflight` (15m), `staging-check` (15m), `publish-gem` (`id-token: write` + protected `release` environment, 15m) | Separate RubyGems promotion: consumes the exact previous candidate artifact + channel authorization, requires the matching GitHub release to be already published, retains `ttbc-dev/aot_mcp` / `rubygems.yml` / `release` OIDC Trusted Publishing and pushes only exact staged gem bytes (never overwrite/yank/auto-republish); mandatory for RubyGems publication |
 | `spinel-compatibility.yml` | Staggered schedules (`17 4 * * *` daily master, `43 6 * * 1` weekly stable) + `workflow_dispatch`; serialized concurrency without cancellation | `discover` (10m), `probe` matrix `linux-x86_64`/`darwin-arm64` (60m), `summary` (10m) | Advisory upstream Spinel probe; three-CRuby product/oracle checks (`3.4.13`/`4.0.10`/`4.1.0`, Spinel build host 4.0.10, oracle 4.1.0); never substitutes for mandatory gates |
 
 Existing deduplication/cost controls (#21) remain in place: `scaffold.yml`
@@ -98,8 +99,11 @@ The intended required scaffold status-check contexts are:
 - `scaffold-macos`
 - `scaffold-required` (aggregate context that rejects missing/failed/skipped/cancelled evidence)
 
-The existing native contexts (`native (...)` and `m3-readiness`) and
-release job contexts are unchanged. The previous per-leg contexts `scaffold (ubuntu-24.04, ...)` (Linux)
+The existing native contexts (`native (...)` and `m3-readiness`) are
+unchanged; release workflow job contexts are `preflight`, `staging-check`
+and `publish-draft` (GitHub) / `publish-gem` (RubyGems) plus the
+`release-candidate.yml` candidate contexts, replacing the historical
+same-run `build`/`verify`/`promote`/`publish-draft` path (issue #126). The previous per-leg contexts `scaffold (ubuntu-24.04, ...)` (Linux)
 and `scaffold (macos-15, ...)` (macOS) are intentionally replaced by the
 new `scaffold-linux (ubuntu-24.04, ...)` contexts plus the single
 `scaffold-macos` context and `scaffold-required`; replace them
@@ -130,18 +134,24 @@ unauthenticated/unauthorized publication.
   the workflow again manually after capacity recovers. Do not classify
   the cancelled attempt as PASS. For scheduled upstream probes use
   `workflow_dispatch` (with `force_verify=true` when a fresh build is
-  required). Release candidate runs use the same exact approved inputs
-  and authorization; release authorization is never bypassed because a
-  runner was unavailable. Retries are manual and bounded — no unbounded
-  automatic retry loop or larger/self-hosted runner migration exists in
-  this policy.
+  required). Release candidate runs use the same exact approved inputs;
+  release authorization is never bypassed because a runner was
+  unavailable, and a retry that would change approved source/bytes
+  requires a new candidate run + approval package/digest. Promotion
+  safe retry reuses the exact approved artifact/authorization and
+  verifies an existing matching annotated tag/draft (or stops on
+  conflict). Retries are manual and bounded — no unbounded automatic
+  retry loop or larger/self-hosted runner migration exists in this
+  policy.
 
 ## Mandatory gates versus advisory upstream probe
 
 Mandatory checks are the PR/main scaffold gate (`scaffold-linux`,
 `scaffold-macos`, `scaffold-required`), the pinned-Spinel native legs and
-`m3-readiness` on main/manual dispatch, and the release build/verify/
-readiness/promotion/publication gates for release authorization. These
+`m3-readiness` on main/manual dispatch, the read-only
+`release-candidate.yml` staged approval package/digest gates, and the
+separate GitHub draft (`release.yml`) / RubyGems (`rubygems.yml`)
+promotion gates for release authorization. These
 must pass on their exact supported matrix and required targets; a
 queued/cancelled/not-run result is unverified and blocks the claim.
 
@@ -160,7 +170,7 @@ When supported CRuby series or exact patches change:
 1. Update [pins/toolchain.json](pins/toolchain.json) and the support
    policy/result documentation.
 2. Update the exact `ruby/setup-ruby` provisioning steps in
-   `scaffold.yml`, `native.yml`, `release.yml` and
+   `scaffold.yml`, `native.yml`, `release-candidate.yml` and
    `spinel-compatibility.yml` (keeping the separate Spinel build host
    recorded in the pins).
 3. Update `tools/cruby_matrix_runner.rb` expected list only through the

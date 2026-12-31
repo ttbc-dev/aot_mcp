@@ -66,7 +66,10 @@ module ReleasePromote
   MODES = %w[dry-run release-draft].freeze
   TARGETS = ReleaseBuild::TARGETS
   TARGET_ORDER = ReleaseBuild::TARGET_ORDER
-  CLI_FLAG_ONLY = { "--require-tag" => :require_tag }.freeze
+  CLI_FLAG_ONLY = {
+    "--require-tag" => :require_tag,
+    "--allow-existing-tag-mismatch" => :ignore_existing_tag
+  }.freeze
   CLI_VALUE_FLAGS = {
     "--repo" => :repo, "--version" => :version, "--tag" => :tag,
     "--source-commit" => :source_commit, "--mode" => :mode,
@@ -621,7 +624,8 @@ module ReleasePromote
 
     inputs = ReleaseBuild.validate_common_inputs(
       repo: root, version: version, tag: tag,
-      source_commit: source_commit, require_tag: opts[:require_tag] || false
+      source_commit: source_commit, require_tag: opts[:require_tag] || false,
+      ignore_existing_tag: opts[:ignore_existing_tag] == true
     )
     pins = inputs["pins"]
     pins_path = File.join(root, "docs", "pins", "toolchain.json")
@@ -953,6 +957,7 @@ module ReleasePromote
       version: nil, tag: nil, source_commit: nil,
       mode: "dry-run", readiness: nil, inventory: nil,
       release_notes: nil, staging: nil, require_tag: false,
+      ignore_existing_tag: false,
       artifact: {}, candidate: {}, verification: {},
       aggregate: {}, native_report: {}
     }

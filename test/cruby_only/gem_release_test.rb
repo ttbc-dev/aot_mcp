@@ -162,84 +162,29 @@ Dir.mktmpdir("gem-release-test") do |tmp|
          end,
          (err + out).lines.first&.strip)
 
-  auth = "authorize-rubygems #{fx[:tag]} #{fx[:commit]}"
-  no_creds_home = File.join(tmp, "home-no-creds")
-  FileUtils.mkdir_p(no_creds_home)
-  fake_gem = File.join(tmp, "fake-gem.rb")
-  fake_log = File.join(tmp, "fake-gem.log")
-  File.write(fake_gem, <<~'RUBY')
-    #!/usr/bin/env ruby
-    File.open(ENV.fetch("FAKE_GEM_LOG"), "w") do |f|
-      f.puts(ARGV.join("\n"))
-      f.puts("token=#{ENV['GEM_HOST_API_KEY']}")
-    end
-    if ENV["FAKE_GEM_FAIL"] == "1"
-      warn "simulated push failure token=#{ENV['GEM_HOST_API_KEY']}"
-      exit 1
-    end
-    puts "fake gem push ok"
-  RUBY
-
+  # Legacy same-run publication path is disabled (issue #126); approved
+  # RubyGems publication consumes a byte-bound candidate package through
+  # tools/release_candidate.rb (covered by release_candidate_test.rb).
   out, err, st = run_tool(
     "publish", "--staging", staging, "--repo", repo,
     "--version", fx[:version], "--tag", fx[:tag],
-    "--source-commit", fx[:commit], "--authorization", auth
+    "--source-commit", fx[:commit],
+    "--authorization", "authorize-rubygems #{fx[:tag]} #{fx[:commit]}"
   )
-  report("publish dry-run validates exact staged bytes and performs no upload",
-         st.success? && out.include?("dry-run") && out.include?(gem_identity[:sha256]) &&
-         !out.include?("pushed") && !File.exist?(fake_log),
-         (err + out).lines.first&.strip)
-
-  base_pub = [
-    "publish", "--staging", staging, "--repo", repo,
-    "--version", fx[:version], "--tag", fx[:tag],
-    "--source-commit", fx[:commit], "--gem-bin", fake_gem
-  ]
-  out, err, st = run_tool(
-    *base_pub, "--authorization", "authorize-rubygems #{fx[:tag]} #{'0' * 40}",
-    env: { "HOME" => no_creds_home, "FAKE_GEM_LOG" => fake_log }
-  )
-  report("wrong authorization rejected before any gem command",
-         !st.success? && err.include?("authorization does not match") && !File.exist?(fake_log),
+  report("legacy same-run gem_release publish path is disabled",
+         !st.success? && err.include?("legacy same-run gem_release.rb publish is disabled"),
          err.lines.first&.strip)
 
-  out, err, st = run_tool(
-    *base_pub, "--authorization", auth, "--execute",
-    env: { "HOME" => no_creds_home, "FAKE_GEM_LOG" => fake_log,
-           "GEM_HOST_API_KEY" => nil, "RUBYGEMS_API_KEY" => nil }
-  )
-  report("execute without configured RubyGems credentials fails closed",
-         !st.success? && err.include?("credentials not configured") && !File.exist?(fake_log),
-         err.lines.first&.strip)
-
-  secret = "super-secret-token-value-do-not-log"
-  out, err, st = run_tool(
-    *base_pub, "--authorization", auth, "--execute",
-    env: { "HOME" => no_creds_home, "FAKE_GEM_LOG" => fake_log,
-           "GEM_HOST_API_KEY" => secret }
-  )
-  log_text = File.file?(fake_log) ? File.read(fake_log) : ""
-  log_lines = log_text.lines.map(&:chomp)
-  report("execute pushes exact staged gem path to RubyGems.org and never echoes token",
-         st.success? &&
-         log_lines[0, 4] == ["push", "--host", "https://rubygems.org",
-                             File.join(staging, "aot_mcp-0.0.0.gem")] &&
-         log_text.include?("token=#{secret}") &&
-         !out.include?(secret) && !err.include?(secret) &&
-         sha256_file(File.join(staging, "aot_mcp-0.0.0.gem")) == gem_identity[:sha256],
-         (err + out).lines.first&.strip)
-
-  FileUtils.rm_f(fake_log)
-  out, err, st = run_tool(
-    *base_pub, "--authorization", auth, "--execute",
-    env: { "HOME" => no_creds_home, "FAKE_GEM_LOG" => fake_log,
-           "GEM_HOST_API_KEY" => secret, "FAKE_GEM_FAIL" => "1" }
-  )
-  report("failed upload surfaces failure with token redacted and preserves staged bytes",
-         !st.success? && !out.include?(secret) && !err.include?(secret) &&
-         (err + out).include?("[REDACTED]") &&
-         sha256_file(File.join(staging, "aot_mcp-0.0.0.gem")) == gem_identity[:sha256],
-         (err + out).lines.first&.strip)
+  verify_ok = lambda do |path, require_tag: false|
+    GemRelease.verify_staging_dir!(
+      path, repo: repo, version: fx[:version], tag: fx[:tag],
+      source_commit: fx[:commit], require_current_checks: require_tag
+    )
+    true
+  rescue GemRelease::Error, GemPackage::Error, ReleaseBuild::Error => e
+    e.message
+  end
+  report("gem staging verification positive control passes", verify_ok.call(staging) == true)
 
   missing = File.join(tmp, "missing-series-staging")
   out, err, st = run_tool(
@@ -377,37 +322,25 @@ Dir.mktmpdir("gem-release-test") do |tmp|
   report("stage rejects install report gem filename/bytes mismatch",
          identity_mismatch_ok, identity_details.join(" "))
 
+  verify_failure = lambda do |label, path, want|
+    result = verify_ok.call(path)
+    ok = result != true && result.include?(want)
+    report("gem staging verification rejects #{label}", ok, result.to_s.lines.first&.strip)
+  end
+
   tampered = File.join(tmp, "tampered-staging")
-  FileUtils.rm_f(fake_log)
   FileUtils.cp_r(staging, tampered)
   File.open(File.join(tampered, "aot_mcp-0.0.0.gem"), "r+b") do |f|
     f.seek(200)
     f.write("X")
   end
-  out, err, st = run_tool(
-    "publish", "--staging", tampered, "--repo", repo,
-    "--version", fx[:version], "--tag", fx[:tag],
-    "--source-commit", fx[:commit], "--authorization", auth, "--execute",
-    "--gem-bin", fake_gem,
-    env: { "HOME" => no_creds_home, "FAKE_GEM_LOG" => fake_log,
-           "GEM_HOST_API_KEY" => secret }
-  )
-  report("publish rejects tampered staged gem before upload",
-         !st.success? && !File.exist?(fake_log),
-         (err + out).lines.first&.strip)
+  verify_failure.call("tampered staged gem bytes", tampered, "staged gem digest/bytes mismatch")
 
   extra = File.join(tmp, "extra-staging")
   FileUtils.cp_r(staging, extra)
   File.write(File.join(extra, "extra.txt"), "unexpected\n")
   write_checksums(extra)
-  out, err, st = run_tool(
-    "publish", "--staging", extra, "--repo", repo,
-    "--version", fx[:version], "--tag", fx[:tag],
-    "--source-commit", fx[:commit], "--authorization", auth
-  )
-  report("publish rejects extra staged files outside the exact asset set",
-         !st.success? && (err.include?("unexpected") || err.include?("SHA256SUMS")),
-         err.lines.first&.strip)
+  verify_failure.call("extra staged files outside exact asset set", extra, "SHA256SUMS entries do not match staged assets")
 
   asset_tamper = File.join(tmp, "asset-tamper-staging")
   FileUtils.cp_r(staging, asset_tamper)
@@ -418,18 +351,7 @@ Dir.mktmpdir("gem-release-test") do |tmp|
   File.write(File.join(asset_tamper, "gem-release-manifest.json"),
              JSON.pretty_generate(tampered_manifest) + "\n")
   write_checksums(asset_tamper)
-  FileUtils.rm_f(fake_log)
-  out, err, st = run_tool(
-    "publish", "--staging", asset_tamper, "--repo", repo,
-    "--version", fx[:version], "--tag", fx[:tag],
-    "--source-commit", fx[:commit], "--authorization", auth, "--execute",
-    "--gem-bin", fake_gem,
-    env: { "HOME" => no_creds_home, "FAKE_GEM_LOG" => fake_log,
-           "GEM_HOST_API_KEY" => secret }
-  )
-  report("publish rejects tampered asset metadata even with recomputed SHA256SUMS",
-         !st.success? && err.include?("assets metadata mismatch") && !File.exist?(fake_log),
-         (err + out).lines.first&.strip)
+  verify_failure.call("tampered asset metadata with recomputed checksums", asset_tamper, "assets metadata mismatch")
 
   candidate_tamper = File.join(tmp, "candidate-tamper-staging")
   FileUtils.cp_r(staging, candidate_tamper)
@@ -449,39 +371,33 @@ Dir.mktmpdir("gem-release-test") do |tmp|
   File.write(File.join(candidate_tamper, "gem-release-manifest.json"),
              JSON.pretty_generate(candidate_release) + "\n")
   write_checksums(candidate_tamper)
-  out, err, st = run_tool(
-    "publish", "--staging", candidate_tamper, "--repo", repo,
-    "--version", fx[:version], "--tag", fx[:tag],
-    "--source-commit", fx[:commit], "--authorization", auth
-  )
-  report("publish rejects tampered candidate manifest artifact metadata with recomputed checksums",
-         !st.success? && err.include?("staged candidate manifest differs from actual staged gem"),
-         (err + out).lines.first&.strip)
+  verify_failure.call("tampered candidate manifest artifact metadata", candidate_tamper,
+                      "staged candidate manifest differs from actual staged gem")
 
   symlink_staging = File.join(tmp, "symlink-staging")
   FileUtils.cp_r(staging, symlink_staging)
   File.symlink(File.join(symlink_staging, "aot_mcp-0.0.0.gem"),
                File.join(symlink_staging, "extra-link"))
-  out, err, st = run_tool(
-    "publish", "--staging", symlink_staging, "--repo", repo,
-    "--version", fx[:version], "--tag", fx[:tag],
-    "--source-commit", fx[:commit], "--authorization", auth
-  )
-  report("publish rejects non-plain/symlink staging entries",
-         !st.success? && err.include?("non-plain entry in gem staging"),
-         (err + out).lines.first&.strip)
+  result = verify_ok.call(symlink_staging)
+  report("gem staging verification rejects non-plain/symlink entries",
+         result != true && result.include?("non-plain entry in gem staging"),
+         result.to_s.lines.first&.strip)
 
   no_tag_repo = File.join(tmp, "no-tag-repo")
   FileUtils.cp_r(repo, no_tag_repo)
   Open3.capture3("git", "-C", no_tag_repo, "tag", "-d", fx[:tag])
-  out, err, st = run_tool(
-    "publish", "--staging", staging, "--repo", no_tag_repo,
-    "--version", fx[:version], "--tag", fx[:tag],
-    "--source-commit", fx[:commit], "--authorization", auth
-  )
-  report("publish requires the existing tag at the exact source commit",
-         !st.success? && err.include?("tag #{fx[:tag]} is absent"),
-         err.lines.first&.strip)
+  tag_result = begin
+    GemRelease.verify_staging_dir!(
+      staging, repo: no_tag_repo, version: fx[:version], tag: fx[:tag],
+      source_commit: fx[:commit], require_current_checks: true
+    )
+    "PASS"
+  rescue GemRelease::Error, GemPackage::Error, ReleaseBuild::Error => e
+    e.message
+  end
+  report("gem staging verification can require existing tag at exact commit",
+         tag_result != "PASS" && tag_result.include?("tag #{fx[:tag]} is absent"),
+         tag_result.lines.first&.strip)
 end
 
 if FAILED.empty?

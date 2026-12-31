@@ -398,3 +398,63 @@ sections A–D.
   after approval, stop, do not mutate approved immutable bytes/tags or
   yank/retag silently; record the exact failed stage/run/artifact digest
   and use a new version or explicitly approved remediation only.
+
+## F. Byte-bound candidate/promotion procedure (issue #126; mandatory from the next release)
+
+Status (2026-12-31): mandatory for `v0.2.0` and any intervening patch
+release. Historical `v0.1.0`/`v0.1.1` evidence above is unchanged. Full
+operator commands, retention/expiry, rerun/recovery and post-publication
+steps are in [release-candidate.md](release-candidate.md).
+
+- [ ] Version/tag/release notes are committed on `main`; reviewed source
+  commit is on trusted `main`; no existing conflicting tag/release.
+- [ ] Dispatch read-only `release-candidate.yml` on `main` (`mode=dry-run`)
+  with exact version/tag/source commit. Required CRuby matrix (`check.rb`
+  on 3.4.13/4.0.10/4.1.0), 4.1.0 frozen-string-literal oracle, both
+  native targets/pinned Spinel/M3 readiness, RubyGem install/wire tests
+  and packaging/license/provenance controls PASS. Candidate completes
+  before approval and stages `release-candidate-<run_id>-<run_attempt>`
+  plus canonical `approval-package.json`/`approval_digest`.
+- [ ] Download and review the staged package; verify it with
+  `tools/release_candidate.rb verify-staging --require-publication-eligible`
+  (all required verification results PASS, publication eligible, not
+  expired, exact source/bytes). Record exact maintainer approval in the
+  release issue naming candidate run/artifact, approval digest, source
+  tree/commit, version/tag, channel artifact digests and both channels.
+  Dry-run/branch-override (`publication_eligible: false`) packages are
+  never approvable for promotion.
+- [ ] Dispatch separate `release.yml` `mode=release-draft` with candidate
+  run/artifact identity, approval digest and exact
+  `authorize-release-draft <tag> <source_commit> <approval_digest>` under
+  trusted `main`; approve the protected `release` environment only after
+  package/staging identity and conflicts re-verify. It creates the
+  annotated tag at the approved commit and a **draft** release only from
+  exact staged bytes, then verifies downloaded draft bytes.
+- [ ] Separately review the draft release (tag target, draft state,
+  approved notes/assets, asset metadata/digests, downloaded bytes) and
+  obtain separate explicit maintainer disposition/approval before manual
+  final publication (`gh release edit ... --draft=false --latest`); no
+  rebuild/substitution/retag/asset mutation after approval.
+- [ ] After final GitHub publication, dispatch separate `rubygems.yml`
+  `mode=rubygems-publish` with the same candidate package identity,
+  approval digest and exact
+  `authorize-rubygems <tag> <source_commit> <approval_digest>`; approve
+  the protected `release` environment. Verify canonical
+  `ttbc-dev/aot_mcp` + `rubygems.yml` + `release` Trusted Publishing
+  identity; no long-lived key/secret; exact staged gem bytes pushed with
+  no overwrite/yank/auto-republish (existing exact bytes stop; conflict
+  fails closed). If identity migration is required, stop for explicit
+  maintainer Trusted Publisher migration approval.
+- [ ] Partial-failure/cross-channel recovery: verify already-published
+  exact bytes and stop; never retag/yank/overwrite/auto-republish. Safe
+  retry reuses matching annotated tag/draft; mismatches/corrupt state
+  fail closed and require maintainer inspection/new candidate if source
+  or bytes changed. Missing/expired artifacts (14-day retention; package
+  168-hour validity) require a new candidate run and approval.
+- [ ] Post-publication closure: run `verify-release --expect published`
+  and anonymous re-download/digest checks, anonymous RubyGems
+  fetch/checksum/clean-install/Bundler checks on pinned CRuby and native
+  package quickstart/smoke as applicable; record PASS/FAIL/NOT RUN
+  separately with exact commands/evidence under `docs/results/` and
+  update roadmap/README. Local surfaces not executed are `NOT RUN`, never
+  `PASS`. Never rewrite historical release evidence.

@@ -122,6 +122,7 @@ module PublicSurfaceAudit
     cache.ruby-lang.org
     docs.ruby-lang.org
     api.github.com
+    uploads.github.com
     codeload.github.com
     objects.githubusercontent.com
     modelcontextprotocol.io
@@ -141,7 +142,7 @@ module PublicSurfaceAudit
   module_function
 
   def url_host_class(host)
-    h = host.to_s.downcase.strip.sub(/\.+\z/, "")
+    h = host.to_s.downcase.strip.sub(/\.+\z/, "").gsub("\\.", ".")
     return "allowed" if PUBLIC_URL_HOSTS.include?(h)
     return "allowed" if h.end_with?(".githubusercontent.com", ".github.com")
     vendor = VENDOR_WORD + ".sh"

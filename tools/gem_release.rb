@@ -7,23 +7,19 @@
 #     --version V --tag vV --source-commit SHA \
 #     --install-report REPORT.json [--install-report REPORT.json ...] \
 #     --out STAGING_DIR
-#   ruby tools/gem_release.rb publish --staging DIR --repo DIR \
-#     --version V --tag vV --source-commit SHA \
-#     --authorization "authorize-rubygems vV SHA" \
-#     [--gem-bin PATH] [--execute]
+#   ruby tools/gem_release.rb publish ...   # disabled legacy same-run path
 #
 # `stage` binds the exact built .gem, its candidate manifest and isolated
 # install/wire verification reports (one per pinned supported CRuby
-# patch from docs/pins/toolchain.json) to
-# the exact reviewed source commit/version/tag/tree, writes a flat
-# staging directory with SHA256SUMS and a release manifest, and removes
-# stale staging before any validation. `publish` revalidates everything
-# before calling `gem push` for the exact staged gem bytes only, requires
-# exact explicit authorization text and an existing matching tag, never
-# rebuilds/substitutes the gem, and never accepts a tag/push trigger.
-# Without --execute it prints a dry-run plan and performs no network call.
-# A RubyGems version is non-overwritable: this tool never yanks, retags
-# or republishes.
+# patch from docs/pins/toolchain.json) to the exact reviewed source
+# commit/version/tag/tree, writes a flat staging directory with
+# SHA256SUMS and a release manifest, and removes stale staging before any
+# validation. The legacy same-run `publish` subcommand is disabled
+# (issue #126): approved RubyGems publication consumes a byte-bound
+# candidate package through tools/release_candidate.rb rubygems-publish
+# and pushes only the exact approved staged gem bytes via
+# GemRelease.push_exact. A RubyGems version is non-overwritable: this
+# tool never yanks, retags or republishes.
 
 require "digest"
 require "fileutils"
@@ -167,8 +163,10 @@ module GemRelease
     fail!("gem #{gem_path} absent") unless File.file?(gem_path)
     fail!("gem manifest #{manifest_path} absent") unless File.file?(manifest_path)
 
+    ignore_existing_tag = opts[:ignore_existing_tag] == true
     inputs = ReleaseBuild.validate_common_inputs(
-      repo: repo, version: version, tag: tag, source_commit: source_commit
+      repo: repo, version: version, tag: tag, source_commit: source_commit,
+      ignore_existing_tag: ignore_existing_tag
     )
     GemPackage.clean_checkout_commit!(repo, source_commit)
     expected_name = expected_filename(version)
@@ -320,7 +318,8 @@ module GemRelease
       File.chmod(0o644, File.join(tmp, CHECKSUMS_NAME))
 
       verify_staging_dir!(tmp, repo: repo, version: version, tag: tag,
-                          source_commit: source_commit, require_current_checks: false)
+                          source_commit: source_commit, require_current_checks: false,
+                          ignore_existing_tag: ignore_existing_tag)
       fail!("staging path #{staging} unexpectedly exists") if File.exist?(staging)
       File.rename(tmp, staging)
       done = true
@@ -331,7 +330,7 @@ module GemRelease
     end
   end
 
-  def verify_staging_dir!(staging, repo:, version:, tag:, source_commit:, require_current_checks: false)
+  def verify_staging_dir!(staging, repo:, version:, tag:, source_commit:, require_current_checks: false, ignore_existing_tag: false)
     staging = File.expand_path(staging)
     repo = File.expand_path(repo)
     fail!("gem staging directory #{staging} absent") unless File.directory?(staging)
@@ -345,7 +344,8 @@ module GemRelease
     end
     inputs = ReleaseBuild.validate_common_inputs(
       repo: repo, version: version, tag: tag, source_commit: source_commit,
-      require_tag: require_current_checks
+      require_tag: require_current_checks,
+      ignore_existing_tag: ignore_existing_tag
     )
     unless doc["pins"] == inputs["pins"]
       fail!("gem release manifest pins != docs/pins/toolchain.json")
@@ -564,48 +564,36 @@ module GemRelease
     end
   end
 
-  def publish(opts)
-    repo = File.expand_path(opts.fetch(:repo))
-    version = opts.fetch(:version)
-    tag = opts.fetch(:tag)
-    source_commit = opts.fetch(:source_commit)
-    authorization = opts.fetch(:authorization).to_s
-    required_auth = expected_authorization(tag, source_commit)
-    unless authorization == required_auth
-      fail!("authorization does not match exact approved tag/commit (expected #{required_auth.inspect})")
-    end
-    validated = verify_staging_dir!(
-      opts.fetch(:staging), repo: repo, version: version, tag: tag,
-      source_commit: source_commit, require_current_checks: true
-    )
-    gem_path = validated["gem_path"]
-    gem_doc = validated["manifest"]["gem"]
+  # Push an already-approved exact .gem file. The legacy same-run
+  # gem_release.rb publish path is disabled (issue #126): callers must
+  # verify the byte-bound candidate approval package and channel
+  # authorization first via tools/release_candidate.rb rubygems-publish.
+  def push_exact(gem_path:, gem_sha256:, gem_bin: nil)
+    fail!("staged gem #{gem_path} absent") unless File.file?(gem_path)
     before_sha = sha256_file(gem_path)
-    unless before_sha == gem_doc["sha256"]
-      fail!("staged gem digest changed before publication")
-    end
-    unless opts[:execute]
-      puts "gem-publish: PASS (dry-run; validated staged gem #{gem_doc['filename']} " \
-           "sha256=#{gem_doc['sha256']} bytes=#{gem_doc['bytes']} for #{tag} @ #{source_commit[0, 12]}; no upload performed)"
-      return 0
+    unless before_sha == gem_sha256
+      fail!("staged gem digest #{before_sha} does not match approved #{gem_sha256}")
     end
     credential_file = File.join(Dir.home, ".gem", "credentials")
     unless ENV["GEM_HOST_API_KEY"].to_s != "" || ENV["RUBYGEMS_API_KEY"].to_s != "" || File.file?(credential_file)
       fail!("RubyGems credentials not configured; use Trusted Publishing OIDC (configure-rubygems-credentials) with a protected environment")
     end
-    out, _err = push_gem(gem_path, gem_bin: opts[:gem_bin])
+    out, _err = push_gem(gem_path, gem_bin: gem_bin)
     after_sha = sha256_file(gem_path)
     unless after_sha == before_sha
       fail!("staged gem digest changed during publication")
     end
-    puts redact("gem-publish: PASS (pushed exact staged #{gem_doc['filename']} sha256=#{gem_doc['sha256']} " \
-                "bytes=#{gem_doc['bytes']} to #{PUBLISH_HOST} for tag #{tag})")
-    0
+    { "stdout" => redact(out), "sha256" => after_sha }
+  end
+
+  def publish(_opts)
+    fail!("legacy same-run gem_release.rb publish is disabled; use tools/release_candidate.rb rubygems-publish with a byte-bound approval package and channel authorization")
   end
 
   def parse_cli(argv)
     command = argv.shift
-    opts = { repo: File.expand_path("..", __dir__), gem_bin: nil, execute: false, install_reports: [] }
+    opts = { repo: File.expand_path("..", __dir__), gem_bin: nil, execute: false,
+             install_reports: [], ignore_existing_tag: false }
     value_flags = {
       "--repo" => :repo, "--gem" => :gem, "--manifest" => :manifest,
       "--version" => :version, "--tag" => :tag,
@@ -618,6 +606,9 @@ module GemRelease
       arg = argv[i]
       if arg == "--execute"
         opts[:execute] = true
+        i += 1
+      elsif arg == "--allow-existing-tag-mismatch"
+        opts[:ignore_existing_tag] = true
         i += 1
       elsif value_flags.key?(arg)
         value = argv[i + 1]
@@ -645,7 +636,8 @@ module GemRelease
       result = stage(
         repo: opts[:repo], gem: opts[:gem], manifest: opts[:manifest],
         version: opts[:version], tag: opts[:tag], source_commit: opts[:source_commit],
-        install_reports: opts[:install_reports], staging: opts[:out]
+        install_reports: opts[:install_reports], staging: opts[:out],
+        ignore_existing_tag: opts[:ignore_existing_tag] == true
       )
       doc = result["manifest"]
       puts "gem-stage: PASS (#{result['staging']}; gem=#{doc.dig('gem', 'filename')} " \

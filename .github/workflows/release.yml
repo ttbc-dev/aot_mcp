@@ -1,38 +1,50 @@
-name: Release candidate
+name: GitHub draft promotion
 
-# Operator-approved dispatch only: this workflow never runs on pull
-# requests, untrusted branches or pushes. Nothing is published by the
-# default dry-run mode; build and verification jobs have read-only
-# contents permission and no repository secrets. The separate
-# publish-draft job is the only job with contents: write, requires the
-# exact explicit authorization text and the protected "release"
-# environment (required reviewers configured before public release), and
-# creates a draft release only from the exact staged verified bytes.
+# Separate authorized promotion workflow (issue #126). It consumes the
+# exact previously staged candidate artifact from release-candidate.yml,
+# verified by run/attempt/artifact identity and byte-bound approval
+# digest. It never rebuilds, repackages or substitutes bytes. Only the
+# protected-environment publish-draft job has contents: write, and it
+# creates only an annotated tag (at the approved source commit) and a
+# DRAFT GitHub Release. Final publication of the draft remains a
+# separate explicit maintainer action; this workflow never publishes it.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Exact release version matching AotMCP::VERSION (for example 0.1.0)
+        description: Exact approved release version
         required: true
         type: string
       tag:
-        description: Exact release tag matching v<version> (for example v0.1.0)
+        description: Exact approved release tag v<version>
         required: true
         type: string
       source_commit:
-        description: Exact reviewed full 40-hex source commit
+        description: Exact approved full 40-hex source commit
         required: true
         type: string
       mode:
-        description: dry-run stages verified bytes only; release-draft enables the separately gated draft creation job
+        description: dry-run validates the previous candidate only; release-draft creates the annotated tag and draft release
         required: true
         default: dry-run
         type: choice
         options:
           - dry-run
           - release-draft
+      candidate_run_id:
+        description: Successful release-candidate.yml workflow run id containing the approval package
+        required: true
+        type: string
+      candidate_artifact_name:
+        description: Exact release-candidate-<run_id>-<run_attempt> artifact name
+        required: true
+        type: string
+      approval_digest:
+        description: Exact approval_digest from the downloaded approval-package.json
+        required: true
+        type: string
       authorization:
-        description: Required for release-draft; exact text "authorize-release <tag> <source_commit>"
+        description: 'release-draft only; exact text authorize-release-draft <tag> <source_commit> <approval_digest>'
         required: false
         default: ''
         type: string
@@ -41,26 +53,30 @@ permissions:
   contents: read
 defaults:
   run:
-    # Pin the documented GitHub default (`bash --noprofile --norc -eo
-    # pipefail` on Linux/macOS) explicitly rather than relying on it
-    # silently — failures inside tee'd pipelines must keep propagating
-    # to the step instead of being masked by tee's exit 0 (PR #20).
     shell: bash
 
 concurrency:
-  group: release-${{ inputs.source_commit }}-${{ inputs.version }}
+  group: release-draft-${{ inputs.version }}-${{ inputs.source_commit }}-${{ inputs.approval_digest }}
   cancel-in-progress: false
 
 jobs:
   preflight:
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
+      actions: read
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ github.sha }}
+          path: toolbox
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
           ref: ${{ inputs.source_commit }}
+          path: source
           fetch-depth: 0
           persist-credentials: false
       - name: Verify runner architecture
@@ -80,385 +96,64 @@ jobs:
         with:
           ruby-version: '4.1.0'
           bundler-cache: false
-      - name: Validate exact reviewed source commit, version and tag
+      - name: Validate previous candidate run/artifact, exact source and conflicts
         env:
+          GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_TAG: ${{ inputs.tag }}
           RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+          RELEASE_MODE: ${{ inputs.mode }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          CANDIDATE_ARTIFACT_NAME: ${{ inputs.candidate_artifact_name }}
+          APPROVAL_DIGEST: ${{ inputs.approval_digest }}
+          RELEASE_AUTHORIZATION: ${{ inputs.authorization }}
+          RELEASE_REF: ${{ github.ref }}
+          RELEASE_EVENT: ${{ github.event_name }}
+          RELEASE_GITHUB_SHA: ${{ github.sha }}
+          RELEASE_REPOSITORY: ${{ github.repository }}
         run: |
-          ruby tools/release_build.rb --validate-only --repo . \
-            --version "$RELEASE_VERSION" \
-            --tag "$RELEASE_TAG" \
-            --source-commit "$RELEASE_SOURCE_COMMIT"
+          git -C source fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          ruby toolbox/tools/release_candidate.rb validate-promotion \
+            --repo source --version "$RELEASE_VERSION" --tag "$RELEASE_TAG" \
+            --source-commit "$RELEASE_SOURCE_COMMIT" --mode "$RELEASE_MODE" \
+            --channel github-release \
+            --candidate-run-id "$CANDIDATE_RUN_ID" \
+            --candidate-artifact-name "$CANDIDATE_ARTIFACT_NAME" \
+            --approval-digest "$APPROVAL_DIGEST" \
+            --authorization "$RELEASE_AUTHORIZATION" \
+            --ref "$RELEASE_REF" --event-name "$RELEASE_EVENT" \
+            --github-sha "$RELEASE_GITHUB_SHA" --repository "$RELEASE_REPOSITORY" \
+            --main-ref origin/main --gh gh --output "$RUNNER_TEMP/promotion-validation.json"
       - name: Verify release-draft preconditions (public repository + protected release environment)
         if: ${{ inputs.mode == 'release-draft' }}
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          ruby tools/release_environment_gate.rb \
+          ruby toolbox/tools/release_environment_gate.rb \
             --repository "$GITHUB_REPOSITORY" \
             --environment release \
             --branch main \
             --reviewer shimpeiws
 
-  build:
+  staging-check:
     needs: preflight
-    timeout-minutes: 60
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: darwin-arm64
-            runner: macos-15
-            system: Darwin
-            machine: arm64
-          - target: linux-x86_64
-            runner: ubuntu-24.04
-            system: Linux
-            machine: x86_64
-    runs-on: ${{ matrix.runner }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ inputs.source_commit }}
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Verify and record runner architecture
-        run: |
-          actual_system=$(uname -s)
-          actual_machine=$(uname -m)
-          test "$actual_system" = "${{ matrix.system }}" || {
-            echo "runner architecture mismatch: system $actual_system != ${{ matrix.system }}" >&2
-            exit 1
-          }
-          test "$actual_machine" = "${{ matrix.machine }}" || {
-            echo "runner architecture mismatch: machine $actual_machine != ${{ matrix.machine }}" >&2
-            exit 1
-          }
-          echo "runner=${{ matrix.runner }} target=${{ matrix.target }} system=$actual_system machine=$actual_machine"
-      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
-        # Recorded Spinel build-host pin (docs/pins/toolchain.json
-        # spinel.build.ci_build_ruby; retained by #103 so the pinned
-        # compiler build recipe/identity is independent of the product
-        # development runtime).
-        with:
-          ruby-version: '4.0.10'
-          bundler-cache: false
-      - name: Record CRuby 4.0.10 build-host path
-        run: echo "RUBY_40=$(which ruby)" >> "$GITHUB_ENV"
-      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
-        # Primary development pin per #23/#31 and #103 (CRuby 4.1.0):
-        # default harness for dist/manifest tooling in this job.
-        with:
-          ruby-version: '4.1.0'
-          bundler-cache: false
-      - name: Record resolved primary ruby
-        run: |
-          ruby -v
-          echo "RUBY_41=$(which ruby)" >> "$GITHUB_ENV"
-      - name: Fetch pinned Spinel toolchain (docs/pins/toolchain.json)
-        run: |
-          SRC=$(./tools/spinel_pin.sh --src)
-          mkdir -p "$HOME/.local/src"
-          git init "$SRC"
-          git -C "$SRC" remote add origin https://github.com/matz/spinel 2>/dev/null \
-            || git -C "$SRC" remote set-url origin https://github.com/matz/spinel
-          git -C "$SRC" fetch --depth 1 origin "$(./tools/spinel_pin.sh --commit)"
-          git -C "$SRC" checkout FETCH_HEAD
-      - name: Build and install pinned Spinel
-        run: |
-          SRC=$(./tools/spinel_pin.sh --src)
-          PREFIX=$(./tools/spinel_pin.sh --prefix)
-          # Keep the recorded CRuby 4.0.10 Spinel build host (ADR 0004
-          # role separation; #103).
-          [ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }
-          export PATH="$(dirname "$RUBY_40"):$PATH"
-          unset GEM_HOME GEM_PATH
-          ruby -v
-          ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"'
-          cd "$SRC"
-          make deps
-          make -j1
-          make install PREFIX="$PREFIX"
-          echo "$PREFIX/bin" >> "$GITHUB_PATH"
-      - name: Record built Spinel version
-        run: |
-          "$(./tools/spinel_pin.sh --bin)" --version
-      - name: Build reviewed candidate archive and manifest
-        env:
-          RELEASE_VERSION: ${{ inputs.version }}
-          RELEASE_TAG: ${{ inputs.tag }}
-          RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
-        run: |
-          make dist
-          tarball=$(tools/dist_name.sh)
-          test -f "$tarball"
-          bundle=".tmp/release/${{ matrix.target }}"
-          mkdir -p "$bundle"
-          artifact="$(basename "$tarball")"
-          cp "$tarball" "$bundle/$artifact"
-          ruby tools/release_build.rb --repo . \
-            --tarball "$bundle/$artifact" \
-            --version "$RELEASE_VERSION" \
-            --tag "$RELEASE_TAG" \
-            --source-commit "$RELEASE_SOURCE_COMMIT" \
-            --target "${{ matrix.target }}" \
-            --out "$bundle/candidate-manifest.json" \
-            --checksums-out "$bundle/SHA256SUMS"
-      - name: Upload candidate archive and manifest
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: release-candidate-${{ matrix.target }}
-          path: .tmp/release/${{ matrix.target }}/
-          if-no-files-found: error
-          retention-days: 7
-
-  verify:
-    needs: build
-    timeout-minutes: 45
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: darwin-arm64
-            runner: macos-15
-            system: Darwin
-            machine: arm64
-          - target: linux-x86_64
-            runner: ubuntu-24.04
-            system: Linux
-            machine: x86_64
-    runs-on: ${{ matrix.runner }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ inputs.source_commit }}
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Verify runner architecture
-        run: |
-          actual_system=$(uname -s)
-          actual_machine=$(uname -m)
-          test "$actual_system" = "${{ matrix.system }}" || {
-            echo "runner architecture mismatch: system $actual_system != ${{ matrix.system }}" >&2
-            exit 1
-          }
-          test "$actual_machine" = "${{ matrix.machine }}" || {
-            echo "runner architecture mismatch: machine $actual_machine != ${{ matrix.machine }}" >&2
-            exit 1
-          }
-          echo "runner=${{ matrix.runner }} target=${{ matrix.target }} system=$actual_system machine=$actual_machine"
-      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
-        with:
-          ruby-version: '3.4.13'
-          bundler-cache: false
-      - name: Record CRuby 3.4.13 path
-        run: echo "RUBY_34=$(which ruby)" >> "$GITHUB_ENV"
-      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
-        with:
-          ruby-version: '4.0.10'
-          bundler-cache: false
-      - name: Record CRuby 4.0.10 path
-        run: echo "RUBY_40=$(which ruby)" >> "$GITHUB_ENV"
-      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
-        # Primary development pin per #23/#31 and #103 (CRuby 4.1.0)
-        # and third wire-parity/client leg.
-        with:
-          ruby-version: '4.1.0'
-          bundler-cache: false
-      - name: Record resolved primary ruby
-        run: |
-          ruby -v
-          echo "RUBY_41=$(which ruby)" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: '24'
-      - name: Fetch pinned Spinel toolchain (docs/pins/toolchain.json)
-        run: |
-          SRC=$(./tools/spinel_pin.sh --src)
-          mkdir -p "$HOME/.local/src"
-          git init "$SRC"
-          git -C "$SRC" remote add origin https://github.com/matz/spinel 2>/dev/null \
-            || git -C "$SRC" remote set-url origin https://github.com/matz/spinel
-          git -C "$SRC" fetch --depth 1 origin "$(./tools/spinel_pin.sh --commit)"
-          git -C "$SRC" checkout FETCH_HEAD
-      - name: Build and install pinned Spinel
-        run: |
-          SRC=$(./tools/spinel_pin.sh --src)
-          PREFIX=$(./tools/spinel_pin.sh --prefix)
-          # Keep the recorded CRuby 4.0.10 Spinel build host (ADR 0004
-          # role separation; #103): fail closed if RUBY_40 is missing or
-          # the selected interpreter is not 4.0.10.
-          [ -n "$RUBY_40" ] || { echo "CRuby 4.0.10 build-host path is empty" >&2; exit 1; }
-          export PATH="$(dirname "$RUBY_40"):$PATH"
-          unset GEM_HOME GEM_PATH
-          ruby -v
-          ruby -e 'abort "Spinel build host is #{RUBY_VERSION}, expected 4.0.10" unless RUBY_VERSION == "4.0.10"'
-          cd "$SRC"
-          make deps
-          make -j1
-          make install PREFIX="$PREFIX"
-          echo "$PREFIX/bin" >> "$GITHUB_PATH"
-      - name: Record built Spinel version
-        run: |
-          "$(./tools/spinel_pin.sh --bin)" --version
-      - name: Fetch pinned ruby-sdk (interop client, docs/pins/toolchain.json)
-        run: |
-          mkdir -p "$HOME/.local/src"
-          git init "$HOME/.local/src/ruby-sdk"
-          git -C "$HOME/.local/src/ruby-sdk" remote add origin https://github.com/modelcontextprotocol/ruby-sdk 2>/dev/null \
-            || git -C "$HOME/.local/src/ruby-sdk" remote set-url origin https://github.com/modelcontextprotocol/ruby-sdk
-          git -C "$HOME/.local/src/ruby-sdk" fetch --depth 1 origin "$(./tools/sdk_pin.sh --commit)"
-          git -C "$HOME/.local/src/ruby-sdk" checkout FETCH_HEAD
-      - name: Install SDK harness dependency
-        run: gem install "$(./tools/sdk_pin.sh --gem-name)" -v "$(./tools/sdk_pin.sh --gem-version)"
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: release-candidate-${{ matrix.target }}
-          path: .tmp/release-inputs/${{ matrix.target }}
-      - name: Verify candidate checksum file before extraction
-        run: |
-          ruby -rdigest -e '
-            dir = ARGV[0]
-            lines = File.readlines(File.join(dir, "SHA256SUMS"), chomp: true)
-            abort "release-inputs: FAIL - empty SHA256SUMS" if lines.empty?
-            lines.each do |line|
-              sha, name = line.split(/\s+/, 2)
-              unless sha&.match?(/\A[0-9a-f]{64}\z/) && name && !name.empty?
-                abort "release-inputs: FAIL - malformed SHA256SUMS line: #{line.inspect}"
-              end
-              path = File.join(dir, name)
-              abort "release-inputs: FAIL - missing artifact #{name}" unless File.file?(path)
-              unless Digest::SHA256.file(path).hexdigest == sha
-                abort "release-inputs: FAIL - checksum mismatch for #{name}"
-              end
-            end
-            puts "release-inputs: PASS (#{lines.size} candidate checksum(s) verified)"
-          ' ".tmp/release-inputs/${{ matrix.target }}"
-      - name: Verify the one candidate with the M3 suite (required)
-        run: |
-          mkdir -p .tmp/evidence
-          dir=".tmp/release-inputs/${{ matrix.target }}"
-          manifest="$dir/candidate-manifest.json"
-          artifact=$(ruby -rjson -e 'print JSON.parse(File.read(ARGV[0])).dig("artifact", "tarball")' "$manifest")
-          export DIST_WIRE_RUBIES="3.4.13=${RUBY_34};4.0.10=${RUBY_40};4.1.0=${RUBY_41}"
-          ./tools/dist_verify.sh "$dir/$artifact" \
-            --manifest "$manifest" \
-            --require \
-            --check 'clean-runtime=bash "$DIST_REPO_ROOT/tools/clean_runtime_gate.sh" --from-env --require' \
-            --check 'wire-parity=$RUBY "$DIST_REPO_ROOT/tools/wire_parity_gate.rb" --from-env --require' \
-            --check 'measurement=$RUBY "$DIST_REPO_ROOT/tools/measure_gate.rb" --from-env --require' \
-            --out .tmp/evidence 2>&1 | tee .tmp/evidence/dist-verify.log
-      - name: Toolchain divergence check (R01 / yield-ensure / I02)
-        run: |
-          experiments/toolchain/run_repros.sh --require \
-            "$(./tools/spinel_pin.sh --bin)" .tmp/evidence/toolchain-repros \
-            2>&1 | tee .tmp/evidence/toolchain-repros.log
-      - name: Product contract tests under pinned Spinel (required)
-        run: |
-          ruby tools/native_test.rb --require --report .tmp/evidence/native-test-report.json \
-            --out .tmp/evidence/native-test \
-            2>&1 | tee .tmp/evidence/native-test.log
-      - name: Product server wire driver under pinned Spinel (required)
-        run: |
-          make wire-test 2>&1 | tee .tmp/evidence/wire-test.log
-      - name: Real SDK client smoke against product server (required)
-        run: |
-          make sdk-smoke 2>&1 | tee .tmp/evidence/sdk-smoke.log
-      - name: Join M3 candidate evidence (required)
-        run: |
-          dir=".tmp/release-inputs/${{ matrix.target }}"
-          manifest="$dir/candidate-manifest.json"
-          ruby tools/dist_evidence.rb --manifest "$manifest" \
-            --inventory docs/results/2026-12-30-aot-mcp-rename/evidence-inventory.json \
-            --report .tmp/evidence/manifest.json \
-            --report .tmp/evidence/gate-clean-runtime.json \
-            --report .tmp/evidence/gate-wire-parity.json \
-            --report .tmp/evidence/gate-measurement.json \
-            --out .tmp/evidence/evidence-aggregate.json --require \
-            2>&1 | tee .tmp/evidence/dist-evidence.log
-      - name: Upload per-target verification evidence
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
-        with:
-          name: release-verification-${{ matrix.target }}
-          path: .tmp/evidence/
-          if-no-files-found: error
-          retention-days: 7
-
-  readiness:
-    needs: verify
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ inputs.source_commit }}
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Verify runner architecture
-        run: |
-          actual_system=$(uname -s)
-          actual_machine=$(uname -m)
-          test "$actual_system" = "Linux" || {
-            echo "runner architecture mismatch: system $actual_system != Linux" >&2
-            exit 1
-          }
-          test "$actual_machine" = "x86_64" || {
-            echo "runner architecture mismatch: machine $actual_machine != x86_64" >&2
-            exit 1
-          }
-          echo "runner=ubuntu-24.04 system=$actual_system machine=$actual_machine"
-      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
-        with:
-          ruby-version: '4.1.0'
-          bundler-cache: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: release-verification-darwin-arm64
-          path: .tmp/m3-artifacts/darwin-arm64
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: release-verification-linux-x86_64
-          path: .tmp/m3-artifacts/linux-x86_64
-      - name: Gate M3 readiness across both native targets (required)
-        run: |
-          mkdir -p .tmp/m3-readiness
-          ruby tools/m3_readiness_gate.rb \
-            --inventory docs/results/2026-12-30-aot-mcp-rename/evidence-inventory.json \
-            --target darwin-arm64=.tmp/m3-artifacts/darwin-arm64/evidence-aggregate.json,.tmp/m3-artifacts/darwin-arm64/native-test-report.json \
-            --target linux-x86_64=.tmp/m3-artifacts/linux-x86_64/evidence-aggregate.json,.tmp/m3-artifacts/linux-x86_64/native-test-report.json \
-            --out .tmp/m3-readiness/m3-readiness-report.json --require \
-            2>&1 | tee .tmp/m3-readiness/m3-readiness-run.log
-      - name: Upload M3 readiness report
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: m3-readiness
-          path: .tmp/m3-readiness/
-          if-no-files-found: error
-          retention-days: 7
-
-  promote:
-    needs:
-      - preflight
-      - build
-      - verify
-      - readiness
     timeout-minutes: 15
     permissions:
       contents: read
+      actions: read
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ github.sha }}
+          path: toolbox
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
           ref: ${{ inputs.source_commit }}
+          path: source
           fetch-depth: 0
           persist-credentials: false
       - name: Verify runner architecture
@@ -478,82 +173,68 @@ jobs:
         with:
           ruby-version: '4.1.0'
           bundler-cache: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: release-candidate-darwin-arm64
-          path: .tmp/release-inputs/darwin-arm64
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: release-candidate-linux-x86_64
-          path: .tmp/release-inputs/linux-x86_64
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: release-verification-darwin-arm64
-          path: .tmp/release-evidence/darwin-arm64
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: release-verification-linux-x86_64
-          path: .tmp/release-evidence/linux-x86_64
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: m3-readiness
-          path: .tmp/release-readiness
-      - name: Promote exact verified bytes to release staging (fail-closed)
+      - name: Download exact candidate artifact from approved run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          CANDIDATE_ARTIFACT_NAME: ${{ inputs.candidate_artifact_name }}
+        run: |
+          git -C source fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          mkdir -p "$RUNNER_TEMP/candidate-staging"
+          gh run download "$CANDIDATE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "$CANDIDATE_ARTIFACT_NAME" --dir "$RUNNER_TEMP/candidate-staging"
+      - name: Verify staging bytes, approval package, digest and publication eligibility
         env:
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_TAG: ${{ inputs.tag }}
           RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
-          RELEASE_MODE: ${{ inputs.mode }}
+          RELEASE_REPOSITORY: ${{ github.repository }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          CANDIDATE_ARTIFACT_NAME: ${{ inputs.candidate_artifact_name }}
+          APPROVAL_DIGEST: ${{ inputs.approval_digest }}
+          RELEASE_AUTHORIZATION: ${{ inputs.authorization }}
         run: |
-          candidate_d=".tmp/release-inputs/darwin-arm64/candidate-manifest.json"
-          artifact_d=".tmp/release-inputs/darwin-arm64/$(ruby -rjson -e 'print JSON.parse(File.read(ARGV[0])).dig("artifact", "tarball")' "$candidate_d")"
-          candidate_l=".tmp/release-inputs/linux-x86_64/candidate-manifest.json"
-          artifact_l=".tmp/release-inputs/linux-x86_64/$(ruby -rjson -e 'print JSON.parse(File.read(ARGV[0])).dig("artifact", "tarball")' "$candidate_l")"
-          ruby tools/release_promote.rb --repo . \
-            --version "$RELEASE_VERSION" \
-            --tag "$RELEASE_TAG" \
-            --source-commit "$RELEASE_SOURCE_COMMIT" \
-            --mode "$RELEASE_MODE" \
-            --artifact "darwin-arm64=$artifact_d" \
-            --candidate "darwin-arm64=$candidate_d" \
-            --verification darwin-arm64=.tmp/release-evidence/darwin-arm64/manifest.json \
-            --aggregate darwin-arm64=.tmp/release-evidence/darwin-arm64/evidence-aggregate.json \
-            --native-report darwin-arm64=.tmp/release-evidence/darwin-arm64/native-test-report.json \
-            --artifact "linux-x86_64=$artifact_l" \
-            --candidate "linux-x86_64=$candidate_l" \
-            --verification linux-x86_64=.tmp/release-evidence/linux-x86_64/manifest.json \
-            --aggregate linux-x86_64=.tmp/release-evidence/linux-x86_64/evidence-aggregate.json \
-            --native-report linux-x86_64=.tmp/release-evidence/linux-x86_64/native-test-report.json \
-            --readiness .tmp/release-readiness/m3-readiness-report.json \
-            --inventory docs/results/2026-12-30-aot-mcp-rename/evidence-inventory.json \
-            --staging .tmp/release-staging
-      - name: Upload release staging (exact verified bytes, never published)
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: release-staging
-          path: .tmp/release-staging/
-          if-no-files-found: error
-          retention-days: 7
+          args=(ruby toolbox/tools/release_candidate.rb verify-staging
+            --staging "$RUNNER_TEMP/candidate-staging" --repo source
+            --repository "$RELEASE_REPOSITORY"
+            --version "$RELEASE_VERSION" --tag "$RELEASE_TAG"
+            --source-commit "$RELEASE_SOURCE_COMMIT"
+            --candidate-run-id "$CANDIDATE_RUN_ID"
+            --candidate-artifact-name "$CANDIDATE_ARTIFACT_NAME"
+            --approval-digest "$APPROVAL_DIGEST"
+            --channel github-release --require-publication-eligible
+            --now "$(date -u +%Y-%m-%dT%H:%M:%SZ)")
+          if [ -n "$RELEASE_AUTHORIZATION" ]; then args+=(--authorization "$RELEASE_AUTHORIZATION"); fi
+          ruby "${args[@]}"
 
   publish-draft:
     # Separate publication authority: only this job has contents: write
     # and the protected release environment; it requires explicit
-    # operator dispatch in release-draft mode with exact authorization
-    # text and only ever creates a draft release from the already staged
-    # verified bytes. Pull requests cannot reach this job.
+    # operator dispatch in release-draft mode with exact byte-bound
+    # authorization and only ever creates an annotated tag plus a DRAFT
+    # release from the previous run's exact staged bytes. It never
+    # publishes the release.
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'release-draft' && inputs.authorization != '' }}
     needs:
       - preflight
-      - promote
-    timeout-minutes: 10
+      - staging-check
+    timeout-minutes: 15
     environment: release
     permissions:
       contents: write
+      actions: read
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ github.sha }}
+          path: toolbox
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
           ref: ${{ inputs.source_commit }}
+          path: source
           fetch-depth: 0
           persist-credentials: false
       - name: Verify runner architecture
@@ -573,34 +254,54 @@ jobs:
         with:
           ruby-version: '4.1.0'
           bundler-cache: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: release-staging
-          path: .tmp/release-staging
+      - name: Download exact candidate artifact from approved run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          CANDIDATE_ARTIFACT_NAME: ${{ inputs.candidate_artifact_name }}
+        run: |
+          git -C source fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          mkdir -p "$RUNNER_TEMP/candidate-staging"
+          gh run download "$CANDIDATE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "$CANDIDATE_ARTIFACT_NAME" --dir "$RUNNER_TEMP/candidate-staging"
       - name: Re-verify public repository and protected release environment
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          ruby tools/release_environment_gate.rb \
+          ruby toolbox/tools/release_environment_gate.rb \
             --repository "$GITHUB_REPOSITORY" \
             --environment release \
             --branch main \
             --reviewer shimpeiws
-      - name: Verify staging and create draft release (explicit authorization only)
+      - name: Verify bytes/authorization, create annotated tag and draft release (never final publish)
         env:
+          GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_TAG: ${{ inputs.tag }}
           RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+          RELEASE_REPOSITORY: ${{ github.repository }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          CANDIDATE_ARTIFACT_NAME: ${{ inputs.candidate_artifact_name }}
+          APPROVAL_DIGEST: ${{ inputs.approval_digest }}
           RELEASE_AUTHORIZATION: ${{ inputs.authorization }}
-          GH_TOKEN: ${{ github.token }}
         run: |
-          ruby tools/release_publish.rb \
-            --staging .tmp/release-staging \
-            --repo . \
-            --version "$RELEASE_VERSION" \
-            --tag "$RELEASE_TAG" \
+          ruby toolbox/tools/release_candidate.rb publish-draft \
+            --staging "$RUNNER_TEMP/candidate-staging" --repo source \
+            --repository "$RELEASE_REPOSITORY" \
+            --version "$RELEASE_VERSION" --tag "$RELEASE_TAG" \
             --source-commit "$RELEASE_SOURCE_COMMIT" \
+            --candidate-run-id "$CANDIDATE_RUN_ID" \
+            --candidate-artifact-name "$CANDIDATE_ARTIFACT_NAME" \
+            --approval-digest "$APPROVAL_DIGEST" \
             --authorization "$RELEASE_AUTHORIZATION" \
-            --repository "$GITHUB_REPOSITORY" \
-            --execute
+            --gh gh --execute \
+            --output "$RUNNER_TEMP/release-draft-result.json"
+      - name: Upload draft release record
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-draft-record-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release-draft-result.json
+          if-no-files-found: error
+          retention-days: 14

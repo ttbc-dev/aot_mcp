@@ -363,6 +363,11 @@ def check_tool_selftests
     # RubyGems staging/publication gate controls (issue #104): exact
     # artifact binding, authorization, tamper/substitution and redaction.
     [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/gem_release_test.rb"],
+    # Byte-bound release candidate generation/promotion controls (issue
+    # #126): canonical approval package/digest, read-only candidate
+    # validation, negative controls, annotated tag + draft-only promotion,
+    # safe retry, conflicts and RubyGems exact-bytes promotion.
+    [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/release_candidate_test.rb"],
     # Issue #124 rename identity/isolation controls (source, gemspec, no
     # old namespace/shim, unrelated ruby_mcp load-path coexistence).
     [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/aot_mcp_isolation_test.rb"],
