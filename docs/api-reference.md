@@ -21,15 +21,15 @@ and has no stability guarantee — even when Ruby leaves it visible or
 callable. Internal methods may be removed or changed without a release
 note entry.
 
-`AotMCP::VERSION` is `0.1.1` for the v0.1.1 release preparation and is
+`AotMCP::VERSION` is `0.1.1` for the published v0.1.1 release and is
 updated before each release candidate freeze. The value is not a
 stability guarantee of this reference; the reference revision (`v0.1`)
 is. `v0.1.0` remains the published GitHub-only release (it used the
-historical `RubyMCP::VERSION` constant and source layout); a pure-Ruby
-RubyGem (`aot_mcp`, require `"aot_mcp"`) is prepared for v0.1.1 and is
-not available until an authorized publication and public verification
-complete. No `RubyMCP` alias or `ruby_mcp` require shim is shipped; the
-unrelated published `ruby_mcp` gem is a separate package.
+historical `RubyMCP::VERSION` constant and source layout); the pure-Ruby
+RubyGem (`aot_mcp`, require `"aot_mcp"`) v0.1.1 is published on
+RubyGems.org since 2026-12-31 (UTC). No `RubyMCP` alias or `ruby_mcp`
+require shim is shipped; the unrelated published `ruby_mcp` gem is a
+separate package.
 
 ## Compatibility policy
 
@@ -86,7 +86,7 @@ unrelated published `ruby_mcp` gem is a separate package.
 ### Loading
 
 ```ruby
-# From the installed RubyGem (v0.1.1 candidate; pending publication):
+# From the installed RubyGem (v0.1.1 published on RubyGems.org):
 require "aot_mcp"
 
 # With lib/ on the load path (source checkout):

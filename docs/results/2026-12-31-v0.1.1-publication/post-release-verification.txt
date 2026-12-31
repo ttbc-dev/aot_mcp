@@ -1,0 +1,33 @@
+Post-release verification (2026-12-31 UTC, macOS arm64 host)
+
+Tag:
+  v0.1.1 -> 3298425be4127a0bd43b8f968291064de041306c (commit, lightweight tag)
+
+GitHub Release:
+  release id 504682122, tag v0.1.1, name "aot_mcp v0.1.1", draft=false, prerelease=false
+  published_at 2026-12-31T00:02:32Z
+  URL https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.1.1
+  anonymous gh release download: 14/14 assets; sizes and SHA256 match approved
+  release-staging SHA256SUMS (SHA256SUMS digest ead4209ad2045931902122cbb38ae79a3cfca56f71cfa6a6d926e2d0cd0eac94)
+  macOS arm64 archive extracted and run: binary SHA256 75ccbf16653ab059d4cd237015a1604ea41d0baef6ac7c270198c2f270b9754e;
+    ./bin/mcp-example-server < examples/session.jsonl -> exit 0, 5 replies, serverInfo.version 0.1.1 (PASS)
+  Linux x86_64 archive: anonymous download digest 22f242f9912fb00865444f15a95032f6366bc936893ab23a3a5f86da8853f179;
+    extracted ELF 64-bit x86-64 binary SHA256 c3258c166d76813f7386c50d498e5e1d77cf999cbdc89bc5658c670fe77b4a4a
+    matches manifest.json; local execution NOT RUN (no Linux host / Docker daemon unavailable);
+    ubuntu-24.04 CI native/release verification runs 52832763506 and 52856264728 passed including clean-runtime/wire/native tests.
+
+RubyGems.org:
+  package page https://rubygems.org/gems/aot_mcp HTTP 200
+  version page https://rubygems.org/gems/aot_mcp/versions/0.1.1 HTTP 200
+  API version_created_at 2026-12-31T00:02:48.268Z
+  API sha b6c23331d36cba97ad6a5a611a9dde2c622aa6ce902f1860b79b53b66ed0937d (yanked=false)
+  owners: id 260603 handle shimpeiws role owner
+  gem fetch aot_mcp -v 0.1.1 (anonymous): byte-identical to approved staged gem, SHA256 b6c23331d36cba97ad6a5a611a9dde2c622aa6ce902f1860b79b53b66ed0937d
+  isolated gem install aot_mcp -v 0.1.1 + require "aot_mcp" + installed-gem minimal MCP stdio smoke
+    (initialize / tools/list / tools/call echo -> 3 replies): PASS on CRuby 3.4.13, 4.0.10 and 4.1.0
+  Bundler install gem "aot_mcp", "0.1.1" on CRuby 4.1.0: PASS (bundle exec require aot_mcp 0.1.1)
+  Trusted Publishing: publish-gem used short-lived OIDC credentials from rubygems/configure-rubygems-credentials
+    with rubygems_owner_id=260603; gem push success; ephemeral credentials removed; gem ownership created for account 260603.
+
+Immutable v0.1.0:
+  release id 502346831, tag v0.1.0 -> 1c701a81bbf7562d5c2d7a12ce4dab8df81179b0, 14 assets unchanged.

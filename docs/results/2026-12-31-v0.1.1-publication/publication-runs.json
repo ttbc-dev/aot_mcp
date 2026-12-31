@@ -1,0 +1,32 @@
+{
+  "release": {
+    "run_id": 52856264728,
+    "workflow": "release.yml",
+    "mode": "release-draft",
+    "source_commit": "3298425be4127a0bd43b8f968291064de041306c",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/ttbc-dev/aot_mcp/actions/runs/52856264728",
+    "staging_artifact": {
+      "name": "release-staging",
+      "id": 18286561509,
+      "zip_sha256": "a34c6fb1ce026980d6c7cce8d0af290e2c1e70f0169d97ba9bd1554583cedd12"
+    }
+  },
+  "rubygems": {
+    "run_id": 52862425825,
+    "workflow": "rubygems.yml",
+    "mode": "rubygems-publish",
+    "rubygems_owner_id": "260603",
+    "source_commit": "3298425be4127a0bd43b8f968291064de041306c",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/ttbc-dev/aot_mcp/actions/runs/52862425825",
+    "staging_artifact": {
+      "name": "rubygems-staging",
+      "id": 18286472631,
+      "zip_sha256": "12a21163770601f0fb51055453ca458b444fd90f90a8f2eed00c78e409a2358d"
+    }
+  },
+  "gate2_approval_comment": "https://github.com/ttbc-dev/aot_mcp/issues/104#issuecomment-8238733022"
+}

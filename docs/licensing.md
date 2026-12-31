@@ -31,12 +31,12 @@ listed in provenance section 2 (maintainer decision in issue #98).
   user's option; contributions are inbound under the same dual license
   (see [CONTRIBUTING.md](https://github.com/ttbc-dev/aot_mcp/blob/main/CONTRIBUTING.md)).
 - The initial `v0.1.0` release excluded RubyGems publication and shipped
-  no gemspec/gem artifact. The `v0.1.1` preparation adds `aot_mcp.gemspec`
-  and pure-Ruby gem packaging under the same **MIT OR Apache-2.0**
-  Copyright (c) 2026 TTBC terms; RubyGems publication/name claim still
-  requires separate maintainer approval and is not yet available. The gem
-  ships the project/third-party license and notice files and excludes
-  repository-only audit notes (`docs/provenance-audit.md`).
+  no gemspec/gem artifact. The `v0.1.1` release adds `aot_mcp.gemspec`
+  and the pure-Ruby gem `aot_mcp` published on RubyGems.org on
+  2026-12-31 (UTC) under the same **MIT OR Apache-2.0** Copyright (c)
+  2026 TTBC terms. The gem ships the project/third-party license and
+  notice files and excludes repository-only audit notes
+  (`docs/provenance-audit.md`).
 
 Rationale:
 

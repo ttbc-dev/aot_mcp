@@ -1,0 +1,35 @@
+{
+  "name": "aot_mcp",
+  "version": "0.1.1",
+  "version_created_at": "2026-12-31T00:02:48.268Z",
+  "authors": "TTBC",
+  "licenses": [
+    "MIT",
+    "Apache-2.0"
+  ],
+  "sha": "b6c23331d36cba97ad6a5a611a9dde2c622aa6ce902f1860b79b53b66ed0937d",
+  "spec_sha": "6696fa654f9a30c58206f308b17d38ed694aac4340055368580f9089760d21cc",
+  "platform": "ruby",
+  "yanked": false,
+  "project_uri": "https://rubygems.org/gems/aot_mcp",
+  "gem_uri": "https://rubygems.org/gems/aot_mcp-0.1.1.gem",
+  "homepage_uri": "https://github.com/ttbc-dev/aot_mcp",
+  "documentation_uri": "https://github.com/ttbc-dev/aot_mcp/blob/main/docs/api-reference.md",
+  "metadata": {
+    "changelog_uri": "https://github.com/ttbc-dev/aot_mcp/blob/main/CHANGELOG.md",
+    "bug_tracker_uri": "https://github.com/ttbc-dev/aot_mcp/issues",
+    "source_code_uri": "https://github.com/ttbc-dev/aot_mcp",
+    "allowed_push_host": "https://rubygems.org",
+    "documentation_uri": "https://github.com/ttbc-dev/aot_mcp/blob/main/docs/api-reference.md",
+    "security_policy_uri": "https://github.com/ttbc-dev/aot_mcp/blob/main/SECURITY.md",
+    "rubygems_mfa_required": "true"
+  },
+  "owners": [
+    {
+      "id": 260603,
+      "handle": "shimpeiws",
+      "role": "owner"
+    }
+  ],
+  "trusted_publishing": "Published via short-lived OIDC pending trusted publisher (owner 260603); gem ownership created for account 260603."
+}

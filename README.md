@@ -6,37 +6,45 @@ source runs on stock CRuby and compiles to a standalone native binary with
 the pinned [Spinel](https://github.com/matz/spinel) toolchain — zero runtime
 dependencies, a small single binary, and a statically auditable design.
 
-**Release status:** `v0.1.0` is published (2026-12-29) on GitHub at tag
-`v0.1.0` (source commit
-`1c701a81bbf7562d5c2d7a12ce4dab8df81179b0`) with verified native macOS
-arm64 and Linux x86-64 example archives plus release manifest,
-`SHA256SUMS`, license/NOTICE texts and release notes:
-https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.1.0 (the repository
-was renamed in place from `ttbc-dev/ruby-mcp` on 2026-12-30; old URLs
-redirect and the v0.1.0 tag, assets and archives are unchanged). The v0.1.0 source used the pre-rename
-constant `RubyMCP::VERSION` = `0.1.0`; its historical release notes remain
-unchanged. Current main uses `AotMCP::VERSION` = `0.1.1` (pending
-publication). Each release's example archive names and
-`serverInfo.version` follow that single constant. The release was
-built once, verified on both required native targets and published from
-the exact staged bytes without rebuilding or asset substitution.
+**Release status:** `v0.1.1` is published (2026-12-31 UTC) on GitHub
+Release at tag `v0.1.1` (source commit
+`3298425be4127a0bd43b8f968291064de041306c`) and on RubyGems.org as
+`aot_mcp` `0.1.1` (`gem install aot_mcp --version 0.1.1`):
+https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.1.1 and
+https://rubygems.org/gems/aot_mcp. The GitHub release carries verified
+native macOS arm64 and Linux x86-64 `mcp-example-server-0.1.1` archives
+plus release manifest, `SHA256SUMS`, license/NOTICE texts and release
+notes; the RubyGem was built from the exact same frozen source commit.
+Both channels were published from the approved exact staged bytes
+without rebuilding or asset substitution; post-release verification is
+recorded in
+[docs/results/2026-12-31-v0.1.1-publication.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2026-12-31-v0.1.1-publication.md).
+
+`v0.1.0` remains published (2026-12-29) on GitHub at tag `v0.1.0`
+(source commit `1c701a81bbf7562d5c2d7a12ce4dab8df81179b0`) with its
+original 14 immutable assets (the repository was renamed in place from
+`ttbc-dev/ruby-mcp` on 2026-12-30; old URLs redirect). The v0.1.0 source
+used the pre-rename constant `RubyMCP::VERSION` = `0.1.0`; its historical
+release notes remain unchanged. Current main uses `AotMCP::VERSION` =
+`0.1.1` (published v0.1.1). Each release's example archive names and
+`serverInfo.version` follow that single constant.
 Security reports use GitHub private vulnerability reporting (enabled)
 with the documented [`SECURITY.md`](https://github.com/ttbc-dev/aot_mcp/blob/main/SECURITY.md) fallback route. See
 [CHANGELOG.md](https://github.com/ttbc-dev/aot_mcp/blob/main/CHANGELOG.md),
+[docs/release-notes/v0.1.1.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.1.1.md),
 [docs/release-notes/v0.1.0.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.1.0.md) and
 [docs/results/2026-12-29-m4-g-release-publication.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2026-12-29-m4-g-release-publication.md).
 
-**Next release (v0.1.1, packaging preparation):** a pure-Ruby RubyGem
-named `aot_mcp` (loaded with `require "aot_mcp"`) is being prepared for
-stock CRuby alongside the retained source-checkout and pinned-Spinel
-native example archive paths. RubyGems.org publication has **not** been
-performed and requires explicit maintainer approval; do not treat
-`gem install aot_mcp` as available until the authorized publication and
-public verification succeed. The frozen `v0.1.0` source, tag and release
-assets are unchanged. See
+**Current release (v0.1.1, dual-channel):** the pure-Ruby RubyGem
+`aot_mcp` (loaded with `require "aot_mcp"`) is published for stock
+CRuby alongside the retained source-checkout and pinned-Spinel native
+example archive paths. RubyGems publication used short-lived OIDC
+Trusted Publishing under the protected `release` environment and the
+`aot_mcp` name/ownership is claimed by TTBC account `260603`. See
 [docs/installation.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/installation.md),
 [docs/release-notes/v0.1.1.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.1.1.md) and the
-[historical pre-rename v0.1.1 RubyGems approval package draft](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2026-12-30-v0.1.1-rubygems-approval-package.md) (superseded for identity/approval purposes by #124; the final approval package must be regenerated/re-bound for `aot_mcp` under #104).
+[publication evidence](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2026-12-31-v0.1.1-publication.md); the
+[historical pre-rename v0.1.1 approval package draft](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2026-12-30-v0.1.1-rubygems-approval-package.md) is retained as audit history.
 
 **Project rename (issue #124):** this source tree and the canonical
 identity were renamed from `ruby-mcp` / `ruby_mcp` / `RubyMCP` to
@@ -70,12 +78,12 @@ project.
 | Native runtime | Pinned Spinel commit `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`): macOS 15 arm64 (`minos 15.0`) and Ubuntu 24.04 x86-64 (`glibc 2.38`, system-library allowlist only). Published release archives are built and verified on the matching target runners; a local build on a newer host inherits that host SDK's higher deployment floor (for example `minos 26.0` on macOS 26) and is not the published release artifact. No other OS, ABI, architecture or Ruby series is claimed. |
 | Public API | `AotMCP::Server` and the documented building blocks in [docs/api-reference.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/api-reference.md). Everything outside that reference is internal and may change without notice. |
 | Example consumer | `examples/stdio_server.rb` — a fixed three-tool example (`echo`, `status`, `word_count`), not a generic or dynamically discovering server. `examples/quickstart_server.rb` is an independent two-tool example. |
-| Distribution | `v0.1.0`: source checkout and GitHub release native example archives `mcp-example-server-<version>-<os>-<arch>.tar.gz` (no gem published for `v0.1.0`). `v0.1.1` candidate (pending maintainer approval and publication): adds the pure-Ruby RubyGem `aot_mcp` (CRuby, `require "aot_mcp"`, no runtime gem dependencies) and retains the native example archives and source layout. |
+| Distribution | `v0.1.0`: source checkout and GitHub release native example archives `mcp-example-server-<version>-<os>-<arch>.tar.gz` (no gem published for `v0.1.0`). `v0.1.1` (published 2026-12-31): adds the pure-Ruby RubyGem `aot_mcp` on RubyGems.org (CRuby, `require "aot_mcp"`, no runtime gem dependencies) and publishes the native example archives `mcp-example-server-0.1.1-<os>-<arch>.tar.gz` alongside the source layout. |
 | License | Original aot_mcp code: **MIT OR Apache-2.0** (dual; either license at the user's option), Copyright (c) 2026 TTBC. Third-party/embedded components keep their own terms and notices; see [NOTICE](https://github.com/ttbc-dev/aot_mcp/blob/main/NOTICE), [THIRD_PARTY.md](https://github.com/ttbc-dev/aot_mcp/blob/main/THIRD_PARTY.md), [docs/licensing.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/licensing.md) and [docs/provenance-audit.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/provenance-audit.md). |
 
 The immutable `v0.1.0` release notes record that published release's
-support scope (CRuby 3.4.x/4.0.x). CRuby 4.1.x is verified on current
-main for the next patch release ([Ruby 4.1 support result](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2026-12-30-ruby-41-support.md));
+support scope (CRuby 3.4.x/4.0.x). CRuby 4.1.x is verified and shipped in
+the published `v0.1.1` release ([Ruby 4.1 support result](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2026-12-30-ruby-41-support.md));
 it is not retroactively claimed for the frozen v0.1.0 artifacts.
 
 ## Quickstart from a fresh checkout
@@ -96,9 +104,9 @@ clean EOF or `1` on a fatal I/O failure. The authored session file covers
 `initialize`, `tools/list` and calls to `echo`, `word_count` and
 `status`; see [examples/stdio_server/session.jsonl](https://github.com/ttbc-dev/aot_mcp/blob/main/examples/stdio_server/session.jsonl).
 
-### Install from the RubyGem (v0.1.1 candidate; pending publication)
+### Install from the RubyGem (v0.1.1 — published)
 
-The `v0.1.1` release candidate packages the library as a pure-Ruby gem for
+The published `v0.1.1` release packages the library as a pure-Ruby gem for
 stock CRuby with zero runtime gem dependencies (Ruby standard library
 `json` only). The RubyGems package name is **`aot_mcp`** and the top-level
 require name is **`aot_mcp`** (`require "aot_mcp"` from
@@ -106,8 +114,7 @@ require name is **`aot_mcp`** (`require "aot_mcp"` from
 SDK, and it does not provide the unrelated `ruby_mcp` require path or
 `RubyMCP` namespace.
 
-After an authorized `v0.1.1` publication and public verification, install
-and use it as:
+Install and use the published `v0.1.1` gem as:
 
 ```sh
 gem install aot_mcp --version 0.1.1
@@ -145,8 +152,8 @@ server.seal
 exit(server.serve_stdio)
 ```
 
-Before publication, verify the gem path from a clean checkout by building
-the exact candidate and running the isolated install/wire checks:
+To reproduce the exact release bytes from a clean checkout and run the
+isolated install/wire checks:
 
 ```sh
 make gem                  # builds build/gems/aot_mcp-<version>.gem + manifest from a clean tree
@@ -328,17 +335,17 @@ per-archive evidence recorded in release notes.
 
 ## Release archive and example binary usage
 
-The published `v0.1.0` GitHub release includes the two required native
+The published `v0.1.1` GitHub release includes the two required native
 example archives and release checksum/manifest material (on the
-https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.1.0 release page):
+https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.1.1 release page):
 
-- `mcp-example-server-0.1.0-darwin-arm64.tar.gz`
-- `mcp-example-server-0.1.0-linux-x86_64.tar.gz`
+- `mcp-example-server-0.1.1-darwin-arm64.tar.gz`
+- `mcp-example-server-0.1.1-linux-x86_64.tar.gz`
 - release checksums (`SHA256SUMS` / release manifest) and release notes
 
-No RubyGems package is published for v0.1.0; the v0.1.1 gem candidate is
-a separate distribution path and the v0.1.0 release assets remain
-unchanged. Each archive contains the
+The v0.1.0 release assets remain unchanged. No RubyGems package was
+published for v0.1.0; the published `v0.1.1` gem `aot_mcp` is a separate
+distribution path. Each archive contains the
 fixed three-tool example server binary, the product library source, the
 reference consumer source and authored session, `README.txt`,
 `manifest.json`, `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`,
@@ -462,10 +469,9 @@ image/audio/resource content blocks, multi-page `tools/list`/cursors,
 runtime/dynamic tool discovery, server-initiated requests, newer protocol
 generations (including 2026-07-28 `server/discover`), and other
 OS/architecture/ABI/Ruby-series combinations than the matrix above.
-`v0.1.0` did not publish a RubyGem; `v0.1.1` gem publication is pending
-maintainer approval and is not available until published and publicly
-verified. Compatibility with the official MCP Ruby SDK or other MCP SDKs
-is not claimed.
+`v0.1.0` did not publish a RubyGem; `v0.1.1` `aot_mcp` is published on
+RubyGems.org. Compatibility with the official MCP Ruby SDK or other MCP
+SDKs is not claimed.
 
 ## Troubleshooting
 

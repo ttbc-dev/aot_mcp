@@ -936,30 +936,27 @@ Dir.mktmpdir("gem-packaging-test") do |tmp|
          v010_pub_sha == "509f87639886ad713b64915cf190b888ca836ecda9264cd4987a77c9ec660443",
          "#{v010_notes_sha} / #{v010_pub_sha}")
 
-  # Public v0.1.1 docs must retain non-availability disclaimers and never
-  # make an unqualified published/available claim.
-  disclaimer_markers = ["not published", "not yet published", "not available",
-                        "not been performed", "pending maintainer approval",
-                        "pending publication", "draft"]
-  forbidden_claims = [
-    /v0\.1\.1\s+(?:is|has been)\s+(?:published|released|available)/i,
-    /aot_mcp\s+(?:is|has been)\s+(?:published|available)\s+on\s+rubygems/i
-  ]
+  # Public v0.1.1 docs must record the completed dual-channel
+  # publication and must not retain stale pre-publication disclaimers.
+  published_markers = ["2026-12-31", "v0.1.1", "aot_mcp", "rubygems.org"]
+  stale_markers = ["pending maintainer approval", "pending publication",
+                   "is not published", "not yet published",
+                   "not been performed", "not available until"]
   docs_to_check = %w[README.md CHANGELOG.md docs/installation.md docs/release-notes/v0.1.1.md]
   doc_texts = docs_to_check.to_h { |rel| [rel, File.read(File.join(TEST_ROOT, rel))] }
   docs_ok = doc_texts.all? do |rel, text|
-    disclaimer_markers.any? { |m| text.downcase.include?(m) } &&
-      forbidden_claims.none? { |re| text.match?(re) }
+    published_markers.all? { |m| text.downcase.include?(m) } &&
+      stale_markers.none? { |m| text.downcase.include?(m) } &&
+      text.include?(rel == "CHANGELOG.md" ? "b6c23331d36cba97ad6a5a611a9dde2c622aa6ce902f1860b79b53b66ed0937d" : "2026-12-31")
   end
-  bad_sample = "v0.1.1 is published on RubyGems.org and aot_mcp is available on RubyGems."
-  checker = lambda do |text|
-    disclaimer_markers.any? { |m| text.downcase.include?(m) } &&
-      forbidden_claims.none? { |re| text.match?(re) }
-  end
-  report("public v0.1.1 docs retain publication-pending disclaimers and reject unqualified availability claims",
-         docs_ok && !checker.call(bad_sample) &&
-         checker.call("v0.1.1 is not published; pending maintainer approval."),
-         docs_to_check.reject { |rel| doc_texts[rel].downcase.include?("not published") || doc_texts[rel].downcase.include?("draft") || doc_texts[rel].downcase.include?("pending") }.join(", "))
+  stale_sample = "v0.1.1 is not published; pending maintainer approval."
+  stale_detected = stale_markers.any? { |m| stale_sample.downcase.include?(m) }
+  report("public v0.1.1 docs record published status and reject stale pending claims",
+         docs_ok && stale_detected,
+         docs_to_check.reject do |rel|
+           text = doc_texts[rel].downcase
+           published_markers.all? { |m| text.include?(m) } && stale_markers.none? { |m| text.include?(m) }
+         end.join(", "))
 
   # Private references inside packaged docs fail closed.
   private_dir = clone_dir(repo, File.join(tmp, "private-repo"))

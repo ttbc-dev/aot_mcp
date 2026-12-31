@@ -1,0 +1,111 @@
+{
+  "id": 504682122,
+  "tag_name": "v0.1.1",
+  "name": "aot_mcp v0.1.1",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-31T00:02:32Z",
+  "html_url": "https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.1.1",
+  "created_at": "2026-12-30T20:22:29Z",
+  "target_commitish": "main",
+  "assets": [
+    {
+      "id": 974844609,
+      "name": "LICENSE-APACHE",
+      "size": 11358,
+      "digest": "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "browser_download_url": "https://github.com/ttbc-dev/aot_mcp/releases/download/v0.1.1/LICENSE-APACHE"
+    },
+    {
+      "id": 974844599,
+      "name": "LICENSE-MIT",
+      "size": 1061,
+      "digest": "sha256:dca28a81932125e1cba031e716e84385aa4b8184cb25b646140432def392f8df",
+      "browser_download_url": "https://github.com/ttbc-dev/aot_mcp/releases/download/v0.1.1/LICENSE-MIT"
+    },
+    {
+      "id": 974844615,
+      "name": "NOTICE",
+      "size": 4387,
+      "digest": "sha256:023de0665e4f4753ca4d2c9f7ffc44e1f559d6ffd0bcc01356aac446c8d947dd",
+      "browser_download_url": "https://github.com/ttbc-dev/aot_mcp/releases/download/v0.1.1/NOTICE"
+    },
+    {
+      "id": 974844610,
+      "name": "RELEASE_NOTES.md",
+      "size": 9396,
+      "digest": "sha256:5c85fe2230b1f8d7acd3c58f298bfea3a9fae329ca9869ed678f9a14b27c7b95",
+      "browser_download_url": "https://github.com/ttbc-dev/aot_mcp/releases/download/v0.1.1/RELEASE_NOTES.md"
+    },
+    {
+      "id": 974844598,
+      "name": "SHA256SUMS",
+      "size": 1126,
+      "digest": "sha256:ead4209ad2045931902122cbb38ae79a3cfca56f71cfa6a6d926e2d0cd0eac94",
+      "browser_download_url": "https://github.com/ttbc-dev/aot_mcp/releases/download/v0.1.1/SHA256SUMS"
+    },
+    {
+      "id": 974844662,
+      "name": "THIRD_PARTY.md",
+      "size": 11280,
+      "digest": "sha256:951905df5508d99707fbbf05fc471341144baf729ce597c3788dbd6630656433",
+      "browser_download_url": "https://github.com/ttbc-dev/aot_mcp/releases/download/v0.1.1/THIRD_PARTY.md"
+    },
+    {
+      "id": 974844679,
+      "name": "mcp-example-server-0.1.1-darwin-arm64.tar.gz",
+      "size": 1133847,
+      "digest": "sha256:d7cd098e403624f3a68651036fee45d0565c0bdba617f48fca59154bbad67e9c",
+      "browser_download_url": "https://github.com/ttbc-dev/aot_mcp/releases/download/v0.1.1/mcp-example-server-0.1.1-darwin-arm64.tar.gz"
+    },
+    {
+      "id": 974844680,
+      "name": "mcp-example-server-0.1.1-linux-x86_64.tar.gz",
+      "size": 1555800,
+      "digest": "sha256:22f242f9912fb00865444f15a95032f6366bc936893ab23a3a5f86da8853f179",
+      "browser_download_url": "https://github.com/ttbc-dev/aot_mcp/releases/download/v0.1.1/mcp-example-server-0.1.1-linux-x86_64.tar.gz"
+    },
+    {
+      "id": 974844689,
+      "name": "mruby-MIT.txt",
+      "size": 1061,
+      "digest": "sha256:07dc3c033f3f0ee600f76ac52211a04cbb67e722f8da44767687e86151586170",
+      "browser_download_url": "https://github.com/ttbc-dev/aot_mcp/releases/download/v0.1.1/mruby-MIT.txt"
+    },
+    {
+      "id": 974844683,
+      "name": "release-manifest.json",
+      "size": 5906,
+      "digest": "sha256:4ddcb53383f6a8ea415c990655d56b3394de0a4df22a8902b14fc37ff89f9855",
+      "browser_download_url": "https://github.com/ttbc-dev/aot_mcp/releases/download/v0.1.1/release-manifest.json"
+    },
+    {
+      "id": 974844737,
+      "name": "ruby-json-BSDL.txt",
+      "size": 1291,
+      "digest": "sha256:36a9a6e7347214bbba599a412617204e65bff065dcbe5c46f5cb454c80de9eb0",
+      "browser_download_url": "https://github.com/ttbc-dev/aot_mcp/releases/download/v0.1.1/ruby-json-BSDL.txt"
+    },
+    {
+      "id": 974844743,
+      "name": "ruby-json-COPYING.txt",
+      "size": 2502,
+      "digest": "sha256:f5eb1b2956d5f7a67b2e5722a3749bc2fe86f9c580f2e3f5a08519cf073b5864",
+      "browser_download_url": "https://github.com/ttbc-dev/aot_mcp/releases/download/v0.1.1/ruby-json-COPYING.txt"
+    },
+    {
+      "id": 974844749,
+      "name": "ruby-json-LEGAL.txt",
+      "size": 707,
+      "digest": "sha256:e888ee7fedf28a18fa722ab3fb698c4fe722b92fcbfe3d21fb338446c8edfcc7",
+      "browser_download_url": "https://github.com/ttbc-dev/aot_mcp/releases/download/v0.1.1/ruby-json-LEGAL.txt"
+    },
+    {
+      "id": 974844783,
+      "name": "spinel-MIT.txt",
+      "size": 1081,
+      "digest": "sha256:a5584a3689ec35004d1f33c8bc13d0495c36541bb42acae922532c3841b59f86",
+      "browser_download_url": "https://github.com/ttbc-dev/aot_mcp/releases/download/v0.1.1/spinel-MIT.txt"
+    }
+  ]
+}

@@ -9,14 +9,23 @@ initial public release `v0.1.0` was published
 on 2026-12-29 under the pre-rename `ruby-mcp` project name; its historical
 record below is retained unchanged.
 
-## v0.1.1 — draft, not published (pending maintainer approval)
+## v0.1.1 — published 2026-12-31
 
-Status: preparation for the next release. **`v0.1.1` is not published,
-the RubyGem `aot_mcp` is not available on RubyGems.org, and no GitHub
-release has been created.** Publication requires the explicit v0.1.1
-approval package and a final common-candidate rebuild/re-verification.
-The frozen `v0.1.0` release is unchanged. Draft notes:
-[docs/release-notes/v0.1.1.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/release-notes/v0.1.1.md).
+Status: **published on 2026-12-31 (UTC) on GitHub Release and
+RubyGems.org** from the approved exact staged artifacts at tag `v0.1.1`
+(source commit `3298425be4127a0bd43b8f968291064de041306c`, tree
+`a3157ea26b92652c51e336d3391ac8720bc45b65`):
+https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.1.1 and
+https://rubygems.org/gems/aot_mcp. The RubyGem is `aot_mcp` `0.1.1`
+(95,744 B, SHA256
+`b6c23331d36cba97ad6a5a611a9dde2c622aa6ce902f1860b79b53b66ed0937d`);
+the GitHub release has 14 verified assets. Publication ran under the
+protected `release` environment with short-lived OIDC Trusted
+Publishing; no artifact was rebuilt, substituted or retagged after
+approval. The frozen `v0.1.0` release is unchanged. Release notes and
+publication/post-release evidence:
+[docs/release-notes/v0.1.1.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.1.1.md),
+[docs/results/2026-12-31-v0.1.1-publication.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2026-12-31-v0.1.1-publication.md).
 
 ### Added
 
@@ -39,7 +48,7 @@ The frozen `v0.1.0` release is unchanged. Draft notes:
 - CRuby **4.1.x** support (tested patch 4.1.0), verified by the complete
   CRuby check suite, native product tests and wire parity against the
   unchanged pinned Spinel compiler on macOS arm64 and Linux x86-64
-  ([docs/results/2026-12-30-ruby-41-support.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/results/2026-12-30-ruby-41-support.md)).
+  ([docs/results/2026-12-30-ruby-41-support.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2026-12-30-ruby-41-support.md)).
 - Pure-Ruby RubyGem `aot_mcp` (`require "aot_mcp"`) with an explicit,
   deterministic allowlist (`packaging/gem_files.txt`), single-source
   version derivation from `AotMCP::VERSION`, `required_ruby_version >=
@@ -64,10 +73,11 @@ The frozen `v0.1.0` release is unchanged. Draft notes:
   version mismatch, dependency metadata mismatch, digest/content/notice/
   manifest/link tamper, stale-output cleanup, missing/failed install
   reports, staging symlink rejection).
-- Installation documentation and v0.1.1 release-notes draft; the
-  pre-rename RubyGems name/namespace investigation and approval package
-  draft are retained as historical evidence, with the renamed availability
-  and migration evidence recorded separately.
+- Installation documentation and v0.1.1 release notes; the pre-rename
+  RubyGems name/namespace investigation and approval package draft are
+  retained as historical evidence, with the renamed availability,
+  migration, Gate 2 approval and publication/post-release evidence
+  recorded separately.
 
 ### Changed
 
@@ -116,19 +126,19 @@ The frozen `v0.1.0` release is unchanged. Draft notes:
   dispatch behavior are unchanged. The historical v0.1.0 release notes
   and publication evidence keep their original identifiers and remain
   byte-identical.
-- See [docs/release-notes/v0.1.1.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/release-notes/v0.1.1.md#breaking-changes-and-migration)
-  and [docs/decisions/0008-rename-to-aot-mcp.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/decisions/0008-rename-to-aot-mcp.md).
+- See [docs/release-notes/v0.1.1.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.1.1.md#breaking-changes-and-migration)
+  and [docs/decisions/0008-rename-to-aot-mcp.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0008-rename-to-aot-mcp.md).
 
 ### Known limitations
 
 - Synchronous execution, completed-ID sender obligation, MCP 2025-11-25
   stdio tools subset, fixed example-server scope, and platform/ABI limits
   remain as documented for v0.1.0.
-- CRuby 4.1.x is verified by issue #103; the final combined v0.1.1
-  candidate must still be rebuilt and re-verified before approval.
+- CRuby 4.1.x is verified by issue #103 and included in the published
+  v0.1.1 release.
 - RubyGems versions are non-overwritable; yank/retag/republish is not a
   workaround. Publication/ownership/name claim changes require explicit
-  maintainer authorization.
+  maintainer authorization; post-publication fixes use a new release.
 - GitHub repository rename/infrastructure changes require operator
   execution/verification (old URLs redirects are not assumed for OIDC
   Trusted Publisher, webhooks or external consumers); see the rename
@@ -136,16 +146,16 @@ The frozen `v0.1.0` release is unchanged. Draft notes:
 
 ## v0.1.0 — published 2026-12-29
 
-Release notes: [docs/release-notes/v0.1.0.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/release-notes/v0.1.0.md).
+Release notes: [docs/release-notes/v0.1.0.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.1.0.md).
 Published on GitHub at tag `v0.1.0` (source commit
 `1c701a81bbf7562d5c2d7a12ce4dab8df81179b0`, tree
 `f627738d29428907427f6072b87bd4fe05adf5c8`) from the verified
 `release-draft` staging artifact without rebuild or asset substitution:
-https://github.com/ttbc-dev/ruby-mcp/releases/tag/v0.1.0. The repository
+https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.1.0. The repository
 version constant `RubyMCP::VERSION` is `0.1.0`, and asset names and
 `serverInfo.version` follow it. Final published asset sizes/SHA256
 identities and post-release verification evidence are recorded in
-[docs/results/2026-12-29-m4-g-release-publication.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/results/2026-12-29-m4-g-release-publication.md).
+[docs/results/2026-12-29-m4-g-release-publication.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2026-12-29-m4-g-release-publication.md).
 
 ### Added
 
@@ -158,7 +168,7 @@ identities and post-release verification evidence are recorded in
   `Session::Lifecycle`, `Session::RequestTracker`,
   `Protocol::{JSONCodec, Envelope, Payload, Boundary}`,
   `Schema::{Definition, Validator}`) frozen for v0.x in
-  [docs/api-reference.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/docs/api-reference.md).
+  [docs/api-reference.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/api-reference.md).
 - Bounded JSON Schema 2020-12 subset for tool input/output declarations
   and instance validation, with explicit rejection of unsupported
   keywords/dialects and bounded evaluation.
@@ -211,6 +221,6 @@ identities and post-release verification evidence are recorded in
 - Consumers own tool authorization/access control, rate limits, result
   sizing, handler resource limits and any filesystem/network access.
 - Embedded Spinel/mruby/ruby/json components keep their own licenses and
-  notices; see [NOTICE](https://github.com/ttbc-dev/ruby-mcp/blob/main/NOTICE) and [THIRD_PARTY.md](https://github.com/ttbc-dev/ruby-mcp/blob/main/THIRD_PARTY.md).
+  notices; see [NOTICE](https://github.com/ttbc-dev/aot_mcp/blob/main/NOTICE) and [THIRD_PARTY.md](https://github.com/ttbc-dev/aot_mcp/blob/main/THIRD_PARTY.md).
   The project is not affiliated with or endorsed by the MCP project,
   Spinel, mruby or ruby/json.
