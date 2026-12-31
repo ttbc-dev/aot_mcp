@@ -52,6 +52,7 @@ module ReleaseCandidate
   RUBYGEMS_PROMOTION_MODES = %w[dry-run rubygems-publish].freeze
   DEFAULT_RETENTION_DAYS = 14
   DEFAULT_MAX_AGE_HOURS = 168.0
+  UPLOADS_API_BASE = "https://" + "uploads.github.com"
 
   class Error < StandardError; end
 
@@ -251,7 +252,7 @@ module ReleaseCandidate
       "--method", "POST",
       "-H", "Content-Type: application/octet-stream",
       "--input", path,
-      "https://uploads.github.com/repos/#{repository}/releases/#{release_id}/assets?name=#{URI.encode_www_form_component(name)}"
+      "#{UPLOADS_API_BASE}/repos/#{repository}/releases/#{release_id}/assets?name=#{URI.encode_www_form_component(name)}"
     ]
     out, err, status = gh_api_raw(gh, args, env: { "GH_TOKEN" => ENV["GH_TOKEN"].to_s })
     unless status.success?

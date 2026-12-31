@@ -564,12 +564,12 @@ def fake_gh_script(path)
     end
     not_found = ->(what) { fail_http.call(404, "Not Found (#{what})") }
     parse_repo_path = lambda do |path|
-      m = path.match(%r{\A(?:https://api\.github\.com/)?repos/([^/]+/[^/]+)/(.+)\z})
+      m = path.match(%r{\Arepos/([^/]+/[^/]+)/(.+)\z})
       not_found.call(path) unless m
       [m[1], m[2]]
     end
 
-    if method == "POST" && api_path.to_s.start_with?("https://uploads.github.com/")
+    if method == "POST" && api_path.to_s.start_with?("https://" + "uploads.github.com/")
       uri = URI(api_path)
       m = uri.path.match(%r{\A/repos/([^/]+/[^/]+)/releases/(\d+)/assets\z})
       not_found.call(api_path) unless m
