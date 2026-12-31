@@ -137,7 +137,7 @@ workflow_paths.each do |path|
   end
 end
 report("active workflows parse as YAML objects",
-       workflow_paths.size == 5 && workflow_docs.values.all? { |d| d.is_a?(Hash) },
+       workflow_paths.size == 6 && workflow_docs.values.all? { |d| d.is_a?(Hash) },
        workflow_paths.map { |p| File.basename(p) }.join(", "))
 
 report("active workflows contain no Blacksmith runner references",
@@ -196,9 +196,11 @@ workflow_docs.each do |name, doc|
            timeout.is_a?(Integer) && timeout.positive? && timeout <= 180, timeout.inspect)
     effective = job["permissions"] || top_perms
     expected = if name == "release.yml" && job_name == "publish-draft"
-      { "contents" => "write" }
+      { "contents" => "write", "actions" => "read" }
     elsif name == "rubygems.yml" && job_name == "publish-gem"
-      { "contents" => "read", "id-token" => "write" }
+      { "contents" => "read", "actions" => "read", "id-token" => "write" }
+    elsif %w[release.yml rubygems.yml].include?(name)
+      { "contents" => "read", "actions" => "read" }
     else
       { "contents" => "read" }
     end
@@ -301,7 +303,7 @@ arch_policy_selftest =
     !architecture_assertion_errors(job, system_token: "Linux", machine_token: "x86_64").empty?
   end
 report("all workflows record actual architecture via uname assertions",
-       workflow_docs.size == 5 && workflow_arch_failures.empty? && arch_policy_selftest,
+       workflow_docs.size == 6 && workflow_arch_failures.empty? && arch_policy_selftest,
        (workflow_arch_failures.first(3) + (arch_policy_selftest ? [] : ["fail-open fixture accepted"])).join(" | "))
 report("workflows configure no dependency cache action",
        workflow_texts.values.none? { |t| t.include?("actions/cache@") || t.match?(/^\s*cache:/) })
@@ -328,7 +330,7 @@ report("scaffold preserves CRuby 3.4.13/4.0.10/4.1.0 on parallel Linux and one c
        scaffold_macos_run.include?("tools/cruby_matrix_runner.rb") &&
        scaffold_macos_run.scan(/--leg "/).size == 3,
        "linux=#{scaffold_legs.inspect} macos=#{scaffold_macos_rubies.inspect}")
-release_text_early = workflow_texts["release.yml"].to_s
+release_text_early = workflow_texts["release-candidate.yml"].to_s
 report("native and release verification cover CRuby 3.4.13/4.0.10/4.1.0 wire parity with the 74-case inventory",
        workflow_texts["native.yml"].to_s.include?("3.4.13=${RUBY_34};4.0.10=${RUBY_40};4.1.0=${RUBY_41}") &&
        release_text_early.include?("3.4.13=${RUBY_34};4.0.10=${RUBY_40};4.1.0=${RUBY_41}") &&
@@ -407,40 +409,34 @@ release_doc = workflow_docs["release.yml"] || {}
 release_on = release_doc["on"] || release_doc[true]
 release_jobs = release_doc["jobs"] || {}
 release_text = workflow_texts["release.yml"]
-report("release workflow is dispatch-only (no push/PR trigger)",
+report("release promotion workflow is dispatch-only (no push/PR trigger)",
        release_on.is_a?(Hash) && release_on.keys == ["workflow_dispatch"] &&
        !release_doc.key?("pull_request") && !release_doc.key?("push"))
 inputs = release_on.is_a?(Hash) ? release_on.dig("workflow_dispatch", "inputs") || {} : {}
 mode_input = inputs["mode"] || {}
-report("release dispatch requires exact version/tag/source commit and dry-run default",
-       %w[version tag source_commit mode].all? { |k| inputs[k].is_a?(Hash) && inputs[k]["required"] == true } &&
+report("release promotion requires exact version/tag/source and previous-run candidate identity/digest",
+       %w[version tag source_commit candidate_run_id candidate_artifact_name approval_digest].all? { |k| inputs[k].is_a?(Hash) && inputs[k]["required"] == true } &&
        mode_input["default"] == "dry-run" &&
        (mode_input["options"] || []) == %w[dry-run release-draft] &&
        inputs.key?("authorization"))
-report("release separates build/verify/promotion (read) from draft publication (write)",
-       release_jobs.dig("build", "permissions") == { "contents" => "read" } &&
-       release_jobs.dig("verify", "permissions") == { "contents" => "read" } &&
-       release_jobs.dig("readiness", "permissions") == { "contents" => "read" } &&
-       release_jobs.dig("promote", "permissions") == { "contents" => "read" } &&
-       release_jobs.dig("publish-draft", "permissions") == { "contents" => "write" } &&
+report("release promotion separates read-only validation from protected draft payload creation",
+       release_jobs.dig("preflight", "permissions") == { "contents" => "read", "actions" => "read" } &&
+       release_jobs.dig("staging-check", "permissions") == { "contents" => "read", "actions" => "read" } &&
+       release_jobs.dig("publish-draft", "permissions") == { "contents" => "write", "actions" => "read" } &&
        release_jobs.dig("publish-draft", "environment") == "release")
-report("release promotion depends on preflight/build/verify/readiness without always()",
-       (release_jobs.dig("promote", "needs") || []).sort ==
-         %w[preflight build verify readiness].sort &&
-       release_jobs.dig("promote", "if").nil?)
-report("release draft publication is gated by explicit authorization and promoted staging",
-       (release_jobs.dig("publish-draft", "needs") || []).sort == %w[preflight promote].sort &&
+report("release promotion consumes a previous candidate artifact without rebuilding or same-run staging",
+       (release_jobs.dig("publish-draft", "needs") || []).sort == %w[preflight staging-check].sort &&
        release_jobs.dig("publish-draft", "if").to_s.include?("inputs.mode == 'release-draft'") &&
        release_jobs.dig("publish-draft", "if").to_s.include?("inputs.authorization != ''") &&
-       release_text.include?("tools/release_publish.rb") &&
-       release_text.include?("--execute"))
-report("release pipeline implements separated build/verify/promote tools with no registry publish",
-       release_text.include?("tools/release_build.rb") &&
-       release_text.include?("tools/release_promote.rb") &&
-       release_text.include?("m3_readiness_gate.rb") &&
-       release_text.include?("release-staging") &&
-       release_text.include?("--draft") == false &&
-       !release_text.match?(/rubygems|npm publish|gem push|docker push/i))
+       release_text.include?("tools/release_candidate.rb validate-promotion") &&
+       release_text.include?("tools/release_candidate.rb verify-staging") &&
+       release_text.include?("tools/release_candidate.rb publish-draft") &&
+       release_text.include?("--execute") &&
+       !release_text.include?("tools/release_build.rb") &&
+       !release_text.include?("tools/release_promote.rb") &&
+       !release_text.include?("tools/release_publish.rb") &&
+       !release_text.include?("tools/gem_release.rb") &&
+       !release_text.match?(/gem push|rubygems|npm publish|docker push/i))
 report("workflows with tee'd required gates pin shell: bash (pipefail)",
        workflow_texts.all? do |name, text|
          next true unless text.include?("| tee")
@@ -451,10 +447,12 @@ report("workflows with tee'd required gates pin shell: bash (pipefail)",
                       .reject { |name, _| workflow_docs.dig(name, "defaults", "run", "shell") == "bash" }
                       .keys.join(", "))
 
-release_preflight_step = Array(release_jobs.dig("preflight", "steps")).find do |step|
+release_preflight_steps = Array(release_jobs.dig("preflight", "steps"))
+release_publish_steps = Array(release_jobs.dig("publish-draft", "steps"))
+release_preflight_gate = release_preflight_steps.find do |step|
   step.is_a?(Hash) && step["run"].to_s.include?("tools/release_environment_gate.rb")
 end
-release_publish_gate_step = Array(release_jobs.dig("publish-draft", "steps")).find do |step|
+release_publish_gate = release_publish_steps.find do |step|
   step.is_a?(Hash) && step["run"].to_s.include?("tools/release_environment_gate.rb")
 end
 gate_step_ok = lambda do |step, conditional:|
@@ -467,47 +465,62 @@ gate_step_ok = lambda do |step, conditional:|
     step["run"].to_s.include?("--reviewer shimpeiws")
 end
 report("release-draft preflight and publish-draft fail closed unless repository is public and release environment protected",
-       gate_step_ok.call(release_preflight_step, conditional: true) &&
-       gate_step_ok.call(release_publish_gate_step, conditional: false) &&
-       release_text.include?("needs: preflight") &&
-       release_text.include?("tools/release_publish.rb"))
+       gate_step_ok.call(release_preflight_gate, conditional: true) &&
+       gate_step_ok.call(release_publish_gate, conditional: false) &&
+       release_text.include?("tools/release_environment_gate.rb") &&
+       release_text.include?("tools/release_candidate.rb publish-draft"))
 
 rubygems_doc = workflow_docs["rubygems.yml"] || {}
 rubygems_on = rubygems_doc["on"] || rubygems_doc[true]
 rubygems_jobs = rubygems_doc["jobs"] || {}
 rubygems_text = workflow_texts["rubygems.yml"]
-report("RubyGems workflow is dispatch-only (no push/tag/PR trigger)",
+candidate_text = workflow_texts["release-candidate.yml"]
+report("RubyGems promotion workflow is dispatch-only (no push/tag/PR trigger)",
        rubygems_on.is_a?(Hash) && rubygems_on.keys == ["workflow_dispatch"] &&
        !rubygems_doc.key?("pull_request") && !rubygems_doc.key?("push"))
 rg_inputs = rubygems_on.is_a?(Hash) ? rubygems_on.dig("workflow_dispatch", "inputs") || {} : {}
 rg_mode = rg_inputs["mode"] || {}
-report("RubyGems dispatch requires exact version/tag/source commit and dry-run default",
-       %w[version tag source_commit mode].all? { |k| rg_inputs[k].is_a?(Hash) && rg_inputs[k]["required"] == true } &&
+report("RubyGems promotion requires exact version/tag/source and previous-run candidate identity/digest",
+       %w[version tag source_commit candidate_run_id candidate_artifact_name approval_digest].all? { |k| rg_inputs[k].is_a?(Hash) && rg_inputs[k]["required"] == true } &&
        rg_mode["default"] == "dry-run" &&
        (rg_mode["options"] || []) == %w[dry-run rubygems-publish] &&
        rg_inputs.key?("authorization"))
-report("RubyGems workflow separates read-only build/stage from protected publish",
-       rubygems_jobs.dig("preflight", "permissions") == { "contents" => "read" } &&
-       rubygems_jobs.dig("build", "permissions") == { "contents" => "read" } &&
-       rubygems_jobs.dig("stage", "permissions") == { "contents" => "read" } &&
-       rubygems_jobs.dig("publish-gem", "permissions") == { "contents" => "read", "id-token" => "write" } &&
+report("RubyGems promotion separates read-only validation from protected OIDC publication",
+       rubygems_jobs.dig("preflight", "permissions") == { "contents" => "read", "actions" => "read" } &&
+       rubygems_jobs.dig("staging-check", "permissions") == { "contents" => "read", "actions" => "read" } &&
+       rubygems_jobs.dig("publish-gem", "permissions") == { "contents" => "read", "actions" => "read", "id-token" => "write" } &&
        rubygems_jobs.dig("publish-gem", "environment") == "release")
-report("RubyGems publication is gated by exact authorization, staging evidence and trusted publishing",
-       (rubygems_jobs.dig("publish-gem", "needs") || []).sort == %w[preflight stage].sort &&
+report("RubyGems publication consumes previous candidate staging and retains OIDC Trusted Publishing identity",
+       (rubygems_jobs.dig("publish-gem", "needs") || []).sort == %w[preflight staging-check].sort &&
        rubygems_jobs.dig("publish-gem", "if").to_s.include?("inputs.mode == 'rubygems-publish'") &&
        rubygems_jobs.dig("publish-gem", "if").to_s.include?("inputs.authorization != ''") &&
-       rubygems_text.include?("tools/release_environment_gate.rb") &&
+       rubygems_text.include?("tools/release_candidate.rb validate-promotion") &&
+       rubygems_text.include?("tools/release_candidate.rb verify-staging") &&
+       rubygems_text.include?("tools/release_candidate.rb rubygems-publish") &&
        rubygems_text.include?("rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f") &&
-       rubygems_text.include?("tools/gem_release.rb publish") &&
        rubygems_text.include?("--execute") &&
-       rubygems_text.include?("tools/gem_install_test.rb") &&
-       rubygems_text.include?("test/cruby_only/gem_packaging_test.rb") &&
-       rubygems_text.include?("test/cruby_only/gem_release_test.rb"))
-
-report("RubyGems workflow installs pinned SDK harness dependency for all target rubies and passes sdk-lib",
-       rubygems_text.include?(%q{env -u GEM_HOME -u GEM_PATH PATH="$(dirname "$ruby"):$PATH" gem install "$(./tools/sdk_pin.sh --gem-name)" -v "$(./tools/sdk_pin.sh --gem-version)" --no-document}) &&
-       rubygems_text.include?(%q{for ruby in "$RUBY_34" "$RUBY_41" "$RUBY_40"; do}) &&
-       rubygems_text.scan(%q{--sdk-lib "$HOME/.local/src/ruby-sdk/lib"}).size == 3)
+       rubygems_text.include?("EXPECTED_REPOSITORY: ttbc-dev/aot_mcp") &&
+       !rubygems_text.include?("tools/gem_release.rb stage") &&
+       !rubygems_text.include?("tools/gem_install_test.rb"))
+report("release candidate workflow builds both channels with required CRuby matrix/oracle and stages one approval package",
+       candidate_text.include?("tools/release_candidate.rb validate") &&
+       candidate_text.include?("tools/release_candidate.rb stage") &&
+       candidate_text.include?("tools/gem_package.rb build") &&
+       candidate_text.include?("tools/gem_install_test.rb") &&
+       candidate_text.include?("tools/release_build.rb") &&
+       candidate_text.include?("tools/release_promote.rb") &&
+       candidate_text.include?("--enable-frozen-string-literal") &&
+       candidate_text.include?("test/cruby_only/gem_packaging_test.rb") &&
+       candidate_text.include?("test/cruby_only/gem_release_test.rb") &&
+       candidate_text.include?("test/cruby_only/release_candidate_test.rb") &&
+       candidate_text.include?("release-candidate-${{ github.run_id }}-${{ github.run_attempt }}") &&
+       candidate_text.include?("retention-days: 14") &&
+       candidate_text.include?("release-candidate-native-${{ github.run_id }}-${{ github.run_attempt }}") &&
+       candidate_text.include?("release-candidate-gem-${{ github.run_id }}-${{ github.run_attempt }}"))
+report("release candidate workflow installs pinned SDK harness dependency for all target rubies and passes sdk-lib",
+       candidate_text.include?(%q{env -u GEM_HOME -u GEM_PATH PATH="$(dirname "$ruby"):$PATH" gem install "$(./tools/sdk_pin.sh --gem-name)" -v "$(./tools/sdk_pin.sh --gem-version)" --no-document}) &&
+       candidate_text.include?(%q{for ruby in "$RUBY_34" "$RUBY_41" "$RUBY_40"; do}) &&
+       candidate_text.scan(%q{--sdk-lib "$HOME/.local/src/ruby-sdk/lib"}).size == 3)
 
 # ---------------------------------------------------------------------
 # 1b. Release environment gate negative/positive controls
@@ -2327,24 +2340,15 @@ Dir.mktmpdir("release-automation-test") do |tmp|
          st_post.success?, err_post.lines.first&.strip)
   report("failed publish negative controls invoke no gh", !File.exist?(gh_log))
 
+  FileUtils.rm_f(gh_log)
   out, err, st = run_tool(
     "tools/release_publish.rb", *base_publish, "--authorization", auth, "--execute",
     env: { "GH_TOKEN" => "fixture" }
   )
-  gh_calls = File.file?(gh_log) ? File.readlines(gh_log, chomp: true) : []
-  flat_notice_names = %w[LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY.md] +
-                      ::EXPECTED_LICENSE_FILES.keys.map { |rel| File.basename(rel) }.sort
-  report("publish --execute creates only a non-publishing draft from exact staged assets",
-         st.success? && gh_calls.size == 1 &&
-         gh_calls[0].include?("release create #{draft_fx[:tag]}") &&
-         gh_calls[0].include?("--draft") && gh_calls[0].include?("--verify-tag") &&
-         gh_calls[0].include?("--repo ttbc-dev/fixture") &&
-         gh_calls[0].include?("--notes-file") &&
-         expected_archives.all? { |name| gh_calls[0].include?(File.join(draft_fx[:staging], name)) } &&
-         flat_notice_names.all? { |name| gh_calls[0].include?(File.join(draft_fx[:staging], name)) } &&
-         !gh_calls[0].include?(File.join(draft_fx[:staging], "licenses/")) &&
-         !gh_calls[0].match?(/--latest|--prerelease|gh release edit/i),
-         (err + out + (gh_calls.first || "")).lines.first&.strip)
+  report("legacy release_publish --execute path is disabled and invokes no gh",
+         !st.success? && (out + err).include?("legacy release_publish --execute path is disabled") &&
+         !File.exist?(gh_log),
+         (out + err).lines.first&.strip)
 end
 
 puts

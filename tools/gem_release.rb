@@ -564,43 +564,30 @@ module GemRelease
     end
   end
 
-  def publish(opts)
-    repo = File.expand_path(opts.fetch(:repo))
-    version = opts.fetch(:version)
-    tag = opts.fetch(:tag)
-    source_commit = opts.fetch(:source_commit)
-    authorization = opts.fetch(:authorization).to_s
-    required_auth = expected_authorization(tag, source_commit)
-    unless authorization == required_auth
-      fail!("authorization does not match exact approved tag/commit (expected #{required_auth.inspect})")
-    end
-    validated = verify_staging_dir!(
-      opts.fetch(:staging), repo: repo, version: version, tag: tag,
-      source_commit: source_commit, require_current_checks: true
-    )
-    gem_path = validated["gem_path"]
-    gem_doc = validated["manifest"]["gem"]
+  # Push an already-approved exact .gem file. The legacy same-run
+  # gem_release.rb publish path is disabled (issue #126): callers must
+  # verify the byte-bound candidate approval package and channel
+  # authorization first via tools/release_candidate.rb rubygems-publish.
+  def push_exact(gem_path:, gem_sha256:, gem_bin: nil)
+    fail!("staged gem #{gem_path} absent") unless File.file?(gem_path)
     before_sha = sha256_file(gem_path)
-    unless before_sha == gem_doc["sha256"]
-      fail!("staged gem digest changed before publication")
-    end
-    unless opts[:execute]
-      puts "gem-publish: PASS (dry-run; validated staged gem #{gem_doc['filename']} " \
-           "sha256=#{gem_doc['sha256']} bytes=#{gem_doc['bytes']} for #{tag} @ #{source_commit[0, 12]}; no upload performed)"
-      return 0
+    unless before_sha == gem_sha256
+      fail!("staged gem digest #{before_sha} does not match approved #{gem_sha256}")
     end
     credential_file = File.join(Dir.home, ".gem", "credentials")
     unless ENV["GEM_HOST_API_KEY"].to_s != "" || ENV["RUBYGEMS_API_KEY"].to_s != "" || File.file?(credential_file)
       fail!("RubyGems credentials not configured; use Trusted Publishing OIDC (configure-rubygems-credentials) with a protected environment")
     end
-    out, _err = push_gem(gem_path, gem_bin: opts[:gem_bin])
+    out, _err = push_gem(gem_path, gem_bin: gem_bin)
     after_sha = sha256_file(gem_path)
     unless after_sha == before_sha
       fail!("staged gem digest changed during publication")
     end
-    puts redact("gem-publish: PASS (pushed exact staged #{gem_doc['filename']} sha256=#{gem_doc['sha256']} " \
-                "bytes=#{gem_doc['bytes']} to #{PUBLISH_HOST} for tag #{tag})")
-    0
+    { "stdout" => redact(out), "sha256" => after_sha }
+  end
+
+  def publish(_opts)
+    fail!("legacy same-run gem_release.rb publish is disabled; use tools/release_candidate.rb rubygems-publish with a byte-bound approval package and channel authorization")
   end
 
   def parse_cli(argv)
