@@ -171,10 +171,12 @@ gh workflow run release.yml --ref main \
   -f authorization="$GITHUB_AUTH"
 ```
 
-`preflight` and `staging-check` download the exact previous artifact by
-run/artifact name, verify the canonical package, digest, exact source
-tree/toolchain/release notes/channel files and publication eligibility,
-and check run/artifact age/retention and conflicts. `publish-draft` runs
+`preflight` validates the previous run/artifact metadata, exact
+source/toolchain and conflicts; `staging-check` downloads the exact
+previous artifact by run/artifact name and verifies the canonical
+package, digest, source tree/release notes/channel files and publication
+eligibility. `publish-draft` re-downloads and re-verifies the exact
+artifact, then runs
 in the protected `release` environment, re-verifies the environment gate
 and package before any write, creates (or safely reuses) an annotated tag
 at the exact approved commit, creates a **draft** GitHub Release with

@@ -93,12 +93,14 @@ module ReleasePublish
     tag = opts.fetch(:tag)
     source_commit = opts.fetch(:source_commit)
     require_tag = opts.key?(:require_tag) ? opts[:require_tag] : true
+    ignore_existing_tag = opts[:ignore_existing_tag] == true
 
     fail!("staging directory #{staging} absent") unless File.directory?(staging)
 
     inputs = ReleaseBuild.validate_common_inputs(
       repo: root, version: version, tag: tag,
-      source_commit: source_commit, require_tag: require_tag
+      source_commit: source_commit, require_tag: require_tag,
+      ignore_existing_tag: ignore_existing_tag
     )
     pins = inputs["pins"]
     repo_tree = M3Readiness.source_tree_digest(root)

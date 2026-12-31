@@ -516,7 +516,9 @@ report("release candidate workflow builds both channels with required CRuby matr
        candidate_text.include?("release-candidate-${{ github.run_id }}-${{ github.run_attempt }}") &&
        candidate_text.include?("retention-days: 14") &&
        candidate_text.include?("release-candidate-native-${{ github.run_id }}-${{ github.run_attempt }}") &&
-       candidate_text.include?("release-candidate-gem-${{ github.run_id }}-${{ github.run_attempt }}"))
+       candidate_text.include?("release-candidate-gem-${{ github.run_id }}-${{ github.run_attempt }}") &&
+       candidate_text.scan("--allow-existing-tag-mismatch").size >= 4 &&
+       candidate_text.include?("--candidate-override"))
 report("release candidate workflow installs pinned SDK harness dependency for all target rubies and passes sdk-lib",
        candidate_text.include?(%q{env -u GEM_HOME -u GEM_PATH PATH="$(dirname "$ruby"):$PATH" gem install "$(./tools/sdk_pin.sh --gem-name)" -v "$(./tools/sdk_pin.sh --gem-version)" --no-document}) &&
        candidate_text.include?(%q{for ruby in "$RUBY_34" "$RUBY_41" "$RUBY_40"; do}) &&

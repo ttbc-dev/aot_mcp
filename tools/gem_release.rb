@@ -167,8 +167,10 @@ module GemRelease
     fail!("gem #{gem_path} absent") unless File.file?(gem_path)
     fail!("gem manifest #{manifest_path} absent") unless File.file?(manifest_path)
 
+    ignore_existing_tag = opts[:ignore_existing_tag] == true
     inputs = ReleaseBuild.validate_common_inputs(
-      repo: repo, version: version, tag: tag, source_commit: source_commit
+      repo: repo, version: version, tag: tag, source_commit: source_commit,
+      ignore_existing_tag: ignore_existing_tag
     )
     GemPackage.clean_checkout_commit!(repo, source_commit)
     expected_name = expected_filename(version)
@@ -320,7 +322,8 @@ module GemRelease
       File.chmod(0o644, File.join(tmp, CHECKSUMS_NAME))
 
       verify_staging_dir!(tmp, repo: repo, version: version, tag: tag,
-                          source_commit: source_commit, require_current_checks: false)
+                          source_commit: source_commit, require_current_checks: false,
+                          ignore_existing_tag: ignore_existing_tag)
       fail!("staging path #{staging} unexpectedly exists") if File.exist?(staging)
       File.rename(tmp, staging)
       done = true
@@ -331,7 +334,7 @@ module GemRelease
     end
   end
 
-  def verify_staging_dir!(staging, repo:, version:, tag:, source_commit:, require_current_checks: false)
+  def verify_staging_dir!(staging, repo:, version:, tag:, source_commit:, require_current_checks: false, ignore_existing_tag: false)
     staging = File.expand_path(staging)
     repo = File.expand_path(repo)
     fail!("gem staging directory #{staging} absent") unless File.directory?(staging)
@@ -345,7 +348,8 @@ module GemRelease
     end
     inputs = ReleaseBuild.validate_common_inputs(
       repo: repo, version: version, tag: tag, source_commit: source_commit,
-      require_tag: require_current_checks
+      require_tag: require_current_checks,
+      ignore_existing_tag: ignore_existing_tag
     )
     unless doc["pins"] == inputs["pins"]
       fail!("gem release manifest pins != docs/pins/toolchain.json")
@@ -592,7 +596,8 @@ module GemRelease
 
   def parse_cli(argv)
     command = argv.shift
-    opts = { repo: File.expand_path("..", __dir__), gem_bin: nil, execute: false, install_reports: [] }
+    opts = { repo: File.expand_path("..", __dir__), gem_bin: nil, execute: false,
+             install_reports: [], ignore_existing_tag: false }
     value_flags = {
       "--repo" => :repo, "--gem" => :gem, "--manifest" => :manifest,
       "--version" => :version, "--tag" => :tag,
@@ -605,6 +610,9 @@ module GemRelease
       arg = argv[i]
       if arg == "--execute"
         opts[:execute] = true
+        i += 1
+      elsif arg == "--allow-existing-tag-mismatch"
+        opts[:ignore_existing_tag] = true
         i += 1
       elsif value_flags.key?(arg)
         value = argv[i + 1]
@@ -632,7 +640,8 @@ module GemRelease
       result = stage(
         repo: opts[:repo], gem: opts[:gem], manifest: opts[:manifest],
         version: opts[:version], tag: opts[:tag], source_commit: opts[:source_commit],
-        install_reports: opts[:install_reports], staging: opts[:out]
+        install_reports: opts[:install_reports], staging: opts[:out],
+        ignore_existing_tag: opts[:ignore_existing_tag] == true
       )
       doc = result["manifest"]
       puts "gem-stage: PASS (#{result['staging']}; gem=#{doc.dig('gem', 'filename')} " \

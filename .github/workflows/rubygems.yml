@@ -74,7 +74,6 @@ concurrency:
 
 jobs:
   preflight:
-    name: Validate RubyGems promotion inputs
     timeout-minutes: 15
     permissions:
       contents: read
@@ -151,7 +150,6 @@ jobs:
             --reviewer shimpeiws
 
   staging-check:
-    name: Verify staged approval package
     needs: preflight
     timeout-minutes: 15
     permissions:

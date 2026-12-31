@@ -323,11 +323,14 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_TAG: ${{ inputs.tag }}
           RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+          CANDIDATE_OVERRIDE: ${{ inputs.candidate_override }}
         run: |
-          ruby tools/gem_package.rb build --repo . --out .tmp/rubygems-candidate \
-            --version "$RELEASE_VERSION" \
-            --tag "$RELEASE_TAG" \
-            --source-commit "$RELEASE_SOURCE_COMMIT"
+          args=(tools/gem_package.rb build --repo . --out .tmp/rubygems-candidate
+            --version "$RELEASE_VERSION"
+            --tag "$RELEASE_TAG"
+            --source-commit "$RELEASE_SOURCE_COMMIT")
+          if [ "$CANDIDATE_OVERRIDE" = "true" ]; then args+=(--allow-existing-tag-mismatch); fi
+          ruby "${args[@]}"
           ruby tools/gem_package.rb verify ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.gem" \
             --repo . --version "$RELEASE_VERSION" \
             --source-commit "$RELEASE_SOURCE_COMMIT" \
@@ -387,17 +390,20 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_TAG: ${{ inputs.tag }}
           RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+          CANDIDATE_OVERRIDE: ${{ inputs.candidate_override }}
         run: |
-          ruby tools/gem_release.rb stage --repo . \
-            --gem ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.gem" \
-            --manifest ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.manifest.json" \
-            --version "$RELEASE_VERSION" \
-            --tag "$RELEASE_TAG" \
-            --source-commit "$RELEASE_SOURCE_COMMIT" \
-            --install-report ".tmp/rubygems-candidate/install-report-3.4.json" \
-            --install-report ".tmp/rubygems-candidate/install-report-4.0.json" \
-            --install-report ".tmp/rubygems-candidate/install-report-4.1.json" \
-            --out .tmp/rubygems-staging
+          args=(tools/gem_release.rb stage --repo .
+            --gem ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.gem"
+            --manifest ".tmp/rubygems-candidate/aot_mcp-${RELEASE_VERSION}.manifest.json"
+            --version "$RELEASE_VERSION"
+            --tag "$RELEASE_TAG"
+            --source-commit "$RELEASE_SOURCE_COMMIT"
+            --install-report ".tmp/rubygems-candidate/install-report-3.4.json"
+            --install-report ".tmp/rubygems-candidate/install-report-4.0.json"
+            --install-report ".tmp/rubygems-candidate/install-report-4.1.json"
+            --out .tmp/rubygems-staging)
+          if [ "$CANDIDATE_OVERRIDE" = "true" ]; then args+=(--allow-existing-tag-mismatch); fi
+          ruby "${args[@]}"
       - name: Upload exact RubyGem channel staging artifact
         id: upload_gem
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -497,6 +503,7 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_TAG: ${{ inputs.tag }}
           RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+          CANDIDATE_OVERRIDE: ${{ inputs.candidate_override }}
         run: |
           make dist
           tarball=$(tools/dist_name.sh)
@@ -505,14 +512,16 @@ jobs:
           mkdir -p "$bundle"
           artifact="$(basename "$tarball")"
           cp "$tarball" "$bundle/$artifact"
-          ruby tools/release_build.rb --repo . \
-            --tarball "$bundle/$artifact" \
-            --version "$RELEASE_VERSION" \
-            --tag "$RELEASE_TAG" \
-            --source-commit "$RELEASE_SOURCE_COMMIT" \
-            --target "${{ matrix.target }}" \
-            --out "$bundle/candidate-manifest.json" \
-            --checksums-out "$bundle/SHA256SUMS"
+          args=(tools/release_build.rb --repo .
+            --tarball "$bundle/$artifact"
+            --version "$RELEASE_VERSION"
+            --tag "$RELEASE_TAG"
+            --source-commit "$RELEASE_SOURCE_COMMIT"
+            --target "${{ matrix.target }}"
+            --out "$bundle/candidate-manifest.json"
+            --checksums-out "$bundle/SHA256SUMS")
+          if [ "$CANDIDATE_OVERRIDE" = "true" ]; then args+=(--allow-existing-tag-mismatch); fi
+          ruby "${args[@]}"
       - name: Upload native build input artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -803,29 +812,32 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_TAG: ${{ inputs.tag }}
           RELEASE_SOURCE_COMMIT: ${{ inputs.source_commit }}
+          CANDIDATE_OVERRIDE: ${{ inputs.candidate_override }}
         run: |
           candidate_d=".tmp/release-inputs/darwin-arm64/candidate-manifest.json"
           artifact_d=".tmp/release-inputs/darwin-arm64/$(ruby -rjson -e 'print JSON.parse(File.read(ARGV[0])).dig("artifact", "tarball")' "$candidate_d")"
           candidate_l=".tmp/release-inputs/linux-x86_64/candidate-manifest.json"
           artifact_l=".tmp/release-inputs/linux-x86_64/$(ruby -rjson -e 'print JSON.parse(File.read(ARGV[0])).dig("artifact", "tarball")' "$candidate_l")"
-          ruby tools/release_promote.rb --repo . \
-            --version "$RELEASE_VERSION" \
-            --tag "$RELEASE_TAG" \
-            --source-commit "$RELEASE_SOURCE_COMMIT" \
-            --mode release-draft \
-            --artifact "darwin-arm64=$artifact_d" \
-            --candidate "darwin-arm64=$candidate_d" \
-            --verification darwin-arm64=.tmp/release-evidence/darwin-arm64/manifest.json \
-            --aggregate darwin-arm64=.tmp/release-evidence/darwin-arm64/evidence-aggregate.json \
-            --native-report darwin-arm64=.tmp/release-evidence/darwin-arm64/native-test-report.json \
-            --artifact "linux-x86_64=$artifact_l" \
-            --candidate "linux-x86_64=$candidate_l" \
-            --verification linux-x86_64=.tmp/release-evidence/linux-x86_64/manifest.json \
-            --aggregate linux-x86_64=.tmp/release-evidence/linux-x86_64/evidence-aggregate.json \
-            --native-report linux-x86_64=.tmp/release-evidence/linux-x86_64/native-test-report.json \
-            --readiness .tmp/release-readiness/m3-readiness-report.json \
-            --inventory docs/results/2026-12-30-aot-mcp-rename/evidence-inventory.json \
-            --staging .tmp/release-native-staging
+          args=(tools/release_promote.rb --repo .
+            --version "$RELEASE_VERSION"
+            --tag "$RELEASE_TAG"
+            --source-commit "$RELEASE_SOURCE_COMMIT"
+            --mode release-draft
+            --artifact "darwin-arm64=$artifact_d"
+            --candidate "darwin-arm64=$candidate_d"
+            --verification darwin-arm64=.tmp/release-evidence/darwin-arm64/manifest.json
+            --aggregate darwin-arm64=.tmp/release-evidence/darwin-arm64/evidence-aggregate.json
+            --native-report darwin-arm64=.tmp/release-evidence/darwin-arm64/native-test-report.json
+            --artifact "linux-x86_64=$artifact_l"
+            --candidate "linux-x86_64=$candidate_l"
+            --verification linux-x86_64=.tmp/release-evidence/linux-x86_64/manifest.json
+            --aggregate linux-x86_64=.tmp/release-evidence/linux-x86_64/evidence-aggregate.json
+            --native-report linux-x86_64=.tmp/release-evidence/linux-x86_64/native-test-report.json
+            --readiness .tmp/release-readiness/m3-readiness-report.json
+            --inventory docs/results/2026-12-30-aot-mcp-rename/evidence-inventory.json
+            --staging .tmp/release-native-staging)
+          if [ "$CANDIDATE_OVERRIDE" = "true" ]; then args+=(--allow-existing-tag-mismatch); fi
+          ruby "${args[@]}"
       - name: Upload exact native channel staging artifact
         id: upload_native
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

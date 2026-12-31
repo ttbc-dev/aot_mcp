@@ -493,7 +493,8 @@ def stage_package(dir, info, native_staging, gem_staging, records, out_name: "ca
     "--run-url", "https://github.com/ttbc-dev/aot_mcp/actions/runs/4242",
     "--ref", "refs/heads/main", "--event-name", "workflow_dispatch",
     "--github-sha", info[:commit],
-    "--recorded-at", SEED_TIME, "--retention-days", "14", "--max-age-hours", "168",
+    "--recorded-at", SEED_TIME, "--now", CHECK_TIME,
+    "--retention-days", "14", "--max-age-hours", "168",
     "--native-staging", native_staging, "--gem-staging", gem_staging,
     "--artifact-id", "native=101", "--artifact-id", "gem=202",
     "--out", out
@@ -843,14 +844,53 @@ Dir.mktmpdir("release-candidate-test") do |tmp|
   rg_auth = ReleaseApproval.rubygems_authorization(info[:tag], info[:commit], digest)
 
   # Candidate override branch rehearsal is staged but never publication eligible.
+  # An existing tag pointing at another commit must be tolerated for this
+  # dry-run-only rehearsal across candidate build/promotion validation paths.
+  git_run(info[:repo], "tag", info[:tag], info[:parent_commit])
+  _o, e_tag, s_tag = run_tool(
+    File.join(TEST_ROOT, "tools/release_build.rb"),
+    "--validate-only", "--repo", info[:repo], "--version", info[:version],
+    "--tag", info[:tag], "--source-commit", info[:commit]
+  )
+  _o2, e_tag2, s_tag2 = run_tool(
+    File.join(TEST_ROOT, "tools/release_build.rb"),
+    "--validate-only", "--repo", info[:repo], "--version", info[:version],
+    "--tag", info[:tag], "--source-commit", info[:commit],
+    "--allow-existing-tag-mismatch"
+  )
+  report("candidate override flag tolerates existing tag mismatch in release_build validation",
+         !s_tag.success? && e_tag.include?("existing tag") &&
+         s_tag2.success?, (e_tag + e_tag2).lines.first&.strip)
+
+  tag_gem_stage = File.join(tmp, "gem-staging-tag-mismatch")
+  tag_gem_args = [
+    "stage", "--repo", info[:repo],
+    "--gem", File.join(gem_staging, "aot_mcp-#{info[:version]}.gem"),
+    "--manifest", File.join(gem_staging, "gem-candidate-manifest.json"),
+    "--version", info[:version], "--tag", info[:tag],
+    "--source-commit", info[:commit], "--out", tag_gem_stage
+  ]
+  Dir.glob(File.join(gem_staging, "install-report-*.json")).sort.each do |p|
+    tag_gem_args += ["--install-report", p]
+  end
+  _o, e_gs1, s_gs1 = run_tool(File.join(TEST_ROOT, "tools/gem_release.rb"), *tag_gem_args)
+  _o2, e_gs2, s_gs2 = run_tool(File.join(TEST_ROOT, "tools/gem_release.rb"),
+                               *tag_gem_args, "--allow-existing-tag-mismatch")
+  report("candidate override flag tolerates existing tag mismatch in gem staging",
+         !s_gs1.success? && e_gs1.include?("existing tag") &&
+         s_gs2.success? && File.directory?(tag_gem_stage),
+         (e_gs1 + e_gs2).lines.first&.strip)
+
   override_dir = File.join(tmp, "candidate-override")
   out, err, st = stage_package(tmp, info, native_staging, gem_staging, records,
                                out_name: "candidate-override",
                                extra: ["--ref", "refs/heads/issue-126-agent", "--candidate-override"])
   override_pkg = File.file?(File.join(override_dir, "approval-package.json")) ? JSON.parse(File.read(File.join(override_dir, "approval-package.json"))) : {}
-  report("candidate override rehearsal stages marked publication-ineligible",
+  git_run(info[:repo], "tag", "-d", info[:tag])
+  report("candidate override rehearsal stages marked publication-ineligible with existing tag mismatch",
          st.success? && override_pkg["publication_eligible"] == false &&
-         override_pkg["eligibility_reasons"].include?("candidate-override-dry-run"),
+         override_pkg["eligibility_reasons"].include?("candidate-override-dry-run") &&
+         override_pkg["eligibility_reasons"].include?("untrusted-ref"),
          (err + out).lines.first&.strip)
   out, err, st = run_candidate(
     "verify-staging", "--staging", override_dir, "--repo", info[:repo],
@@ -861,6 +901,33 @@ Dir.mktmpdir("release-candidate-test") do |tmp|
   )
   report("verify-staging rejects publication-ineligible override package",
          !st.success? && (out + err).include?("not publication eligible"))
+
+  noncanonical_dir = File.join(tmp, "candidate-noncanonical")
+  nc_out, nc_err, nc_st = stage_package(
+    tmp, info, native_staging, gem_staging, records,
+    out_name: "candidate-noncanonical",
+    extra: ["--repository", "ttbc-dev/other"]
+  )
+  nc_pkg_path = File.join(noncanonical_dir, "approval-package.json")
+  nc_pkg = File.file?(nc_pkg_path) ? JSON.parse(File.read(nc_pkg_path)) : {}
+  forged = JSON.parse(JSON.generate(nc_pkg))
+  forged["publication_eligible"] = true
+  forged["eligibility_reasons"] = []
+  forged["approval_digest"] = ReleaseApproval.compute_digest(forged)
+  write_json(nc_pkg_path, forged)
+  out, err, st = run_candidate(
+    "verify-staging", "--staging", noncanonical_dir, "--repo", info[:repo],
+    "--repository", "ttbc-dev/other",
+    "--version", info[:version], "--tag", info[:tag],
+    "--source-commit", info[:commit], "--require-publication-eligible",
+    "--channel", "github-release", "--approval-digest", forged["approval_digest"],
+    "--now", CHECK_TIME
+  )
+  report("verify-staging rejects self-declared eligibility for non-canonical repository",
+         nc_st.success? && nc_pkg["publication_eligible"] == false &&
+         nc_pkg["eligibility_reasons"].include?("non-canonical-repository") &&
+         !st.success? && (out + err).include?("canonical repository"),
+         (out + err).lines.first&.strip)
 
   out, err, st = run_candidate(
     "verify-staging", "--staging", a_dir, "--repo", info[:repo],

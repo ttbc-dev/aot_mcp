@@ -559,11 +559,13 @@ module ReleaseCandidate
     gem_staging = File.expand_path(opts.fetch(:gem_staging))
     native_validation = ReleasePublish.validate_staging_content(
       staging: native_staging, repo: repo, version: version, tag: tag,
-      source_commit: source_commit, require_tag: false
+      source_commit: source_commit, require_tag: false,
+      ignore_existing_tag: override
     )
     gem_validation = GemRelease.verify_staging_dir!(
       gem_staging, repo: repo, version: version, tag: tag,
-      source_commit: source_commit, require_current_checks: false
+      source_commit: source_commit, require_current_checks: false,
+      ignore_existing_tag: override
     )
     records = validate_verification_records!(
       Array(opts[:verification_record]), repo: repo, version: version,
@@ -864,15 +866,16 @@ module ReleaseCandidate
     if require_source_binding
       git_dir = File.join(File.expand_path(staging), "github")
       gem_dir = File.join(File.expand_path(staging), "rubygems")
+      override = package["candidate_override"] == true
       ReleasePublish.validate_staging_content(
         staging: git_dir, repo: repo, version: package["version"],
         tag: package["tag"], source_commit: package["source_git_commit"],
-        require_tag: false
+        require_tag: false, ignore_existing_tag: override
       )
       GemRelease.verify_staging_dir!(
         gem_dir, repo: repo, version: package["version"],
         tag: package["tag"], source_commit: package["source_git_commit"],
-        require_current_checks: false
+        require_current_checks: false, ignore_existing_tag: override
       )
     end
     [package, digest]
@@ -912,6 +915,7 @@ module ReleaseCandidate
     fail!("promotion version invalid") unless version.match?(VERSION_PATTERN)
     fail!("promotion tag must equal v<version>") unless tag == "v#{version}"
     fail!("promotion repository invalid") unless repository.match?(ReleaseApproval::REPO_PATTERN)
+    fail!("promotion repository #{repository.inspect} != canonical #{ReleaseApproval::REPOSITORY}") unless repository == ReleaseApproval::REPOSITORY
     fail!("candidate_run_id required") unless run_id.match?(/\A\d+\z/)
     fail!("candidate_artifact_name required") unless artifact_name.match?(/\Arelease-candidate-\d+-\d+\z/)
     fail!("approval_digest must be a 64-hex SHA256") unless digest.match?(/\A[0-9a-f]{64}\z/)
@@ -932,7 +936,7 @@ module ReleaseCandidate
 
     run = gh_get_run(gh, repository, run_id)
     path = run["path"].to_s
-    fail!("candidate run #{run_id} is not from release-candidate.yml (path=#{path.inspect})") unless path.end_with?(".github/workflows/release-candidate.yml") || path.end_with?("release-candidate.yml")
+    fail!("candidate run #{run_id} is not from release-candidate.yml (path=#{path.inspect})") unless path == ".github/workflows/release-candidate.yml"
     fail!("candidate run #{run_id} event #{run['event'].inspect} != workflow_dispatch") unless run["event"] == "workflow_dispatch"
     unless run["status"] == "completed" && run["conclusion"] == "success"
       fail!("candidate run #{run_id} must be completed and successful (status #{run['status'].inspect}, conclusion #{run['conclusion'].inspect})")

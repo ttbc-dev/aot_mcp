@@ -164,7 +164,7 @@ module ReleaseApproval
            package.dig("release_notes", "sha256") == notes_sha
       fail!("approval package release notes digest does not match #{notes_rel}")
     end
-    unless package["repository"] == ReleaseApproval::REPOSITORY || package["repository"].is_a?(String)
+    unless package["repository"].is_a?(String) && package["repository"].match?(REPO_PATTERN)
       fail!("approval package repository invalid")
     end
     [pins, tree, notes_sha]
@@ -242,14 +242,6 @@ module ReleaseApproval
     unless reasons.is_a?(Array) && reasons.all? { |r| r.is_a?(String) }
       fail!("approval package eligibility_reasons malformed")
     end
-    if eligible
-      fail!("publication-eligible approval package must have no eligibility reasons") unless reasons.empty?
-      fail!("approval package candidate_override cannot be publication eligible") if package["candidate_override"] == true
-    end
-    if require_publication_eligible && !eligible
-      fail!("approval package is not publication eligible (reasons: #{reasons.join(', ')})")
-    end
-
     provenance = package["provenance"]
     fail!("approval package provenance block missing") unless provenance.is_a?(Hash)
     run_id = provenance["run_id"]
@@ -280,7 +272,7 @@ module ReleaseApproval
       fail!("approval package provenance is not a release-candidate workflow_dispatch run")
     end
     if provenance["candidate_override"] == true
-      unless package["candidate_override"] == true && eligible == false &&
+      unless package["candidate_override"] == true &&
              provenance["ref"].is_a?(String) && provenance["ref"].start_with?("refs/heads/")
         fail!("candidate-override provenance/eligibility is inconsistent")
       end
@@ -288,6 +280,22 @@ module ReleaseApproval
       unless provenance["ref"] == "refs/heads/main" && provenance["head_branch"] == "main"
         fail!("approval package provenance is not a trusted main workflow_dispatch candidate run")
       end
+    end
+    computed_eligible = package["candidate_override"] != true &&
+                        provenance["candidate_override"] != true &&
+                        provenance["ref"] == "refs/heads/main" &&
+                        provenance["head_branch"] == "main" &&
+                        package["repository"] == ReleaseApproval::REPOSITORY &&
+                        reasons.empty?
+    if eligible
+      unless computed_eligible
+        fail!("approval package claims publication eligibility but canonical repository/trusted-main/override checks fail")
+      end
+    elsif computed_eligible
+      fail!("approval package is marked ineligible despite meeting publication eligibility conditions")
+    end
+    if require_publication_eligible && !eligible
+      fail!("approval package is not publication eligible (reasons: #{reasons.join(', ')})")
     end
 
     channels = package["channels"]
