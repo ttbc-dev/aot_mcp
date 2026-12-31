@@ -1264,93 +1264,28 @@ observed; the `regexp_parser` `match_length.rb:80` refusal persists.
   server stages can be attempted.
 - `mcp` 1.10.0 and Linux x86-64 remain unverified.
 
-### Draft comment for #20863 (not posted)
+### Posted comment for #20863
 
-> macOS arm64 follow-up at master `d30d6d267af4f391bf5014dfa067975008b64cd5`
-> (contains `cb3e47c9a5`), unmodified gems (external bigdecimal gem
-> excluded from `-I`, `GEM_HOME`/`GEM_PATH`/`BUNDLE_GEMFILE`/`RUBYOPT`
-> unset), `--timing --jobs=2 --split-parts=32`, 7200 s budget:
->
-> - Standalone `regexp_parser` 2.14.0 **compiles now**: 118.7 s, no
->   refusals; a probe covering parse/scan/lex/expression
->   traversal/MatchLength prints 85 lines identical to CRuby 4.0.10
->   (exit 0 both).
-> - In the unmodified `mcp` 1.13.1 dependency graph, `require "mcp"`
->   still hits **6 codegen refusals, nothing written**. One is the same
->   `regexp_parser-2.14.0/lib/regexp_parser/expression/methods/match_length.rb:80`
->   diagnostic (`a def under a condition only the run time decides, of
->   a name another method answers...`), so the
->   `Regexp.method_defined?(:match?)` guarded `def` remains unresolved
->   for 2.14.0 in this larger graph. The others are `Class.new` with a
->   non-constant superclass in `mcp/prompt.rb:96`, `resource.rb:128`,
->   `resource_template.rb:169`, `tool.rb:130`, and
->   `module_eval of a String` in Spinel's bundled
->   `packages/net/net/protocol.rb:33`.
-> - Analysis took 3430.2 s (total 4081.5 s, within the 7200 s budget;
->   fixpoint 2781.0 s, 25 rounds). This is a single-run observation and
->   does not claim #20119 is resolved or faster. No C/binary was
->   produced, so `MCP::Server.new` and the minimal stdio exchange were
->   not reached; `mcp` 1.10.0 was not re-run.
-> - No minimal standalone reproducer was isolated; the refusal requires
->   the `mcp` dependency graph (the same 2.14.0 gem compiles standalone).
->
-> Per your request, I've opened a separate issue with the 2.14.0
-> refusal message. Logs/commands: ttbc-dev/aot_mcp,
-> `docs/results/2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/`.
+Posted: https://github.com/matz/spinel/issues/20863#issuecomment-8267430089
 
-### Draft new issue for `matz/spinel` (not created)
+> Thanks for the follow-up fix (`cb3e47c9a5`). On macOS arm64 at master `d30d6d267af4f391bf5014dfa067975008b64cd5` (contains `cb3e47c9a5`), unmodified `regexp_parser` 2.14.0 compiles standalone (118.65 s, no refusals), and its 85-line probe output matches CRuby 4.0.10 exactly (exit 0 both).
+>
+> In the unmodified `mcp` 1.13.1 dependency graph, the same guarded-`def` refusal remains at `regexp_parser/expression/methods/match_length.rb:80`; `require "mcp"` stops at codegen with 6 refusal diagnostics, nothing written.
+>
+> As requested, I opened a separate issue with the 2.14.0 refusal message: https://github.com/matz/spinel/issues/21689
+>
+> Evidence: https://github.com/ttbc-dev/aot_mcp/blob/c4acf550018d81b800a3d69a5becb3d5497cc165/docs/results/2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/mcp/require_mcp_113.aot.compile.log
+
+### Posted new issue for `matz/spinel`
+
+Created: https://github.com/matz/spinel/issues/21689
 
 Title: `Guarded-def refusal persists in mcp 1.13.1 dependency graph with regexp_parser 2.14.0`
 
-Body draft:
+The issue body reports the standalone 2.14.0 pass, the guarded-`def` refusal in the `mcp` 1.13.1 dependency graph, and the timing observation, with commit-pinned evidence links under `ttbc-dev/aot_mcp` at `c4acf550018d81b800a3d69a5becb3d5497cc165`. See the issue for the full text.
 
-> Tested on macOS arm64 (Apple clang 21.0.0, CRuby 4.0.10), Spinel
-> master `d30d6d267af4f391bf5014dfa067975008b64cd5` (contains
-> `cb3e47c9a5`), unmodified `mcp` 1.13.1 with `json_schemer` 2.5.0,
-> `hana` 1.3.7, `regexp_parser` 2.14.0, `simpleidn` 0.3.0 (external
-> bigdecimal gem excluded from `-I`; `GEM_HOME`/`GEM_PATH`/
-> `BUNDLE_GEMFILE`/`RUBYOPT` unset), `--timing --jobs=2 --split-parts=32`.
->
-> Standalone `regexp_parser` 2.14.0 compiles without refusal on this
-> master (118.7 s) and its behavioral probe matches CRuby 4.0.10.
->
-> However, compiling `require "mcp"` with the unmodified 1.13.1
-> dependency graph still stops at codegen with:
->
-> ```
-> spinel: .../regexp_parser-2.14.0/lib/regexp_parser/expression/methods/match_length.rb:80: a def under a condition only the run time decides, of a name another method answers (a builtin's, another def's or an accessor's), is not supported: which one answers when the branch did not run is not known at compile time; see docs/limitations.md
-> ```
->
-> The source is:
->
-> ```ruby
-> if Regexp.method_defined?(:match?) # ruby >= 2.4
->   def test_regexp
->     @test_regexp ||= /^#{to_re}$/
->   end
-> else
->   def test_regexp
->     @test_regexp ||= /^#{to_re}$/.tap { |r| def r.match?(s); !!match(s) end }
->   end
-> end
-> ```
->
-> This is the same refusal seen at `11fa5ec5c6`, still present in the
-> `mcp` 1.13.1 graph at current master; the same gem file compiles
-> standalone. No minimal standalone reproducer was isolated; the
-> reproducer currently requires the larger dependency graph (at least
-> loading unmodified `mcp` 1.13.1 with the gem libs above; standalone
-> `require "regexp_parser"` with the same probe does not reproduce it).
-> The same compile also stops on 4 `Class.new` with non-constant
-> superclass refusals (`mcp/prompt.rb:96`, `resource.rb:128`,
-> `resource_template.rb:169`, `tool.rb:130`) and `module_eval of a
-> String` in bundled `packages/net/net/protocol.rb:33` (6 refusal
-> diagnostics total, nothing written; no C emitted, so C compile and
-> server stages not reached). Analysis took 3430.2 s (total 4081.5 s
-> within a 7200 s budget); this single-run observation does not claim
-> performance improvement or #20119 resolution.
->
-> Full log and commands:
-> ttbc-dev/aot_mcp,
-> `docs/results/2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/mcp/require_mcp_113.aot.compile.log`
-> and `.../logs/verify-20863/commands.txt`.
+### Posted timing observation for #20119
+
+Posted: https://github.com/matz/spinel/issues/20119#issuecomment-8267430097
+
+The comment records the single-run observation on macOS arm64 at `d30d6d267a`: analysis 3430.2 s (`analysis_fixpoint` 2781.0 s, 25 rounds / 42 total; `analysis_renarrow` 550.0 s, 3 rounds; `an_post_fixpoint` 149.8 s), total 4081.5 s within the 7200 s budget, codegen stopped with 6 refusal diagnostics and nothing written so C compile/link was not reached, and max RSS (1,938,817,024 B) is reported separately from peak memory footprint (9,685,165,128 B) and process-group sampler peak RSS (1,860,320 KiB). It explicitly does not claim a performance improvement or that #20119 is resolved.
