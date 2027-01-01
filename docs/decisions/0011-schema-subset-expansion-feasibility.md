@@ -293,6 +293,32 @@ of the following is required:
    implementation issues (including whether #120 sequences the expansion
    before or after other v0.2.0 features).
 
+## v0.2.0 integration disposition (issue #120)
+
+Issue #120 records the explicit v0.2.0 outcome for this proposed
+feasibility record: **no maintainer acceptance of ADR 0011 has been
+recorded, and the bounded non-regexp expansion is NOT implemented in
+v0.2.0.** The product remains on the frozen M1/v0.1 keyword subset and
+bounds documented in [protocol-core.md](../protocol-core.md) §8 and
+[api-reference.md](../api-reference.md); no schema keyword expansion is
+silently included in #115–#119 or #120. `pattern` and
+`patternProperties` remain explicit `Unsupported` NO-GO under this
+record, and `format` assertion semantics, remote/file `$ref`, `$id`/
+anchors/dynamic refs, `$vocabulary`, `unevaluated*`, `contentSchema`
+and other dialects remain explicitly unsupported.
+
+This is a maintainer deferral request, not a claim that expansion was
+approved or rejected: accepting ADR 0011 and creating the proposed
+follow-up implementation issues (bounded local `$ref`/`$defs`,
+composition, extra object/array/conditional/numeric keywords,
+annotation-only `format`), with fresh authored tests and both required
+native target evidence, remains a separate maintainer decision. The
+required macOS 15 arm64 and Ubuntu 24.04 x86-64 probe legs recorded
+above are still NOT RUN for this feasibility record and cannot be
+inferred from CRuby or the local non-target host. The v0.2.0 deferral
+and requested disposition are recorded in the
+[v0.2.0 integration result](../results/2027-01-01-v020-j-integration.md).
+
 ## Consequences
 
 - Until maintainers accept this record and implementation issues land,

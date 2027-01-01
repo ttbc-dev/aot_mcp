@@ -150,3 +150,31 @@ dynamic loading, library edits per tool, or an official SDK.
 records the exact revision, toolchain pins, commands, per-oracle
 PASS/FAIL/NOT RUN observations, API test results on CRuby 3.4.13/4.0.10
 and pinned Spinel, and the unchanged source-tree/product-source check.
+
+## v0.2.0 additive surface review record (issue #120)
+
+The frozen v0.x surface above remains valid. Issue #114 reviewed the
+additive v0.2.0 contract in
+[ADR 0012](0012-v020-public-api-protocol-contract.md); issues #115–#119
+implemented bounded `tools/list` pagination, five result content block
+types and bounds, the additive context-aware handler/`HandlerContext`
+progress surface, cooperative cancellation/deadline and opt-in bounded
+execution, and opt-in 2025-11-25 logging. Issue #120 reconciles
+[api-reference.md](../api-reference.md) with that implemented public
+surface and records the review in
+[results/2027-01-01-v020-j-integration.md](../results/2027-01-01-v020-j-integration.md)
+and [release-notes/v0.2.0.md](../release-notes/v0.2.0.md).
+
+No frozen v0.x entry is removed or renamed. The reviewed observable
+changes carry migration notes: invalid/empty/forged `tools/list` cursors
+are rejected `-32602` (v0.1.x ignored arbitrary string cursors); the
+new per-block 1 MiB / content-array 4 MiB bounds also fail over-bound
+text results closed as `-32603`; and logging capability/cancellation
+suppression/deadline outcomes arise only when the corresponding opt-in
+options are enabled. All other documented behavior is preserved.
+
+This change review is recorded by the #120 integration gate; maintainer
+approval/sign-off of the v0.2.0 additive surface, the explicit #113
+schema-expansion deferral and the remaining limits is requested via the
+#120 PR and is not self-claimed. No tag, release, publication, toolchain
+pin change or v0.1.x artifact change is authorized here.
