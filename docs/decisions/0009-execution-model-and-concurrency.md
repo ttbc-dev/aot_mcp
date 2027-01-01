@@ -333,7 +333,8 @@ compiler pin in this issue.
 - The probe battery and result record are reusable evidence for #118's
   native gate; macOS 15 arm64 and Linux x86-64 target confirmation remains
   open and honest.
-- Probe RSS observations (about 15.8–17.9 MiB for the small thread/queue
-  probe binaries) are feasibility measurements, not product binary-size
-  or sustained-load claims; product measurement/distribution evidence
-  must be collected when concurrency is actually added.
+- Probe RSS observations (about 15.8–17.9 MB decimal, or 15.0–17.1 MiB,
+  for the small thread/queue probe binaries) are feasibility
+  measurements, not product binary-size or sustained-load claims;
+  product measurement/distribution evidence must be collected when
+  concurrency is actually added.

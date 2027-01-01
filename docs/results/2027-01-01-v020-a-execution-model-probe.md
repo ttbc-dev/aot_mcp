@@ -148,7 +148,7 @@ local macOS 26 arm64 host (`/usr/bin/time -l`):
 | Probe | Maximum resident set size | Peak memory footprint | Result | Evidence |
 | --- | --- | --- | --- | --- |
 | `thread_queue_cleanup.bin` (8 threads, 4000 queue items) | 17,924,096 bytes | 17,269,120 bytes | PASS | [log](2027-01-01-v020-a-execution-model-probe/logs/thread-memory-darwin-arm64.log) |
-| `queue_memory_bound.bin` (4 threads, 1000 queue items) | 15,761,408 bytes | 15,040,920 bytes | PASS | same log |
+| `queue_memory_bound.bin` (4 threads, 1000 queue items) | 15,761,408 bytes | 15,073,664 bytes | PASS | same log |
 
 These are feasibility measurements of the probe binaries only, not
 product binary-size or sustained-load claims.
