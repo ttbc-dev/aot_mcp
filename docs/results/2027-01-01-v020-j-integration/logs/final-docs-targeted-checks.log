@@ -1,0 +1,104 @@
+source_revision=bfdc127ae5699c144adeb91dd5b5d86e3e3d53bd (final evidence docs/working tree delta; product/package source c9eded7)
+date_utc=2027-01-01T23:18:44Z
+$ ruby tools/notice_inventory.rb
+notice-inventory: PASS (source)
+exit=0
+$ ruby test/cruby_only/docs_commands_test.rb
+  ok   README quickstart: reference server from fresh copy exits 0, no stderr, 5 JSON replies — exit=0 err=
+  ok   README quickstart: independent multi-tool example from fresh copy serves tools/results/errors — exit=0 err=
+  ok   archive README command: bundled source layout runs the reference server under CRuby — exit=0 err=
+  ok   Ruby 4.1 result separates completed 6-leg CI from final-head queue cancellations
+  ok   README covers public quickstart, API, matrix, limits, troubleshooting and links
+  ok   archive README is self-contained with commands, checksum, limits and notices
+  ok   public docs distinguish release target ABI from local host build floor
+  ok   CONTRIBUTING covers inbound license, setup, tests, bug and security reporting
+  ok   public support docs record verified CRuby 4.1.0 support and the separate Spinel build host
+  ok   SECURITY documents private vulnerability reporting route and scope
+  ok   historical v0.1.0 release notes remain unchanged
+  ok   CHANGELOG and v0.1.0 release notes cover supported surface, breaking changes, limits, license and attribution
+  ok   roadmap and working agreement record #98 remediation completion consistently
+  ok   examples README documents both independent examples and no stale placeholder
+  ok   bug and feature issue templates exist
+  ok   new public docs contain no private repository/CI references — 
+  ok   public docs contain no M0-only/internal experiment commands or claims — 
+  ok   M4-E evidence logs have normalized local paths — 
+  ok   fresh-checkout evidence commit matches the result doc tested revision — result="7491382b977c31721f77c8e30799cfbf99920bc7" log="7491382b977c31721f77c8e30799cfbf99920bc7"
+  ok   native quickstart compile failures expose bounded path-redacted compiler diagnostics
+
+docs_commands: PASS
+exit=0
+$ ruby test/cruby_only/license_notice_test.rb
+  ok   source notice inventory passes — notice-inventory: PASS (source)
+  ok   notice_inventory self-test passes — notice-inventory self-test: 40 ok / 0 bad
+  ok   committed notice-inventory self-test evidence matches current checks — current=notice-inventory self-test: 40 ok / 0 bad evidence=notice-inventory self-test: 40 ok / 0 bad
+  ok   results doc records current notice-inventory self-test count
+  ok   committed embedded inventory evidence uses distinct candidate source root
+  ok   roadmap records #69 license/notice resolution and carried metadata item
+  ok   results doc records Linux native verification as NOT RUN for PR
+  ok   committed license evidence has no host-absolute paths: notice-inventory-self-test.txt
+  ok   committed license evidence has no host-absolute paths: notice-inventory-source.txt
+  ok   committed license evidence has no host-absolute paths: inspect.log
+  ok   committed license evidence has no host-absolute paths: dist-verify.log
+  ok   committed check evidence reflects current checker: check-cruby-4.0.10.txt
+  ok   committed check evidence reflects current checker: check-cruby-3.4.13.txt
+  ok   notice_inventory self-test passes under C locale
+  ok   legal/notice file present: LICENSE-MIT
+  ok   legal/notice file present: LICENSE-APACHE
+  ok   legal/notice file present: NOTICE
+  ok   legal/notice file present: THIRD_PARTY.md
+  ok   legal/notice file present: licenses/spinel-MIT.txt
+  ok   legal/notice file present: licenses/mruby-MIT.txt
+  ok   legal/notice file present: licenses/ruby-json-COPYING.txt
+  ok   legal/notice file present: licenses/ruby-json-BSDL.txt
+  ok   legal/notice file present: licenses/ruby-json-LEGAL.txt
+  ok   legal/notice file present: docs/provenance-audit.md
+  ok   legal/notice file present: docs/decisions/0007-project-license-and-redistribution.md
+  ok   make dist tracks legal/notice files as rebuild inputs
+  ok   project license wording is MIT OR Apache-2.0 (TTBC, either at user's option)
+  ok   toolchain pins record embedded third-party revisions
+  ok   release contract reflects implemented #69 licensing state
+  ok   13 TTBC-owned spike-derived files are licensed under the project dual license
+  ok   obsolete internal-reuse-only license restrictions are removed from living docs
+  ok   licensing document distinguishes pinned sources from unpinned harness entries
+  ok   distributed THIRD_PARTY excludes private TTBC references
+  ok   working agreement records #69 license/notice resolution
+  ok   provenance documentation matches distributed archive contents
+  ok   provenance audit classifies adopted project license texts separately
+  ok   ADR 0007 records spike provenance location consistently
+  ok   distributed provenance and NOTICE are self-contained without dangling doc references
+  ok   package README is staged from reviewed distribution file
+  ok   NOTICE separates Spinel regexp shim attribution from mruby-derived components
+  ok   results doc maintenance cost counts project and third-party texts accurately
+  ok   package notice inventory passes for a complete archive — notice-inventory: PASS (package)
+  ok   package notice inventory rejects non-regular third-party license entry
+  ok   package notice inventory rejects symlinked LICENSE-MIT
+  ok   package notice inventory rejects symlinked LICENSE-APACHE
+  ok   package notice inventory rejects symlinked NOTICE
+  ok   package notice inventory rejects symlinked THIRD_PARTY.md
+  ok   package notice inventory rejects symlinked README.txt
+  ok   package notice inventory rejects missing third-party license
+  ok   package notice inventory rejects mutated upstream license text
+  ok   package notice inventory rejects truncated project LICENSE-MIT
+  ok   package notice inventory rejects stripped project LICENSE-APACHE
+  ok   package notice inventory rejects README missing either-license wording
+  ok   package notice inventory rejects README stale all-rights-reserved
+  ok   package notice inventory rejects marker-preserving README drift
+  ok   package notice inventory rejects README dangling doc reference
+  ok   package notice inventory rejects marker-preserving NOTICE drift
+  ok   package notice inventory rejects marker-preserving THIRD_PARTY drift
+  ok   package notice inventory rejects private-reference leak
+  ok   package notice inventory rejects stale blocker wording
+license_notice_test: PASS
+exit=0
+$ ruby -Ilib test/api/public_api_test.rb
+public_api: PASS
+exit=0
+$ ruby -Ilib test/server/logging_test.rb
+logging: PASS
+exit=0
+$ ruby -Ilib test/server/progress_test.rb
+progress: PASS
+exit=0
+$ ruby -Ilib test/server/bounded_execution_test.rb
+bounded_execution: PASS
+exit=0

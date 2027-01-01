@@ -1,0 +1,314 @@
+{
+  "schema": "aot_mcp-embedded-inventory/1",
+  "recorded_at": "2027-01-01T23:05:38Z",
+  "binary": {
+    "sha256": "a7763fca7adcada4f149e18e8c6043c21b1be7e1e97a0c49c1bdf12203804c4e",
+    "bytes": 3578128
+  },
+  "spinel": {
+    "ref": "master-22e95820",
+    "commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+    "source_tree_commit_verified": true,
+    "compiler_version": "spinel unreleased (22e95820) [apple clang 17.0.0 (cc)]",
+    "license": {
+      "path": "LICENSE",
+      "sha256": "a5584a3689ec35004d1f33c8bc13d0495c36541bb42acae922532c3841b59f86",
+      "copyright": "Copyright (c) 2024- Yukihiro Matsumoto (matz@ruby.or.jp)"
+    }
+  },
+  "build_ingredients": {
+    "print_build": [
+      "cflag -ffp-contract=off",
+      "cflag -falign-functions=64",
+      "cflag -falign-loops=64",
+      "include <spinel-prefix>/lib/spinel/lib",
+      "include <spinel-prefix>/lib/spinel/lib/regexp",
+      "define -DSP_THREADS",
+      "cflag -ftls-model=initial-exec",
+      "source <tmp>//spinel_out_25036_0.c",
+      "link <spinel-prefix>/lib/spinel/packages/json/sp_json_mt.o",
+      "runtime <spinel-prefix>/lib/spinel/lib/libspinel_rt_mt.a",
+      "lib -lm",
+      "lib -lpthread",
+      "define -DSP_INT_OVERFLOW_MODE_RAISE"
+    ],
+    "linked_package_objects": [
+      "packages/json/sp_json_mt.o"
+    ],
+    "linked_package_object_variant": "mt",
+    "runtime_archive": "lib/libspinel_rt_mt.a",
+    "runtime_archive_variant": "mt",
+    "system_libs": [
+      "-lm",
+      "-lpthread"
+    ],
+    "defines": [
+      "-DSP_THREADS",
+      "-DSP_INT_OVERFLOW_MODE_RAISE"
+    ]
+  },
+  "generated_c_sources": [
+    "repo:examples/stdio_server.rb",
+    "repo:examples/stdio_server/tools/echo_tool.rb",
+    "repo:examples/stdio_server/tools/status_tool.rb",
+    "repo:examples/stdio_server/tools/word_count_tool.rb",
+    "repo:lib/aot_mcp.rb",
+    "repo:lib/aot_mcp/handler_context.rb",
+    "repo:lib/aot_mcp/protocol.rb",
+    "repo:lib/aot_mcp/protocol/boundary.rb",
+    "repo:lib/aot_mcp/protocol/envelope.rb",
+    "repo:lib/aot_mcp/protocol/json_codec.rb",
+    "repo:lib/aot_mcp/protocol/list_pagination.rb",
+    "repo:lib/aot_mcp/protocol/payload.rb",
+    "repo:lib/aot_mcp/schema.rb",
+    "repo:lib/aot_mcp/schema/definition.rb",
+    "repo:lib/aot_mcp/schema/validator.rb",
+    "repo:lib/aot_mcp/server.rb",
+    "repo:lib/aot_mcp/server/bounded.rb",
+    "repo:lib/aot_mcp/session.rb",
+    "repo:lib/aot_mcp/session/bounded_request_tracker.rb",
+    "repo:lib/aot_mcp/session/lifecycle.rb",
+    "repo:lib/aot_mcp/session/request_tracker.rb",
+    "repo:lib/aot_mcp/tool_dispatch.rb",
+    "repo:lib/aot_mcp/tool_registry.rb",
+    "repo:lib/aot_mcp/transport.rb",
+    "repo:lib/aot_mcp/transport/stdio.rb",
+    "repo:lib/aot_mcp/version.rb",
+    "spinel:builtins/enumerable.rb",
+    "spinel:packages/json/json.rb"
+  ],
+  "runtime_archive": {
+    "path": "<spinel-prefix>/lib/spinel/lib/libspinel_rt_mt.a",
+    "sha256": "eecdd36b08793d655c84d34abb5ecc93dfa69a872b20a16b4fbbaaa6f6aeb061",
+    "members": [
+      "__.SYMDEF SORTED",
+      "re_compile.o",
+      "re_exec.o",
+      "re_utf8.o",
+      "unicase.o",
+      "re_spinel.o",
+      "sp_bigint.o",
+      "sp_crypto.o",
+      "sp_pack.o",
+      "sp_time.o",
+      "sp_core.o",
+      "sp_net.o",
+      "sp_system.o",
+      "sp_gc.o",
+      "sp_slab.o",
+      "sp_alloc.o",
+      "sp_dtoa.o",
+      "sp_marshal.o",
+      "sp_format.o",
+      "sp_format_nf.o",
+      "sp_string.o",
+      "sp_inspect.o",
+      "sp_poly_cold.o",
+      "sp_array.o",
+      "sp_str.o",
+      "sp_str_cold.o",
+      "sp_str_crypt.o",
+      "sp_hash.o",
+      "sp_proc.o",
+      "sp_exc.o",
+      "sp_re.o",
+      "sp_random.o",
+      "sp_fiber.o",
+      "sp_sched.o",
+      "sp_io.o",
+      "sp_iobuffer.o",
+      "sp_cold.o",
+      "sp_enum_str.o",
+      "sp_process.o",
+      "sp_process_status.o",
+      "sp_rtclass.o",
+      "sp_dsend.o"
+    ]
+  },
+  "linked_package_objects": [
+    {
+      "path": "packages/json/sp_json_mt.o",
+      "resolved_path": "<spinel-prefix>/lib/spinel/packages/json/sp_json_mt.o",
+      "sha256": "4857e67e8dd8a7c3d7f3cfc19d70833c321046302abf7c108c75cbafec84256c",
+      "variant": "mt",
+      "source_files": [
+        "packages/json/sp_json.c",
+        "packages/json/sp_json.h",
+        "packages/json/json.rb"
+      ],
+      "source_paths": [
+        {
+          "path": "packages/json/sp_json.c",
+          "resolved_path": "<spinel-src>/packages/json/sp_json.c"
+        },
+        {
+          "path": "packages/json/sp_json.h",
+          "resolved_path": "<spinel-src>/packages/json/sp_json.h"
+        },
+        {
+          "path": "packages/json/json.rb",
+          "resolved_path": "<spinel-src>/packages/json/json.rb"
+        }
+      ]
+    }
+  ],
+  "embedded_components": [
+    {
+      "component": "aot_mcp product library + reference consumer (repo lib/**, examples/**)",
+      "role": "embedded (compiled Ruby source -> generated C)",
+      "source_reference": "this repository (artifact_source_git_commit in package manifest)",
+      "license": "MIT OR Apache-2.0 (Copyright (c) 2026 TTBC); LICENSE-MIT/LICENSE-APACHE/NOTICE present",
+      "notice_status": "present — project license/notice files included in source and archives",
+      "release_blocker": false
+    },
+    {
+      "component": "Spinel runtime core (lib/sp_*.c objects)",
+      "role": "embedded (libspinel_rt_mt.a)",
+      "source_reference": "matz/spinel @ 22e9582018369e9156ac36a2ccf599dede7916c3 (LICENSE)",
+      "license": "MIT (Copyright (c) 2024- Yukihiro Matsumoto (matz@ruby.or.jp))",
+      "notice_status": "present — licenses/spinel-MIT.txt + NOTICE attribution",
+      "release_blocker": false
+    },
+    {
+      "component": "mruby-regexp engine + Unicode tables (lib/regexp/** excluding Spinel shim)",
+      "role": "embedded (libspinel_rt_mt.a: re_compile/re_exec/re_utf8/unicase)",
+      "source_reference": "matz/spinel @ 22e9582018369e9156ac36a2ccf599dede7916c3 lib/regexp (mruby-regexp; headers say 'See Copyright Notice in mruby.h')",
+      "license": "mruby MIT (Copyright (c) 2010- mruby developers); repository notice resolution present",
+      "notice_status": "present — repository licenses/mruby-MIT.txt + NOTICE/provenance resolve the pinned tree gap",
+      "release_blocker": false
+    },
+    {
+      "component": "Spinel regexp adaptation shim (lib/regexp/re_spinel*, lib/regexp/shim/**)",
+      "role": "embedded (libspinel_rt_mt.a: re_spinel.o)",
+      "source_reference": "matz/spinel @ 22e9582018369e9156ac36a2ccf599dede7916c3 lib/regexp/re_spinel.c/re_spinel.h/re_spinel_utf8.inc/shim/** (original Spinel adaptation layer around mruby-regexp API)",
+      "license": "MIT (Copyright (c) 2024- Yukihiro Matsumoto (matz@ruby.or.jp))",
+      "notice_status": "present — covered by licenses/spinel-MIT.txt + NOTICE attribution",
+      "release_blocker": false
+    },
+    {
+      "component": "mruby-bigint (lib/sp_bigint.c, lib/mruby_bigint.inc, lib/sp_bigint.h, lib/mruby_shim.h)",
+      "role": "embedded (libspinel_rt_mt.a: sp_bigint.o)",
+      "source_reference": "matz/spinel @ 22e9582018369e9156ac36a2ccf599dede7916c3; mruby-bigint (headers say 'See Copyright Notice in mruby.h')",
+      "license": "mruby MIT (Copyright (c) 2010- mruby developers); repository notice resolution present",
+      "notice_status": "present — repository licenses/mruby-MIT.txt + NOTICE/provenance resolve the pinned tree gap",
+      "release_blocker": false
+    },
+    {
+      "component": "mruby fp_uscale-derived float conversion (lib/sp_dtoa.c, lib/mruby_dtoa.inc)",
+      "role": "embedded (libspinel_rt_mt.a: sp_dtoa.o)",
+      "source_reference": "matz/spinel @ 22e9582018369e9156ac36a2ccf599dede7916c3; header says from mruby's fp_uscale.c (Russ Cox)",
+      "license": "mruby MIT (Copyright (c) 2010- mruby developers) via mruby fp_uscale.c (Russ Cox); repository notice/provenance present",
+      "notice_status": "present — repository licenses/mruby-MIT.txt + NOTICE/provenance resolve the mruby-derived dtoa obligation",
+      "release_blocker": false
+    },
+    {
+      "component": "mruby packed Unicode table decoding (lib/sp_str_cold.c)",
+      "role": "embedded (libspinel_rt_mt.a: sp_str_cold.o)",
+      "source_reference": "matz/spinel @ 22e9582018369e9156ac36a2ccf599dede7916c3 lib/sp_str_cold.c (mruby packed Unicode tables)",
+      "license": "mruby MIT (Copyright (c) 2010- mruby developers); repository notice resolution present",
+      "notice_status": "present — repository licenses/mruby-MIT.txt + NOTICE/provenance resolve the pinned tree gap",
+      "release_blocker": false
+    },
+    {
+      "component": "Spinel bundled json package (packages/json/json.rb + sp_json_mt.o)",
+      "role": "embedded (generated C json.rb + linked packages/json/sp_json_mt.o)",
+      "source_reference": "matz/spinel @ 22e9582018369e9156ac36a2ccf599dede7916c3 packages/json; DESIGN.md references ruby/json 2.18.0 API and gem-derived parts",
+      "license": "Ruby License or 2-clause BSDL (ruby/json v2.18.0); repository licenses/ruby-json-* + NOTICE/provenance resolve the pinned tree gap",
+      "notice_status": "present — repository licenses/ruby-json-COPYING.txt/BSDL/LEGAL + NOTICE/provenance resolve the bundled package obligation",
+      "release_blocker": false
+    },
+    {
+      "component": "Spinel builtins compiled into generated C (builtins/enumerable.rb)",
+      "role": "embedded (generated C)",
+      "source_reference": "matz/spinel @ 22e9582018369e9156ac36a2ccf599dede7916c3 builtins/enumerable.rb",
+      "license": "MIT (Copyright (c) 2024- Yukihiro Matsumoto (matz@ruby.or.jp))",
+      "notice_status": "covered by Spinel LICENSE notice (licenses/spinel-MIT.txt + NOTICE)",
+      "release_blocker": false
+    }
+  ],
+  "build_only_components": [
+    {
+      "component": "Spinel compiler binary (prefix/bin/spinel)",
+      "why": "build tool; not embedded in target binary"
+    },
+    {
+      "component": "libprism (vendor/prism, prism 1.9.0)",
+      "why": "compiler parser dependency; no prism symbols in target binary"
+    },
+    {
+      "component": "RBS (vendor/rbs, rbs 4.0.1)",
+      "why": "compiler build/runtime tooling; no rbs symbols in target binary"
+    },
+    {
+      "component": "CRuby 4.0.10 build host",
+      "why": "Makefile shell-outs while building the compiler; not embedded"
+    },
+    {
+      "component": "OpenSSL 3 / libffi (Makefile probes; packages/openssl, packages/ffi)",
+      "why": "compiler/bundled package build-time probes; not linked into this candidate (no symbols, dependency allowlist passes)"
+    },
+    {
+      "component": "ruby-sdk 87cb94cc + json_schemer 2.5.0",
+      "why": "real-client observer/harness tooling; not distributed in the candidate artifact"
+    },
+    {
+      "component": "@modelcontextprotocol/inspector 2.13.0",
+      "why": "harness-only independent MCP client; never copied into or shipped with the product"
+    },
+    {
+      "component": "build tooling (cc, ar, tar, git, sha256sum/shasum, file, otool/ldd/readelf/nm)",
+      "why": "build/verification harness only"
+    }
+  ],
+  "binary_symbol_checks": {
+    "stripped": false,
+    "stripped_signals": [],
+    "nm_symbol_count": 1366,
+    "dynamic_symbol_count": 0,
+    "embedded_present": {
+      "sp_json_val": true,
+      "re_compile": true,
+      "sp_bigint_new_str": true
+    },
+    "embedded_string_markers": {
+      "json_package": true,
+      "spinel_runtime": true
+    },
+    "build_only_absent": {
+      "prism_compiler": [],
+      "rbs_compiler": [],
+      "openssl_system_lib": [],
+      "ffi_system_lib": []
+    },
+    "note": "unstripped binary: embedded symbols verified directly"
+  },
+  "embedded_build_path_metadata": {
+    "repo_root_occurrences": 17,
+    "spinel_prefix_occurrences": 58,
+    "spinel_src_occurrences": 0,
+    "home_occurrences": 75,
+    "note": "absolute build-host paths appear in method/backtrace metadata strings; not runtime file accesses (isolated clean-env run needs no source tree), but normalize or document before public release"
+  },
+  "notice_resolution": {
+    "project_license_notice": true,
+    "spinel_notice": true,
+    "mruby_notice": true,
+    "mruby_dtoa_provenance": true,
+    "bundled_json_notice": true,
+    "notice_material_root": "source-root",
+    "candidate_notice_files": {
+      "LICENSE-MIT": "dca28a81932125e1cba031e716e84385aa4b8184cb25b646140432def392f8df",
+      "LICENSE-APACHE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "NOTICE": "023de0665e4f4753ca4d2c9f7ffc44e1f559d6ffd0bcc01356aac446c8d947dd",
+      "README.txt": "e2ca5d4a3377fad871b94aaa1a3d20a2cc905e4441af3734c9c37049bc9201f6",
+      "THIRD_PARTY.md": "951905df5508d99707fbbf05fc471341144baf729ce597c3788dbd6630656433",
+      "licenses/spinel-MIT.txt": "a5584a3689ec35004d1f33c8bc13d0495c36541bb42acae922532c3841b59f86",
+      "licenses/mruby-MIT.txt": "07dc3c033f3f0ee600f76ac52211a04cbb67e722f8da44767687e86151586170",
+      "licenses/ruby-json-COPYING.txt": "f5eb1b2956d5f7a67b2e5722a3749bc2fe86f9c580f2e3f5a08519cf073b5864",
+      "licenses/ruby-json-BSDL.txt": "36a9a6e7347214bbba599a412617204e65bff065dcbe5c46f5cb454c80de9eb0",
+      "licenses/ruby-json-LEGAL.txt": "e888ee7fedf28a18fa722ab3fb698c4fe722b92fcbfe3d21fb338446c8edfcc7"
+    }
+  },
+  "release_blockers": [],
+  "status": "PASS"
+}

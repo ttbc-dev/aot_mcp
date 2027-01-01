@@ -1,0 +1,3 @@
+measure-gate: measurement-negative-controls: PASS
+measure-gate: measurement-run: PASS
+measure-gate: PASS (gate report: /Users/runner/work/aot_mcp/aot_mcp/.tmp/evidence/gate-measurement.json)

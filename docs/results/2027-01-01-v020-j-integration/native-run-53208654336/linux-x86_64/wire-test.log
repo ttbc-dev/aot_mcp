@@ -1,0 +1,65 @@
+  ok   rpc_result? accepts a good result frame
+  ok   rpc_result? rejects wrong id
+  ok   rpc_result? rejects result+error
+  ok   rpc_result? rejects invalid result
+  ok   rpc_result? rejects wrong version
+  ok   rpc_result? rejects a missing reply (nil)
+  ok   rpc_error? accepts a good error frame
+  ok   rpc_error? rejects wrong code
+  ok   rpc_error? rejects wrong id
+  ok   rpc_error? rejects present id when omitted expected
+  ok   rpc_error? rejects malformed error object
+  ok   rpc_error? rejects result+error
+  ok   rpc_error? rejects null id member
+  ok   initialize_result? accepts the exact result
+  ok   initialize_result? rejects wrong negotiated version
+  ok   initialize_result? rejects extra capabilities
+  ok   initialize_result? rejects missing instructions
+  ok   logging_initialize_result? accepts exact logging capability
+  ok   logging_initialize_result? rejects missing logging capability
+  ok   logging_initialize_result? rejects logging sub-members
+  ok   tools_list_result? rejects a tool without an object inputSchema
+  ok   tools_list_result? rejects an emitted cursor
+  ok   text_result? rejects wrong text
+  ok   text_result? rejects an isError result
+  ok   tool_error_result? rejects isError false
+  ok   content_blocks_result? accepts all five exact content types
+  ok   content_blocks_result? rejects mutated content value
+  ok   missing reply fails every expectation within the deadline
+  ok   unexpected extra reply fails the silence expectation
+  ok   undelivered write raises WriteTimeout within the deadline
+wire driver self-test: 30 ok / 0 bad
+handshake_and_duplicate_init: PASS
+ping_idle_latency: PASS
+listing_and_calls: PASS
+validated_inputs_and_error_channels: PASS
+invocation_negative_controls: PASS
+handler_failure_isolation: PASS
+bad_result_sanitized: PASS
+mixed_content_blocks: PASS
+progress_notifications: PASS
+logging_notifications: PASS
+silence_frames: PASS
+frame_recovery: PASS
+duplicate_ids_and_types: PASS
+cancellation_race: PASS
+ping_during_long_work: PASS
+clean_shutdown: PASS
+wire driver (cruby): 16 PASS / 0 FAIL
+handshake_and_duplicate_init: PASS
+ping_idle_latency: PASS
+listing_and_calls: PASS
+validated_inputs_and_error_channels: PASS
+invocation_negative_controls: PASS
+handler_failure_isolation: PASS
+bad_result_sanitized: PASS
+mixed_content_blocks: PASS
+progress_notifications: PASS
+logging_notifications: PASS
+silence_frames: PASS
+frame_recovery: PASS
+duplicate_ids_and_types: PASS
+cancellation_race: PASS
+ping_during_long_work: PASS
+clean_shutdown: PASS
+wire driver (native): 16 PASS / 0 FAIL

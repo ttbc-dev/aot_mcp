@@ -1,0 +1,44 @@
+{
+  "schema": "aot_mcp-gate-report/1",
+  "kind": "gate",
+  "gate": "measurement-observations",
+  "recorded_at": "2027-01-01T23:08:13Z",
+  "artifact": {
+    "tarball_sha256": "d79be804032ebfbf247896298a7af8a04b9fbbb511f775a8d27579f5f9fff91d",
+    "binary_sha256": "a7763fca7adcada4f149e18e8c6043c21b1be7e1e97a0c49c1bdf12203804c4e"
+  },
+  "artifact_source_tree_sha256": "84959b58d6716ddf7db79be6019176bd2616a61ce87c322eb5249a96ff513909",
+  "artifact_source_git_commit": "c9eded7513855e4577f104ef2493c51630e74dcd",
+  "source_git_commit": "c9eded7513855e4577f104ef2493c51630e74dcd",
+  "version": "0.1.1",
+  "platform": {
+    "system": "Darwin",
+    "machine": "arm64"
+  },
+  "pins": {
+    "spinel_ref": "master-22e95820",
+    "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+    "cruby_development": "4.1.0",
+    "cruby_minimum_series": "3.4.13",
+    "protocol_revision": "2025-11-25"
+  },
+  "required": true,
+  "checks": [
+    {
+      "name": "measurement-negative-controls",
+      "status": "PASS",
+      "verified_tarball_sha256": "d79be804032ebfbf247896298a7af8a04b9fbbb511f775a8d27579f5f9fff91d",
+      "verified_binary_sha256": "a7763fca7adcada4f149e18e8c6043c21b1be7e1e97a0c49c1bdf12203804c4e",
+      "verified_source_tree_sha256": "84959b58d6716ddf7db79be6019176bd2616a61ce87c322eb5249a96ff513909",
+      "verified_source_git_commit": "c9eded7513855e4577f104ef2493c51630e74dcd"
+    },
+    {
+      "name": "measurement-run",
+      "status": "PASS",
+      "verified_tarball_sha256": "d79be804032ebfbf247896298a7af8a04b9fbbb511f775a8d27579f5f9fff91d",
+      "verified_binary_sha256": "a7763fca7adcada4f149e18e8c6043c21b1be7e1e97a0c49c1bdf12203804c4e",
+      "verified_source_tree_sha256": "84959b58d6716ddf7db79be6019176bd2616a61ce87c322eb5249a96ff513909",
+      "verified_source_git_commit": "c9eded7513855e4577f104ef2493c51630e74dcd"
+    }
+  ]
+}

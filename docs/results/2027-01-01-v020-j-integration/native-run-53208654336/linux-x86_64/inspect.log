@@ -1,0 +1,74 @@
+== contents (tar -tzf) ==
+mcp-example-server-0.1.1-linux-x86_64/
+mcp-example-server-0.1.1-linux-x86_64/LICENSE-MIT
+mcp-example-server-0.1.1-linux-x86_64/README.txt
+mcp-example-server-0.1.1-linux-x86_64/examples/
+mcp-example-server-0.1.1-linux-x86_64/examples/stdio_server.rb
+mcp-example-server-0.1.1-linux-x86_64/examples/stdio_server/
+mcp-example-server-0.1.1-linux-x86_64/examples/stdio_server/tools/
+mcp-example-server-0.1.1-linux-x86_64/examples/stdio_server/tools/word_count_tool.rb
+mcp-example-server-0.1.1-linux-x86_64/examples/stdio_server/tools/echo_tool.rb
+mcp-example-server-0.1.1-linux-x86_64/examples/stdio_server/tools/status_tool.rb
+mcp-example-server-0.1.1-linux-x86_64/examples/session.jsonl
+mcp-example-server-0.1.1-linux-x86_64/bin/
+mcp-example-server-0.1.1-linux-x86_64/bin/mcp-example-server
+mcp-example-server-0.1.1-linux-x86_64/licenses/
+mcp-example-server-0.1.1-linux-x86_64/licenses/mruby-MIT.txt
+mcp-example-server-0.1.1-linux-x86_64/licenses/ruby-json-BSDL.txt
+mcp-example-server-0.1.1-linux-x86_64/licenses/spinel-MIT.txt
+mcp-example-server-0.1.1-linux-x86_64/licenses/ruby-json-LEGAL.txt
+mcp-example-server-0.1.1-linux-x86_64/licenses/ruby-json-COPYING.txt
+mcp-example-server-0.1.1-linux-x86_64/THIRD_PARTY.md
+mcp-example-server-0.1.1-linux-x86_64/lib/
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/protocol.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/session.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/transport/
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/transport/stdio.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/protocol/
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/protocol/json_codec.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/protocol/boundary.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/protocol/list_pagination.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/protocol/payload.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/protocol/envelope.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/session/
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/session/lifecycle.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/session/bounded_request_tracker.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/session/request_tracker.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/tool_dispatch.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/schema/
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/schema/definition.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/schema/validator.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/schema.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/server.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/server/
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/server/bounded.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/transport.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/tool_registry.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/handler_context.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp/version.rb
+mcp-example-server-0.1.1-linux-x86_64/lib/aot_mcp.rb
+mcp-example-server-0.1.1-linux-x86_64/LICENSE-APACHE
+mcp-example-server-0.1.1-linux-x86_64/NOTICE
+mcp-example-server-0.1.1-linux-x86_64/manifest.json
+== contents whitelist (anchored at mcp-example-server-0.1.1-linux-x86_64/) ==
+whitelist: ok
+== notice inventory ==
+notice-inventory: PASS (package)
+== sizes ==
+tarball_bytes=1841632
+binary_bytes=4746400
+extracted_tree_bytes=5172161
+== file type ==
+mcp-example-server-0.1.1-linux-x86_64/bin/mcp-example-server: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=ed25848e78ff8a3554aaf3cf013478eb91d3b0d2, for GNU/Linux 3.2.0, stripped
+host ABI gate (linux-x86_64): PASS
+== shared libraries + dependency gate ==
+architecture: ELF64 little-endian x86-64 (type DYN (Position-Independent Executable file))
+interpreter: /lib64/ld-linux-x86-64.so.2
+needed gate: PASS - all NEEDED entries within allowlist
+glibc_symbol_version_max: GLIBC_2.38
+	linux-vdso.so.1 (0x00007f54da19e000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f54d9917000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f54d9600000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007f54da1a0000)
+dependency gate (ldd): PASS - all deps within allowlist

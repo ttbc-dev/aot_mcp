@@ -1,0 +1,32 @@
+  ok   response count 5 == 5 (one reply per id-carrying request; the notification produced none)
+  ok   response 1 id 1 echoes request id 1 (order preserved)
+  ok   response 1 jsonrpc == "2.0"
+  ok   response 1 carries result XOR error
+  ok   response 1 initialize result protocolVersion == "2025-11-25"
+  ok   response 1 serverInfo {name:"aot_mcp-example", version:0.1.1}
+  ok   response 1 capabilities advertises tools
+  ok   response 1 instructions == "Provisional aot_mcp example server"
+  ok   response 2 id 2 echoes request id 2 (order preserved)
+  ok   response 2 jsonrpc == "2.0"
+  ok   response 2 carries result XOR error
+  ok   response 2 tools/list returns 3 tool(s) ["echo", "status", "word_count"]
+  ok   response 2 echo tool has a description
+  ok   response 2 echo inputSchema is object-typed
+  ok   response 2 status tool advertises an outputSchema
+  ok   response 3 id 3 echoes request id 3 (order preserved)
+  ok   response 3 jsonrpc == "2.0"
+  ok   response 3 carries result XOR error
+  ok   response 3 tools/call isError not set to true
+  ok   response 3 tools/call content == [text "echo:clean-smoke"]
+  ok   response 4 id 4 echoes request id 4 (order preserved)
+  ok   response 4 jsonrpc == "2.0"
+  ok   response 4 carries result XOR error
+  ok   response 4 tools/call isError not set to true
+  ok   response 4 tools/call content == [text "words:3"]
+  ok   response 5 id 5 echoes request id 5 (order preserved)
+  ok   response 5 jsonrpc == "2.0"
+  ok   response 5 carries result XOR error
+  ok   response 5 tools/call isError not set to true
+  ok   response 5 tools/call content == [text "status:ok"]
+  ok   response 5 tools/call structuredContent == {"status"=>"ok", "server"=>"aot_mcp-example"}
+verify_session: PASS

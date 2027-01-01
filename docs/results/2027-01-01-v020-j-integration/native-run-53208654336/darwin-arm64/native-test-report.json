@@ -1,0 +1,57 @@
+{
+  "schema": "aot_mcp-native-test-report/1",
+  "kind": "gate",
+  "recorded_at": "2027-01-01T23:13:30Z",
+  "status": "PASS",
+  "verdict": "PASS",
+  "platform": {
+    "system": "Darwin",
+    "machine": "arm64"
+  },
+  "pins": {
+    "spinel_ref": "master-22e95820",
+    "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+    "cruby_development": "4.1.0",
+    "cruby_minimum_series": "3.4.13",
+    "protocol_revision": "2025-11-25"
+  },
+  "source_git_commit": "c9eded7513855e4577f104ef2493c51630e74dcd",
+  "source_tree_sha256": "84959b58d6716ddf7db79be6019176bd2616a61ce87c322eb5249a96ff513909",
+  "compiler": {
+    "version": "spinel unreleased (22e95820) [apple clang 17.0.0 (cc)]"
+  },
+  "entries_discovered": 29,
+  "cases": {
+    "test/api/public_api_test.rb": "PASS",
+    "test/api/quickstart_example_test.rb": "PASS",
+    "test/dispatch/tool_dispatch_test.rb": "PASS",
+    "test/pagination/list_pagination_test.rb": "PASS",
+    "test/protocol/boundary_test.rb": "PASS",
+    "test/protocol/content_blocks_test.rb": "PASS",
+    "test/protocol/envelope_test.rb": "PASS",
+    "test/protocol/json_codec_test.rb": "PASS",
+    "test/protocol/logging_payload_test.rb": "PASS",
+    "test/protocol/module_contract_test.rb": "PASS",
+    "test/protocol/payload_test.rb": "PASS",
+    "test/protocol/progress_payload_test.rb": "PASS",
+    "test/protocol/tool_metadata_test.rb": "PASS",
+    "test/registry/consumer_handlers_test.rb": "PASS",
+    "test/registry/tool_registry_test.rb": "PASS",
+    "test/schema/definition_test.rb": "PASS",
+    "test/schema/validator_spoof_test.rb": "PASS",
+    "test/schema/validator_test.rb": "PASS",
+    "test/server/bounded_execution_test.rb": "PASS",
+    "test/server/content_wire_test.rb": "PASS",
+    "test/server/logging_test.rb": "PASS",
+    "test/server/long_session_test.rb": "PASS",
+    "test/server/output_bound_test.rb": "PASS",
+    "test/server/progress_test.rb": "PASS",
+    "test/server/server_test.rb": "PASS",
+    "test/session/lifecycle_test.rb": "PASS",
+    "test/session/request_tracker_test.rb": "PASS",
+    "test/smoke_test.rb": "PASS",
+    "test/transport/stdio_test.rb": "PASS"
+  },
+  "failures": [],
+  "exit_status": 0
+}
