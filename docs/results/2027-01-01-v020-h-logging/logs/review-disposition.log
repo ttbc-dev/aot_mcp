@@ -37,3 +37,6 @@ Prerequisite base for manifest review packet: 885f0b56b0313e09dcdb885db62d5a3e0a
    R2-FIND-002 (consider, INV-005): logging value budget counted data only while optional _meta also serializes; builder could return valid params whose full envelope exceeds codec value count.
    - Fix: validate_logging_message_params shares one LOGGING_DATA_VALUE_LIMIT budget across data and _meta (combined <=999,994, each depth <=98, reserving envelope 6 values/2 containers), deep-copies/freezes _meta as exact JSON object, builder rejects invalid meta. Docs protocol-payloads/api-reference updated.
    - Regression tests: logging_payload_test combined data+_meta boundary rejection, _meta deep copy/frozen and depth 99 rejection, builder invalid meta; local CRuby/Spinel product logs rerun.
+
+5. Third local issue-start manifest review (independent pi, packet-only) r3
+   Result: NO FINDINGS (final packet uses actual branch HEAD/base, complete changed_files including evidence paths + explicit packet_omitted_paths; all round1/round2 findings verified closed).
