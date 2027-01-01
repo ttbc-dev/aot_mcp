@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../schema/definition"
+require_relative "json_codec"
 
 module AotMCP
   module Protocol
@@ -34,9 +35,9 @@ module AotMCP
     #                        (D-8).
     #   Unsupported        — valid JSON outside the supported subset:
     #                        unsupported server capability, unsupported
-    #                        content block variant, or unsupported tool
-    #                        feature advertisement. Never silently
-    #                        accepted or dropped.
+    #                        member of a supported content block, or
+    #                        unsupported tool feature advertisement.
+    #                        Never silently accepted or dropped.
     #   UnsupportedMethod / MethodContract — contract lookup only; no
     #                        dispatch.
     #
@@ -72,6 +73,9 @@ module AotMCP
     module Payload
       PROTOCOL_VERSION = "2025-11-25"
       MAX_TOOL_NAME_LENGTH = 128
+      MAX_CONTENT_BLOCKS = 256
+      MAX_CONTENT_BLOCK_BYTES = 1_048_576
+      MAX_CONTENT_TOTAL_BYTES = 4_194_304
 
       TOOL_MEMBERS = %w[
         name title description inputSchema outputSchema annotations icons
@@ -82,8 +86,15 @@ module AotMCP
       ].freeze
       ANNOTATION_MEMBERS = %w[audience priority lastModified].freeze
       TEXT_CONTENT_MEMBERS = %w[type text annotations _meta].freeze
+      IMAGE_CONTENT_MEMBERS = %w[type data mimeType annotations _meta].freeze
+      AUDIO_CONTENT_MEMBERS = %w[type data mimeType annotations _meta].freeze
+      RESOURCE_LINK_MEMBERS = %w[
+        type name title description uri icons mimeType size annotations _meta
+      ].freeze
+      RESOURCE_BLOCK_MEMBERS = %w[type resource annotations _meta].freeze
+      TEXT_RESOURCE_MEMBERS = %w[uri mimeType text _meta].freeze
+      BLOB_RESOURCE_MEMBERS = %w[uri mimeType blob _meta].freeze
       EXECUTION_MEMBERS = %w[taskSupport].freeze
-      UNSUPPORTED_CONTENT_TYPES = %w[image audio resource_link resource].freeze
 
       # --- Outcomes ---------------------------------------------------
 
@@ -225,8 +236,8 @@ module AotMCP
         end
       end
 
-      # Content Annotations (TextContent.annotations). audience entries
-      # are "user"/"assistant"; priority is 0..1.
+      # Content Annotations (any content block's annotations). audience
+      # entries are "user"/"assistant"; priority is 0..1.
       class Annotations
         attr_reader :audience, :priority, :last_modified
 
@@ -274,8 +285,7 @@ module AotMCP
         end
       end
 
-      # A supported text content block (the only CallToolResult content
-      # variant this library supports).
+      # A supported text content block.
       class TextContent
         attr_reader :text, :annotations, :meta
 
@@ -290,6 +300,157 @@ module AotMCP
           out = Hash.new
           out["type"] = "text"
           out["text"] = @text
+          out["annotations"] = @annotations.to_h unless @annotations.nil?
+          out["_meta"] = @meta unless @meta.nil?
+          out
+        end
+      end
+
+      # A supported image content block. data is a validated standard
+      # RFC 4648 base64 String; no decoding or MIME sniffing is done.
+      class ImageContent
+        attr_reader :data, :mime_type, :annotations, :meta
+
+        def initialize(data:, mime_type:, annotations: nil, meta: nil)
+          @data = data
+          @mime_type = mime_type
+          @annotations = annotations
+          @meta = meta
+          freeze
+        end
+
+        def to_h
+          out = Hash.new
+          out["type"] = "image"
+          out["data"] = @data
+          out["mimeType"] = @mime_type
+          out["annotations"] = @annotations.to_h unless @annotations.nil?
+          out["_meta"] = @meta unless @meta.nil?
+          out
+        end
+      end
+
+      # A supported audio content block (same base64/mimeType rules as
+      # image).
+      class AudioContent
+        attr_reader :data, :mime_type, :annotations, :meta
+
+        def initialize(data:, mime_type:, annotations: nil, meta: nil)
+          @data = data
+          @mime_type = mime_type
+          @annotations = annotations
+          @meta = meta
+          freeze
+        end
+
+        def to_h
+          out = Hash.new
+          out["type"] = "audio"
+          out["data"] = @data
+          out["mimeType"] = @mime_type
+          out["annotations"] = @annotations.to_h unless @annotations.nil?
+          out["_meta"] = @meta unless @meta.nil?
+          out
+        end
+      end
+
+      # A supported resource_link content block. URI format/scheme is
+      # not parsed, resolved or fetched; resource links are opaque
+      # references.
+      class ResourceLink
+        attr_reader :name, :title, :description, :uri, :icons, :mime_type,
+                    :size, :annotations, :meta
+
+        def initialize(name:, uri:, title: nil, description: nil,
+                       icons: nil, mime_type: nil, size: nil,
+                       annotations: nil, meta: nil)
+          @name = name
+          @title = title
+          @description = description
+          @uri = uri
+          @icons = icons
+          @mime_type = mime_type
+          @size = size
+          @annotations = annotations
+          @meta = meta
+          freeze
+        end
+
+        def to_h
+          out = Hash.new
+          out["type"] = "resource_link"
+          out["name"] = @name
+          out["title"] = @title unless @title.nil?
+          out["description"] = @description unless @description.nil?
+          out["uri"] = @uri
+          out["icons"] = @icons.map { |icon| icon.to_h } unless @icons.nil?
+          out["mimeType"] = @mime_type unless @mime_type.nil?
+          out["size"] = @size unless @size.nil?
+          out["annotations"] = @annotations.to_h unless @annotations.nil?
+          out["_meta"] = @meta unless @meta.nil?
+          out
+        end
+      end
+
+      # Embedded resource contents: exactly one of text or blob is
+      # present; uri is required and non-empty.
+      class TextResourceContents
+        attr_reader :uri, :mime_type, :text, :meta
+
+        def initialize(uri:, text:, mime_type: nil, meta: nil)
+          @uri = uri
+          @mime_type = mime_type
+          @text = text
+          @meta = meta
+          freeze
+        end
+
+        def to_h
+          out = Hash.new
+          out["uri"] = @uri
+          out["mimeType"] = @mime_type unless @mime_type.nil?
+          out["text"] = @text
+          out["_meta"] = @meta unless @meta.nil?
+          out
+        end
+      end
+
+      class BlobResourceContents
+        attr_reader :uri, :mime_type, :blob, :meta
+
+        def initialize(uri:, blob:, mime_type: nil, meta: nil)
+          @uri = uri
+          @mime_type = mime_type
+          @blob = blob
+          @meta = meta
+          freeze
+        end
+
+        def to_h
+          out = Hash.new
+          out["uri"] = @uri
+          out["mimeType"] = @mime_type unless @mime_type.nil?
+          out["blob"] = @blob
+          out["_meta"] = @meta unless @meta.nil?
+          out
+        end
+      end
+
+      # A supported embedded resource content block.
+      class EmbeddedResource
+        attr_reader :resource, :annotations, :meta
+
+        def initialize(resource:, annotations: nil, meta: nil)
+          @resource = resource
+          @annotations = annotations
+          @meta = meta
+          freeze
+        end
+
+        def to_h
+          out = Hash.new
+          out["type"] = "resource"
+          out["resource"] = @resource.to_h
           out["annotations"] = @annotations.to_h unless @annotations.nil?
           out["_meta"] = @meta unless @meta.nil?
           out
@@ -548,7 +709,7 @@ module AotMCP
         end
       end
 
-      # Validated CallToolResult: supported text content blocks,
+      # Validated CallToolResult: five supported content block types,
       # optional structuredContent object, optional isError boolean.
       class CallToolResult
         attr_reader :content, :structured_content, :is_error, :meta
@@ -1139,7 +1300,8 @@ module AotMCP
       end
 
       # Build a CallToolResult from content blocks and optional
-      # structuredContent/isError/_meta.
+      # structuredContent/isError/_meta. Validated content block value
+      # classes are accepted as array entries.
       def self.build_call_tool_result(content: nil, structured_content: nil,
                                       is_error: nil, meta: nil)
         raw = Hash.new
@@ -1150,7 +1312,7 @@ module AotMCP
             i = 0
             while i < items.length
               item = items[i]
-              out << (text_content_object?(item) ? item.to_h : item)
+              out << (content_block_object?(item) ? item.to_h : item)
               i += 1
             end
             raw["content"] = out
@@ -1164,10 +1326,12 @@ module AotMCP
         validate_call_tool_result(raw)
       end
 
-      # Validate a CallToolResult: content required array of supported
-      # text blocks; optional structuredContent object; optional isError
-      # boolean; optional _meta. Unsupported content variants are
-      # Unsupported; malformed or unknown block types are InvalidResult.
+      # Validate a CallToolResult: content required array of 0..MAX
+      # content blocks from the five supported 2025-11-25 content types
+      # with exact shape validation and content bounds; optional
+      # structuredContent object; optional isError boolean; optional
+      # _meta. Unknown block types/over-bound content are InvalidResult;
+      # unknown members of a known block type are Unsupported.
       def self.validate_call_tool_result(value)
         p = object_problem(value, "$", "result")
         return result_failure(p) if p
@@ -1179,14 +1343,43 @@ module AotMCP
         p = array_problem(content_value, "$.content", "content")
         return result_failure(p) if p
         items = array_items(content_value)
+        if items.length > MAX_CONTENT_BLOCKS
+          return result_failure(
+            Problem.new("$.content",
+                        "content must contain at most #{MAX_CONTENT_BLOCKS} blocks")
+          )
+        end
         blocks = []
+        total_bytes = 2
         i = 0
         while i < items.length
-          block = check_content_block(items[i], "$.content[#{i}]")
+          path = "$.content[#{i}]"
+          # Pre-bound the raw block before shape validation copies strings
+          # or scans base64 data: exact JSON values over the block cap fail
+          # without constructing a full encoding; non-exact/incomplete
+          # values defer to the strict shape/domain checks below.
+          raw_bytes = bounded_json_bytes(items[i], MAX_CONTENT_BLOCK_BYTES,
+                                        path, [], 0, false)
+          if raw_bytes.is_a?(Problem)
+            return result_failure(raw_bytes)
+          end
+          block = check_content_block(items[i], path)
           if block.is_a?(Problem)
             return result_failure(block)
           elsif block.is_a?(Unsupported)
             return block
+          end
+          block_bytes = content_block_bytes(block, path)
+          if block_bytes.is_a?(Problem)
+            return result_failure(block_bytes)
+          end
+          total_bytes += block_bytes
+          total_bytes += 1 if i > 0
+          if total_bytes > MAX_CONTENT_TOTAL_BYTES
+            return result_failure(
+              Problem.new("$.content",
+                          "content exceeds #{MAX_CONTENT_TOTAL_BYTES} bytes")
+            )
           end
           blocks << block
           i += 1
@@ -1588,11 +1781,16 @@ module AotMCP
 
         if string_equals?(type, "text")
           check_text_content(value, path)
-        elsif unsupported_content_type?(type)
-          Unsupported.new(
-            path: "#{path}.type",
-            reason: "content block type \"#{safe_text(type)}\" is outside the supported subset"
-          )
+        elsif string_equals?(type, "image")
+          check_media_content(value, path, "image", IMAGE_CONTENT_MEMBERS,
+                              ImageContent)
+        elsif string_equals?(type, "audio")
+          check_media_content(value, path, "audio", AUDIO_CONTENT_MEMBERS,
+                              AudioContent)
+        elsif string_equals?(type, "resource_link")
+          check_resource_link_content(value, path)
+        elsif string_equals?(type, "resource")
+          check_embedded_resource_content(value, path)
         else
           Problem.new("#{path}.type",
                       "unknown content block type \"#{safe_text(type)}\"")
@@ -1606,38 +1804,370 @@ module AotMCP
         p = string_problem(hash_get(value, "text"), "#{path}.text", "text")
         return p if p
 
-        annotations = nil
-        if hash_key?(value, "annotations")
-          annotations = check_annotations(hash_get(value, "annotations"),
-                                          "#{path}.annotations")
-          if annotations.is_a?(Problem)
-            return annotations
-          elsif annotations.is_a?(Unsupported)
-            return annotations
-          end
+        annotations = check_optional_annotations(value, path)
+        if annotations.is_a?(Problem)
+          return annotations
+        elsif annotations.is_a?(Unsupported)
+          return annotations
         end
 
         p = check_result_meta(value, path)
         return p if p
 
-        keys = hash_keys(value)
-        i = 0
-        while i < keys.length
-          key = keys[i]
-          unless TEXT_CONTENT_MEMBERS.include?(key)
-            return Unsupported.new(
-              path: "#{path}.#{safe_text(key)}",
-              reason: "unsupported text content member \"#{safe_text(key)}\""
-            )
-          end
-          i += 1
-        end
+        p = check_members(value, path, TEXT_CONTENT_MEMBERS, "text content")
+        return p if p
 
         TextContent.new(
           text: frozen_string(hash_get(value, "text")),
           annotations: annotations,
           meta: optional_frozen_meta(value)
         )
+      end
+
+      def self.check_media_content(value, path, type_name, members, klass)
+        p = check_required_string(value, "data", "#{path}.data")
+        return p if p
+        p = check_base64_problem(hash_get(value, "data"), "#{path}.data",
+                                 "data")
+        return p if p
+        p = check_required_non_empty_string(value, "mimeType",
+                                            "#{path}.mimeType")
+        return p if p
+
+        annotations = check_optional_annotations(value, path)
+        if annotations.is_a?(Problem)
+          return annotations
+        elsif annotations.is_a?(Unsupported)
+          return annotations
+        end
+
+        p = check_result_meta(value, path)
+        return p if p
+
+        p = check_members(value, path, members, "#{type_name} content")
+        return p if p
+
+        klass.new(
+          data: frozen_string(hash_get(value, "data")),
+          mime_type: frozen_string(hash_get(value, "mimeType")),
+          annotations: annotations,
+          meta: optional_frozen_meta(value)
+        )
+      end
+
+      def self.check_resource_link_content(value, path)
+        p = check_required_non_empty_string(value, "name", "#{path}.name")
+        return p if p
+        p = check_required_non_empty_string(value, "uri", "#{path}.uri")
+        return p if p
+
+        p = check_optional_string(value, "title", "#{path}.title")
+        return p if p
+        p = check_optional_string(value, "description", "#{path}.description")
+        return p if p
+
+        icons = nil
+        if hash_key?(value, "icons")
+          icons = check_icons(hash_get(value, "icons"), "#{path}.icons")
+          return icons if icons.is_a?(Problem)
+        end
+
+        p = check_optional_non_empty_string(value, "mimeType",
+                                            "#{path}.mimeType")
+        return p if p
+
+        size = nil
+        if hash_key?(value, "size")
+          raw_size = hash_get(value, "size")
+          unless integer_value?(raw_size) && raw_size >= 0
+            return Problem.new("#{path}.size",
+                               "size must be a non-negative integer")
+          end
+          size = raw_size
+        end
+
+        annotations = check_optional_annotations(value, path)
+        if annotations.is_a?(Problem)
+          return annotations
+        elsif annotations.is_a?(Unsupported)
+          return annotations
+        end
+
+        p = check_result_meta(value, path)
+        return p if p
+
+        p = check_members(value, path, RESOURCE_LINK_MEMBERS, "resource link")
+        return p if p
+
+        ResourceLink.new(
+          name: frozen_string(hash_get(value, "name")),
+          title: optional_frozen_string(value, "title"),
+          description: optional_frozen_string(value, "description"),
+          uri: frozen_string(hash_get(value, "uri")),
+          icons: icons,
+          mime_type: optional_frozen_string(value, "mimeType"),
+          size: size,
+          annotations: annotations,
+          meta: optional_frozen_meta(value)
+        )
+      end
+
+      def self.check_embedded_resource_content(value, path)
+        unless hash_key?(value, "resource")
+          return Problem.new("#{path}.resource", "resource is required")
+        end
+        resource = check_resource_content(hash_get(value, "resource"),
+                                          "#{path}.resource")
+        if resource.is_a?(Problem)
+          return resource
+        elsif resource.is_a?(Unsupported)
+          return resource
+        end
+
+        annotations = check_optional_annotations(value, path)
+        if annotations.is_a?(Problem)
+          return annotations
+        elsif annotations.is_a?(Unsupported)
+          return annotations
+        end
+
+        p = check_result_meta(value, path)
+        return p if p
+
+        p = check_members(value, path, RESOURCE_BLOCK_MEMBERS,
+                          "embedded resource content")
+        return p if p
+
+        EmbeddedResource.new(
+          resource: resource,
+          annotations: annotations,
+          meta: optional_frozen_meta(value)
+        )
+      end
+
+      def self.check_resource_content(value, path)
+        p = object_problem(value, path, "resource contents")
+        return p if p
+
+        has_text = hash_key?(value, "text")
+        has_blob = hash_key?(value, "blob")
+        if has_text == has_blob
+          return Problem.new(path,
+                             "resource must contain exactly one of text or blob")
+        end
+
+        p = check_required_non_empty_string(value, "uri", "#{path}.uri")
+        return p if p
+        p = check_optional_non_empty_string(value, "mimeType",
+                                            "#{path}.mimeType")
+        return p if p
+        p = check_result_meta(value, path)
+        return p if p
+
+        if has_text
+          p = string_problem(hash_get(value, "text"), "#{path}.text", "text")
+          return p if p
+          p = check_members(value, path, TEXT_RESOURCE_MEMBERS,
+                            "resource contents")
+          return p if p
+
+          TextResourceContents.new(
+            uri: frozen_string(hash_get(value, "uri")),
+            mime_type: optional_frozen_string(value, "mimeType"),
+            text: frozen_string(hash_get(value, "text")),
+            meta: optional_frozen_meta(value)
+          )
+        else
+          p = string_problem(hash_get(value, "blob"), "#{path}.blob", "blob")
+          return p if p
+          p = check_base64_problem(hash_get(value, "blob"), "#{path}.blob",
+                                   "blob")
+          return p if p
+          p = check_members(value, path, BLOB_RESOURCE_MEMBERS,
+                            "resource contents")
+          return p if p
+
+          BlobResourceContents.new(
+            uri: frozen_string(hash_get(value, "uri")),
+            mime_type: optional_frozen_string(value, "mimeType"),
+            blob: frozen_string(hash_get(value, "blob")),
+            meta: optional_frozen_meta(value)
+          )
+        end
+      end
+
+      # Measure one validated block's exact compact UTF-8 JSON byte size
+      # with a hard remaining-budget walk over the exact-class JSON tree.
+      # Never generates a whole-block/array JSON string: strings are
+      # minimum-size checked before any bounded scalar encode, and the
+      # walk rejects immediately once the remaining budget is exceeded.
+      # Nested Hash/Array/String subclasses, spoofs, non-string keys,
+      # duplicate keys, non-finite numbers, cycles and over-depth values
+      # return a fail-closed Problem at the block path.
+      def self.content_block_bytes(block, path)
+        bounded_json_bytes(block.to_h, MAX_CONTENT_BLOCK_BYTES, path, [], 0,
+                           true)
+      end
+
+      def self.bounded_json_bytes(value, remaining, path, ancestors, depth,
+                                  strict)
+        klass = domain_class(value)
+        if ::Hash.equal?(klass)
+          return over_bound_problem(path) if remaining < 2
+          if ancestors.any? { |open| ::Object.instance_method(:equal?).bind(open).call(value) }
+            return strict ? unencodable_problem(path) : 0
+          end
+          return strict ? unencodable_problem(path) : 0 if depth >= JSONCodec::MAX_DEPTH
+
+          ancestors.push(value)
+          used = 2
+          incomplete = false
+          keys = hash_keys(value)
+          seen = strict ? Hash.new : nil
+          i = 0
+          while i < keys.length
+            key = keys[i]
+            unless string?(key)
+              if strict
+                ancestors.pop
+                return unencodable_problem(path)
+              end
+              incomplete = true
+              i += 1
+              next
+            end
+            if strict
+              key_copy = String.new(key)
+              if hash_key?(seen, key_copy)
+                ancestors.pop
+                return unencodable_problem(path)
+              end
+              seen[key_copy] = true
+            end
+            used += 1 if i > 0
+            if used > remaining
+              ancestors.pop
+              return over_bound_problem(path)
+            end
+            key_bytes = bounded_json_bytes(key, remaining - used, path,
+                                           ancestors, depth + 1, strict)
+            if key_bytes.is_a?(Problem)
+              ancestors.pop
+              return key_bytes
+            end
+            if key_bytes == 0
+              incomplete = true
+            else
+              used += key_bytes
+            end
+            used += 1
+            if used > remaining
+              ancestors.pop
+              return over_bound_problem(path)
+            end
+            element = hash_get(value, key)
+            value_bytes = bounded_json_bytes(element, remaining - used, path,
+                                             ancestors, depth + 1, strict)
+            if value_bytes.is_a?(Problem)
+              ancestors.pop
+              return value_bytes
+            end
+            if value_bytes == 0
+              incomplete = true
+            else
+              used += value_bytes
+            end
+            i += 1
+          end
+          ancestors.pop
+          return strict ? used : (incomplete ? 0 : used)
+        elsif ::Array.equal?(klass)
+          return over_bound_problem(path) if remaining < 2
+          if ancestors.any? { |open| ::Object.instance_method(:equal?).bind(open).call(value) }
+            return strict ? unencodable_problem(path) : 0
+          end
+          return strict ? unencodable_problem(path) : 0 if depth >= JSONCodec::MAX_DEPTH
+
+          ancestors.push(value)
+          used = 2
+          incomplete = false
+          items = array_items(value)
+          i = 0
+          while i < items.length
+            used += 1 if i > 0
+            if used > remaining
+              ancestors.pop
+              return over_bound_problem(path)
+            end
+            item_bytes = bounded_json_bytes(items[i], remaining - used, path,
+                                            ancestors, depth + 1, strict)
+            if item_bytes.is_a?(Problem)
+              ancestors.pop
+              return item_bytes
+            end
+            if item_bytes == 0
+              incomplete = true
+            else
+              used += item_bytes
+            end
+            i += 1
+          end
+          ancestors.pop
+          return strict ? used : (incomplete ? 0 : used)
+        elsif ::String.equal?(klass)
+          unless encodable_string?(value)
+            return strict ? unencodable_problem(path) : 0
+          end
+          raw_bytes = ::String.instance_method(:bytesize).bind(value).call
+          return over_bound_problem(path) if raw_bytes + 2 > remaining
+
+          encoded = nil
+          begin
+            encoded = JSONCodec.encode(value)
+          rescue StandardError
+            return strict ? unencodable_problem(path) : 0
+          end
+          bytes = ::String.instance_method(:bytesize).bind(encoded).call
+          return over_bound_problem(path) if bytes > remaining
+
+          bytes
+        elsif ::Integer.equal?(klass)
+          encoded = nil
+          begin
+            encoded = JSONCodec.encode(value)
+          rescue StandardError
+            return strict ? unencodable_problem(path) : 0
+          end
+          bytes = ::String.instance_method(:bytesize).bind(encoded).call
+          return over_bound_problem(path) if bytes > remaining
+
+          bytes
+        elsif ::Float.equal?(klass)
+          unless ::Float.instance_method(:finite?).bind(value).call
+            return strict ? unencodable_problem(path) : 0
+          end
+          encoded = JSONCodec.encode(value)
+          bytes = ::String.instance_method(:bytesize).bind(encoded).call
+          return over_bound_problem(path) if bytes > remaining
+
+          bytes
+        elsif ::TrueClass.equal?(klass) || ::FalseClass.equal?(klass) ||
+              ::NilClass.equal?(klass)
+          bytes = JSONCodec.encode(value).bytesize
+          return over_bound_problem(path) if bytes > remaining
+
+          bytes
+        else
+          return strict ? unencodable_problem(path) : 0
+        end
+      end
+
+      def self.over_bound_problem(path)
+        Problem.new(path, "content block exceeds #{MAX_CONTENT_BLOCK_BYTES} bytes")
+      end
+
+      def self.unencodable_problem(path)
+        Problem.new(path, "content block is not encodable as JSON")
       end
 
       # --- Small helpers ----------------------------------------------
@@ -1649,10 +2179,131 @@ module AotMCP
         string_problem(hash_get(hash, key), path, key)
       end
 
+      def self.check_required_non_empty_string(hash, key, path)
+        p = check_required_string(hash, key, path)
+        return p if p
+        if string_empty?(hash_get(hash, key))
+          return Problem.new(path, "#{key} must not be empty")
+        end
+        nil
+      end
+
       def self.check_optional_string(hash, key, path)
         return nil unless hash_key?(hash, key)
 
         string_problem(hash_get(hash, key), path, key)
+      end
+
+      def self.check_optional_non_empty_string(hash, key, path)
+        return nil unless hash_key?(hash, key)
+
+        p = string_problem(hash_get(hash, key), path, key)
+        return p if p
+        if string_empty?(hash_get(hash, key))
+          return Problem.new(path, "#{key} must not be empty")
+        end
+        nil
+      end
+
+      def self.check_optional_annotations(hash, path)
+        return nil unless hash_key?(hash, "annotations")
+
+        check_annotations(hash_get(hash, "annotations"), "#{path}.annotations")
+      end
+
+      def self.check_members(hash, path, members, label)
+        keys = hash_keys(hash)
+        i = 0
+        while i < keys.length
+          key = keys[i]
+          unless members.include?(key)
+            return Unsupported.new(
+              path: "#{path}.#{safe_text(key)}",
+              reason: "unsupported #{label} member \"#{safe_text(key)}\""
+            )
+          end
+          i += 1
+        end
+        nil
+      end
+
+      def self.check_base64_problem(value, path, label)
+        return nil if valid_base64?(value)
+
+        Problem.new(path, "#{label} must be valid standard base64")
+      end
+
+      # Standard RFC 4648 base64: alphabet A-Z a-z 0-9 + /, length a
+      # multiple of four, padding only at the end of the final quartet,
+      # canonical zero trailing pad bits, no whitespace or newlines.
+      # The empty String is the valid zero-byte encoding. No decoding is
+      # performed.
+      def self.valid_base64?(string)
+        length = ::String.instance_method(:bytesize).bind(string).call
+        return true if length == 0
+        return false unless length % 4 == 0
+
+        ok = true
+        pos = 0
+        val1 = 0
+        val2 = 0
+        pad_after_two = false
+        padded = false
+        ::String.instance_method(:each_byte).bind(string).call do |byte|
+          if padded
+            # Padding is only allowed at the end of the final quartet:
+            # after a pos-2 '=' only the matching pos-3 '=' is allowed;
+            # any later byte after padding is invalid.
+            if pos == 3
+              ok = false if byte != 61
+            else
+              ok = false
+            end
+          elsif pos == 0
+            ok = false if base64_value(byte) < 0
+          elsif pos == 1
+            val1 = base64_value(byte)
+            ok = false if val1 < 0
+          elsif pos == 2
+            if byte == 61
+              ok = false if (val1 & 15) != 0
+              pad_after_two = true
+              padded = true
+            else
+              val2 = base64_value(byte)
+              ok = false if val2 < 0
+              pad_after_two = false
+            end
+          else
+            if pad_after_two
+              ok = false if byte != 61
+            elsif byte == 61
+              ok = false if (val2 & 3) != 0
+              padded = true
+            else
+              ok = false if base64_value(byte) < 0
+            end
+          end
+          pos += 1
+          pos = 0 if pos == 4
+        end
+        ok
+      end
+
+      def self.base64_value(byte)
+        if byte >= 65 && byte <= 90
+          byte - 65
+        elsif byte >= 97 && byte <= 122
+          byte - 97 + 26
+        elsif byte >= 48 && byte <= 57
+          byte - 48 + 52
+        elsif byte == 43
+          62
+        elsif byte == 47
+          63
+        else
+          -1
+        end
       end
 
       def self.check_optional_boolean_field(hash, key, path, label)
@@ -1843,6 +2494,10 @@ module AotMCP
         ::String.instance_method(:==).bind(value).call(expected)
       end
 
+      def self.string_empty?(string)
+        ::String.instance_method(:bytesize).bind(string).call == 0
+      end
+
       def self.hash_key?(hash, key)
         ::Hash.instance_method(:key?).bind(hash).call(key)
       end
@@ -1889,10 +2544,6 @@ module AotMCP
         TOOL_MEMBERS.include?(key)
       end
 
-      def self.unsupported_content_type?(type)
-        UNSUPPORTED_CONTENT_TYPES.include?(type)
-      end
-
       def self.implementation_object?(value)
         Implementation.equal?(domain_class(value))
       end
@@ -1901,8 +2552,11 @@ module AotMCP
         ToolMetadata.equal?(domain_class(value))
       end
 
-      def self.text_content_object?(value)
-        TextContent.equal?(domain_class(value))
+      def self.content_block_object?(value)
+        klass = domain_class(value)
+        TextContent.equal?(klass) || ImageContent.equal?(klass) ||
+          AudioContent.equal?(klass) || ResourceLink.equal?(klass) ||
+          EmbeddedResource.equal?(klass)
       end
 
       private_class_method :contract_kind, :validate_tool_at, :build_tool_list,
@@ -1913,7 +2567,16 @@ module AotMCP
                            :check_tool_execution, :check_tool_schema,
                            :prefixed_schema_path, :check_annotations,
                            :check_content_block, :check_text_content,
-                           :check_required_string, :check_optional_string,
+                           :check_media_content, :check_resource_link_content,
+                           :check_embedded_resource_content,
+                           :check_resource_content, :content_block_bytes,
+                           :bounded_json_bytes, :over_bound_problem,
+                           :unencodable_problem, :check_required_string,
+                           :check_required_non_empty_string,
+                           :check_optional_string,
+                           :check_optional_non_empty_string,
+                           :check_optional_annotations, :check_members,
+                           :check_base64_problem, :valid_base64?, :base64_value,
                            :check_optional_boolean_field,
                            :check_optional_object_field, :check_result_meta,
                            :check_request_meta, :optional_frozen_string,
@@ -1926,11 +2589,11 @@ module AotMCP
                            :object?, :array?, :nil_value?, :true_or_false?,
                            :integer_value?, :finite_number?,
                            :encodable_string?, :string?, :string_equals?,
-                           :hash_key?, :hash_get, :hash_keys, :array_items,
-                           :valid_tool_name?, :allowed_tool_name_byte?,
-                           :tool_member?, :unsupported_content_type?,
+                           :string_empty?, :hash_key?, :hash_get, :hash_keys,
+                           :array_items, :valid_tool_name?,
+                           :allowed_tool_name_byte?, :tool_member?,
                            :implementation_object?, :tool_metadata_object?,
-                           :text_content_object?
+                           :content_block_object?
     end
   end
 end

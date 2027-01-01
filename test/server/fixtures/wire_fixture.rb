@@ -114,7 +114,7 @@ end
 class WireBadResultTool
   METADATA = {
     "name" => "bad_result",
-    "description" => "Return an unsupported content block",
+    "description" => "Return an invalid content block",
     "inputSchema" => {
       "type" => "object",
       "properties" => {},
@@ -123,7 +123,48 @@ class WireBadResultTool
   }.freeze
 
   def call(_arguments)
-    { "content" => [{ "type" => "image", "data" => "Zm9v", "mimeType" => "text/plain" }] }
+    { "content" => [{ "type" => "image", "data" => "not-base64!", "mimeType" => "image/png" }] }
+  end
+end
+
+class WireContentBlocksTool
+  METADATA = {
+    "name" => "content_blocks",
+    "description" => "Return all five supported content block types",
+    "inputSchema" => {
+      "type" => "object",
+      "properties" => {},
+      "additionalProperties" => false
+    }
+  }.freeze
+
+  def call(_arguments)
+    {
+      "content" => [
+        { "type" => "text", "text" => "mixed:text",
+          "annotations" => { "audience" => ["user"], "priority" => 0.5,
+                             "lastModified" => "2025-01-12T15:00:58Z" },
+          "_meta" => { "trace" => "t1" } },
+        { "type" => "image", "data" => "Zg==", "mimeType" => "image/png",
+          "annotations" => { "audience" => ["user"] } },
+        { "type" => "audio", "data" => "Zm9v", "mimeType" => "audio/wav",
+          "_meta" => { "source" => "mic" } },
+        { "type" => "resource_link", "name" => "guide", "title" => "Guide",
+          "description" => "User guide", "uri" => "file:///docs/guide.md",
+          "mimeType" => "text/markdown", "size" => 123,
+          "icons" => [{ "src" => "https://example.com/icon.png",
+                        "mimeType" => "image/png",
+                        "sizes" => ["48x48"], "theme" => "light" }],
+          "_meta" => { "ref" => 1 } },
+        { "type" => "resource",
+          "resource" => { "uri" => "file:///docs/note.txt",
+                          "mimeType" => "text/plain", "text" => "embedded text" },
+          "annotations" => { "audience" => ["assistant"], "priority" => 1 },
+          "_meta" => { "embedded" => true } },
+        { "type" => "resource",
+          "resource" => { "uri" => "file:///docs/blob.bin", "blob" => "AAAA" } }
+      ]
+    }
   end
 end
 
@@ -180,6 +221,7 @@ server.register(WireStructuredTool::METADATA, WireStructuredTool.new)
 server.register(WireSlowTool::METADATA, WireSlowTool.new)
 server.register(WireRaisingTool::METADATA, WireRaisingTool.new)
 server.register(WireBadResultTool::METADATA, WireBadResultTool.new)
+server.register(WireContentBlocksTool::METADATA, WireContentBlocksTool.new)
 server.register(WireProgressTool::METADATA, WireProgressTool.new)
 server.register(WireProgressFailTool::METADATA, WireProgressFailTool.new)
 server.seal

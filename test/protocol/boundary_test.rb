@@ -103,7 +103,7 @@ class FixtureHandler < B::Handler
 
   def invoke_echo(arguments)
     return { "content" => "not-an-array" } if @mode == "bad_result"
-    return image_result if @mode == "unsupported_content"
+    return invalid_content_result if @mode == "invalid_content"
     return { "content" => [{ "type" => "text", "text" => "x" }], "isError" => "yes" } if @mode == "bad_is_error"
     return { "content" => [{ "type" => "text", "text" => "x" }], "structuredContent" => { "anything" => 1 } } if @mode == "extra_structured"
     if @mode == "typed_result"
@@ -143,10 +143,10 @@ class FixtureHandler < B::Handler
     }
   end
 
-  def image_result
+  def invalid_content_result
     {
       "content" => [
-        { "type" => "image", "data" => "AAAA", "mimeType" => "image/png" }
+        { "type" => "image", "data" => "not-base64!", "mimeType" => "image/png" }
       ]
     }
   end
@@ -591,7 +591,7 @@ assert_equal("tool said no", result["content"][0]["text"], "handler-authored isE
 
 bad_result_cases = [
   ["bad_result", "echo", { "name" => "echo", "arguments" => { "text" => "x" } }],
-  ["unsupported_content", "echo", { "name" => "echo", "arguments" => { "text" => "x" } }],
+  ["invalid_content", "echo", { "name" => "echo", "arguments" => { "text" => "x" } }],
   ["bad_is_error", "echo", { "name" => "echo", "arguments" => { "text" => "x" } }],
   ["output_mismatch", "lookup", { "name" => "lookup", "arguments" => { "query" => "q" } }],
   ["output_missing", "lookup", { "name" => "lookup", "arguments" => { "query" => "q" } }]
