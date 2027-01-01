@@ -288,6 +288,40 @@ def tool_error_result?(result, text)
     result["content"] == [{ "type" => "text", "text" => text }]
 end
 
+def expected_content_blocks
+  [
+    { "type" => "text", "text" => "mixed:text",
+      "annotations" => { "audience" => ["user"], "priority" => 0.5,
+                         "lastModified" => "2025-01-12T15:00:58Z" },
+      "_meta" => { "trace" => "t1" } },
+    { "type" => "image", "data" => "Zg==", "mimeType" => "image/png",
+      "annotations" => { "audience" => ["user"] } },
+    { "type" => "audio", "data" => "Zm9v", "mimeType" => "audio/wav",
+      "_meta" => { "source" => "mic" } },
+    { "type" => "resource_link", "name" => "guide", "title" => "Guide",
+      "description" => "User guide", "uri" => "file:///docs/guide.md",
+      "mimeType" => "text/markdown", "size" => 123,
+      "icons" => [{ "src" => "https://example.com/icon.png",
+                    "mimeType" => "image/png",
+                    "sizes" => ["48x48"], "theme" => "light" }],
+      "_meta" => { "ref" => 1 } },
+    { "type" => "resource",
+      "resource" => { "uri" => "file:///docs/note.txt",
+                      "mimeType" => "text/plain", "text" => "embedded text" },
+      "annotations" => { "audience" => ["assistant"], "priority" => 1 },
+      "_meta" => { "embedded" => true } },
+    { "type" => "resource",
+      "resource" => { "uri" => "file:///docs/blob.bin", "blob" => "AAAA" } }
+  ]
+end
+
+def content_blocks_result?(result)
+  result.is_a?(Hash) &&
+    result["content"] == expected_content_blocks &&
+    !result.key?("isError") &&
+    !result.key?("structuredContent")
+end
+
 def quiet_ok?(session, check, label)
   check.check(session.probe_quiet == :quiet, label)
 end
@@ -350,8 +384,8 @@ CASES = {
     c.check(rpc_result?(list, 2) &&
             tools_list_result?(list["result"],
                                ["echo", "counting", "structured", "slow", "raising", "bad_result",
-                                "progress", "progress_fail"]),
-            "tools/list eight tools in insertion order, no nextCursor, no handlers")
+                                "content_blocks", "progress", "progress_fail"]),
+            "tools/list nine tools in insertion order, no nextCursor, no handlers")
     call_frame(s, 3, "echo", { "text" => "wire" })
     echo = s.read_json_line(ORDINARY_TIMEOUT)
     c.check(rpc_result?(echo, 3) && text_result?(echo["result"], "echo:wire"), "echo call result")
@@ -479,14 +513,36 @@ CASES = {
     call_frame(s, 2, "bad_result")
     bad = s.read_json_line(ORDINARY_TIMEOUT)
     c.check(rpc_error?(bad, -32_603, 2, "Internal error"),
-            "unsupported handler result is sanitized -32603 with exact id")
-    c.check(!JSON.generate(bad).include?("Zm9v"), "invalid result value never serialized")
+            "invalid content handler result is sanitized -32603 with exact id")
+    c.check(!JSON.generate(bad).include?("not-base64"), "invalid result value never serialized")
     request(s, 3, "ping")
     c.check(rpc_result?(s.read_json_line(ORDINARY_TIMEOUT), 3), "session recovers after bad result")
     s.close_stdin
     status = s.wait_exit
     c.check(status && status.exitstatus == 0, "bad result clean exit 0")
     clean_eof?(s, c, "bad result clean stdout")
+  end,
+
+  "mixed_content_blocks" => lambda do |s, c, _cmd, _log|
+    init = handshake(s, c, "content blocks")
+    c.check(init.is_a?(Hash) && init.dig("result", "capabilities") == { "tools" => {} },
+            "content blocks do not add a resources capability")
+    request(s, 2, "resources/list")
+    c.check(rpc_error?(s.read_json_line(ORDINARY_TIMEOUT), -32_601, 2),
+            "no resources/list endpoint is advertised or served")
+    call_frame(s, 3, "content_blocks")
+    mixed = s.read_json_line(ORDINARY_TIMEOUT)
+    c.check(rpc_result?(mixed, 3) && content_blocks_result?(mixed["result"]),
+            "all five content block types serialize exactly as validated")
+    call_frame(s, 4, "echo", { "text" => "after-content" })
+    after = s.read_json_line(ORDINARY_TIMEOUT)
+    c.check(rpc_result?(after, 4) && text_result?(after["result"], "echo:after-content"),
+            "text result remains unchanged after mixed content result")
+    quiet_ok?(s, c, "no extra output after content block calls")
+    s.close_stdin
+    status = s.wait_exit
+    c.check(status && status.exitstatus == 0, "content blocks clean exit 0")
+    clean_eof?(s, c, "content blocks clean stdout")
   end,
 
   "progress_notifications" => lambda do |s, c, _cmd, _log|
@@ -729,6 +785,13 @@ def self_test
                                     "content" => [{ "type" => "text", "text" => "Tool execution failed" }] },
                                   "Tool execution failed"),
               "tool_error_result? rejects isError false")
+  good_content = { "content" => expected_content_blocks }
+  report.call(content_blocks_result?(good_content),
+              "content_blocks_result? accepts all five exact content types")
+  bad_content = JSON.parse(JSON.generate(good_content))
+  bad_content["content"][1]["data"] = "tampered"
+  report.call(!content_blocks_result?(bad_content),
+              "content_blocks_result? rejects mutated content value")
 
   # Missing-reply control: a live child that prints nothing must produce a
   # nil read within its deadline, and every predicate must reject nil.

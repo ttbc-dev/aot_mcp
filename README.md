@@ -73,7 +73,7 @@ project.
 | Area | Supported by current source (v0.1.0 published scope is recorded in its release notes) |
 | --- | --- |
 | Protocol | MCP **2025-11-25** over stdio only: `initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call`, `notifications/cancelled` (stale/observation-only in default `:sync`; cooperative cancellation suppression and handler deadline in opt-in `:bounded`, issue #118), and outbound `notifications/progress` for active request tokens (context-aware handler API, issue #117). JSON-RPC 2.0 over LF-delimited messages. No HTTP/SSE, OAuth, client features, resources, prompts, sampling, tasks or newer protocol generations. |
-| Tool model | Static registration at startup; bounded JSON Schema 2020-12 subset for `inputSchema` / `outputSchema`; legacy `call(arguments)` and additive context-aware `call(arguments, context)` handlers; text content blocks; bounded cursor pagination for `tools/list` (`page_size` 1..256, default 256 single page); structured content and `isError` result channels. |
+| Tool model | Static registration at startup; bounded JSON Schema 2020-12 subset for `inputSchema` / `outputSchema`; legacy `call(arguments)` and additive context-aware `call(arguments, context)` handlers; five 2025-11-25 result content block types (`text`, `image`, `audio`, `resource_link`, embedded `resource` text/blob) with strict shape validation and content bounds; bounded cursor pagination for `tools/list` (`page_size` 1..256, default 256 single page, opaque stateless cursors); structured content and `isError` result channels. Tool result content validation follows [ADR 0012](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0012-v020-public-api-protocol-contract.md); `resource_link`/embedded `resource` are accepted without a `resources` capability or endpoints. |
 | Execution model | Default `:sync` preserves the v0.1.x Synchronous single-reader/single-writer loop (cooperative deadline/cancellation context only). Opt-in `execution: :bounded` adds one reader, one single writer, one handler slot, a bounded 64-entry outbound queue, prompt control/ping, cooperative cancellation and cooperative `handler_deadline` (no preemption). |
 | Ruby runtime | CRuby **3.4.x**, **4.0.x** and **4.1.x** (tested patches: 3.4.13, 4.0.10 and 4.1.0). Zero runtime dependencies beyond the Ruby standard library `json`. |
 | Native runtime | Pinned Spinel commit `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`): macOS 15 arm64 (`minos 15.0`) and Ubuntu 24.04 x86-64 (`glibc 2.38`, system-library allowlist only). Published release archives are built and verified on the matching target runners; a local build on a newer host inherits that host SDK's higher deployment floor (for example `minos 26.0` on macOS 26) and is not the published release artifact. No other OS, ABI, architecture or Ruby series is claimed. |
@@ -517,6 +517,15 @@ authorization before any draft release. See
   at most 2 active requests and 1 handler slot are admitted, and no
   per-request thread or pending handler queue exists; `tools/call`
   deadline outcomes stay within the same 8 MiB reply bound.
+- **Content block bounds.** `CallToolResult.content` accepts 0–256
+  blocks of the five MCP content types (text blocks included); each
+  block is capped at 1 MiB compact serialized UTF-8 JSON and the content
+  array at 4 MiB. Larger v0.1-style text blocks/content arrays now fail
+  closed as `-32603` instead of reaching the 8 MiB reply replacement.
+  Malformed/unknown/unsupported/over-bound results fail closed as
+  sanitized `-32603`; no base64 decoding, MIME sniffing, URI validation
+  or resource fetching is performed, and the tools-only capability map
+  does not advertise `resources` or expose resources endpoints.
 - **Schema bounds.** Declarations use a bounded JSON Schema 2020-12
   subset: depth 64, 10,000 subschemas, JSON container depth 256, 100,000
   JSON values; instance validation uses 5,000 work units, at most 100
@@ -536,14 +545,18 @@ authorization before any draft release. See
 ## Unsupported features
 
 Not implemented: HTTP/SSE transports, OAuth or authorization flows, MCP
-client features, Resources, Prompts, sampling, tasks,
-image/audio/resource content blocks, resources/prompts pagination,
-client-side page-iteration loops, pagination caching hints,
-runtime/dynamic tool discovery, server-initiated requests, newer protocol
-generations (including 2026-07-28 `server/discover`), 2025-11-25
-logging (#119), hard handler preemption/killing or cancellation of
-`initialize`, and other OS/architecture/ABI/Ruby-series combinations than
-the matrix above.
+client features, Resources capability/endpoints/registries or Prompts,
+sampling, tasks, image/audio decoding or MIME sniffing, URI
+validation/fetching, resources/prompts pagination, client-side
+page-iteration loops, pagination caching hints, runtime/dynamic tool
+discovery, server-initiated requests, newer protocol generations
+(including 2026-07-28 `server/discover`), 2025-11-25 logging (#119),
+hard handler preemption/killing or cancellation of `initialize`, and
+other OS/architecture/ABI/Ruby-series combinations than the matrix
+above. `resource_link` and embedded `resource` result content blocks are
+accepted as opaque/self-contained content without advertising or
+implementing the MCP `resources` capability (recorded ADR 0012 SHOULD
+deviation).
 `v0.1.0` did not publish a RubyGem; `v0.1.1` `aot_mcp` is published on
 RubyGems.org. Compatibility with the official MCP Ruby SDK or other MCP
 SDKs is not claimed.
@@ -564,8 +577,9 @@ SDKs is not claimed.
   handler `StandardError` returns the fixed text `Tool execution failed`.
   Check stderr/logs for your handler's diagnostic output.
 - **Malformed/oversized input or output errors:** keep each JSON frame
-  under 1 MiB, ensure handlers return documented text content blocks,
-  and keep replies under 8 MiB. A handler writing to stdout corrupts the
+  under 1 MiB, ensure handlers return documented validated content
+  blocks (per-block ≤1 MiB, content ≤4 MiB, total reply ≤8 MiB), and
+  keep replies under 8 MiB. A handler writing to stdout corrupts the
   MCP stream.
 - **Native binary will not run on another machine:** use an archive built
   for that target OS/architecture (macOS 15 arm64 minos 15.0; Ubuntu

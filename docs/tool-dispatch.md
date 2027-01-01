@@ -87,11 +87,16 @@ or `list_changed` notification is part of this issue.
 | Input validation budget/definition failure | Sanitized `-32603` (`Internal error`), no handler invocation | 0 |
 | Valid call and result, including explicitly returned tool error | Validated `CallToolResult`; explicit `isError` result exempt from `outputSchema` | 1 |
 | Handler raises `StandardError` | In-band `isError: true` + `Tool execution failed`; no exception text/class on the wire | 1 |
-| Invalid/unsupported/non-serializable handler result, missing/nonconforming `structuredContent` with declared `outputSchema`, or output-schema mismatch | Sanitized `-32603`; the invalid value is never serialized | 1 |
+| Invalid/unknown/unsupported/over-bound/non-serializable handler result, missing/nonconforming `structuredContent` with declared `outputSchema`, or output-schema mismatch | Sanitized `-32603`; the invalid value is never serialized | 1 |
 
 Every reply carries `jsonrpc: "2.0"`, the exact request ID and exactly
 one of `result`/`error`; M1-H P-1–P-9 (no `data`, no raw exception text,
-text-only content, no tasks) remain in force. Arguments arrive at the
+no tasks) remain in force. v0.2.0 (#116/ADR 0012) accepts the five
+2025-11-25 content block types with strict shape/bounds validation;
+in-bound text-only results remain byte-identical, while results over
+1 MiB/block or 4 MiB/content now fail closed `-32603` under the new
+content bounds. `resource_link`/embedded `resource` results do not
+advertise a `resources` capability or expose resource endpoints. Arguments arrive at the
 handler as the deeply frozen M1-H-owned copy; mutating them raises
 `FrozenError` and cannot reach the caller's frame. Context-aware
 handlers receive the request-scoped `AotMCP::HandlerContext` (active

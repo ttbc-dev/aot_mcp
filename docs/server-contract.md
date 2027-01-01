@@ -61,7 +61,7 @@ M2 adds state and I/O around existing outcomes.
 | Lifecycle (#41) | Own state and validated client info, capabilities and negotiated version. Return admission/transition outcomes. |
 | Request accounting (#42) | Own typed IDs, active work and tokens. Route validated notifications and consume responses. |
 | Registry (#43) | Own startup declarations, handler instances and sealed lookup/list view. |
-| Dispatch (#44) | Connect the registry adapter to M1-H mapping and validation. |
+| Dispatch (#44) | Connect the registry adapter to M1-H mapping and validation, including v0.2.0 (#116) five-type content shape/bounds validation. |
 | Transport (#45) | Own bounded byte framing, writes and connection errors. |
 | Composition (#46) | Own one serving loop, outcome ordering, write/transition commit and cleanup. |
 
@@ -464,11 +464,22 @@ engine-specific branch.
 | Input validation budget or definition failure | Sanitized `-32603` per P-2 | 0 |
 | Valid call and result, including explicitly returned tool error | Validated `CallToolResult` | 1 |
 | Handler raises `StandardError` | In-band `isError: true`, `Tool execution failed` | 1 |
-| Bad/unsupported/unencodable result, or missing/nonconforming structured result with output schema | Sanitized `-32603` | 1 |
+| Bad/unknown/unsupported/over-bound/unencodable result, or missing/nonconforming structured result with output schema | Sanitized `-32603` | 1 |
 
 Preserve M1-H P-1–P-9, including exemption of explicit tool-error
-results from output-schema validation, text-only content, no tasks,
-no raw exception details and no error `data`. For codec depth 100 and
+results from output-schema validation, no tasks, no raw exception
+details and no error `data`. v0.2.0 (#116/ADR 0012) extends result
+content to the five 2025-11-25 block types (`text`, `image`, `audio`,
+`resource_link`, embedded `resource` text/blob) with exact shape/
+base64/annotations/`_meta` validation and content bounds
+(`MAX_CONTENT_BLOCKS = 256`, `MAX_CONTENT_BLOCK_BYTES = 1_048_576`,
+`MAX_CONTENT_TOTAL_BYTES = 4_194_304`); invalid/unknown/unsupported/
+over-bound content maps to sanitized `-32603` without partial
+serialization and the complete reply keeps the 8 MiB output-bound
+replacement rule with the original request ID. The tools-only
+capability map is unchanged: `resource_link`/embedded `resource`
+do not advertise a `resources` capability and no resources endpoints
+exist (recorded ADR 0012 SHOULD deviation). For codec depth 100 and
 1,000,000 values, schema depth 64 and 10,000 subschemas (declaration copy
 limits depth 256 and 100,000 values), instance depth 100, work 5,000
 and errors 100, keep the existing typed failure outcomes. Never coerce

@@ -1,0 +1,22 @@
+{
+  "schema": "aot_mcp-ci-leg-identity/1",
+  "runner": "ubuntu-24.04",
+  "target": "linux-x86_64",
+  "system": "Linux",
+  "machine": "x86_64",
+  "source_git_commit": "17c8c9a5755de70427878a2833bb262f13624956",
+  "pins": {
+    "spinel_ref": "master-22e95820",
+    "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+    "cruby_development": "4.1.0",
+    "cruby_minimum_series": "3.4.13",
+    "protocol_revision": "2025-11-25"
+  },
+  "artifact": {
+    "name": "mcp-example-server-0.1.1-linux-x86_64.tar.gz",
+    "sha256": "d76541eeed96dfdeb67598079a425f294a4e95be3846168b390256bb09e8bea8",
+    "bytes": 1676605,
+    "binary_sha256": "87e5deefdb9385141dad82fbbdbe5f59e8bf3c1bea197a8ee0483df243367751",
+    "binary_bytes": 4270368
+  }
+}

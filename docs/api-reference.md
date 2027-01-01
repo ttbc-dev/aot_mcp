@@ -66,10 +66,12 @@ separate package.
   `notifications/cancelled` (stale/observation-only in default `:sync`;
   cooperative cancellation suppression and deadline in opt-in `:bounded`,
   issue #118), outbound `notifications/progress` for active request
-  tokens (issue #117; additive context-aware handler API), text content
-  only, no tasks. No logging capability/utility (#119), no HTTP/SSE,
-  OAuth, client features, resources/prompts/sampling, or newer protocol
-  generation.
+  tokens (issue #117; additive context-aware handler API), five
+  2025-11-25 result content block types with explicit shape validation
+  and bounds (ADR 0012, issue #116) without adding a `resources`
+  capability or endpoints, no tasks. No logging capability/utility
+  (#119), no HTTP/SSE, OAuth, client features,
+  resources/prompts/sampling, or newer protocol generation.
 - **Same source, static structure**: one Ruby source runs on CRuby and
   compiles with the pinned Spinel. `lib/` contains no `eval`,
   `method_missing` dispatch, runtime code generation, dynamic require,
@@ -290,7 +292,7 @@ equivalent frozen `Payload::CallToolResult` object:
 
 | Member | Rule |
 | --- | --- |
-| `content` | Required array of text blocks. Supported block: `{ "type" => "text", "text" => String }` with optional typed `annotations` (`audience` array of `"user"`/`"assistant"`, `priority` number 0..1, `lastModified` String) and optional `_meta` object. `image`/`audio`/`resource_link`/`resource` are explicit unsupported variants. |
+| `content` | Required array of 0..`MAX_CONTENT_BLOCKS` (256) 2025-11-25 content blocks. Supported types: `text` (`type`, `text` String); `image`/`audio` (`type`, `data` standard RFC 4648 base64 String, non-empty `mimeType` String); `resource_link` (`type`, non-empty `name`/`uri`, optional `title`/`description`/`icons`/`mimeType`/`size`); embedded `resource` (`type`, `resource` object with non-empty `uri`, optional `mimeType`/`_meta`, and exactly one `text` String or `blob` base64 String). Every block allows optional typed `annotations` (`audience` array of `"user"`/`"assistant"`, `priority` finite number 0..1, `lastModified` String) and optional `_meta` object (String keys; unknown annotation/block member `Unsupported`; unknown block type/malformed shape `InvalidResult`). Per block compact UTF-8 JSON ≤ `MAX_CONTENT_BLOCK_BYTES` (1,048,576) bytes; complete content array ≤ `MAX_CONTENT_TOTAL_BYTES` (4,194,304) bytes; over-bound fails closed (the limits apply to text blocks/text-only content too, so a v0.1 result over 1 MiB/block or 4 MiB/content now maps to `-32603`). No base64 decoding, MIME sniffing or URI validation/fetching is performed. |
 | `structuredContent` | Optional JSON object. Required and must conform to `outputSchema` on a non-error result when the tool declares `outputSchema`. Explicit `isError: true` results are exempt. |
 | `isError` | Optional boolean; explicit `false` preserved. |
 | `_meta` | Optional object with String keys. |
@@ -301,7 +303,7 @@ Wire channel mapping (fixed by the protocol boundary):
 | --- | --- |
 | Schema-invalid arguments | Result `isError: true` + text `Invalid arguments for tool <name>: <instance_path> (<keyword>)`; handler not invoked. |
 | Handler raises `StandardError` | Result `isError: true` + text `Tool execution failed`; no exception detail on the wire. |
-| Malformed result, unsupported content variant, missing/nonconforming `structuredContent` with `outputSchema`, or unencodable result | Sanitized `-32603` (`Internal error`); invalid value never serialized. |
+| Malformed/unknown/over-bound content, unsupported member, missing/nonconforming `structuredContent` with `outputSchema`, or unencodable/over-bound result | Sanitized `-32603` (`Internal error`, original ID preserved); invalid value never partially serialized. |
 | Unknown tool name, malformed `tools/call` params, task-augmented call, invalid `tools/list` cursor, unknown method | `-32602` / `-32601` protocol error with exact ID, no `data`; handler not invoked. |
 | Notification (any method/payload) or inbound response-shaped frame | Silence (zero bytes). |
 
@@ -344,7 +346,7 @@ helpers are internal.
 | `AotMCP::Session::RequestTracker` | `.new`, `#record(request)`, `#start(request, progress_token: nil)`, `#discard(request)`, `#finish(id)`, `#route_notification(notification)`, `#route_response(response)`, `#close`; queries `#active`, `#active?`, `#pending?`, `#pending_id`, `#closed?`; constants `MAX_ID_BYTES = 1_048_576`, `NON_CANCELLABLE = "non-cancellable"`; outcome classes `ActiveRequest`, `Recorded`, `Started`, `Rejected`, `Released`, `NotActive`, `Ignored`, `CancellationObserved`, `Closed` with documented readers/predicates (`id`, `active`, `code`, `reason`, `method_name`, `progress_token`, `cancellation_requested?`, `execution_policy`, `accepted?`, `silent?`). `ActiveRequest#with_cancellation_requested` and direct construction of outcome classes are internal. |
 | `AotMCP::Protocol::JSONCodec` / `AotMCP::Protocol::CodecError` | `JSONCodec.decode(input)`, `JSONCodec.encode(value)`, constants `MAX_DEPTH = 100`, `MAX_VALUE_COUNT = 1_000_000`; malformed/unencodable input raises `AotMCP::Protocol::CodecError` (not a `JSON::*` class). |
 | `AotMCP::Protocol::Envelope` | Constants `PARSE_ERROR`, `INVALID_REQUEST`, `METHOD_NOT_FOUND`, `INVALID_PARAMS`, `INTERNAL_ERROR`, `MESSAGES`, `RPC_PREFIX`, `JSONRPC_VERSION`; `classify(value)`, `process(text)`, `result_envelope(id, result)`, `error_envelope(code, message = nil, id: nil, data: nil)`, `parse_error`, `invalid_request(id: nil)`, `method_not_found(id)`, `invalid_params(id, data: nil)`, `internal_error(id, data: nil)`, `reply_json(envelope)`; outcome classes `Request` (`id`, `method_name`, `params`), `Notification` (`method_name`, `params`), `InboundResponse` (`well_formed?`, `id`, `result`, `error`), `Invalid` (`code`, `reason`, `id`, `reply`). |
-| `AotMCP::Protocol::Payload` | Constants `PROTOCOL_VERSION = "2025-11-25"`, `MAX_TOOL_NAME_LENGTH = 128`; `contract_for(method_name)`; validators/builders `validate_initialize_params`, `build_initialize_result`, `validate_initialize_result`, `validate_initialized_params`, `validate_cancelled_params`, `validate_progress_params`, `build_progress_params`, `validate_ping_params`, `build_empty_result`, `validate_empty_result`, `validate_list_tools_params`, `build_list_tools_result`, `validate_list_tools_result`, `validate_tool`, `build_tool`, `validate_call_tool_params`, `build_call_tool_result`, `validate_call_tool_result`; outcome classes `MethodContract` (`method_name`, `kind`, `request?`, `notification?`), `UnsupportedMethod` (`method_name`), `InvalidParams` (`path`, `reason`), `InvalidResult` (`path`, `reason`), `Unsupported` (`path`, `reason`); typed payload value classes `Icon`, `Implementation`, `Annotations`, `ToolAnnotations`, `TextContent`, `InitializeParams`, `InitializeResult`, `InitializedParams`, `CancelledParams`, `ProgressParams` (`progress_token`, `progress`, `total`, `message`, `meta`, `to_h`), `PingParams`, `EmptyResult`, `ListToolsParams`, `ListToolsResult`, `ToolMetadata`, `CallToolParams`, `CallToolResult` with documented readers and `to_h`. Direct construction of these value/outcome classes is internal unless documented as a builder input; use validators/builders. |
+| `AotMCP::Protocol::Payload` | Constants `PROTOCOL_VERSION = "2025-11-25"`, `MAX_TOOL_NAME_LENGTH = 128`, `MAX_CONTENT_BLOCKS = 256`, `MAX_CONTENT_BLOCK_BYTES = 1_048_576`, `MAX_CONTENT_TOTAL_BYTES = 4_194_304`; `contract_for(method_name)`; validators/builders `validate_initialize_params`, `build_initialize_result`, `validate_initialize_result`, `validate_initialized_params`, `validate_cancelled_params`, `validate_progress_params`, `build_progress_params`, `validate_ping_params`, `build_empty_result`, `validate_empty_result`, `validate_list_tools_params`, `build_list_tools_result`, `validate_list_tools_result`, `validate_tool`, `build_tool`, `validate_call_tool_params`, `build_call_tool_result`, `validate_call_tool_result`; outcome classes `MethodContract` (`method_name`, `kind`, `request?`, `notification?`), `UnsupportedMethod` (`method_name`), `InvalidParams` (`path`, `reason`), `InvalidResult` (`path`, `reason`), `Unsupported` (`path`, `reason`); typed payload value classes `Icon`, `Implementation`, `Annotations`, `ToolAnnotations`, `TextContent`, `ImageContent`, `AudioContent`, `ResourceLink`, `TextResourceContents`, `BlobResourceContents`, `EmbeddedResource`, `InitializeParams`, `InitializeResult`, `InitializedParams`, `CancelledParams`, `ProgressParams` (`progress_token`, `progress`, `total`, `message`, `meta`, `to_h`), `PingParams`, `EmptyResult`, `ListToolsParams`, `ListToolsResult`, `ToolMetadata`, `CallToolParams`, `CallToolResult` with documented readers and `to_h`. Direct construction of these value/outcome classes is internal unless documented as a builder input; use validators/builders. |
 | `AotMCP::Protocol::Boundary` | Constants `ARGUMENT_ERROR_PREFIX`, `HANDLER_ERROR_TEXT`, `DEADLINE_ERROR_TEXT = "Tool execution deadline exceeded"`, `SILENCE_NOTIFICATION`, `SILENCE_INBOUND_RESPONSE`; `handle_text(text, surface)`, `handle_value(value, surface)`, `handle_classified(classified, surface)`; outcome classes `Reply` (`envelope`, `json`, `error?`) and `Silence` (`reason`); `Handler` (subclass and implement `invoke(name, arguments)`; default raises `HandlerContractError`); `HandlerContractError < StandardError`; `Surface.new(server_info:, tools:, handler:, instructions: nil)` with readers `server_info`, `instructions`, `tools`, `handler` (eagerly validates tool declarations, unique names, metadata and handler class). |
 | `AotMCP::Schema::Definition` | Constant `DIALECT = "https://json-schema.org/draft/2020-12/schema"`, bounds `MAX_DEPTH = 64`, `MAX_SUBSCHEMAS = 10_000`, `MAX_JSON_DEPTH = 256`, `MAX_JSON_VALUES = 100_000`; `declare(value)`, `declare_tool_root(value)`; outcomes `Accepted` (`schema`), `Invalid` (`path`, `reason`), `Unsupported` (`path`, `reason`). |
 | `AotMCP::Schema::Validator` | Constants `MAX_EVALUATION_DEPTH = 64`, `MAX_INSTANCE_DEPTH = 100`, `MAX_WORK = 5_000`, `MAX_ERRORS = 100`; `validate(declaration, instance)`, `validate_tool(declaration, instance)`; outcomes `Valid`, `Invalid` (`errors`), `Error` (`instance_path`, `schema_path`, `keyword`, `reason`), `InvalidDefinition` (`path`, `reason`, `kind`), `BudgetExceeded` (`unit`, `limit`, `path`, `reason`). |
@@ -418,21 +420,21 @@ including but not limited to:
   (Ruby SDK, MCP Inspector, `json_schemer`, Spinel toolchain/libprism/
   RBS). They are evidence/tooling, not product API.
 
-## v0.2.0 contract addition (planned; issue #114; #115/#117/#118 implemented)
+## v0.2.0 contract addition (reviewed; issue #114; #115/#116/#117/#118 implemented)
 
 The v0.x public surface above remains frozen and valid. The reviewed
 v0.2.0 public API, protocol and compatibility contract is
 [ADR 0012](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0012-v020-public-api-protocol-contract.md)
-(issue #114). Implementation status: issue #115 (v0.2.0-D) implements
-bounded `tools/list` pagination; issue #117 (v0.2.0-F) implements the
-additive context-aware handler signature, `AotMCP::HandlerContext`
+(issue #114). Implementation status: issues #115 (bounded `tools/list`
+pagination), #116 (five content block types and bounds), #117
+(additive context-aware handler signature, `AotMCP::HandlerContext`
 `request_id`/`progress_token`/`progress` foundation, progress payload
-validator/builder and outbound `notifications/progress`; issue #118
-(v0.2.0-G) implements cooperative cancellation, handler deadline and
-opt-in bounded execution; #116 content blocks and #119 logging remain
-assigned to their issues. Final reconciliation of this section is owned
-by #120. Its additive, opt-in contract scope for the implementation
-issues #115–#119 is:
+validator/builder and outbound `notifications/progress`) and #118
+(cooperative cancellation, handler deadline and opt-in bounded execution)
+are implemented on the current source; #119 logging remains assigned to
+its issue. Final reconciliation of this section is owned by #120. Its
+additive, opt-in contract scope for the implementation issues #115–#119
+is:
 
 - optional `AotMCP::HandlerContext` as the second argument of an
   exact-arity context-aware `call(arguments, context)` handler (legacy
@@ -446,8 +448,12 @@ issues #115–#119 is:
   legal registry; implemented in #115, exact additive surface below);
 - five result content block types (`text`, `image`, `audio`,
   `resource_link`, embedded `resource` text/blob) with explicit shape
-  validation and bounds (invalid/unsupported/over-bound -> sanitized
-  `-32603`), without adding a `resources` capability in v0.2.0;
+  validation and bounds (invalid/unknown/unsupported/over-bound ->
+  sanitized `-32603`), without adding a `resources` capability in
+  v0.2.0 (implemented by issue #116; `MAX_CONTENT_BLOCKS = 256`,
+  `MAX_CONTENT_BLOCK_BYTES = 1_048_576`, `MAX_CONTENT_TOTAL_BYTES =
+  4_194_304`; text blocks/content are bounded too, tightening v0.1
+  oversized text results to `-32603`);
 - outbound `notifications/progress` for active request tokens with
   strictly increasing values before the terminal reply;
 - cooperative cancellation/deadline context semantics (no preemptive
@@ -470,7 +476,7 @@ implementation scope; ADR 0011's separate feasibility conditions
 `api-reference.md` reconciliation with the implemented v0.2.0 surface,
 release-note/README support-limit updates and the API freeze gate are
 owned by #120; this section does not itself change the frozen v0.x
-entries or authorize product code.
+entries or authorize product code outside the implementation issues.
 
 ### Implemented additive surface: `tools/list` pagination (issue #115)
 
@@ -601,7 +607,7 @@ valid:
   [test/cruby_only/public_api_consumption_test.rb](https://github.com/ttbc-dev/aot_mcp/blob/main/test/cruby_only/public_api_consumption_test.rb).
 - Release/evidence context and the reviewed freeze decision:
   [ADR 0006](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0006-v0x-public-consumer-api-freeze.md),
-  [ADR 0012](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0012-v020-public-api-protocol-contract.md) (v0.2.0 planned additive contract),
+  [ADR 0012](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0012-v020-public-api-protocol-contract.md) (v0.2.0 reviewed additive contract),
   [m4-release-contract.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/m4-release-contract.md),
   [results/2026-12-24-m4-b-api-freeze.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2026-12-24-m4-b-api-freeze.md).
 - Behavior notes for each module remain in
