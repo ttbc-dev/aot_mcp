@@ -436,9 +436,9 @@ def build_cases(version)
       c.check(rpc_result?(list, 2) && tools_list_result?(list["result"]),
               "tools/list returns exact three-tool declarations in order, no cursor")
       request(s, 3, "tools/list", { "cursor" => "opaque-page-token" })
-      same_page = read_reply(s, c)
-      c.check(rpc_result?(same_page, 3) && same_page["result"] == list["result"],
-              "any string cursor returns the same single page")
+      invalid_cursor = read_reply(s, c)
+      c.check(rpc_error?(invalid_cursor, -32_602, 3),
+              "invalid unknown cursor rejected -32602")
       quiet_ok?(s, c, "no extra output after tools/list")
       s.close_stdin
       status = s.wait_exit

@@ -40,12 +40,14 @@ module AotMCP
     # Validate server_info/instructions eagerly through the lifecycle's M1
     # InitializeResult construction and 1 MiB bound so a misconfigured
     # server fails loud before any MCP message is read or written.
-    def initialize(server_info:, instructions: nil)
+    def initialize(server_info:, instructions: nil, page_size: 256)
+      Protocol::ListPagination.validate_page_size!(page_size)
       Session::Lifecycle.new(
         server_info: server_info, instructions: instructions
       )
       @server_info = server_info
       @instructions = instructions
+      @page_size = page_size
       @registry = ToolRegistry.new
     end
 
@@ -79,7 +81,8 @@ module AotMCP
       dispatch = ToolDispatch.new(
         registry: @registry,
         server_info: @server_info,
-        instructions: @instructions
+        instructions: @instructions,
+        page_size: @page_size
       )
       lifecycle = Session::Lifecycle.new(
         server_info: @server_info, instructions: @instructions
