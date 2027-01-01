@@ -55,13 +55,14 @@ module AotMCP
     # An unsealed or non-registry object fails loud before any frame is
     # handled; Surface construction validates server_info/instructions
     # and the sealed registry list through M1.
-    def initialize(registry:, server_info:, instructions: nil)
+    def initialize(registry:, server_info:, instructions: nil, page_size: 256)
       unless ToolRegistry.equal?(exact_class(registry))
         raise ArgumentError, "dispatch requires a AotMCP::ToolRegistry"
       end
       unless registry.sealed?
         raise ArgumentError, "tool registry must be sealed before dispatch"
       end
+      Protocol::ListPagination.validate_page_size!(page_size)
 
       @registry = registry
       @handler_adapter = HandlerAdapter.new(registry)
@@ -78,7 +79,8 @@ module AotMCP
         server_info: server_info,
         tools: declarations,
         handler: @handler_adapter,
-        instructions: instructions
+        instructions: instructions,
+        page_size: page_size
       )
       freeze
     end

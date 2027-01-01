@@ -2,6 +2,7 @@
 
 require_relative "protocol/boundary"
 require_relative "protocol/json_codec"
+require_relative "protocol/list_pagination"
 require_relative "protocol/payload"
 
 module AotMCP
@@ -40,12 +41,14 @@ module AotMCP
     class UnsupportedDeclarationError < Error; end
     class InvalidHandlerError < Error; end
     class LimitExceededError < Error; end
+    class InvalidCursorError < Error; end
 
     def initialize
       @metadata = [].freeze
       @handlers = [].freeze
       @index = {}
       @sealed = false
+      @fingerprint = Protocol::ListPagination.registry_fingerprint(@metadata)
     end
 
     # Register one validated tool declaration and its handler instance.
@@ -70,9 +73,11 @@ module AotMCP
       next_metadata = @metadata + [canonical]
       next_handlers = @handlers + [handler]
       preflight_list!(next_metadata)
+      next_fingerprint = Protocol::ListPagination.registry_fingerprint(next_metadata)
 
       @metadata = next_metadata.freeze
       @handlers = next_handlers.freeze
+      @fingerprint = next_fingerprint
       @index[name] = next_metadata.length - 1
       nil
     end
@@ -132,10 +137,27 @@ module AotMCP
       @metadata.length
     end
 
-    # The validated single-page tools/list result for the current list.
-    # Never emits nextCursor; M1 payload validation owns cursor shape.
-    def list_result
-      build_list_result(@metadata)
+    # The validated tools/list result for the current list. With default
+    # cursor nil/page_size MAX_TOOLS the single-page v0.1.x shape is
+    # unchanged (no nextCursor); a smaller page_size or server-issued
+    # cursor returns a bounded page with nextCursor only when more tools
+    # exist. Invalid cursor raises InvalidCursorError before selection;
+    # invalid page_size raises ArgumentError; state is unchanged.
+    def list_result(cursor: nil, page_size: MAX_TOOLS)
+      Protocol::ListPagination.validate_page_size!(page_size)
+      begin
+        Protocol::ListPagination.build_list_result(
+          metadata: @metadata,
+          cursor: cursor,
+          page_size: page_size,
+          fingerprint: @fingerprint
+        )
+      rescue Protocol::ListPagination::InvalidCursor
+        raise InvalidCursorError, "invalid tools/list cursor"
+      rescue Protocol::ListPagination::LimitExceeded
+        raise LimitExceededError,
+              "tools/list page result exceeds #{MAX_LIST_BYTES} bytes"
+      end
     end
 
     private

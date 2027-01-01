@@ -22,7 +22,7 @@ class are internal implementation seams.
 
 | Item | Contract |
 | --- | --- |
-| `ToolDispatch.new(registry:, server_info:, instructions: nil)` | Requires a real `AotMCP::ToolRegistry` that is already sealed; unsealed or non-registry objects raise `ArgumentError` before any frame is handled. Builds a M1 `Boundary::Surface` from `server_info`/`instructions` and the registry's canonical metadata declarations (`ToolMetadata#to_h`, revalidated and isolated by `Surface`), with the registry-backed adapter as its `Handler`. |
+| `ToolDispatch.new(registry:, server_info:, instructions: nil, page_size: 256)` | Requires a real `AotMCP::ToolRegistry` that is already sealed; unsealed or non-registry objects raise `ArgumentError` before any frame is handled. `page_size` must be an exact Integer in `1..256` (invalid values raise `ArgumentError` eagerly) and is propagated to the M1 `Boundary::Surface`. Builds that surface from `server_info`/`instructions` and the registry's canonical metadata declarations (`ToolMetadata#to_h`, revalidated and isolated by `Surface`), with the registry-backed adapter as its `Handler`. |
 | `ToolDispatch#handler_adapter` | Frozen `ToolDispatch::HandlerAdapter < Protocol::Boundary::Handler`. `#invoke(name, arguments)` looks up the exact registered handler through `ToolRegistry#handler_for` and calls its fixed `call(arguments)` interface once; a missing handler fails closed as `Boundary::HandlerContractError` (a `StandardError` mapped in-band by M1-H, never a second dispatch path). |
 | `ToolDispatch#handle_classified(classified)` | Passes one classified `Envelope` outcome to M1-H's public `Boundary.handle_classified(classified, surface)` seam and returns `Boundary::Reply` or `Boundary::Silence`. No decoding, classification, schema evaluation, error mapping or sanitization is re-implemented here. |
 | `ToolDispatch#registry`, `#surface` | Read-only references to the sealed registry and the constructed M1 surface. Dispatch holds no per-call mutable state: the same dispatch serves successive calls, including after failures. |
@@ -30,17 +30,52 @@ class are internal implementation seams.
 No transport, byte framing, lifecycle state, request tracking or server
 loop lives in this module (#45/#46/#41/#42 own those).
 
-## `tools/list` single-page cursor policy
+## `tools/list` bounded cursor pagination (v0.2.0, issue #115)
 
 `tools/list` is served through the sealed registry-backed surface and
-M1-H: the full sealed list (including `[]` for an empty registry) is
-returned in insertion order without `nextCursor`. Omitted params and
-any string `cursor` (empty or unrecognized) return the same page;
-`null` and non-string cursors are rejected `-32602` by M1 payload
-validation. No cursor is issued and no pagination state exists. The
-registry's seal-time 1 MiB compact `tools/list` preflight bounds the
-page, and the wire reply is the M1 `ListToolsResult` with only Tool
-metadata members (handlers and internal fields are never serialized).
+M1-H using the v0.2.0 contract in
+[ADR 0012](decisions/0012-v020-public-api-protocol-contract.md) and
+[api-reference.md](api-reference.md). Tools are sliced from the sealed
+list (including `[]` for an empty registry) in stable insertion order,
+at most `page_size` per page, where `page_size` is an exact Integer
+`1..256` and defaults to `256` (`ToolRegistry::MAX_TOOLS`). The default
+keeps every legal registry on one full page without `nextCursor`,
+preserving v0.1.x single-page output; a smaller page size emits
+`nextCursor` only when at least one later tool exists, and the final
+page omits it. Following issued cursors from the first to final page
+enumerates every tool exactly once without gaps or duplicates while the
+sealed registry/configuration is unchanged.
+
+Cursors are opaque, deterministic, stateless non-empty
+US-ASCII/UTF-8 strings (no LF/whitespace, at most 256 bytes) carrying
+the page offset, page size, registry fingerprint and integrity check;
+there is no per-connection/server history, token ledger or stored
+pagination state. Repeated use of a valid cursor is idempotent and
+returns the same page. A cursor for a different registry metadata
+fingerprint, a different page size, a malformed/tampered/truncated
+value, an empty string, a misaligned offset or an out-of-range offset
+is invalid and maps to `-32602` with the exact request ID, no `data`
+and zero handler invocations; `null` and non-string cursors are
+rejected `-32602` by M1 payload validation first. Direct
+`ToolRegistry#list_result(cursor:, page_size:)` raises
+`ToolRegistry::InvalidCursorError` before page selection and
+`ArgumentError` for an invalid `page_size`, leaving registry state
+unchanged.
+
+The registry's seal-time 256-tool and 1 MiB compact `tools/list`
+preflight bounds remain in force; each returned validated page result
+must also fit 1 MiB and is never silently truncated or partially
+emitted. A cursor never mutates the registry, injects tools or
+reorders output, and `tools/list` never invokes handlers. The wire
+reply stays the validated M1 `ListToolsResult` with only Tool metadata
+members (handlers and internal fields never serialized).
+
+**Migration from v0.1.x:** v0.1.x ignored any string cursor and returned
+the full list without `nextCursor`. v0.2.0 rejects unissued/empty/forged
+cursors with `-32602` even at the default page size. Clients must omit
+`cursor` on the first page and replay only server-issued cursors. No
+resources/prompts pagination, client page-iteration loop, caching hints
+or `list_changed` notification is part of this issue.
 
 ## `tools/call` channels (preserved from M1-H)
 
@@ -67,12 +102,18 @@ Authored product tests live in
 and exercise the real sealed `ToolRegistry` through production
 `ToolDispatch` on CRuby and pinned Spinel: construction/sealing gates,
 adapter subclass/direct-miss fail-closed, empty and multiple-tool
-`tools/list`, cursor policy, consumer handlers from
+`tools/list`, v0.2.0 invalid-cursor policy, consumer handlers from
 [test/support/consumer_tools/](../test/support/consumer_tools/), omitted
 vs explicit-null arguments, malformed params, task-augmented calls,
 unknown/empty names, schema-invalid arguments, budget exhaustion,
 structured success, explicit tool error, output-schema mismatch/missing
 structured content, malformed/non-JSON result, handler raise
 sanitization, invocation counters and recovery after every failure
-class. Evidence is recorded in
+class. Pagination page boundaries, cursor round-trip/tamper/forgery/
+foreign/wrong-type/empty cases, deterministic order, bounds and server
+wire envelopes are covered in
+[test/pagination/list_pagination_test.rb](../test/pagination/list_pagination_test.rb).
+Evidence for the v0.2.0 pagination implementation is recorded in
+[results/2027-01-01-v020-d-tools-list-pagination.md](results/2027-01-01-v020-d-tools-list-pagination.md)
+and the M2-E base contract in
 [results/2026-12-21-m2-e-dispatch.md](results/2026-12-21-m2-e-dispatch.md).

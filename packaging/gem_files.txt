@@ -12,6 +12,7 @@ lib/aot_mcp/protocol.rb
 lib/aot_mcp/protocol/boundary.rb
 lib/aot_mcp/protocol/envelope.rb
 lib/aot_mcp/protocol/json_codec.rb
+lib/aot_mcp/protocol/list_pagination.rb
 lib/aot_mcp/protocol/payload.rb
 lib/aot_mcp/schema.rb
 lib/aot_mcp/schema/definition.rb
