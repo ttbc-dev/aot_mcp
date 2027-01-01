@@ -257,6 +257,22 @@ jobs:
           ruby tools/native_test.rb --require --report .tmp/evidence/native-test-report.json \
             --out .tmp/evidence/native-test \
             2>&1 | tee .tmp/evidence/native-test.log
+      - name: Repeat bounded cancellation/deadline native test (issue #118)
+        # Product test already loops over deterministic cancellation and
+        # connection race cycles; repeat the compiled pinned-Spindle binary
+        # as a fresh process several times per target to prove no hangs,
+        # timeouts or lingering thread/queue state across repeated runs.
+        run: |
+          for i in 1 2 3 4 5; do
+            .tmp/evidence/native-test/server/bounded_execution_test \
+              > ".tmp/evidence/bounded-execution-repeat-${i}.log" 2>&1 || {
+                echo "bounded execution repeat ${i} failed" >&2
+                cat ".tmp/evidence/bounded-execution-repeat-${i}.log" >&2
+                exit 1
+              }
+            grep -q '^bounded_execution: PASS$' ".tmp/evidence/bounded-execution-repeat-${i}.log"
+            echo "bounded execution repeat ${i}: PASS"
+          done | tee .tmp/evidence/bounded-execution-repeat.log
       - name: Product server wire driver under pinned Spinel (required)
         # M2-H gate (issue #47): the authored spec-derived wire matrix
         # (deadline assertions + verifier negative controls) against the
