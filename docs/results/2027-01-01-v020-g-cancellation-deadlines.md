@@ -24,14 +24,23 @@ and interleaved input handling per ADR 0012 / #111.
   - Required #111 pre-ship probe gate run `53133940133`:
     `5db61f809ef2e35e0d9382f7d89262c9df92a515` (tracked probe runner
     added without concurrency product code).
-  - Final required native workflow run `53143374550`:
-    `e72e7aa2576558d61637f83cfcae675677b070cd` (includes `#115`
-    pagination merge, `#117` progress/context foundation, `#118`
-    implementation/tests/docs and the repeated-binary step).
-  - Local CRuby checks/oracles/SDK/resource logs were captured at
-    `67defa8a71fca8aacec34911b8782ad50dc0ec06`, whose `lib/`, `test/`,
-    `tools/`, `Makefile` and docs tree is identical to `e72e7aa` except
-    the workflow-only repeat-binary step added in `e72e7aa`.
+  - Earlier implementation native run `53143374550`:
+    `e72e7aa2576558d61637f83cfcae675677b070cd` (superseded; logs retained
+    under `native-run-53143374550/`).
+  - Post-shadow-fix native run `53196755298`:
+    `867cf8b093ac888bf6d34ef0dc79102009adbdb7` (includes merged `#117`
+    `77d27b0` and shadow fixes; superseded by the closing-admission guard
+    fix; logs retained under `native-run-53196755298/`).
+  - **Final required native workflow run `53200474666`**:
+    `6becc7de4bd4662448e03b60ef744562bf2b3a80` (includes merged `#115`
+    `0d1623f`, merged `#117` `77d27b0`, shadow fixes `8794327`/`1eac625`,
+    and bounded closing/fatal admission guard `6becc7d`).
+  - Local full `tools/check.rb` logs were captured during development
+    (`67defa8` / `8794327`); at final head `6becc7d` local targeted
+    tests/doc links passed (log below) and CI Scaffold run `53200480787`
+    passed full `tools/check.rb` on CRuby 3.4.13/4.0.10/4.1.0,
+    scaffold-macos and scaffold-required
+    ([metadata](2027-01-01-v020-g-cancellation-deadlines/scaffold-run-53200480787.json)).
 - Toolchain pins (unchanged,
   [docs/pins/toolchain.json](../pins/toolchain.json)): Spinel
   `master-22e95820` / `22e9582018369e9156ac36a2ccf599dede7916c3`;
@@ -39,8 +48,8 @@ and interleaved input handling per ADR 0012 / #111.
   `--enable-frozen-string-literal` oracle (4.0.10 oracle comparison also
   recorded); pinned ruby-sdk `87cb94cc67996bfe15186984e58a128848b20f11`.
   Target compiler identities are recorded in each target's
-  [darwin-arm64 leg identity](2027-01-01-v020-g-cancellation-deadlines/native-run-53143374550/darwin-arm64/leg-identity.json)
-  / [linux-x86_64 leg identity](2027-01-01-v020-g-cancellation-deadlines/native-run-53143374550/linux-x86_64/leg-identity.json)
+  [darwin-arm64 leg identity](2027-01-01-v020-g-cancellation-deadlines/native-run-53200474666/darwin-arm64/leg-identity.json)
+  / [linux-x86_64 leg identity](2027-01-01-v020-g-cancellation-deadlines/native-run-53200474666/linux-x86_64/leg-identity.json)
   (`spinel unreleased (22e95820) [apple clang 17.0.0 (cc)]` and
   `[gcc 13.3.0 (cc)]`).
 - Input/fixture provenance: every product test, fixture, runner and
@@ -84,10 +93,16 @@ for i in 1 2 3 4 5 6 7 8 9 10; do .tmp/local-native/final_bounded_test; done
 gh workflow run native.yml --repo ttbc-dev/aot_mcp --ref issue-118-agent
 gh run view 53133940133 --repo ttbc-dev/aot_mcp
 gh run view 53143374550 --repo ttbc-dev/aot_mcp
+gh run view 53196755298 --repo ttbc-dev/aot_mcp
+gh run view 53200474666 --repo ttbc-dev/aot_mcp
 gh run download 53133940133 -n cross-platform-darwin-arm64  -D .tmp/run-53133940133/darwin-arm64
 gh run download 53133940133 -n cross-platform-linux-x86_64 -D .tmp/run-53133940133/linux-x86_64
 gh run download 53143374550 -n cross-platform-darwin-arm64  -D .tmp/run-53143374550/darwin-arm64
 gh run download 53143374550 -n cross-platform-linux-x86_64 -D .tmp/run-53143374550/linux-x86_64
+gh run download 53196755298 -n cross-platform-darwin-arm64  -D .tmp/run-53196755298/darwin-arm64
+gh run download 53196755298 -n cross-platform-linux-x86_64 -D .tmp/run-53196755298/linux-x86_64
+gh run download 53200474666 -n cross-platform-darwin-arm64  -D .tmp/run-53200474666/darwin-arm64
+gh run download 53200474666 -n cross-platform-linux-x86_64 -D .tmp/run-53200474666/linux-x86_64
 ```
 
   The workflow step executes `ruby tools/v020_probe_battery.rb --require
@@ -98,7 +113,22 @@ gh run download 53143374550 -n cross-platform-linux-x86_64 -D .tmp/run-531433745
   `make sdk-cancel-smoke`, and distributes evidence with the leg
   artifact. Run metadata:
   [probe gate run 53133940133](2027-01-01-v020-g-cancellation-deadlines/native-workflow-run-53133940133.json),
-  [final run 53143374550](2027-01-01-v020-g-cancellation-deadlines/native-workflow-run-53143374550.json).
+  [earlier run 53143374550](2027-01-01-v020-g-cancellation-deadlines/native-workflow-run-53143374550.json),
+  [superseded run 53196755298](2027-01-01-v020-g-cancellation-deadlines/native-workflow-run-53196755298.json),
+  [final run 53200474666](2027-01-01-v020-g-cancellation-deadlines/native-workflow-run-53200474666.json).
+
+Native workflow run history (all succeeded on both required targets):
+
+| Run | Tested head | Scope | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| `53143374550` | `e72e7aa` | earlier implementation (before later shadow fixes/merge `#117` final) | PASS both targets, superseded | [metadata](2027-01-01-v020-g-cancellation-deadlines/native-workflow-run-53143374550.json), logs under `native-run-53143374550/` |
+| `53196755298` | `867cf8b` | post-shadow-fix + merged `#117` (before closing-admission guard) | PASS both targets, superseded by final run | [metadata](2027-01-01-v020-g-cancellation-deadlines/native-workflow-run-53196755298.json), logs under `native-run-53196755298/` |
+| `53200474666` | `6becc7d` | final head including closing/fatal admission guard | PASS both targets (macOS 15 arm64 + Ubuntu 24.04 x86-64) and m3-readiness | [metadata](2027-01-01-v020-g-cancellation-deadlines/native-workflow-run-53200474666.json), logs under `native-run-53200474666/` |
+
+  Intermediate run `53196755298` at `867cf8b` succeeded but is
+  superseded by final run `53200474666` at `6becc7d`, which fixes the
+  shadow concurrency finding that buffered requests could be admitted
+  after connection closing/write failure.
 
 ## Observations
 
@@ -106,22 +136,23 @@ Statuses: PASS / FAIL / COMPILE-FAIL / TIMEOUT / NOT RUN.
 
 ### Required #111 probe battery (per shape, per target)
 
-Pre-product-ship gate run `53133940133` at `5db61f8` and final run
-`53143374550` at `e72e7aa` both executed all 17 tracked probe inputs on
-both required targets with authored #111 expected outputs; 17/17 PASS
-on each target in both runs (no FAIL/COMPILE-FAIL/TIMEOUT/NOT RUN).
+Pre-product-ship gate run `53133940133` at `5db61f8` and every
+subsequent product native run (including final run `53200474666` at
+`6becc7d`) executed all 17 tracked probe inputs on both required targets
+with authored #111 expected outputs; 17/17 PASS on each target in every
+run (no FAIL/COMPILE-FAIL/TIMEOUT/NOT RUN).
 Evidence for the pre-ship run:
 [darwin-arm64 summary](2027-01-01-v020-g-cancellation-deadlines/probe-battery/darwin-arm64/summary.log)
 /[result](2027-01-01-v020-g-cancellation-deadlines/probe-battery/darwin-arm64/result.json),
 [linux-x86_64 summary](2027-01-01-v020-g-cancellation-deadlines/probe-battery/linux-x86_64/summary.log)
 /[result](2027-01-01-v020-g-cancellation-deadlines/probe-battery/linux-x86_64/result.json).
-Final run evidence:
-[darwin-arm64 summary](2027-01-01-v020-g-cancellation-deadlines/native-run-53143374550/darwin-arm64/v020-probes/summary.log)
-/[result](2027-01-01-v020-g-cancellation-deadlines/native-run-53143374550/darwin-arm64/v020-probes/result.json),
-[linux-x86_64 summary](2027-01-01-v020-g-cancellation-deadlines/native-run-53143374550/linux-x86_64/v020-probes/summary.log)
-/[result](2027-01-01-v020-g-cancellation-deadlines/native-run-53143374550/linux-x86_64/v020-probes/result.json).
+Final run evidence (run `53200474666` at `6becc7d`):
+[darwin-arm64 summary](2027-01-01-v020-g-cancellation-deadlines/native-run-53200474666/darwin-arm64/v020-probes/summary.log)
+/[result](2027-01-01-v020-g-cancellation-deadlines/native-run-53200474666/darwin-arm64/v020-probes/result.json),
+[linux-x86_64 summary](2027-01-01-v020-g-cancellation-deadlines/native-run-53200474666/linux-x86_64/v020-probes/summary.log)
+/[result](2027-01-01-v020-g-cancellation-deadlines/native-run-53200474666/linux-x86_64/v020-probes/result.json).
 
-| Probe shape (#111 input) | Expected #111 output | macOS 15 arm64 (both runs) | Ubuntu 24.04 x86-64 (both runs) | Evidence |
+| Probe shape (#111 input) | Expected #111 output | macOS 15 arm64 (all target runs) | Ubuntu 24.04 x86-64 (all target runs) | Evidence |
 | --- | --- | --- | --- | --- |
 | `bounded_loop_shape` | prompt ping, cancel observed, EOF seen, threads dead | PASS | PASS | target summaries/result JSON + per-shape logs under probe-battery/*/logs |
 | `bounded_single_writer` | 100 unique ordered messages, bounded queue | PASS | PASS | same |
@@ -143,32 +174,36 @@ Final run evidence:
 
 ### Required native product tests, repeated runs, wire and real-client checks
 
-Final native run `53143374550` at `e72e7aa`: all matrix legs and
+Final native run `53200474666` at `6becc7d`: all matrix legs and
 m3-readiness succeeded. Both native targets:
 
 | Check | Expected | macOS 15 arm64 actual | Ubuntu 24.04 x86-64 actual | Evidence |
 | --- | --- | --- | --- | --- |
-| Product contract tests under pinned Spinel (`tools/native_test.rb`, 25 entries incl. `test/server/bounded_execution_test.rb`) | 25 PASS / 0 FAIL, sentinel + exit 0 each | 25 PASS / 0 FAIL, `bounded_execution_test.rb: PASS` | 25 PASS / 0 FAIL, `bounded_execution_test.rb: PASS` | [darwin log](2027-01-01-v020-g-cancellation-deadlines/native-run-53143374550/darwin-arm64/native-test.log), [darwin report](2027-01-01-v020-g-cancellation-deadlines/native-run-53143374550/darwin-arm64/native-test-report.json), [linux log](2027-01-01-v020-g-cancellation-deadlines/native-run-53143374550/linux-x86_64/native-test.log), [linux report](2027-01-01-v020-g-cancellation-deadlines/native-run-53143374550/linux-x86_64/native-test-report.json) |
-| Repeated bounded execution binary runs (`bounded_execution_test`, 5 fresh processes per target) | 5/5 PASS each, no hang/timeout, sentinel printed | 5/5 PASS | 5/5 PASS | [darwin repeat](2027-01-01-v020-g-cancellation-deadlines/native-run-53143374550/darwin-arm64/bounded-execution-repeat.log), [linux repeat](2027-01-01-v020-g-cancellation-deadlines/native-run-53143374550/linux-x86_64/bounded-execution-repeat.log) |
-| Product server wire driver (`make wire-test`, required) | all cases PASS on CRuby + native binary, no negative-control failure | PASS (job step success) | PASS (job step success) | [darwin wire log](2027-01-01-v020-g-cancellation-deadlines/native-run-53143374550/darwin-arm64/wire-test.log), [linux wire log](2027-01-01-v020-g-cancellation-deadlines/native-run-53143374550/linux-x86_64/wire-test.log) |
-| Real pinned ruby-sdk cancellation smoke (`make sdk-cancel-smoke`, CRuby + native binary) | connect 2025-11-25 legacy, handler started marker, `MCP::CancelledError`, server observed cancel, close | PASS (both CRuby and native binary) | PASS (both CRuby and native binary) | [darwin SDK cancel](2027-01-01-v020-g-cancellation-deadlines/native-run-53143374550/darwin-arm64/sdk-cancel-smoke.log), [linux SDK cancel](2027-01-01-v020-g-cancellation-deadlines/native-run-53143374550/linux-x86_64/sdk-cancel-smoke.log) |
+| Product contract tests under pinned Spinel (`tools/native_test.rb`, 25 entries incl. `test/server/bounded_execution_test.rb`) | 25 PASS / 0 FAIL, sentinel + exit 0 each | 25 PASS / 0 FAIL, `bounded_execution_test.rb: PASS` | 25 PASS / 0 FAIL, `bounded_execution_test.rb: PASS` | [darwin log](2027-01-01-v020-g-cancellation-deadlines/native-run-53200474666/darwin-arm64/native-test.log), [darwin report](2027-01-01-v020-g-cancellation-deadlines/native-run-53200474666/darwin-arm64/native-test-report.json), [linux log](2027-01-01-v020-g-cancellation-deadlines/native-run-53200474666/linux-x86_64/native-test.log), [linux report](2027-01-01-v020-g-cancellation-deadlines/native-run-53200474666/linux-x86_64/native-test-report.json) |
+| Repeated bounded execution binary runs (`bounded_execution_test`, 5 fresh processes per target) | 5/5 PASS each, no hang/timeout, sentinel printed | 5/5 PASS | 5/5 PASS | [darwin repeat](2027-01-01-v020-g-cancellation-deadlines/native-run-53200474666/darwin-arm64/bounded-execution-repeat.log), [linux repeat](2027-01-01-v020-g-cancellation-deadlines/native-run-53200474666/linux-x86_64/bounded-execution-repeat.log) |
+| Product server wire driver (`make wire-test`, required) | all cases PASS on CRuby + native binary, no negative-control failure | PASS (job step success) | PASS (job step success) | [darwin wire log](2027-01-01-v020-g-cancellation-deadlines/native-run-53200474666/darwin-arm64/wire-test.log), [linux wire log](2027-01-01-v020-g-cancellation-deadlines/native-run-53200474666/linux-x86_64/wire-test.log) |
+| Real pinned ruby-sdk cancellation smoke (`make sdk-cancel-smoke`, CRuby + native binary) | connect 2025-11-25 legacy, handler started marker, `MCP::CancelledError`, server observed cancel, close | PASS (both CRuby and native binary) | PASS (both CRuby and native binary) | [darwin SDK cancel](2027-01-01-v020-g-cancellation-deadlines/native-run-53200474666/darwin-arm64/sdk-cancel-smoke.log), [linux SDK cancel](2027-01-01-v020-g-cancellation-deadlines/native-run-53200474666/linux-x86_64/sdk-cancel-smoke.log) |
 | Product contract tests exact wire/ordering/bounds/cleanup (within `bounded_execution_test`) | exact JSON envelopes, silence, ID echo, no duplicate reply, stdout purity, oversize replacement, cancellation suppression, deadline fixed outcome, queue backpressure, EOF/read/write failure | PASS | PASS | native-test logs above + [product test](../../test/server/bounded_execution_test.rb) |
-| Existing pinned ruby-sdk product smoke & M3-D/M3-E/M3-F artifact gates | PASS | PASS (job steps success) | PASS (job steps success) | [run metadata](2027-01-01-v020-g-cancellation-deadlines/native-workflow-run-53143374550.json) |
+| Existing pinned ruby-sdk product smoke & M3-D/M3-E/M3-F artifact gates | PASS | PASS (job steps success) | PASS (job steps success) | [run metadata](2027-01-01-v020-g-cancellation-deadlines/native-workflow-run-53200474666.json) |
 
 No required native target item was FAIL, COMPILE-FAIL, TIMEOUT or NOT
-RUN for the final source revision.
+RUN for the final source revision `6becc7d` (all required checks above
+PASS on both targets).
 
 ### CRuby checks, frozen oracle and local non-target Spinel runs
 
 | Check | Expected | Actual | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| CRuby 3.4.13 `tools/check.rb` (local non-target macOS 26 arm64) | all legs green | `check: all green`, exit 0 (25 product tests PASS; all self-tests) | PASS | [log](2027-01-01-v020-g-cancellation-deadlines/logs/check-cruby-3.4.13.log) |
-| CRuby 4.0.10 `tools/check.rb` | all legs green | `check: all green`, exit 0 | PASS | [log](2027-01-01-v020-g-cancellation-deadlines/logs/check-cruby-4.0.10.log) |
-| CRuby 4.1.0 `tools/check.rb` | all legs green | `check: all green`, exit 0 | PASS | [log](2027-01-01-v020-g-cancellation-deadlines/logs/check-cruby-4.1.0.log) |
+| CRuby 3.4.13 `tools/check.rb` (development revision, local non-target macOS 26 arm64) | all legs green | `check: all green`, exit 0 (25 product tests PASS; all self-tests) | PASS | [log](2027-01-01-v020-g-cancellation-deadlines/logs/check-cruby-3.4.13.log) |
+| CRuby 4.0.10 `tools/check.rb` (development revision) | all legs green | `check: all green`, exit 0 | PASS | [log](2027-01-01-v020-g-cancellation-deadlines/logs/check-cruby-4.0.10.log) |
+| CRuby 4.1.0 `tools/check.rb` (development revision) | all legs green | `check: all green`, exit 0 | PASS | [log](2027-01-01-v020-g-cancellation-deadlines/logs/check-cruby-4.1.0.log) |
 | CRuby 4.0.10 frozen-string-literal product tests | 25 PASS / 0 FAIL | `product tests: 25 PASS / 0 FAIL`, exit 0 | PASS | [log](2027-01-01-v020-g-cancellation-deadlines/logs/frozen-oracle-4.0.10.log) |
 | CRuby 4.1.0 frozen-string-literal product tests | 25 PASS / 0 FAIL | `product tests: 25 PASS / 0 FAIL`, exit 0 | PASS | [log](2027-01-01-v020-g-cancellation-deadlines/logs/frozen-oracle-4.1.0.log) |
 | Local non-target Spinel bounded execution repeats (10 fresh processes) | all PASS / no hang | 10/10 `bounded_execution: PASS`, exit 0 | PASS (local non-target only; required targets above) | [log](2027-01-01-v020-g-cancellation-deadlines/logs/local-spinel-bounded-execution-repeats.txt) |
-| Required-target native product tests / probe battery | both targets PASS | both targets PASS in runs `53133940133` and `53143374550` | PASS | target evidence above |
+| Final head `6becc7d` local targeted CRuby verification (3.4.13/4.0.10/4.1.0 bounded_execution_test; 4.1 progress/server/public_api_consumption/notice_inventory/doc links) | all PASS | all commands exit 0 with PASS sentinels | PASS | [log](2027-01-01-v020-g-cancellation-deadlines/logs/final-head-targeted-cruby-6becc7d.log) |
+| CI Scaffold run `53200480787` at final head `6becc7d` (full `tools/check.rb` on CRuby 3.4.13/4.0.10/4.1.0, scaffold-macos, scaffold-required) | all PASS | all jobs success | PASS | [metadata](2027-01-01-v020-g-cancellation-deadlines/scaffold-run-53200480787.json) |
+| Final head `6becc7d` local pinned Spinel `bounded_execution_test` | compile + run PASS (non-target local macOS 26) | compile/run exit 0, `bounded_execution: PASS` | PASS (local non-target; required targets in final run above) | [compile](2027-01-01-v020-g-cancellation-deadlines/logs/local-spinel-bounded-execution-final-6becc7d.compile.log), [run](2027-01-01-v020-g-cancellation-deadlines/logs/local-spinel-bounded-execution-final-6becc7d.run.log) |
+| Required-target native product tests / probe battery | both targets PASS | both targets PASS in runs `53133940133`, `53143374550`, `53196755298` and final `53200474666` | PASS | target evidence above |
 
 ### Cancellation, deadline, interleaving and wire observations
 
@@ -202,8 +237,8 @@ Pinned ruby-sdk `87cb94cc67996bfe15186984e58a128848b20f11` (`MCP`
 | --- | --- | --- | --- | --- |
 | CRuby 4.1.0 (local non-target) | `cancel_client_smoke` against bounded fixture | connect/protocol 2025-11-25, `MCP::CancelledError` raised on cancellation, server fixture marker observed cancellation, close PASS | PASS | [log](2027-01-01-v020-g-cancellation-deadlines/logs/sdk-cancel-smoke-local.txt) |
 | Pinned Spinel local binary (local non-target) | `cancel_client_smoke --runtime native` | same checks PASS on compiled fixture binary | PASS | same log |
-| macOS 15 arm64 required target | `make sdk-cancel-smoke` (CRuby + compiled native binary) | both PASS | PASS | [log](2027-01-01-v020-g-cancellation-deadlines/native-run-53143374550/darwin-arm64/sdk-cancel-smoke.log) |
-| Ubuntu 24.04 x86-64 required target | `make sdk-cancel-smoke` (CRuby + compiled native binary) | both PASS | PASS | [log](2027-01-01-v020-g-cancellation-deadlines/native-run-53143374550/linux-x86_64/sdk-cancel-smoke.log) |
+| macOS 15 arm64 required target | `make sdk-cancel-smoke` (CRuby + compiled native binary) | both PASS | PASS | [log](2027-01-01-v020-g-cancellation-deadlines/native-run-53200474666/darwin-arm64/sdk-cancel-smoke.log) |
+| Ubuntu 24.04 x86-64 required target | `make sdk-cancel-smoke` (CRuby + compiled native binary) | both PASS | PASS | [log](2027-01-01-v020-g-cancellation-deadlines/native-run-53200474666/linux-x86_64/sdk-cancel-smoke.log) |
 | CRuby 4.1.0 local | pinned ruby-sdk progress smoke (#117 fixture path) | three token/no-token calls PASS through real client | PASS | [progress smoke log](2027-01-01-v020-g-cancellation-deadlines/logs/sdk-progress-smoke-local.txt) |
 
 Recorded client limitation: the pinned SDK stdio client supports
@@ -273,11 +308,13 @@ behavior on both targets.
 On both required pinned-Spinel native targets (macOS 15 arm64 and
 Ubuntu 24.04 x86-64), the required #111 concurrency/IO probe battery
 passed 17/17 shapes before product code shipped (run `53133940133`) and
-again at the final source revision (run `53143374550`); all 25 product
+again at the final source revision (final run `53200474666` at
+`6becc7d`, superseding run `53196755298` at `867cf8b`); all 25 product
 tests including `bounded_execution_test` compiled and passed, the
-bounded test passed 5 repeated fresh-process runs per target, wire driver
-and pinned ruby-sdk cancellation smoke passed, and m3-readiness joined
-success. CRuby 3.4.13 / 4.0.10 / 4.1.0 checks, both frozen oracles,
+bounded test passed 5 repeated fresh-process runs per target, the
+closing/fatal admission guard regression tests passed on both targets,
+wire driver and pinned ruby-sdk cancellation smoke passed, and
+m3-readiness joined success. CRuby 3.4.13 / 4.0.10 / 4.1.0 checks, both frozen oracles,
 resource measurements and local non-target Spinel repeats passed.
 No required-target probe shape failed, so no Maintainer Decision blocker
 is raised, and no CRuby-only fallback is used. Issue #118's cooperative
