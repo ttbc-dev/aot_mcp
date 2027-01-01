@@ -221,7 +221,7 @@ equivalent frozen `Payload::CallToolResult` object:
 
 | Member | Rule |
 | --- | --- |
-| `content` | Required array of 0..`MAX_CONTENT_BLOCKS` (256) 2025-11-25 content blocks. Supported types: `text` (`type`, `text` String); `image`/`audio` (`type`, `data` standard RFC 4648 base64 String, non-empty `mimeType` String); `resource_link` (`type`, non-empty `name`/`uri`, optional `title`/`description`/`icons`/`mimeType`/`size`); embedded `resource` (`type`, `resource` object with non-empty `uri`, optional `mimeType`/`_meta`, and exactly one `text` String or `blob` base64 String). Every block allows optional typed `annotations` (`audience` array of `"user"`/`"assistant"`, `priority` finite number 0..1, `lastModified` String) and optional `_meta` object (String keys; unknown annotation/block member `Unsupported`; unknown block type/malformed shape `InvalidResult`). Per block compact UTF-8 JSON ≤ `MAX_CONTENT_BLOCK_BYTES` (1,048,576) bytes; complete content array ≤ `MAX_CONTENT_TOTAL_BYTES` (4,194,304) bytes; over-bound fails closed. No base64 decoding, MIME sniffing or URI validation/fetching is performed. |
+| `content` | Required array of 0..`MAX_CONTENT_BLOCKS` (256) 2025-11-25 content blocks. Supported types: `text` (`type`, `text` String); `image`/`audio` (`type`, `data` standard RFC 4648 base64 String, non-empty `mimeType` String); `resource_link` (`type`, non-empty `name`/`uri`, optional `title`/`description`/`icons`/`mimeType`/`size`); embedded `resource` (`type`, `resource` object with non-empty `uri`, optional `mimeType`/`_meta`, and exactly one `text` String or `blob` base64 String). Every block allows optional typed `annotations` (`audience` array of `"user"`/`"assistant"`, `priority` finite number 0..1, `lastModified` String) and optional `_meta` object (String keys; unknown annotation/block member `Unsupported`; unknown block type/malformed shape `InvalidResult`). Per block compact UTF-8 JSON ≤ `MAX_CONTENT_BLOCK_BYTES` (1,048,576) bytes; complete content array ≤ `MAX_CONTENT_TOTAL_BYTES` (4,194,304) bytes; over-bound fails closed (the limits apply to text blocks/text-only content too, so a v0.1 result over 1 MiB/block or 4 MiB/content now maps to `-32603`). No base64 decoding, MIME sniffing or URI validation/fetching is performed. |
 | `structuredContent` | Optional JSON object. Required and must conform to `outputSchema` on a non-error result when the tool declares `outputSchema`. Explicit `isError: true` results are exempt. |
 | `isError` | Optional boolean; explicit `false` preserved. |
 | `_meta` | Optional object with String keys. |
@@ -371,7 +371,8 @@ contract scope for the implementation issues #115–#119 is:
   sanitized `-32603`), without adding a `resources` capability in
   v0.2.0 (implemented by issue #116; `MAX_CONTENT_BLOCKS = 256`,
   `MAX_CONTENT_BLOCK_BYTES = 1_048_576`, `MAX_CONTENT_TOTAL_BYTES =
-  4_194_304`);
+  4_194_304`; text blocks/content are bounded too, tightening v0.1
+  oversized text results to `-32603`);
 - outbound `notifications/progress` for active request tokens with
   strictly increasing values before the terminal reply;
 - cooperative cancellation/deadline context semantics (no preemptive

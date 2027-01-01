@@ -107,9 +107,9 @@ Support limits and security responsibilities
 - Wire bounds: LF-delimited input frames up to 1 MiB; serialized replies
   up to 8 MiB (oversized replies are replaced with sanitized -32603
   carrying the original ID); tools/list is capped at 256 tools / 1 MiB.
-- Content bounds: CallToolResult.content accepts 0-256 blocks; each
-  block is capped at 1 MiB compact serialized UTF-8 JSON and the content
-  array at 4 MiB. Malformed/unknown/unsupported/over-bound content fails
+- Content bounds: CallToolResult.content accepts 0-256 blocks (text
+  blocks included); each block is capped at 1 MiB compact serialized
+  UTF-8 JSON and the content array at 4 MiB. Malformed/unknown/unsupported/over-bound content fails
   closed as sanitized -32603; no image/audio decoding, MIME sniffing,
   URI validation or resource fetching is performed.
 - Schema validation uses a bounded JSON Schema 2020-12 subset; invalid

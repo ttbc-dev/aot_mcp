@@ -1987,8 +1987,18 @@ module AotMCP
         val1 = 0
         val2 = 0
         pad_after_two = false
+        padded = false
         ::String.instance_method(:each_byte).bind(string).call do |byte|
-          if pos == 0
+          if padded
+            # Padding is only allowed at the end of the final quartet:
+            # after a pos-2 '=' only the matching pos-3 '=' is allowed;
+            # any later byte after padding is invalid.
+            if pos == 3
+              ok = false if byte != 61
+            else
+              ok = false
+            end
+          elsif pos == 0
             ok = false if base64_value(byte) < 0
           elsif pos == 1
             val1 = base64_value(byte)
@@ -1997,6 +2007,7 @@ module AotMCP
             if byte == 61
               ok = false if (val1 & 15) != 0
               pad_after_two = true
+              padded = true
             else
               val2 = base64_value(byte)
               ok = false if val2 < 0
@@ -2007,6 +2018,7 @@ module AotMCP
               ok = false if byte != 61
             elsif byte == 61
               ok = false if (val2 & 3) != 0
+              padded = true
             else
               ok = false if base64_value(byte) < 0
             end

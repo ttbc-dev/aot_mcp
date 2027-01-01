@@ -518,7 +518,8 @@ end
 
 invalid_base64 = [
   "Zg", "Zg=", "Zg===", "====", "Z===", "A===", "Zg=A", "Zg=a",
-  "AB==", "AAB=", "Zm9v\n", "Zm9v ", "Zm9v\t", "Zm9-v", "Zm9_v",
+  "AB==", "AAB=", "Zg==AAAA", "Zg==Zg==", "AAA=AAAA", "AA==AA==",
+  "Zm9v\n", "Zm9v ", "Zm9v\t", "Zm9-v", "Zm9_v",
   "Zm9v!", "Zm\n9v", "日本語"
 ]
 invalid_base64.each_with_index do |data, index|

@@ -446,8 +446,10 @@ authorization before any draft release. See
   input receives the fixed JSON-RPC error and the connection can recover.
   `tools/list` is capped at 256 tools and 1 MiB.
 - **Content block bounds.** `CallToolResult.content` accepts 0–256
-  blocks of the five MCP content types; each block is capped at 1 MiB
-  compact serialized UTF-8 JSON and the content array at 4 MiB.
+  blocks of the five MCP content types (text blocks included); each
+  block is capped at 1 MiB compact serialized UTF-8 JSON and the content
+  array at 4 MiB. Larger v0.1-style text blocks/content arrays now fail
+  closed as `-32603` instead of reaching the 8 MiB reply replacement.
   Malformed/unknown/unsupported/over-bound results fail closed as
   sanitized `-32603`; no base64 decoding, MIME sniffing, URI validation
   or resource fetching is performed, and the tools-only capability map
