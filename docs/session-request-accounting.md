@@ -4,8 +4,11 @@ Status: implementation notes for
 [issue #42](https://github.com/ttbc-dev/aot_mcp/issues/42), 2026-12-21;
 amended 2026-12-23 by [issue #79](https://github.com/ttbc-dev/aot_mcp/issues/79)
 to bounded outstanding-request accounting only (the lifetime
-4,096-ID / 4 MiB history cap and completed-ID rejection are removed).
-This document describes `AotMCP::Session::RequestTracker`
+4,096-ID / 4 MiB history cap and completed-ID rejection are removed);
+amended 2027-01-01 by [issue #117](https://github.com/ttbc-dev/aot_mcp/issues/117)
+to note outbound progress emission owned by `HandlerContext` and
+`Server` composition (the tracker still owns only active request/token
+state). This document describes `AotMCP::Session::RequestTracker`
 (`lib/aot_mcp/session/request_tracker.rb`) — the transport- and
 registry-independent M2 request accounting layer implementing
 [server-contract.md](server-contract.md) "Execution and request
@@ -17,7 +20,7 @@ in [protocol-boundary.md](protocol-boundary.md).
 The tracker owns one connection's typed request IDs for the one pending
 admission slot and the one active request record (with its optional
 progress token). It owns no transport, lifecycle state, registry,
-handler dispatch or server-initiated requests.
+handler dispatch, progress emission or server-initiated requests.
 
 ## Transitions
 
@@ -103,17 +106,25 @@ background handler, server-initiated request, retry or replay.
   unknown/malformed cases; actual wire-level timing belongs to
   #45/#47. No successful concurrent cancellation is claimed or
   simulated.
-- **Progress tokens are stored, not acted on.** A valid String/Integer
-  token is stored on the active request with type-sensitive equality;
-  token reuse after completion is permitted. A token collision among
-  multiple active requests is unreachable under the one-active-request
-  model (a second active request is rejected `-32600` first); the
-  uniqueness invariant's disposition remains open at the #40/#42 gate.
-  No handler progress API or outbound progress notifications exist in
-  M2. Inbound `notifications/progress` is silent regardless of shape;
-  other `_meta` members remain uninterpreted. An ID-bearing
-  `notifications/progress` request is answered `-32601` by M1 dispatch,
-  not by the tracker.
+- **Progress tokens and outbound progress (issue #117).** The tracker
+  stores a valid String/Integer token on the active request with
+  type-sensitive equality and releases it exactly once on finish/close;
+  it emits no notification itself. Issue #117 adds the additive
+  context-aware handler `AotMCP::HandlerContext#progress`, which emits
+  strictly increasing `notifications/progress` notifications for the
+  active validated token through the server's single writer before the
+  terminal reply; per-request monotonic state lives in that request
+  context and is discarded on finish/close. Token reuse after completion
+  is permitted and starts a fresh monotonic sequence for the new active
+  request; a retained/closed context is inert. A token collision among
+  simultaneously active requests is unreachable under the
+  one-active-request model (a second active request with the same token
+  is rejected `-32600` first; the distinct `-32602` collision path is
+  carried to #118/bounded model disposition without changing tracker
+  accounting). Inbound `notifications/progress` remains silent
+  regardless of shape; other `_meta` members remain uninterpreted. An
+  ID-bearing `notifications/progress` request is answered `-32601` by M1
+  dispatch, not by the tracker.
 - **No prompt-ping guarantee during long work.** Synchronous execution
   cannot guarantee a prompt `ping` response while a long or blocked
   handler runs, nor observe EOF/cancellation until the handler returns.
@@ -124,8 +135,9 @@ background handler, server-initiated request, retry or replay.
 ## Tests and evidence
 
 Authored product tests live in
-[test/session/request_tracker_test.rb](../test/session/request_tracker_test.rb)
-and [test/server/long_session_test.rb](../test/server/long_session_test.rb).
+[test/session/request_tracker_test.rb](../test/session/request_tracker_test.rb),
+[test/server/long_session_test.rb](../test/server/long_session_test.rb) and
+[test/server/progress_test.rb](../test/server/progress_test.rb).
 They exercise the actual library modules: exact ID matrix and
 string-vs-integer distinction, duplicate pending/active rejection with
 the original record intact, bounded pending slot, stale-transition

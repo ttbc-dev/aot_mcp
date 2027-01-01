@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 require_relative "protocol/boundary"
+require_relative "protocol/envelope"
+require_relative "protocol/payload"
+require_relative "handler_context"
 require_relative "tool_registry"
 
 module AotMCP
@@ -14,10 +17,40 @@ module AotMCP
   # only supplies the sealed registry list as the Surface tools and the
   # registry-backed handler adapter. Calls are stateless across frames.
   class ToolDispatch
+    # Internal per-dispatch context plumbing. HandlerAdapter remains
+    # frozen; the mutable current-context slot lives in this small
+    # coordinated object. with_context holds the Mutex for the whole
+    # boundary invocation, so concurrent dispatches cannot observe each
+    # other's context and are serialized like handler invocation itself.
+    class ContextSlot
+      def initialize(default_context)
+        @default = default_context
+        @current = default_context
+        @mutex = Mutex.new
+      end
+
+      def with_context(context)
+        @mutex.synchronize do
+          @current = context
+          begin
+            yield
+          ensure
+            @current = @default
+          end
+        end
+      end
+
+      def current
+        @current
+      end
+    end
+
     # Registry-backed Boundary::Handler adapter: exact-name lookup of
     # the statically registered handler instance, invoked through its
-    # fixed call(arguments) interface. Missing handlers fail closed as a
-    # StandardError mapped in-band by M1-H (never a second dispatch path).
+    # fixed legacy call(arguments) interface or the additive exact
+    # context-aware call(arguments, context) interface (issue #117).
+    # Missing handlers fail closed as a StandardError mapped in-band by
+    # M1-H (never a second dispatch path).
     class HandlerAdapter < Protocol::Boundary::Handler
       def initialize(registry)
         unless ToolRegistry.equal?(exact_class(registry))
@@ -28,7 +61,17 @@ module AotMCP
         end
 
         @registry = registry
+        @context_slot = ContextSlot.new(
+          HandlerContext.new(request_id: nil, progress_token: nil, writer: nil)
+        )
         freeze
+      end
+
+      # Internal: run one invocation with an explicit request context.
+      def with_context(context)
+        @context_slot.with_context(context) do
+          yield
+        end
       end
 
       def invoke(name, arguments)
@@ -37,7 +80,11 @@ module AotMCP
           raise Protocol::Boundary::HandlerContractError,
                 "no registered handler for the requested tool"
         end
-        handler.call(arguments)
+        if @registry.context_aware_handler?(handler)
+          handler.call(arguments, @context_slot.current)
+        else
+          handler.call(arguments)
+        end
       end
 
       private
@@ -86,11 +133,70 @@ module AotMCP
     # Handle one classified Envelope outcome through the sealed surface
     # using M1-H's public classified-frame seam. Returns Boundary::Reply
     # or Boundary::Silence; the caller owns serialization/transport.
+    #
+    # Direct library use (outside Server#serve_stdio) gives context-aware
+    # handlers a detached inert HandlerContext reflecting the supplied
+    # request ID/token where available; progress validation still runs
+    # but emits nothing because there is no session writer.
     def handle_classified(classified)
-      Protocol::Boundary.handle_classified(classified, @surface)
+      handle_classified_with_context(classified, detached_context_for(classified))
+    end
+
+    # Internal server composition seam: handle one classified outcome
+    # with the active per-request HandlerContext. Not part of the public
+    # consumer API (ADR 0012 HandlerAdapter context plumbing).
+    def handle_classified_with_context(classified, context)
+      unless HandlerContext.equal?(exact_class(context))
+        raise ArgumentError, "context must be a AotMCP::HandlerContext"
+      end
+      @handler_adapter.with_context(context) do
+        Protocol::Boundary.handle_classified(classified, @surface)
+      end
     end
 
     private
+
+    def detached_context_for(classified)
+      request_id = nil
+      progress_token = nil
+      if Protocol::Envelope::Request.equal?(exact_class(classified))
+        request_id = classified.id
+        if method_named?(classified.method_name, "tools/call")
+          outcome = nil
+          begin
+            outcome = Protocol::Payload.validate_call_tool_params(classified.params)
+          rescue StandardError
+            outcome = nil
+          end
+          if Protocol::Payload::CallToolParams.equal?(exact_class(outcome))
+            meta = outcome.meta
+            if !meta.nil? && meta.key?("progressToken")
+              raw = meta["progressToken"]
+              klass = exact_class(raw)
+              if ::String.equal?(klass) || ::Integer.equal?(klass)
+                progress_token = raw
+              end
+            end
+          end
+        end
+      end
+      HandlerContext.new(
+        request_id: request_id,
+        progress_token: progress_token,
+        writer: nil
+      )
+    end
+
+    def method_named?(value, expected)
+      klass = exact_class(value)
+      return false unless ::String.equal?(klass)
+      tag = ::String.instance_method(:encoding).bind(value).call
+      unless (::Encoding::UTF_8.equal?(tag) || ::Encoding::US_ASCII.equal?(tag)) &&
+             ::String.instance_method(:valid_encoding?).bind(value).call
+        return false
+      end
+      ::String.instance_method(:==).bind(value).call(expected)
+    end
 
     def exact_class(value)
       ::Kernel.instance_method(:class).bind(value).call

@@ -127,6 +127,11 @@ class ActiveProbeDispatch
     @active_seen << @tracker.active?
     @inner.handle_classified(request)
   end
+
+  def handle_classified_with_context(request, context)
+    @active_seen << @tracker.active?
+    @inner.handle_classified_with_context(request, context)
+  end
 end
 
 def frame(hash)

@@ -245,7 +245,13 @@ class ZeroArityHandler
 end
 
 class TwoArityHandler
-  def call(_a, _b)
+  def call(_arguments, _context)
+    { "content" => [] }
+  end
+end
+
+class ThreeArityHandler
+  def call(_a, _b, _c)
     { "content" => [] }
   end
 end
@@ -316,8 +322,8 @@ end
 assert_raises(Registry::InvalidHandlerError, "zero-arity call rejected") do
   registry.register(minimal_tool("newtool"), ZeroArityHandler.new)
 end
-assert_raises(Registry::InvalidHandlerError, "two-required-arity call rejected") do
-  registry.register(minimal_tool("newtool"), TwoArityHandler.new)
+assert_raises(Registry::InvalidHandlerError, "three-required-arity call rejected") do
+  registry.register(minimal_tool("newtool"), ThreeArityHandler.new)
 end
 assert_raises(Registry::InvalidHandlerError, "keyword-only **options call rejected") do
   registry.register(minimal_tool("newtool"), KeywordOnlyHandler.new)
@@ -340,8 +346,14 @@ arity_registry.register(minimal_tool("optional"), OptionalArgHandler.new)
 arity_registry.register(minimal_tool("variadic"), VariadicArgHandler.new)
 arity_registry.register(minimal_tool("one_optional"), OneRequiredOptionalHandler.new)
 arity_registry.register(minimal_tool("optional_keyword"), PositionalOptionalKeywordHandler.new)
-assert_equal(["optional", "variadic", "one_optional", "optional_keyword"], arity_registry.names,
-             "call signatures accepting one positional argument are accepted")
+arity_registry.register(minimal_tool("context_aware"), TwoArityHandler.new)
+assert_equal(["optional", "variadic", "one_optional", "optional_keyword", "context_aware"],
+             arity_registry.names,
+             "legacy one-positional and exact two-required context-aware signatures are accepted")
+assert_equal(false, arity_registry.context_aware_handler?(arity_registry.handler_for("one_optional")),
+             "optional second positional remains legacy")
+assert_equal(true, arity_registry.context_aware_handler?(arity_registry.handler_for("context_aware")),
+             "exact two-required signature is context-aware")
 
 # --- Duplicate names rejected; stable order preserved -----------------
 

@@ -39,9 +39,10 @@ server.seal
 exit(server.serve_stdio)
 ```
 
-A new consumer tool needs only a class with `call(arguments)` plus one
-`register` line in the consumer entry point — no edits to protocol,
-transport or registry internals. The bundled example
+A new consumer tool needs only a class with `call(arguments)` (legacy)
+or exact additive `call(arguments, context)` (context-aware, issue
+#117) plus one `register` line in the consumer entry point — no edits
+to protocol, transport or registry internals. The bundled example
 [examples/stdio_server.rb](../examples/stdio_server.rb) registers
 `echo`, `status` (outputSchema + structured content) and `word_count`
 (third tool in its own file under
@@ -63,6 +64,7 @@ decision belongs to its existing owner:
 | Bounded pending/active request accounting (duplicate pending/active rejection, no lifetime completed-ID history), active request + progress token, cancellation/progress observation | `Session::RequestTracker` |
 | `tools/list`/`tools/call` params, schema, result validation and error channels | M1 `Protocol::Boundary` via `ToolDispatch` |
 | Sealed tool lookup and handler invocation | `ToolRegistry` / `ToolDispatch::HandlerAdapter` |
+| Per-request `HandlerContext` (request ID/token/progress) and progress notification emission/validation/ordering | `HandlerContext` over the single `Transport::Stdio` writer |
 | Outcome ordering, write/transition commit, output-bound replacement, cleanup | `Server` |
 
 Frame routing:
@@ -97,9 +99,15 @@ Frame routing:
      record; `discard` consumes the pending ID). Rejections decided
      only inside dispatch — unregistered/empty tool name, schema-invalid
      arguments — still run under an active record. Otherwise
-     `RequestTracker#start` → `ToolDispatch#handle_classified` (M1-H
-     seam) → write the `Reply` envelope or nothing for `Silence`, then
-     `finish`.
+     `RequestTracker#start` → for a started `tools/call` a per-request
+     `HandlerContext` (request ID, validated token, single writer) is
+     passed via the internal `ToolDispatch#handle_classified_with_context`
+     seam → progress emissions are written inline before the terminal
+     reply → the server serializes the terminal `Reply`/sanitized error
+     or nothing for `Silence` under the same context coordination lock
+     (marking the context inactive) → `finish`. A fatal progress writer
+     failure suppresses the terminal reply, releases state and returns
+     connection status `1` without retry.
    - `Lifecycle::Error`: write the pinned error envelope with the exact
      ID (`discard` consumes the pending ID; no active record starts).
    - `RequestTracker::Rejected` (unreadable/over-bound/duplicate
@@ -117,11 +125,13 @@ diagnostics to stdout (the library emits none at all).
 Before any write, the serialized envelope is checked against
 `Transport::Stdio::MAX_OUTPUT_BYTES` (8,388,608 bytes excluding LF). A
 reply over the bound is replaced with sanitized `-32603` carrying the
-original ID; the oversized value is never written. The replacement
-error reply itself is rechecked; if even that cannot be serialized or
-does not fit, the loop fails closed with status `1`. M1's `Reply#json` still
-builds a complete string, so consumers remain trusted in-process code
-that bounds generated results.
+original ID; the oversized value is never written. A progress
+notification over the bound raises `ArgumentError` before any write and
+is never truncated or partially serialized. The replacement error reply
+itself is rechecked; if even that cannot be serialized or does not fit,
+the loop fails closed with status `1`. M1's `Reply#json` still builds a
+complete string, so consumers remain trusted in-process code that bounds
+generated results.
 
 ## Tests and evidence
 
@@ -134,7 +144,10 @@ that bounds generated results.
   requests and >4 MiB cumulative ID bytes, exact outstanding-state
   cleanup, no retained completed-ID set, clean EOF) and
   [test/server/output_bound_test.rb](../test/server/output_bound_test.rb)
-  (8 MiB reply replacement with original ID, escaped-ID echo, recovery).
+  (8 MiB reply replacement with original ID, escaped-ID echo, recovery)
+  and [test/server/progress_test.rb](../test/server/progress_test.rb)
+  (context-aware handler invocation, exact progress wire/ordering,
+  monotonicity/token cases, bounds, fatal writer failure, cleanup).
 - External pipe driver: [test/cruby_only/stdio_server_driver.rb](../test/cruby_only/stdio_server_driver.rb)
   drives `examples/stdio_server.rb` over real pipes on CRuby and the
   compiled pinned Spinel binary (`make server-test`, 9 cases each).
@@ -144,7 +157,9 @@ that bounds generated results.
 
 - Synchronous execution cannot answer `ping` during long/blocked handler
   work or observe EOF/cancellation until the handler returns; measured
-  at #47.
+  at #47. Issue #117 progress notifications are additive inline through
+  the same single writer; cancellation/deadline context methods and
+  bounded execution remain #118, and logging remains #119.
 - Completed-ID reuse is not detected: a client MUST NOT reuse an ID in
   a session (sender obligation), and the server promises no lifetime
   detection or replay protection (issue #79 removed the provisional
