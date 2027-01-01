@@ -1,3 +1,8 @@
+$ make check RUBY=/Users/shin/.local/share/mise/installs/ruby/3.4.13/bin/ruby
+$ /Users/shin/.local/share/mise/installs/ruby/3.4.13/bin/ruby -v
+ruby 3.4.13 (2026-11-19 revision 48857d6f2e) +PRISM [arm64-darwin25]
+$ /Users/shin/.local/share/mise/installs/ruby/3.4.13/bin/ruby -e 'print "frozen_literal="; p "x".frozen?'
+frozen_literal=false
 /Users/shin/.local/share/mise/installs/ruby/3.4.13/bin/ruby tools/check.rb
 PASS syntax examples/quickstart/tools/add_tool.rb
 PASS syntax examples/quickstart/tools/repeat_tool.rb
@@ -269,3 +274,4 @@ PASS public API CRuby consumption (--disable-gems)
 PASS doc links
 
 check: all green
+exit_status=0

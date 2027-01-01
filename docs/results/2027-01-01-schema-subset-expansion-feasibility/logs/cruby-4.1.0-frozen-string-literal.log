@@ -1,5 +1,7 @@
 $ /Users/shin/.local/share/mise/installs/ruby/4.1.0/bin/ruby -v
 ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [arm64-darwin25]
+$ marker: env RUBYOPT=--enable-frozen-string-literal /Users/shin/.local/share/mise/installs/ruby/4.1.0/bin/ruby -e 'print "frozen_literal="; p "x".frozen?'
+frozen_literal=true
 === input=bounds_negative.rb
 deep_schema=error:depth
 wide_schema=error:count

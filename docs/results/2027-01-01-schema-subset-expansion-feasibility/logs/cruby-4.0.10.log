@@ -1,5 +1,7 @@
 $ /Users/shin/.local/share/mise/installs/ruby/4.0.10/bin/ruby -v
 ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+$ marker:  /Users/shin/.local/share/mise/installs/ruby/4.0.10/bin/ruby -e 'print "frozen_literal="; p "x".frozen?'
+frozen_literal=false
 === input=bounds_negative.rb
 deep_schema=error:depth
 wide_schema=error:count

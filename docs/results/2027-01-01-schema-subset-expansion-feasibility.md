@@ -27,8 +27,11 @@ API was changed.
   This local host is **not** the required macOS 15 arm64 runner; no
   Linux x86-64 runner was used for these issue probe inputs.
 - Source: `origin/main` / base commit
-  `ca4cf723f3c4d08cb47ffd2c454d4e10ba4b3ce4` (recorded in
-  [logs/runtime-versions.log](2027-01-01-schema-subset-expansion-feasibility/logs/runtime-versions.log)).
+  `ca4cf723f3c4d08cb47ffd2c454d4e10ba4b3ce4`; the docs/probe source
+  tree at `45aeeaa69ed016db2735a3d8daddb7843aee17ef` (the review-fix
+  commit, with logs committed separately as evidence) was clean apart
+  from generated evidence logs as recorded in
+  [logs/runtime-versions.log](2027-01-01-schema-subset-expansion-feasibility/logs/runtime-versions.log).
 - Toolchain pins: [docs/pins/toolchain.json](../pins/toolchain.json) —
   Spinel `master-22e95820` /
   `22e9582018369e9156ac36a2ccf599dede7916c3` (`spinel --version` printed
@@ -56,6 +59,8 @@ run_cruby() {
   {
     echo "\$ $ruby_bin -v"
     "$ruby_bin" -v
+    echo "\$ marker: $@ $ruby_bin -e 'print \"frozen_literal=\"; p \"x\".frozen?'"
+    perl -e 'alarm 30; exec @ARGV' -- "$@" "$ruby_bin" -e 'print "frozen_literal="; p "x".frozen?'
     for f in "$INPUTS"/*.rb; do
       name=$(basename "$f")
       echo "=== input=$name"
@@ -75,7 +80,7 @@ run_cruby 4.1.0 cruby-4.1.0-frozen-string-literal env RUBYOPT=--enable-frozen-st
   [summary.log](2027-01-01-schema-subset-expansion-feasibility/logs/spinel-macos-arm64/summary.log)
   with elapsed times are under `logs/spinel-macos-arm64/`. The summary
   records the exact absolute tool path and per-input elapsed seconds
-  (compiles 0.6–1.2 s, runs 0.24–0.59 s, no timeout).
+  (compiles 0.40–0.78 s, runs 0.35–0.66 s, no timeout).
 
 ```sh
 INPUTS=docs/results/2027-01-01-schema-subset-expansion-feasibility/inputs
@@ -90,10 +95,11 @@ for f in "$INPUTS"/*.rb; do
 done
 ```
 
-- Complete CRuby checks (each log is the exact output of the corresponding
-  `make check` invocation; all 243 checks passed / 0 failed /
-  `check: all green`, each bounded by `perl alarm 900`; exact runtime
-  versions are in
+- Complete CRuby checks (each log begins with the recorded invocation,
+  `ruby -v`, and a `frozen_literal` marker — `false` for plain runs,
+  `true` for the oracle — followed by the exact `make check` output and
+  exit status; all 243 checks passed / 0 failed / `check: all green`,
+  each bounded by `perl alarm 900`; exact runtime versions are also in
   [logs/runtime-versions.log](2027-01-01-schema-subset-expansion-feasibility/logs/runtime-versions.log)):
 
 ```sh
@@ -113,12 +119,12 @@ NOT RUN):
 
 | Probe / check | Expected | CRuby 3.4.13 / 4.0.10 / 4.1.0 / 4.1.0 frozen oracle | Local pinned Spinel macOS arm64 (macOS 26.7.1) | macOS 15 arm64 (required target) | Ubuntu 24.04 x86-64 (required target) | Evidence path |
 | --- | --- | --- | --- | --- | --- | --- |
-| `bounds_negative.rb` — deep/wide/pattern-length/non-ECMA/external-ref negative controls rejected before expensive work | fixed `error:*` codes, no hang | PASS (identical outputs, exit 0) | PASS (compile 1.177 s, run 0.239 s, identical outputs) | NOT RUN | NOT RUN | [input](2027-01-01-schema-subset-expansion-feasibility/inputs/bounds_negative.rb), [Spinel summary](2027-01-01-schema-subset-expansion-feasibility/logs/spinel-macos-arm64/summary.log), [CRuby 4.1.0 log](2027-01-01-schema-subset-expansion-feasibility/logs/cruby-4.1.0.log) |
-| `ref_defs_local.rb` — local `$ref`/`$defs` JSON Pointer, `~0`/`~1`, missing target, external/file/relative rejection, cycle depth | local resolve ok; escaped tokens ok; external/file/relative rejected; cycle depth bounded | PASS (identical outputs, exit 0) | PASS (compile 1.114 s, run 0.258 s, identical outputs) | NOT RUN | NOT RUN | [input](2027-01-01-schema-subset-expansion-feasibility/inputs/ref_defs_local.rb), [Spinel summary](2027-01-01-schema-subset-expansion-feasibility/logs/spinel-macos-arm64/summary.log), [CRuby 4.1.0 log](2027-01-01-schema-subset-expansion-feasibility/logs/cruby-4.1.0.log) |
-| `composition_recursion.rb` — `allOf`/`anyOf`/`oneOf`/`not`, nested composition, work/depth guards, false schema | `nested=ok`, deterministic error codes, `work_bound=error:work`, `depth_bound=error:depth` | PASS (identical outputs, exit 0) | PASS (compile 0.881 s, run 0.246 s, identical outputs) | NOT RUN | NOT RUN | [input](2027-01-01-schema-subset-expansion-feasibility/inputs/composition_recursion.rb), [Spinel summary](2027-01-01-schema-subset-expansion-feasibility/logs/spinel-macos-arm64/summary.log), [CRuby 4.1.0 log](2027-01-01-schema-subset-expansion-feasibility/logs/cruby-4.1.0.log) |
-| `error_determinism.rb` — insertion-order independent error order, deterministic paths, sanitized text | order stable; nested paths deterministic; secret value not echoed | PASS (identical outputs, exit 0) | PASS (compile 1.124 s, run 0.299 s, identical outputs) | NOT RUN | NOT RUN | [input](2027-01-01-schema-subset-expansion-feasibility/inputs/error_determinism.rb), [Spinel summary](2027-01-01-schema-subset-expansion-feasibility/logs/spinel-macos-arm64/summary.log), [CRuby 4.1.0 log](2027-01-01-schema-subset-expansion-feasibility/logs/cruby-4.1.0.log) |
-| `regexp_features.rb` — anchors, classes, flags, lookahead/lookbehind, `\p{L}`, named group, invalid pattern | Ruby regexp feature shapes match/reject; invalid pattern raises | PASS (identical outputs, exit 0) | PASS (compile 0.676 s, run 0.274 s, identical outputs; **shape probe only, not ECMA-262 conformance**) | NOT RUN | NOT RUN | [input](2027-01-01-schema-subset-expansion-feasibility/inputs/regexp_features.rb), [Spinel summary](2027-01-01-schema-subset-expansion-feasibility/logs/spinel-macos-arm64/summary.log), [CRuby 4.1.0 log](2027-01-01-schema-subset-expansion-feasibility/logs/cruby-4.1.0.log) |
-| `regexp_timeout.rb` — `Regexp.timeout` setter/getter and timeout on long match | setter accepted; getter `numeric`; timeout raises (`timeout_enforced=true`) | PASS (getter `numeric`, enforced `true`, exit 0) | **FAIL** (compiled/ran exit 0 but getter `nil`, `timeout_enforced=false`; no timeout on 200k-char match) | NOT RUN | NOT RUN | [input](2027-01-01-schema-subset-expansion-feasibility/inputs/regexp_timeout.rb), [Spinel run log](2027-01-01-schema-subset-expansion-feasibility/logs/spinel-macos-arm64/regexp_timeout.run.log), [CRuby 4.1.0 log](2027-01-01-schema-subset-expansion-feasibility/logs/cruby-4.1.0.log) |
+| `bounds_negative.rb` — deep/wide/pattern-length/non-ECMA/external-ref negative controls rejected before expensive work | fixed `error:*` codes, no hang | PASS (identical outputs, exit 0) | PASS (compile 0.775 s, run 0.521 s, identical outputs) | NOT RUN | NOT RUN | [input](2027-01-01-schema-subset-expansion-feasibility/inputs/bounds_negative.rb), [Spinel summary](2027-01-01-schema-subset-expansion-feasibility/logs/spinel-macos-arm64/summary.log), [CRuby 4.1.0 log](2027-01-01-schema-subset-expansion-feasibility/logs/cruby-4.1.0.log) |
+| `ref_defs_local.rb` — local `$ref`/`$defs` JSON Pointer, `~0`/`~1`, missing target, external/file/relative rejection, cycle depth | local resolve ok; escaped tokens ok; external/file/relative rejected; cycle depth bounded | PASS (identical outputs, exit 0) | PASS (compile 0.566 s, run 0.349 s, identical outputs) | NOT RUN | NOT RUN | [input](2027-01-01-schema-subset-expansion-feasibility/inputs/ref_defs_local.rb), [Spinel summary](2027-01-01-schema-subset-expansion-feasibility/logs/spinel-macos-arm64/summary.log), [CRuby 4.1.0 log](2027-01-01-schema-subset-expansion-feasibility/logs/cruby-4.1.0.log) |
+| `composition_recursion.rb` — `allOf`/`anyOf`/`oneOf`/`not`, nested composition, work/depth guards, false schema | `nested=ok`, deterministic error codes, `work_bound=error:work`, `depth_bound=error:depth` | PASS (identical outputs, exit 0) | PASS (compile 0.633 s, run 0.661 s, identical outputs) | NOT RUN | NOT RUN | [input](2027-01-01-schema-subset-expansion-feasibility/inputs/composition_recursion.rb), [Spinel summary](2027-01-01-schema-subset-expansion-feasibility/logs/spinel-macos-arm64/summary.log), [CRuby 4.1.0 log](2027-01-01-schema-subset-expansion-feasibility/logs/cruby-4.1.0.log) |
+| `error_determinism.rb` — insertion-order independent error order, deterministic paths, sanitized text | order stable; nested paths deterministic; secret value not echoed | PASS (identical outputs, exit 0) | PASS (compile 0.714 s, run 0.357 s, identical outputs) | NOT RUN | NOT RUN | [input](2027-01-01-schema-subset-expansion-feasibility/inputs/error_determinism.rb), [Spinel summary](2027-01-01-schema-subset-expansion-feasibility/logs/spinel-macos-arm64/summary.log), [CRuby 4.1.0 log](2027-01-01-schema-subset-expansion-feasibility/logs/cruby-4.1.0.log) |
+| `regexp_features.rb` — anchors, classes, flags, lookahead/lookbehind, `\p{L}`, named group, invalid pattern | Ruby regexp feature shapes match/reject; invalid pattern raises | PASS (identical outputs, exit 0) | PASS (compile 0.402 s, run 0.350 s, identical outputs; **shape probe only, not ECMA-262 conformance**) | NOT RUN | NOT RUN | [input](2027-01-01-schema-subset-expansion-feasibility/inputs/regexp_features.rb), [Spinel summary](2027-01-01-schema-subset-expansion-feasibility/logs/spinel-macos-arm64/summary.log), [CRuby 4.1.0 log](2027-01-01-schema-subset-expansion-feasibility/logs/cruby-4.1.0.log) |
+| `regexp_timeout.rb` — `Regexp.timeout` setter/getter and timeout on long match | setter accepted; getter `numeric`; timeout raises (`timeout_enforced=true`) | PASS (getter `numeric`, enforced `true`, exit 0) | **FAIL** (compiled/ran exit 0 but getter `nil`, `timeout_enforced=false`; no timeout on 200k-char match; `pathological_bounded=skipped` because timeout was not verified enforced) | NOT RUN | NOT RUN | [input](2027-01-01-schema-subset-expansion-feasibility/inputs/regexp_timeout.rb), [Spinel run log](2027-01-01-schema-subset-expansion-feasibility/logs/spinel-macos-arm64/regexp_timeout.run.log), [CRuby 4.1.0 log](2027-01-01-schema-subset-expansion-feasibility/logs/cruby-4.1.0.log) |
 | Complete `make check` | all legs green | PASS 243/243, exit 0 on all three series and frozen oracle | n/a | n/a | n/a | [3.4.13](2027-01-01-schema-subset-expansion-feasibility/logs/cruby-3.4.13-check.log), [4.0.10](2027-01-01-schema-subset-expansion-feasibility/logs/cruby-4.0.10-check.log), [4.1.0](2027-01-01-schema-subset-expansion-feasibility/logs/cruby-4.1.0-check.log), [oracle](2027-01-01-schema-subset-expansion-feasibility/logs/cruby-4.1.0-frozen-string-literal-check.log) |
 | Pinned Spinel native product tests on required targets | per-entry PASS or honest NOT RUN | n/a | docs-only change; local full native product suite not run under competing heavy compile | NOT RUN | NOT RUN | (no artifact; recorded here) |
 
@@ -126,13 +132,15 @@ Key observations:
 
 - All five non-timeout probes produced **byte-identical stdout and exit
   status 0** on all four CRuby profiles and the local pinned Spinel
-  binary. The Spinel compile/run times were small (≤1.2 s compile,
-  ≤0.6 s run), with bounded `alarm` limits and no TIMEOUT.
+  binary. The Spinel compile/run times were small (≤0.8 s compile,
+  ≤0.7 s run), with bounded `alarm` limits and no TIMEOUT.
 - `regexp_timeout.rb` is the explicit failed native check: the pinned
   Spinel accepted the setter call, but `Regexp.timeout` read back `nil`
   and a 200,000-character match with a requested 1 µs timeout completed
-  without raising. CRuby 3.4.13/4.0.10/4.1.0 and the frozen oracle all
-  returned `numeric` and raised the timeout error on the same probe.
+  without raising; the pathological match block was skipped (not run
+  unbounded) because the timeout was not verified enforced. CRuby
+  3.4.13/4.0.10/4.1.0 and the frozen oracle all returned `numeric` and
+  raised the timeout error on the same probe.
 - `regexp_features.rb` confirms only that the pinned Spinel compiles and
   runs common Ruby `Regexp` shapes. It does **not** establish ECMA-262
   semantics: Ruby accepts Ruby-only constructs (for example `\A`/`\z`

@@ -1,3 +1,8 @@
+$ make check RUBY=/Users/shin/.local/share/mise/installs/ruby/4.1.0/bin/ruby
+$ /Users/shin/.local/share/mise/installs/ruby/4.1.0/bin/ruby -v
+ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [arm64-darwin25]
+$ /Users/shin/.local/share/mise/installs/ruby/4.1.0/bin/ruby -e 'print "frozen_literal="; p "x".frozen?'
+frozen_literal=false
 /Users/shin/.local/share/mise/installs/ruby/4.1.0/bin/ruby tools/check.rb
 PASS syntax examples/quickstart/tools/add_tool.rb
 PASS syntax examples/quickstart/tools/repeat_tool.rb
@@ -269,3 +274,4 @@ PASS public API CRuby consumption (--disable-gems)
 PASS doc links
 
 check: all green
+exit_status=0
