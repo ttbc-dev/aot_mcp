@@ -1,0 +1,40 @@
+memory probe run (darwin-arm64): /usr/bin/time -l thread_queue_cleanup.bin
+items=4000 queue_empty=true threads_dead=true
+        0.00 real         0.00 user         0.00 sys
+            17924096  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1262  page reclaims
+                   3  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                  86  involuntary context switches
+            31779928  instructions retired
+            14362394  cycles elapsed
+            17269120  peak memory footprint
+memory probe run (darwin-arm64): /usr/bin/time -l queue_memory_bound.bin
+drained=1000 queue_empty=true heap_growth_bounded=true
+        0.00 real         0.00 user         0.00 sys
+            15761408  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1102  page reclaims
+                  27  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                  84  involuntary context switches
+            31752333  instructions retired
+            13442352  cycles elapsed
+            15073664  peak memory footprint

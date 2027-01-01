@@ -1,0 +1,2 @@
+#<Thread:0x0000000100cc8fc0 docs/results/2027-01-01-v020-a-execution-model-probe/inputs/thread_cleanup_after_error.rb:4 run> terminated with exception (report_on_exception is true):
+docs/results/2027-01-01-v020-a-execution-model-probe/inputs/thread_cleanup_after_error.rb:6:in 'block in <main>': boom (RuntimeError)
