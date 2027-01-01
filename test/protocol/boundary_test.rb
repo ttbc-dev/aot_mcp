@@ -301,11 +301,11 @@ assert_equal(false, result.key?("nextCursor"), "tools/list: M1 builder never emi
 assert_equal(false, result["tools"][0].key?("outputSchema"), "tools/list: absent outputSchema omitted")
 assert_equal(true, result["tools"][2].key?("outputSchema"), "tools/list: declared outputSchema emitted")
 
-# cursor is shape-checked and tolerated; the page is still the full surface page
+# v0.2.0 cursor policy: non-nil invalid string cursors are -32602.
 out = B.handle_value(request(8, "tools/list", { "cursor" => "page-2" }), surface)
-result = assert_result(out, 8, "tools/list with cursor")
-assert_equal(3, result["tools"].length, "tools/list with cursor: single full page")
-assert_equal(false, result.key?("nextCursor"), "tools/list with cursor: no nextCursor")
+assert_error(out, -32_602, 8, "tools/list with invalid string cursor")
+out = B.handle_value(request(10, "tools/list", { "cursor" => "" }), surface)
+assert_error(out, -32_602, 10, "tools/list with empty string cursor")
 
 out = B.handle_value(request(9, "tools/list", { "cursor" => 5 }), surface)
 assert_error(out, -32_602, 9, "tools/list non-string cursor")

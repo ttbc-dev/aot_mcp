@@ -374,7 +374,7 @@ end
 session_input = api_init_frame("init-1") +
                 api_frame("jsonrpc" => "2.0", "method" => "notifications/initialized") +
                 api_ping_frame(1) +
-                api_list_frame("list-1", { "cursor" => "ignored" }) +
+                api_list_frame("list-1") +
                 api_call_frame(2, "greet", { "name" => "Ada" }) +
                 api_call_frame(3, "greet", {}) +
                 api_call_frame(4, "report", { "numbers" => [1, 2, 3] }) +
