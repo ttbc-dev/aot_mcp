@@ -29,3 +29,11 @@ Prerequisite base for manifest review packet: 885f0b56b0313e09dcdb885db62d5a3e0a
 
 3. Maintainer approval
    Not claimed; PR review/merge remains the maintainer gate (no tag/release/visibility change).
+
+4. Second local issue-start manifest review (independent pi, packet-only) r2
+   Result: 1 critical process finding + 1 consider finding.
+   R2-FIND-001 (critical, review artifact traceability): manifest head_sha, temporary packet range and evidence omission note disagreed, and evidence file omitted from changed_files while api-reference links it.
+   - Fix: final r3 packet/review uses actual branch HEAD/manifest head_sha, complete changed_files including evidence paths, and explicit packet_omitted_paths; review_request text explains omission. No code change; final manifest/check-manifest/doc links revalidated.
+   R2-FIND-002 (consider, INV-005): logging value budget counted data only while optional _meta also serializes; builder could return valid params whose full envelope exceeds codec value count.
+   - Fix: validate_logging_message_params shares one LOGGING_DATA_VALUE_LIMIT budget across data and _meta (combined <=999,994, each depth <=98, reserving envelope 6 values/2 containers), deep-copies/freezes _meta as exact JSON object, builder rejects invalid meta. Docs protocol-payloads/api-reference updated.
+   - Regression tests: logging_payload_test combined data+_meta boundary rejection, _meta deep copy/frozen and depth 99 rejection, builder invalid meta; local CRuby/Spinel product logs rerun.

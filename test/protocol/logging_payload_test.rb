@@ -286,6 +286,39 @@ assert_equal(Payload::InvalidParams, over_count.class,
 assert_equal("$.data", over_count.path, "value count rejection path")
 assert(over_count.reason.include?("value count"), "value count rejection reason")
 
+combined_meta_over = Payload.validate_logging_message_params(
+  "level" => "info", "data" => count_ok_data, "_meta" => {}
+)
+assert_equal(Payload::InvalidParams, combined_meta_over.class,
+             "data plus _meta values exceeding shared envelope budget rejected")
+assert_equal("$._meta", combined_meta_over.path,
+             "combined data+meta value budget rejection path")
+assert(combined_meta_over.reason.include?("value count"),
+       "combined data+meta value budget reason")
+
+meta_mutable = { "trace" => "meta".dup, "nested" => ["value".dup] }
+meta_owned = Payload.validate_logging_message_params(
+  "level" => "info", "data" => 1, "_meta" => meta_mutable
+)
+meta_mutable["trace"].replace("changed")
+meta_mutable["nested"][0].replace("changed")
+assert_equal({ "trace" => "meta", "nested" => ["value"] }, meta_owned.meta,
+             "logging _meta is a deep owned copy")
+assert_equal(true, meta_owned.meta.frozen?, "logging _meta frozen")
+assert_equal(true, meta_owned.meta["nested"][0].frozen?, "logging _meta nested frozen")
+deep_meta = "leaf"
+i = 0
+while i < 99
+  deep_meta = [deep_meta]
+  i += 1
+end
+meta_depth_bad = Payload.validate_logging_message_params(
+  "level" => "info", "data" => 1, "_meta" => { "deep" => deep_meta }
+)
+assert_equal(Payload::InvalidParams, meta_depth_bad.class,
+             "over-depth _meta rejected under shared codec headroom")
+assert_equal("$._meta", meta_depth_bad.path, "_meta depth rejection path")
+
 logging_params_invalid("extra member",
                        { "level" => "info", "data" => 1, "extra" => true }, "$.extra")
 logging_params_invalid("non-object _meta",
@@ -330,6 +363,7 @@ logging_build_invalid("string data subclass", level: "info", data: LoggingPayloa
 logging_build_invalid("NaN data", level: "info", data: Float::NAN)
 logging_build_invalid("symbol data", level: "info", data: :sym)
 logging_build_invalid("meta array", level: "info", data: 1, meta: [])
+logging_build_invalid("meta symbol value", level: "info", data: 1, meta: { "s" => :sym })
 logging_build_invalid("over-deep data", level: "info", data: deep_bad_data)
 
 nil_data_built = Payload.build_logging_message_params(level: "debug", data: nil)

@@ -984,8 +984,11 @@ module AotMCP
 
       # Validate notifications/message params: required level in
       # LOGGING_LEVELS, optional String logger, required exact-class JSON
-      # data within codec depth/value bounds, optional object _meta, and
-      # no other members. data is stored as a deeply frozen owned copy.
+      # data and optional object _meta within the shared codec depth/value
+      # budget reserving the notification envelope (at most 98 nested
+      # containers each and 999,994 combined data/meta values), and no
+      # other members. data and _meta are stored as deeply frozen owned
+      # copies.
       def self.validate_logging_message_params(value)
         p = object_problem(value, "$", "params")
         return params_failure(p) if p
@@ -1007,13 +1010,23 @@ module AotMCP
         unless hash_key?(value, "data")
           return params_failure(Problem.new("$.data", "data is required"))
         end
-        copied = isolate_logging_data(hash_get(value, "data"))
+        budget = [LOGGING_DATA_VALUE_LIMIT]
+        copied = isolate_logging_value(hash_get(value, "data"), [], 0, budget, "$.data")
         if Problem.equal?(domain_class(copied))
           return params_failure(Problem.new(copied.path, copied.reason))
         end
 
-        p = check_result_meta(value, "$")
-        return params_failure(p) if p
+        meta_copy = nil
+        if hash_key?(value, "_meta")
+          raw_meta = hash_get(value, "_meta")
+          p = object_problem(raw_meta, "$._meta", "_meta")
+          return params_failure(p) if p
+          meta_copy = isolate_logging_value(raw_meta, [], 0, budget, "$._meta")
+          if Problem.equal?(domain_class(meta_copy))
+            return params_failure(Problem.new(meta_copy.path, meta_copy.reason))
+          end
+        end
+
         keys = hash_keys(value)
         i = 0
         while i < keys.length
@@ -1031,7 +1044,7 @@ module AotMCP
           level: frozen_string(raw_level),
           logger: optional_frozen_string(value, "logger"),
           data: copied,
-          meta: optional_frozen_meta(value)
+          meta: meta_copy
         )
       end
 
@@ -2101,20 +2114,10 @@ module AotMCP
         LOGGING_LEVELS.include?(value)
       end
 
-      # Deep-frozen module-owned copy of a notifications/message data
-      # value in the exact-class JSON domain within the codec depth and
-      # value-count bounds. Returns Problem on rejection (never raises
-      # and never retains or mutates the caller's tree).
-      def self.isolate_logging_data(value)
-        ancestors = []
-        budget = [LOGGING_DATA_VALUE_LIMIT]
-        isolate_logging_value(value, ancestors, 0, budget, "$.data")
-      end
-
       def self.isolate_logging_value(value, ancestors, depth, budget, path)
         budget[0] -= 1
         if budget[0] < 0
-          return Problem.new(path, "data value count exceeds #{LOGGING_DATA_VALUE_LIMIT}")
+          return Problem.new(path, "data/meta value count exceeds #{LOGGING_DATA_VALUE_LIMIT}")
         end
         klass = domain_class(value)
         if ::Hash.equal?(klass)
@@ -2128,7 +2131,7 @@ module AotMCP
             pairs += 1
             unless ::String.equal?(domain_class(key)) && encodable_string?(key)
               ancestors.pop
-              return Problem.new(path, "data object key must be an encodable String")
+              return Problem.new(path, "data/meta object key must be an encodable String")
             end
             copied = isolate_logging_value(element, ancestors, depth + 1, budget, path)
             if Problem.equal?(domain_class(copied))
@@ -2139,7 +2142,7 @@ module AotMCP
           end
           ancestors.pop
           if out.size != pairs
-            return Problem.new(path, "data object keys must be distinct strings")
+            return Problem.new(path, "data/meta object keys must be distinct strings")
           end
           out.freeze
         elsif ::Array.equal?(klass)
@@ -2160,7 +2163,7 @@ module AotMCP
           out.freeze
         elsif ::String.equal?(klass)
           unless encodable_string?(value)
-            return Problem.new(path, "data string is not valid JSON content")
+            return Problem.new(path, "data/meta string is not valid JSON content")
           end
           String.new(value).freeze
         elsif ::Integer.equal?(klass)
@@ -2173,16 +2176,16 @@ module AotMCP
         elsif ::TrueClass.equal?(klass) || ::FalseClass.equal?(klass) || ::NilClass.equal?(klass)
           value
         else
-          Problem.new(path, "data must be an exact-class JSON value")
+          Problem.new(path, "data/meta must be an exact-class JSON value")
         end
       end
 
       def self.logging_container_problem(value, ancestors, depth, path)
         if ancestors.any? { |open| ::Object.instance_method(:equal?).bind(open).call(value) }
-          return Problem.new(path, "cyclic data structure is not a JSON value")
+          return Problem.new(path, "cyclic data/meta structure is not a JSON value")
         end
         if depth >= LOGGING_DATA_DEPTH_LIMIT
-          return Problem.new(path, "data nests deeper than #{LOGGING_DATA_DEPTH_LIMIT}")
+          return Problem.new(path, "data/meta nests deeper than #{LOGGING_DATA_DEPTH_LIMIT}")
         end
         nil
       end
@@ -2225,7 +2228,7 @@ module AotMCP
                            :tool_member?, :unsupported_content_type?,
                            :implementation_object?, :tool_metadata_object?,
                            :text_content_object?, :logging_level?,
-                           :isolate_logging_data, :isolate_logging_value,
+                           :isolate_logging_value,
                            :logging_container_problem
     end
   end

@@ -165,14 +165,15 @@ ToolAnnotations, or ToolExecution members are rejected explicitly as
 - **`validate_logging_message_params(value)` /
   `build_logging_message_params(level:, data:, logger: nil, meta: nil)`:**
   object with required level in `LOGGING_LEVELS`, optional String
-  `logger`, required `data` exact-class JSON value within codec depth/value bounds
-  reserving the notification envelope (at most 98 nested containers and
-  999,994 values so the complete `notifications/message` envelope fits
-  the codec's 100-container/1,000,000-value limits), optional object
-  `_meta`, no other members. `data` is copied into a deeply frozen
-  module-owned tree (caller mutation cannot change the value); non-JSON
-  domain values (subclasses, symbols, non-finite numbers, cycles,
-  over-depth/over-count) → `InvalidParams`. The validator returns frozen
+  `logger`, required `data` exact-class JSON value and optional object `_meta`
+  within the shared codec depth/value budget reserving the notification
+  envelope (at most 98 nested containers each and 999,994 combined
+  `data`+`_meta` values so the complete `notifications/message` envelope
+  fits the codec's 100-container/1,000,000-value limits), and no other
+  members. `data` and `_meta` are copied into deeply frozen module-owned
+  trees (caller mutation cannot change the value); non-JSON domain values
+  (subclasses, symbols, non-finite numbers, cycles, over-depth/over-count)
+  → `InvalidParams`. The validator returns frozen
   `LoggingMessageParams` (`level`, `logger`, `data`, `meta`, `to_h`
   canonical order `level`, `logger`, `data`, `_meta`) or `InvalidParams`;
   the builder returns `LoggingMessageParams` or `InvalidResult` (never
