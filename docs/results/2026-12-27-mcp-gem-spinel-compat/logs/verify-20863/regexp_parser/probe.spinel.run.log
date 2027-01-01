@@ -1,0 +1,85 @@
+regexp_parser_version=2.14.0
+root_class=Regexp::Expression::Root
+root_to_s=(?<word>[a-z]+)-\d{2,4}(?:!|$)
+root_to_s_base=(?<word>[a-z]+)-\d{2,4}(?:!|$)
+root_to_s_original=(?<word>[a-z]+)-\d{2,4}(?:!|$)
+root_terminal=false
+root_children=4
+root_to_re=(?<word>[a-z]+)-\d{2,4}(?:!|$)
+expr|1|group|named|(?<word>|0|15|15|15|false|false|false|true|@0+15 group:named {1} (?<word>[a-z]+) (?<word>[a-z]+)
+expr|2|set|character|[|8|14|5|6|false|true|false|false|@8+6 set:character {1, or-more} [a-z] [a-z]+
+expr|3|set|range|-|9|12|3|3|false|false|false|false|@9+3 set:range {1} a-z a-z
+expr|4|literal|literal|a|9|10|1|1|true|false|false|false|@9+1 literal:literal {1} a a
+expr|4|literal|literal|z|11|12|1|1|true|false|false|false|@11+1 literal:literal {1} z z
+expr|1|literal|literal|-|15|16|1|1|true|false|false|false|@15+1 literal:literal {1} - -
+expr|1|type|digit|\d|16|23|2|7|true|true|false|false|@16+7 type:digit {2, 4} \d \d{2,4}
+expr|1|group|passive|(?:|23|30|7|7|false|false|false|false|@23+7 group:passive {1} (?:!|$) (?:!|$)
+expr|2|meta|alternation|||26|29|3|3|false|false|false|false|@26+3 meta:alternation {1} !|$ !|$
+expr|3|expression|sequence||26|27|1|1|false|false|false|false|@26+1 expression:sequence {1} ! !
+expr|4|literal|literal|!|26|27|1|1|true|false|false|false|@26+1 literal:literal {1} ! !
+expr|3|expression|sequence||28|29|1|1|false|false|false|false|@28+1 expression:sequence {1} $ $
+expr|4|anchor|eol|$|28|29|1|1|true|false|false|false|@28+1 anchor:eol {1} $ $
+event|enter|0|group|named|(?<word>
+event|enter|0|set|character|[
+event|enter|0|set|range|-
+event|visit|0|literal|literal|a
+event|visit|1|literal|literal|z
+event|exit|0|set|range|-
+event|exit|0|set|character|[
+event|exit|0|group|named|(?<word>
+event|visit|1|literal|literal|-
+event|visit|2|type|digit|\d
+event|enter|3|group|passive|(?:
+event|enter|0|meta|alternation||
+event|enter|0|expression|sequence|
+event|visit|0|literal|literal|!
+event|exit|0|expression|sequence|
+event|enter|1|expression|sequence|
+event|visit|0|anchor|eol|$
+event|exit|1|expression|sequence|
+event|exit|0|meta|alternation||
+event|exit|3|group|passive|(?:
+match_root=true
+match_diff=false
+type_query=true
+is_query=true
+one_of_query=true
+find_root=true
+quant=\d min=2 max=4 text={2,4}
+scan|group|named_ab|(?<word>|0|8
+scan|set|open|[|8|9
+scan|literal|literal|a|9|10
+scan|set|range|-|10|11
+scan|literal|literal|z|11|12
+scan|set|close|]|12|13
+scan|quantifier|one_or_more|+|13|14
+scan|group|close|)|14|15
+scan|literal|literal|-|15|16
+scan|type|digit|\d|16|18
+scan|quantifier|interval|{2,4}|18|23
+scan|group|passive|(?:|23|26
+scan|literal|literal|!|26|27
+scan|meta|alternation|||27|28
+scan|anchor|eol|$|28|29
+scan|group|close|)|29|30
+lex|group|named|(?<word>|0|8|0|0|0|8
+lex|set|open|[|8|9|1|0|0|1
+lex|literal|literal|a|9|10|1|1|0|1
+lex|set|range|-|10|11|1|1|0|1
+lex|literal|literal|z|11|12|1|1|0|1
+lex|set|close|]|12|13|1|0|0|1
+lex|quantifier|one_or_more|+|13|14|1|0|0|1
+lex|group|close|)|14|15|0|0|0|1
+lex|literal|literal|-|15|16|0|0|0|1
+lex|type|digit|\d|16|18|0|0|0|2
+lex|quantifier|interval|{2,4}|18|23|0|0|0|5
+lex|group|passive|(?:|23|26|0|0|0|3
+lex|literal|literal|!|26|27|1|0|0|1
+lex|meta|alternation|||27|28|1|0|0|1
+lex|anchor|eol|$|28|29|1|0|0|1
+lex|group|close|)|29|30|0|0|0|1
+literal_match_length=3,3,true,true,false
+literal_match_length_to_re=(?:(?-mix:(?:...){1,1})){1,1}
+options_to_s=ab+c ignore_case=true
+parse_error=Regexp::Scanner::PrematureEndError
+regexp_parser_probe: DONE

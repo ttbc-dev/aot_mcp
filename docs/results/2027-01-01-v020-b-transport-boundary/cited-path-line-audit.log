@@ -1,0 +1,92 @@
+command: ruby -e '<script below>'
+--- script ---
+doc = File.read("docs/decisions/0010-transport-and-client-server-boundary.md")
+root = Dir.pwd
+refs = []
+doc.scan(/`(lib\/[A-Za-z0-9_\/]+\.rb):([0-9]+(?:-[0-9]+)?(?:,[0-9]+(?:-[0-9]+)?)*)`/) do |path, lines|
+  refs << [path, lines]
+end
+doc.scan(/(?<![\w\/])([A-Za-z0-9_]+\.rb):([0-9]+(?:-[0-9]+)?(?:,[0-9]+(?:-[0-9]+)?)*)/) do |base, lines|
+  matches = Dir.glob("lib/**/#{base}").sort
+  if matches.length != 1
+    refs << ["AMBIGUOUS_OR_MISSING:#{base}", lines, matches]
+  else
+    refs << [matches[0], lines]
+  end
+end
+refs = refs.uniq
+bad = []
+refs.each do |entry|
+  path, lines, extra = entry
+  if extra
+    bad << "#{path} matched #{extra.inspect}"
+    puts "BAD #{path}:#{lines} matches=#{extra.inspect}"
+    next
+  end
+  full = File.join(root, path)
+  unless File.file?(full)
+    bad << "missing file #{path}"
+    puts "BAD missing #{path}"
+    next
+  end
+  len = File.readlines(full).length
+  lines.split(",").each do |part|
+    part.split("-").each do |n|
+      bad << "#{path}:#{n} out of range (len #{len})" if n.to_i < 1 || n.to_i > len
+    end
+  end
+  puts "OK #{path}:#{lines} (len #{len})"
+end
+puts "refs audited: #{refs.length} (#{refs.count { |e| e[0].start_with?('lib/') && !e[0].start_with?('AMBIGUOUS') }} mapped); bad: #{bad.length}"
+bad.each { |b| puts "BAD #{b}" }
+exit(bad.empty? ? 0 : 1)
+--- output ---
+OK lib/aot_mcp/server.rb:11,73-89,96-123 (len 448)
+OK lib/aot_mcp/transport/stdio.rb:11-20,68-130,140-204 (len 260)
+OK lib/aot_mcp.rb:3-11 (len 19)
+OK lib/aot_mcp/version.rb:4 (len 5)
+OK lib/aot_mcp/protocol/json_codec.rb:18,77-79,81,103 (len 206)
+OK lib/aot_mcp/protocol/envelope.rb:40,41-58,66-138,141,175,198,219,270 (len 386)
+OK lib/aot_mcp/protocol/payload.rb:72-74,550,582,616,639,869,993,1066 (len 1831)
+OK lib/aot_mcp/protocol/boundary.rb:62,77,101,128,145,265,271,285,310,332,372,398,410 (len 675)
+OK lib/aot_mcp/schema/definition.rb:66,67-71,130,170 (len 494)
+OK lib/aot_mcp/schema/validator.rb:89,90-93,171,177 (len 801)
+OK lib/aot_mcp/session/lifecycle.rb:21,22-28,137,188,220,243,273,286 (len 403)
+OK lib/aot_mcp/session/request_tracker.rb:52,57-58,236,294,373,390,409,429,440 (len 562)
+OK lib/aot_mcp/tool_registry.rb:30-32,53,83,98,104,113,137 (len 302)
+OK lib/aot_mcp/tool_dispatch.rb:16,21,58,89 (len 101)
+OK lib/aot_mcp/server.rb:36,73,96,126,176,230,254,327,333 (len 448)
+OK lib/aot_mcp/transport.rb:8 (len 10)
+OK lib/aot_mcp/transport/stdio.rb:10-20,25-66,68,79,115,182 (len 260)
+OK lib/aot_mcp/server.rb:96-123,327-358 (len 448)
+OK lib/aot_mcp/server.rb:11,87 (len 448)
+OK lib/aot_mcp/transport/stdio.rb:25-66,79-108 (len 260)
+OK lib/aot_mcp/transport/stdio.rb:12-13,79-108,140-180 (len 260)
+OK lib/aot_mcp/transport/stdio.rb:14,115-130,182-204 (len 260)
+OK lib/aot_mcp/server.rb:327-358 (len 448)
+OK lib/aot_mcp/server.rb:73-89 (len 448)
+OK lib/aot_mcp/server.rb:96-123,327-331 (len 448)
+OK lib/aot_mcp/transport/stdio.rb:12 (len 260)
+OK lib/aot_mcp/transport/stdio.rb:14 (len 260)
+OK lib/aot_mcp/session/request_tracker.rb:24-42,236-402 (len 562)
+OK lib/aot_mcp/server.rb:96-123 (len 448)
+OK lib/aot_mcp/transport/stdio.rb:18-20,25-66 (len 260)
+OK lib/aot_mcp/server.rb:327-331 (len 448)
+OK lib/aot_mcp/server.rb:103-104 (len 448)
+OK lib/aot_mcp/server.rb:105-106 (len 448)
+OK lib/aot_mcp/server.rb:107-109 (len 448)
+OK lib/aot_mcp/server.rb:110-115 (len 448)
+OK lib/aot_mcp/transport/stdio.rb:182-204 (len 260)
+OK lib/aot_mcp/server.rb:120-122 (len 448)
+OK lib/aot_mcp/transport/stdio.rb:115-130 (len 260)
+OK lib/aot_mcp/server.rb:117-119 (len 448)
+OK lib/aot_mcp/protocol/json_codec.rb:18,81 (len 206)
+OK lib/aot_mcp/protocol/envelope.rb:141,175,219,248 (len 386)
+OK lib/aot_mcp/session/request_tracker.rb:52-58,236-402 (len 562)
+OK lib/aot_mcp/session/lifecycle.rb:273-284 (len 403)
+OK lib/aot_mcp/session/request_tracker.rb:429-435 (len 562)
+OK lib/aot_mcp/protocol/payload.rb:582,616,639 (len 1831)
+OK lib/aot_mcp/protocol/payload.rb:73 (len 1831)
+OK lib/aot_mcp/session/lifecycle.rb:21-28,137,188,220,243 (len 403)
+OK lib/aot_mcp/server.rb:162-171 (len 448)
+refs audited: 48 (48 mapped); bad: 0

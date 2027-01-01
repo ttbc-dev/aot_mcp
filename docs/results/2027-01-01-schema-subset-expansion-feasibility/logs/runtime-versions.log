@@ -1,0 +1,29 @@
+$ date -u +%FT%TZ
+2027-01-01T06:59:51Z
+$ git rev-parse HEAD
+45aeeaa69ed016db2735a3d8daddb7843aee17ef
+$ git status --porcelain -- . ":!docs/results/2027-01-01-schema-subset-expansion-feasibility/logs"
+$ sw_vers
+ProductName:		macOS
+ProductVersion:		26.7.1
+BuildVersion:		25G241
+$ uname -srm
+Darwin 25.6.0 arm64
+$ /Users/shin/.local/share/mise/installs/ruby/3.4.13/bin/ruby -v
+ruby 3.4.13 (2026-11-19 revision 48857d6f2e) +PRISM [arm64-darwin25]
+$ /Users/shin/.local/share/mise/installs/ruby/3.4.13/bin/ruby -e 'print "frozen_literal="; p "x".frozen?'
+frozen_literal=false
+$ /Users/shin/.local/share/mise/installs/ruby/4.0.10/bin/ruby -v
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+$ /Users/shin/.local/share/mise/installs/ruby/4.0.10/bin/ruby -e 'print "frozen_literal="; p "x".frozen?'
+frozen_literal=false
+$ /Users/shin/.local/share/mise/installs/ruby/4.1.0/bin/ruby -v
+ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [arm64-darwin25]
+$ /Users/shin/.local/share/mise/installs/ruby/4.1.0/bin/ruby -e 'print "frozen_literal="; p "x".frozen?'
+frozen_literal=false
+$ RUBYOPT=--enable-frozen-string-literal /Users/shin/.local/share/mise/installs/ruby/4.1.0/bin/ruby -v
+ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [arm64-darwin25]
+$ RUBYOPT=--enable-frozen-string-literal /Users/shin/.local/share/mise/installs/ruby/4.1.0/bin/ruby -e 'print "frozen_literal="; p "x".frozen?'
+frozen_literal=true
+$ /Users/shin/.local/spinel-master-22e95820/bin/spinel --version
+spinel unreleased (22e95820) [apple clang 21.0.0 (cc)]

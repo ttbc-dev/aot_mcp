@@ -1,0 +1,7 @@
+deep_schema=error:depth
+wide_schema=error:count
+long_pattern=error:pattern_too_long
+non_ecma_pattern=error:unsupported_pattern
+invalid_pattern_shape=error:pattern_shape
+external_ref=error:external_ref
+local_ref=ok

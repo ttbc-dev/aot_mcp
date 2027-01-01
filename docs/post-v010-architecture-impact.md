@@ -251,7 +251,9 @@ backpressure rules, and how a request-scoped stream maps to the existing
 `Envelope`/`Boundary` outputs. Implement only the seam needed by the
 approved v0.2.0 features (progress/cancellation/notification output).
 Reuse stdio framing for any future byte-stream transport. Defer any
-HTTP-shaped adapter until the v0.6.0 feasibility gate.
+HTTP-shaped adapter until the v0.6.0 feasibility gate. The decision is
+recorded in [ADR 0010](decisions/0010-transport-and-client-server-boundary.md)
+(issue #112); it authorizes no implementation or public API change.
 
 ---
 
@@ -324,7 +326,9 @@ needed now (progress/cancellation context, notification output, error
 helpers) versus deferred. Implement the client in v0.4.0 as an additive
 namespace with its own state machine and contract tests; do not refactor
 the server solely for hypothetical reuse unless a concrete client
-requirement demands it.
+requirement demands it. The decision is recorded in
+[ADR 0010](decisions/0010-transport-and-client-server-boundary.md)
+(issue #112); it authorizes no implementation or public API change.
 
 ---
 
