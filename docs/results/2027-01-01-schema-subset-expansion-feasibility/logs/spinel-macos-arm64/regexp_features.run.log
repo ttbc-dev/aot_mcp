@@ -1,0 +1,11 @@
+ascii=true:false
+anchors=true:false
+caret_newline=true
+lookahead=true:false
+lookbehind=true:false
+unicode=true:false
+dotall=true
+icase=true
+substring=true
+named=true
+invalid_rejected=true
