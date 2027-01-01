@@ -587,8 +587,9 @@ module AotMCP
       end
 
       # Validated tools/list result: tools array required, optional
-      # nextCursor string and _meta. M1 builders never emit nextCursor
-      # (no pagination in M1); the validator accepts the schema member.
+      # nextCursor string and _meta. The validator accepts the schema
+      # member; pagination callers emit nextCursor only when a later
+      # page exists.
       class ListToolsResult
         attr_reader :tools, :next_cursor, :meta
 
@@ -962,13 +963,16 @@ module AotMCP
         )
       end
 
-      # Build a tools/list result from raw tool declarations. M1 is
-      # single-page: nextCursor is never emitted (no cursor state).
-      def self.build_list_tools_result(tools: nil, meta: nil)
+      # Build a tools/list result from raw tool declarations. The
+      # default next_cursor: nil omits nextCursor and preserves the
+      # original single-page shape; pagination callers supply one only
+      # when a later page exists.
+      def self.build_list_tools_result(tools: nil, next_cursor: nil, meta: nil)
         raw = Hash.new
         unless tools.nil?
           raw["tools"] = build_tool_list(tools)
         end
+        raw["nextCursor"] = next_cursor unless next_cursor.nil?
         raw["_meta"] = meta unless meta.nil?
         validate_list_tools_result(raw)
       end
