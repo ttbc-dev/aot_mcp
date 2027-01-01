@@ -1,0 +1,42 @@
+Review disposition — issue #116 v0.2.0-E content block types and bounds
+Date: 2027-01-01 (UTC)
+Base: origin/main 4a5aff5fcc84b7a57ba54479b43a479003c11879
+
+1. Local issue-start manifest review (independent pi, packet-only, no session)
+   Reviewed head: 28ed3e2b787c2ee870c15c9e798000a9acbf5dbd
+   Result: 2 findings (1 medium, 1 low); no critical. No provider_refused/outage.
+   - FIND-001 (medium, content-shape-widening / INV-002): base64 validator accepted
+     data after padding (e.g. "Zg==AAAA", "Zg==Zg==", "AAA=AAAA", "AA==AA==").
+     FIXED in 330cdbf: valid_base64? tracks padded state and rejects any byte
+     after padding; regression cases added to test/protocol/content_blocks_test.rb
+     (red before fix, green after on CRuby 4.1.0 and local pinned Spinel).
+   - FIND-002 (low, manifest-behavior-change-omission / INV-003): manifest/manifest docs
+     omitted that v0.1 oversized text blocks/content arrays (>1 MiB block or
+     >4 MiB content) now fail closed -32603 under the new bounds.
+     FIXED: manifest behavior_changes updated; docs/api-reference.md,
+     docs/protocol-payloads.md, README.md and README.dist.txt record the text
+     content-bound tightening; notice/embedded digests refreshed.
+2. Context requests in the pi review
+   - Native verification: final code commit 330cdbf dispatched as native.yml
+     run 53133487262 (required macOS 15 arm64 + Ubuntu 24.04 x86-64); statuses
+     recorded honestly in the result record after completion. Earlier dispatch
+     53131455872 (28ed3e2, pre-FIND-001 fix) macOS leg completed PASS, Linux
+     leg still in progress at time of recording; not claimed as final evidence.
+   - Dangling result-doc link: docs/results/2027-01-01-v020-e-content-blocks.md
+     and logs under docs/results/2027-01-01-v020-e-content-blocks/ are tracked
+     with this branch; tools/check.rb doc-link checks pass in final PR scaffold
+     CI/local logs.
+   - check_icons return domain: check_icons returns only Problem or a frozen
+     array of Icon (never Unsupported); ResourceLink icons path is covered by
+     product tests and no Unsupported leaks into ResourceLink#icons.
+   - notice digests: tools/notice_inventory.rb and tools/embedded_inventory.rb
+     SHA256 values were recomputed from the final README.md/README.dist.txt;
+     tools/notice_inventory.rb, license_notice_test.rb and clean_runtime_test.rb
+     pass on the final code.
+3. External shadow review / maintainer approval
+   - Shadow bot review pending PR creation; any findings will be dispositioned
+     here with original scenario text and fixed regression tests. Maintainer
+     approval/merge remains pending PR review.
+
+Finding ledger (agent-side): findings.json has FIND-001/FIND-002 fixed with
+original scenario text preserved.
