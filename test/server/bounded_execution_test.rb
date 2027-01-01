@@ -321,6 +321,10 @@ class FakeContextWriter
   end
 end
 
+class BoundedAdmissionProbeServer < Server
+  public :bounded_handle_request, :bounded_serve_call
+end
+
 class GateTransport
   attr_reader :writes
 
@@ -893,6 +897,62 @@ assert_equal(Tracker::Recorded, token_tracker.record(token_reuse_req).class, "to
 assert_equal(Tracker::Started, token_tracker.start(token_reuse_req, progress_token: "0").class,
              "token reuse after completion permitted")
 token_tracker.close
+
+# --- deterministic closing/fatal admission regression guard ----------
+
+# Shadow verdict finding: a buffered tools/call frame handled after the
+# connection was marked closing/write_failed must not admit active work or
+# enqueue a handler job (INV-EXEC-09 admits no new work).
+admission_probe = BoundedAdmissionProbeServer.new(
+  server_info: SERVER_INFO, execution: :bounded
+)
+def bt_empty_bounded_state(dispatch = nil)
+  Server::BoundedState.new(
+    lifecycle: AotMCP::Session::Lifecycle.new(server_info: SERVER_INFO),
+    dispatch: dispatch,
+    tracker: BoundedTracker.new,
+    transport: nil,
+    writer: nil,
+    stop_flag: Server::StopFlag.new,
+    state_mutex: Mutex.new,
+    active_contexts: {},
+    job_queue: Queue.new
+  )
+end
+
+top_state = bt_empty_bounded_state
+top_request = Envelope::Request.new(id: "closed-top", method_name: "tools/call", params: nil)
+top_state.closing = true
+assert_equal(1, admission_probe.bounded_handle_request(top_state, top_request),
+             "closing connection rejects buffered request before admission")
+assert_equal(false, top_state.tracker.pending?, "closing buffered request occupies no pending slot")
+assert_equal(0, top_state.tracker.active_count, "closing buffered request starts no active work")
+assert_equal(true, top_state.job_queue.empty?, "closing buffered request enqueues no job")
+assert_equal(0, top_state.active_contexts.length, "closing buffered request stores no context")
+
+call_state = bt_empty_bounded_state
+call_request = Envelope::Request.new(id: "closed-call", method_name: "tools/call", params: nil)
+assert_equal(Tracker::Recorded, call_state.tracker.record(call_request).class,
+             "closing serve_call fixture records pending id")
+call_state.closing = true
+assert_equal(1, admission_probe.bounded_serve_call(call_state, call_request),
+             "closing connection rejects tools/call before start/enqueue")
+assert_equal(false, call_state.tracker.pending?, "closing serve_call consumes pending id")
+assert_equal(0, call_state.tracker.active_count, "closing serve_call starts no active record")
+assert_equal(true, call_state.job_queue.empty?, "closing serve_call enqueues no handler job")
+assert_equal(0, call_state.active_contexts.length, "closing serve_call stores no context")
+assert_equal(false, call_state.handler_active, "closing serve_call does not mark handler active")
+
+failed_state = bt_empty_bounded_state
+failed_request = Envelope::Request.new(id: "failed-call", method_name: "tools/call", params: nil)
+assert_equal(Tracker::Recorded, failed_state.tracker.record(failed_request).class,
+             "fatal write serve_call fixture records pending id")
+failed_state.write_failed = true
+assert_equal(1, admission_probe.bounded_serve_call(failed_state, failed_request),
+             "write-failed connection rejects tools/call before start/enqueue")
+assert_equal(false, failed_state.tracker.pending?, "write-failed serve_call consumes pending id")
+assert_equal(0, failed_state.tracker.active_count, "write-failed serve_call starts no active record")
+assert_equal(true, failed_state.job_queue.empty?, "write-failed serve_call enqueues no job")
 
 # --- bounded writer queue bound, backpressure and drain ordering -------
 

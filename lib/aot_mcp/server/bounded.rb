@@ -477,9 +477,16 @@ module AotMCP
 
     def bounded_handle_request(state, request)
       recorded = nil
+      closing = false
       state.state_mutex.synchronize do
-        recorded = state.tracker.record(request)
+        if state.closing || state.write_failed
+          closing = true
+        else
+          recorded = state.tracker.record(request)
+        end
       end
+      return 1 if closing
+
       rklass = exact_class(recorded)
       if Session::RequestTracker::Rejected.equal?(rklass)
         return bounded_send_error(state, recorded.code, recorded.id)
@@ -512,9 +519,16 @@ module AotMCP
 
     def bounded_serve_lifecycle_result(state, request, admitted)
       start = nil
+      closing = false
       state.state_mutex.synchronize do
-        start = state.tracker.start(request, progress_token: progress_token_for(request))
+        if state.closing || state.write_failed
+          state.tracker.discard(request)
+          closing = true
+        else
+          start = state.tracker.start(request, progress_token: progress_token_for(request))
+        end
       end
+      return 1 if closing
       if Session::RequestTracker::Rejected.equal?(exact_class(start))
         return bounded_send_error(state, start.code, start.id)
       elsif Session::RequestTracker::Closed.equal?(exact_class(start))
@@ -532,9 +546,16 @@ module AotMCP
 
     def bounded_serve_initialize(state, request, pending)
       start = nil
+      closing = false
       state.state_mutex.synchronize do
-        start = state.tracker.start(request, progress_token: progress_token_for(request))
+        if state.closing || state.write_failed
+          state.tracker.discard(request)
+          closing = true
+        else
+          start = state.tracker.start(request, progress_token: progress_token_for(request))
+        end
       end
+      return 1 if closing
       if Session::RequestTracker::Rejected.equal?(exact_class(start))
         return bounded_send_error(state, start.code, start.id)
       elsif Session::RequestTracker::Closed.equal?(exact_class(start))
@@ -557,7 +578,12 @@ module AotMCP
     def bounded_serve_admitted(state, request)
       validated = validated_params_for(request)
       if pre_dispatch_rejection?(validated)
-        state.state_mutex.synchronize { state.tracker.discard(request) }
+        closing = false
+        state.state_mutex.synchronize do
+          state.tracker.discard(request)
+          closing = state.closing || state.write_failed
+        end
+        return 1 if closing
         outcome = nil
         begin
           outcome = state.dispatch.handle_control_classified(request)
@@ -572,9 +598,16 @@ module AotMCP
 
       if Protocol::Payload::ListToolsParams.equal?(exact_class(validated))
         start = nil
+        closing = false
         state.state_mutex.synchronize do
-          start = state.tracker.start(request, progress_token: progress_token_of(validated))
+          if state.closing || state.write_failed
+            state.tracker.discard(request)
+            closing = true
+          else
+            start = state.tracker.start(request, progress_token: progress_token_of(validated))
+          end
         end
+        return 1 if closing
         if Session::RequestTracker::Rejected.equal?(exact_class(start))
           return bounded_send_error(state, start.code, start.id)
         elsif Session::RequestTracker::Closed.equal?(exact_class(start))
@@ -602,38 +635,53 @@ module AotMCP
         return bounded_serve_call(state, request)
       end
 
-      state.state_mutex.synchronize { state.tracker.discard(request) }
+      closing = false
+      state.state_mutex.synchronize do
+        state.tracker.discard(request)
+        closing = state.closing || state.write_failed
+      end
+      return 1 if closing
       bounded_send_error(state, Protocol::Envelope::INVALID_PARAMS, reply_id(request))
     end
 
     def bounded_serve_call(state, request)
       rejected = nil
       closed = false
+      closing = false
       state.state_mutex.synchronize do
-        start = state.tracker.start(request, progress_token: progress_token_for(request))
-        if Session::RequestTracker::Rejected.equal?(exact_class(start))
-          rejected = start
-        elsif Session::RequestTracker::Closed.equal?(exact_class(start))
-          closed = true
+        if state.closing || state.write_failed
+          # INV-EXEC-09: after closing/fatal connection state no new
+          # handler work may be admitted or enqueued; consume the recorded
+          # pending ID and let the reader loop close with failure status.
+          state.tracker.discard(request)
+          closing = true
         else
-          active = start.active
-          deadline_at = nil
-          if !@handler_deadline.nil?
-            deadline_at = Process.clock_gettime(Process::CLOCK_MONOTONIC) + @handler_deadline
+          start = state.tracker.start(request, progress_token: progress_token_for(request))
+          if Session::RequestTracker::Rejected.equal?(exact_class(start))
+            rejected = start
+          elsif Session::RequestTracker::Closed.equal?(exact_class(start))
+            closed = true
+          else
+            active = start.active
+            deadline_at = nil
+            if !@handler_deadline.nil?
+              deadline_at = Process.clock_gettime(Process::CLOCK_MONOTONIC) + @handler_deadline
+            end
+            context = HandlerContext.new(
+              request_id: active.id,
+              progress_token: active.progress_token,
+              writer: state.writer,
+              deadline_at: deadline_at,
+              bounded: true
+            )
+            state.active_contexts[active.id] = context
+            state.handler_active = true
+            job = BoundedJob.new(request: request, context: context)
+            state.job_queue << job
           end
-          context = HandlerContext.new(
-            request_id: active.id,
-            progress_token: active.progress_token,
-            writer: state.writer,
-            deadline_at: deadline_at,
-            bounded: true
-          )
-          state.active_contexts[active.id] = context
-          state.handler_active = true
-          job = BoundedJob.new(request: request, context: context)
-          state.job_queue << job
         end
       end
+      return 1 if closing
       if !rejected.nil?
         return bounded_send_error(state, rejected.code, rejected.id)
       elsif closed
