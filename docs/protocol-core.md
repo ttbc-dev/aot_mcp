@@ -135,6 +135,24 @@ capabilities advertise only `tools`, so nothing else is expected.
 | `Tool` metadata | outbound | `name` (spec SHOULD: 1–128 chars, `[A-Za-z0-9_.-]`, case-sensitive, unique per server — enforced as validation rules as a pinned choice), optional `title`/`description`/`annotations`/`icons`/`_meta`/`execution`; `inputSchema` required, valid object-typed JSON Schema, **not null**; `outputSchema` optional — valid object-typed JSON Schema when present (§8) | NORMATIVE (member presence/schema types) + POLICY (enforcing SHOULD-level name rules) | `Tool`, `BaseMetadata`; spec tools "Tool Names", "inputSchema MUST be a valid JSON Schema object (not null)" |
 | `CallToolResult.content` blocks | outbound | v0.2.0 (#116, ADR 0012): all five 2025-11-25 content types accepted with strict exact-member shape validation and bounds: `text`, `image`/`audio` (standard RFC 4648 base64 `data` + non-empty `mimeType`), `resource_link` (non-empty `name`/`uri`, optional title/description/icons/mimeType/size), embedded `resource` (exactly one `text`/`blob` with non-empty `uri`); optional typed `annotations`/`_meta`; unknown member `Unsupported`, unknown type/malformed/over-bound `InvalidResult` → sanitized `-32603`; `MAX_CONTENT_BLOCKS = 256`, `MAX_CONTENT_BLOCK_BYTES = 1_048_576`, `MAX_CONTENT_TOTAL_BYTES = 4_194_304`; no decoding/MIME sniffing/URI fetch/resources capability; the 1 MiB block / 4 MiB content bounds apply to text blocks/content arrays too, so v0.1 oversized text results now fail closed `-32603` (v0.1 frozen M1 baseline accepted text only) | NORMATIVE shapes/bounds + POLICY no resources capability (recorded SHOULD deviation) + SUBSET no decode/sniffing/URI resolution | `ContentBlock` union (`TextContent`, `ImageContent`, `AudioContent`, `ResourceLink`, `EmbeddedResource`, `TextResourceContents`, `BlobResourceContents`) |
 
+### v0.2.0 implementation notes (issues #115/#116/#117/#118/#119)
+
+The M1 contract above remains normative. The reviewed additive/opt-in
+v0.2.0 contract in [ADR 0012](decisions/0012-v020-public-api-protocol-contract.md)
+implements bounded `tools/list` pagination and invalid-cursor `-32602`
+(#115), five result content block types and bounds (#116), context-aware
+handler progress notifications (#117), cooperative cancellation/deadline
+and opt-in bounded execution (#118), and opt-in 2025-11-25 logging
+(#119). Default behavior, text wire output and the M1 schema keyword
+subset/bounds are unchanged except the reviewed content-bound tightening
+and invalid-cursor migration. ADR 0011 bounded non-regexp schema
+expansion is not implemented in v0.2.0 and is explicitly deferred for
+maintainer acceptance; `pattern`/`patternProperties` remain
+NO-GO/Unsupported. Full reconciled surface and migration notes are in
+[api-reference.md](api-reference.md) and
+[release-notes/v0.2.0.md](release-notes/v0.2.0.md); integration evidence
+is in [results/2027-01-01-v020-j-integration.md](results/2027-01-01-v020-j-integration.md).
+
 ## 7. The tools/call error boundary
 
 The pinned spec splits errors in two channels (spec tools "Error
