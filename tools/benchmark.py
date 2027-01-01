@@ -384,7 +384,8 @@ def _memory_info() -> dict:
                     key, _, rest = line.partition(":")
                     parts = rest.strip().split()
                     if parts:
-                        vals[key] = int(parts[0]) * (1024 if parts[1].lower() == "kb" else 1)
+                        scale = 1024 if len(parts) > 1 and parts[1].lower() == "kb" else 1
+                        vals[key] = int(parts[0]) * scale
             return {
                 "memory_total_bytes": vals.get("MemTotal"),
                 "memory_available_bytes": vals.get("MemAvailable"),
