@@ -446,8 +446,8 @@ authorization before any draft release. See
 
 ## Execution, resource bounds and security responsibilities
 
-- **Execution modes (default `:sync`, opt-in `:bounded`).** Default
-  `Server.new(execution: :sync)` is the v0.1.x synchronous
+- **Synchronous execution (default `:sync`) and opt-in `:bounded` mode.**
+  Default `Server.new(execution: :sync)` is the v0.1.x synchronous
   single-reader/single-writer loop: one handler runs at a time; `ping`
   during long/blocked handler work, client cancellation during work and
   EOF observation while a handler runs are not prompt/concurrent;
