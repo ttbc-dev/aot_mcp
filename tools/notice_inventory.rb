@@ -148,8 +148,8 @@ THIRD_PARTY_MARKERS = [
 EXPECTED_NOTICE_SHA256 = {
   "NOTICE" => "023de0665e4f4753ca4d2c9f7ffc44e1f559d6ffd0bcc01356aac446c8d947dd",
   "THIRD_PARTY.md" => "951905df5508d99707fbbf05fc471341144baf729ce597c3788dbd6630656433",
-  "README.md" => "df548c4aff77df2a43619d5346776fd926ed9ca8dc1817f83119bdb18dee33a3",
-  "README.dist.txt" => "dfc345e5b4695f21d830b207defbef5eab1f433c65277faf8404b0a205a4dc5c",
+  "README.md" => "27c999f3e275ba912c2b7d240ef0a7ab556ecda322a669bd3b1744573719ec56",
+  "README.dist.txt" => "0cb330cd295fb367528210d17dc017e0cd33c81b1b0ce14c1080a59b8e07231e",
   "CONTRIBUTING.md" => "3cb5b36cf16d10ae7310d9032a745faab04003f3bb4f2bd3015e8a8e513a3bcb",
   "AGENTS.md" => "c1177145ae62b741fa62625e6bd6c15bf41317ba6b89e9ba0d237d0845e29411",
   "docs/licensing.md" => "cee969fab308c85517c670f8b27e1468661005c112816c1bd03073e6c9dac55b",
@@ -158,7 +158,7 @@ EXPECTED_NOTICE_SHA256 = {
   "docs/decisions/0007-project-license-and-redistribution.md" => "8fe7ae3f62fe966190fbcdff3d9b0e93e1a5c597f603d2cf630f8a350d90a206",
   "docs/m4-release-contract.md" => "b5f3b557970f3fdefcbd00e4f13f49a4b79e3e188d0df8417bfa528fd837d232",
   "docs/roadmap.md" => "826891aadec0d8977ffb1d6026a2c60e18de31cfe7ae07fb507a1a03a04d27b7",
-  "README.txt" => "dfc345e5b4695f21d830b207defbef5eab1f433c65277faf8404b0a205a4dc5c"
+  "README.txt" => "0cb330cd295fb367528210d17dc017e0cd33c81b1b0ce14c1080a59b8e07231e"
 }.freeze
 
 ROADMAP_MARKERS = [

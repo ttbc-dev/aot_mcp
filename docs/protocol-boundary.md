@@ -11,9 +11,15 @@ normative contract remains
 [pins/toolchain.json](pins/toolchain.json) (spec/schema `f440e1ea`,
 Ruby SDK reference `87cb94cc`).
 
-M1 delivers an in-memory, single-frame library boundary. It is **not**
-a runnable MCP server: there is no transport, no lifecycle state, no
-registry and no public server API yet (M2).
+M1-H delivered an in-memory, single-frame library boundary; at that
+2026-12-21 baseline it was not a runnable MCP server (no transport,
+lifecycle state, registry or public server API yet — those were M2
+work). This document keeps the M1-H contract and hand-off notes;
+M2 subsequently added the server/stdio/registry/lifecycle/client
+harnesses, and v0.2.0 adds bounded `tools/list` pagination (#115,
+`Protocol::ListPagination`/`Surface`/`ToolDispatch`/`Server`) and five
+content block types (#116), and opt-in 2025-11-25 logging (#119)
+validation/capability on the same boundary seam.
 
 ## Entry point
 
@@ -31,8 +37,12 @@ The boundary is **stateless across frames**: the same frame and
 `Surface` always produce an equal outcome regardless of earlier frames,
 and no dispatch exists beyond the pinned M1 method surface. Lifecycle
 state, an in-flight id registry, cancellation routing, progress-token
-correlation, stdio framing, pagination and the public server API are
-M2's (protocol-core.md §10).
+correlation, stdio framing and the public server API remain M2/server-owned
+(protocol-core.md §10). Pagination was listed as M2 work in the M1-H
+hand-off; v0.2.0 (#115) implements stateless bounded `tools/list`
+cursor/page-size slicing through `Protocol::ListPagination`,
+`Boundary::Surface`, `ToolDispatch` and `Server` on this same boundary
+seam, so it is no longer pending M2 work.
 
 ## Composition map
 
@@ -61,7 +71,7 @@ decision the M1-E/M1-F outcome's, every envelope the M1-D builder's.
 | request payload shape failure (`InvalidParams`, `Unsupported` from a params validator) | `Reply` | `-32602`, `id` echoed |
 | `initialize` valid params | `Reply` | result: `protocolVersion` always `"2025-11-25"` (D-12), `capabilities` exactly `{"tools":{}}` or `{"tools":{},"logging":{}}` when the `Surface` opts into logging, `serverInfo`/`instructions` from the `Surface` |
 | `ping` | `Reply` | result `{}` (EmptyResult, D-9) |
-| `tools/list` | `Reply` | result: the `Surface`'s full validated tool page, never `nextCursor` (single page, M1 subset) |
+| `tools/list` | `Reply` | result: validated `ListToolsResult` page per v0.2.0 #115 (`page_size` default 256 full single page without `nextCursor`; smaller page size/valid cursor may emit opaque stateless `nextCursor`; invalid cursor `-32602` exact ID, no handler) |
 | request whose `id` cannot be a wire JSON string (non-UTF-8/US-ASCII or invalid encoding; reachable through `handle_value` or an `Envelope.classify`-produced Request handed to `handle_classified`) | `Reply` | `-32600` with the `id` member absent (D-1); never raises while building the reply |
 | `tools/call` valid params, unregistered or empty `name` | `Reply` | `-32602` (`pc-call-unknown`) — distinct from argument validation and handler execution |
 | `logging/setLevel` when the `Surface` opts into logging | `Reply` | valid closed params → `{}` exact ID; malformed/missing/unknown/extra params → `-32602` exact ID, no `data`; the pure boundary holds no per-connection level state |
@@ -86,7 +96,7 @@ P-6 is a fail-loud guard that no current params validator can trigger
 | --- | --- | --- |
 | P-1 | A notification whose payload fails shape validation is dropped silently; the notification validation path is fail-closed (`rescue StandardError` → `Silence`), so no exception can turn a notification into a reply or escape to the transport. | A notification has no reply channel (`pc-sil-notify`); answering it would violate the spec's "receiver MUST NOT send a response". Envelope-level failures on id-less frames still answer `-32600` because they were never well-formed notifications (`pc-sil-notify-invalid`). |
 | P-2 | `BudgetExceeded` or `InvalidDefinition` during argument evaluation → `-32603` sanitized; the handler is never invoked. | The tool's schema was validated at `Surface` construction, so a definition failure is an internal invariant break; an over-bound argument tree is a resource limit, not a params shape (which would be `-32602`) nor a tool-origin error (which would be in-band). Fail closed with the sanitized internal channel. |
-| P-3 | An `Unsupported` handler result (e.g. a non-text content block) → `-32603` sanitized. | Valid JSON outside the supported subset returned by the server itself is a handler-result contract failure (D-8): never serialized, never silently downgraded. |
+| P-3 | An `Unsupported` handler result (e.g. an unknown member of a supported content block) → `-32603` sanitized. | Valid JSON outside the supported subset returned by the server itself is a handler-result contract failure (D-8): never serialized, never silently downgraded. v0.2.0 (#116/ADR 0012) accepts the five content block types; malformed/unknown/over-bound content is `InvalidResult` and unknown members are `Unsupported`, both mapping to the same sanitized channel. |
 | P-4 | When a tool declares `outputSchema`, a non-error result MUST carry `structuredContent` conforming to it; an `isError: true` result is exempt. | Spec tools "Output Schema": "Servers **MUST** provide structured results that conform to this schema". An error result carries no structured payload; requiring one would break the in-band error channel (D-7). |
 | P-5 | Fixed wire texts: argument validation is `Invalid arguments for tool <name>: <instance_path> (<keyword>)`; handler failure is `Tool execution failed`. | Deterministic, program-supplied diagnostics derived only from M1-F's contract fields (`instance_path`, `keyword`) or a constant — no exception message, class name, or backtrace (CWE-209). |
 | P-6 | `Unsupported` from a request-params validator maps to `-32602`. | Matches the M1-G outcome table ("`-32602` for a request payload"); currently no params validator returns `Unsupported`, so the branch is a fail-loud guard. |
@@ -103,9 +113,9 @@ wire.
 
 ## Surface contract
 
-`Surface.new(server_info:, tools:, handler:, instructions: nil, logging:
-false, page_size: 256)` fails loudly with `ArgumentError` (a
-misconfigured surface never starts serving) when:
+`Surface.new(server_info:, tools:, handler:, instructions: nil, logging: false, page_size: 256)` fails
+loudly with `ArgumentError` (a misconfigured surface never starts
+serving) when:
 
 - `handler` is not a `Boundary::Handler` (checked without dispatching on
   the candidate or its class: bound `Kernel#is_a?` against the literal
@@ -159,8 +169,20 @@ A production registry with indexing and registration lifecycle is M2's;
   log level state and handler `context.log` emission belong to
   `Session::Lifecycle`/`HandlerContext`/`Server` (issue #119).
   Everything else is `-32601` on a request, silence on a notification.
-- **Content blocks**: text only (`image`/`audio`/`resource_link`/
-  `resource` are `Unsupported` → `-32603` when returned by a handler).
+- **Content blocks**: the five MCP 2025-11-25 types are validated per
+  ADR 0012/#116: `text`, `image`, `audio`, `resource_link`, and embedded
+  `resource` (`text` or `blob`, exactly one). Unknown type/malformed/
+  over-bound content is `InvalidResult`, unknown member of a known
+  block is `Unsupported`, both map to sanitized `-32603` (never
+  serialized partially). Bounds: `MAX_CONTENT_BLOCKS = 256`,
+  `MAX_CONTENT_BLOCK_BYTES = 1_048_576` compact UTF-8 JSON per block,
+  `MAX_CONTENT_TOTAL_BYTES = 4_194_304` for the content array; complete
+  reply remains bounded by the 8 MiB wire output replacement rule.
+  No base64/image/audio decoding, MIME sniffing, URI validation/fetch,
+  resources capability or resources endpoints are added.
+  In-bound text-only v0.1 results retain identical wire output; results
+  over 1 MiB/block or 4 MiB/content now fail closed `-32603` under the
+  v0.2.0 content bounds.
 - **Schema**: the bounded JSON Schema 2020-12 subset of protocol-core.md
   §8 (M1-E declaration + M1-F instance evaluation), root `type:
   "object"` for tool schemas.
@@ -168,8 +190,16 @@ A production registry with indexing and registration lifecycle is M2's;
   10,000 subschemas; instance depth 100 / 5,000 work units / 100
   errors. Over-bound outcomes fail closed (`-32603` sanitized or an
   explicit `InvalidDefinition`/`BudgetExceeded`).
-- **Single page**: `tools/list` ignores `cursor` (shape-checked) and
-  never emits `nextCursor`; pagination state is M2.
+- **Bounded pagination (v0.2.0 #115)**: `tools/list` defaults to
+  `page_size: 256`, which returns the full sealed list in one page without
+  `nextCursor` for every legal registry; smaller page sizes slice in
+  stable insertion order with opaque stateless cursors and emit
+  `nextCursor` only when later tools exist. Invalid/empty/forged/foreign/
+  wrong-page-size cursors return `-32602` with exact ID and zero handler
+  invocation; no server-side cursor history or pagination state lives
+  here. The v0.1.x ignored-arbitrary-string-cursor behavior is the
+  documented migration change in ADR 0012 and `docs/api-reference.md`;
+  per-page result remains bounded by 1 MiB.
 - **No session state**: `initialize` answers identically every time; a
   second `initialize`, duplicate pending/active ids, cancellation and
   progress correlation are M2 (protocol-core.md §10).
@@ -200,25 +230,42 @@ re-implement any M1 decision:
    `notifications/cancelled` routing (the boundary validates its shape
    but holds no state), progress-token correlation, era/session
    bookkeeping.
-5. **Pagination (M2)**: `cursor`/`nextCursor` state; the M1 payload
-   validators already accept `nextCursor` on the result shape.
+5. **Pagination (v0.2.0 #115; supersedes the M1-H M2 note)**: stateless
+   bounded `tools/list` cursor/page-size slicing is implemented in
+   `Protocol::ListPagination` and wired through `Surface#page_size`,
+   `ToolRegistry#list_result`, `ToolDispatch` and `Server.new(page_size:)`.
+   Payload validators remain shape-only (`cursor` string / optional
+   `nextCursor` string), and `build_list_tools_result(..., next_cursor:)`
+   emits `nextCursor` only when supplied; default `page_size: 256` returns
+   one full page without `nextCursor`. Invalid/empty/forged/foreign/
+   wrong-page-size cursors return `-32602` with exact ID and zero handler
+   invocation; no per-connection cursor history; each page stays within
+   1 MiB. Resources/prompts pagination, client page-iteration loops,
+   caching hints and `list_changed` remain out of scope.
 
 What M2 must not re-implement: JSON domain admission and codec bounds,
 envelope classification and id-echo rules, payload shape validation,
 schema declaration/instance evaluation, error-code selection and
 sanitization. Each has exactly one owner listed in the composition map.
 
-Still unverified / future (named, not hidden):
+Historical M1-H hand-off gaps (labelled historical; server, stdio
+transport, registry and real-client harnesses were later delivered by
+M2/M3, and v0.2.0 added #115 pagination and #116 content blocks):
 
-- no runnable server, stdio transport, or real MCP client session yet
-  (M2/M3);
-- lifecycle/cancellation/progress behavior (M2);
+- (historical M1-H) no runnable server, stdio transport, or real MCP
+  client session yet (M2/M3);
+- (historical M1-H) lifecycle/cancellation/progress behavior (M2; M2
+  lifecycle/server delivered, progress/cancellation remain separate
+  v0.2.0 issues);
 - task-augmented execution (`execution.taskSupport` other than
   `forbidden` at the surface, `params.task` on a call) — rejected
   explicitly today (P-9 / `Unsupported`; M2+);
-- pagination (`nextCursor` emission) — validator only today (M2);
-- non-text content blocks (`image`/`audio`/`resource_link`/`resource`)
-  — explicit `Unsupported` (future);
+- resources capability, `resources/list`/`resources/read` or any
+  resource read/fetch/URI-resolution behavior (v0.3.0; `resource_link`
+  and embedded `resource` blocks are self-contained/opaque content per
+  ADR 0012);
+- image/audio decoding or MIME content-type verification (unsupported
+types/malformed content fail closed `-32603`; no decoding is done);
 - Linux x86-64 native product tests exist only as the manual
   `native.yml` dispatch artifact, not a local host run; the #51 seam
   additions are NOT RUN on Linux x86-64 (macOS arm64 native PASS only; see
@@ -242,7 +289,8 @@ exercised by `test/protocol/boundary_test.rb`:
   served;
 - handler exceptions and internal failures are sanitized (no exception
   text on the wire);
-- invalid/unsupported/over-bound handler results are never serialized;
+- invalid/unknown/unsupported/over-bound handler results (including
+  over-bound content blocks/content arrays) are never serialized;
 - the boundary is stateless across frames, never mutates caller input,
   and its outcomes are frozen: after M1-F admits the argument tree the
   handler receives a deeply frozen module-owned copy

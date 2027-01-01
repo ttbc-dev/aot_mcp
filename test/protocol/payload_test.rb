@@ -602,13 +602,21 @@ assert_failure(Payload.validate_call_tool_result({ "content" => [{ "type" => "te
 assert_failure(Payload.validate_call_tool_result({ "content" => [{ "type" => "text", "text" => 5 }] }),
                InvalidResult, "$.content[0].text", "text content text must be a string")
 
-%w[image audio resource_link resource].each do |variant|
+%w[image audio].each do |variant|
   o = Payload.validate_call_tool_result(
     { "content" => [{ "type" => variant }] }
   )
-  assert_failure(o, Unsupported, "$.content[0].type",
-                 "unsupported content variant #{variant} rejected explicitly")
+  assert_failure(o, InvalidResult, "$.content[0].data",
+                 "#{variant} content requires data")
 end
+o = Payload.validate_call_tool_result(
+  { "content" => [{ "type" => "resource_link" }] }
+)
+assert_failure(o, InvalidResult, "$.content[0].name", "resource_link requires name")
+o = Payload.validate_call_tool_result(
+  { "content" => [{ "type" => "resource" }] }
+)
+assert_failure(o, InvalidResult, "$.content[0].resource", "resource requires resource contents")
 
 assert_failure(Payload.validate_call_tool_result(
                  { "content" => [{ "type" => "text", "text" => "x", "futureField" => 1 }] }
@@ -683,7 +691,7 @@ assert_equal("ok", built_from_obj.to_h["content"][0]["text"],
              "builder accepts validated TextContent objects")
 
 assert_failure(Payload.build_call_tool_result(content: [{ "type" => "image" }]),
-               Unsupported, "$.content[0].type", "builder rejects unsupported content variant")
+               InvalidResult, "$.content[0].data", "builder rejects malformed image content")
 assert_failure(Payload.build_call_tool_result(content: "x"),
                InvalidResult, "$.content", "builder rejects non-array content")
 

@@ -17,7 +17,7 @@ not be conflated:
 
 | Question | Owner | Example |
 | --- | --- | --- |
-| Is this decoded JSON a valid payload/result **shape** for the method? | `Protocol::Payload` (M1-G) | `tools/call` `params.name` is a string; `arguments` is an object; `CallToolResult.content` is an array of supported text blocks |
+| Is this decoded JSON a valid payload/result **shape** for the method? | `Protocol::Payload` (M1-G; v0.2.0 content blocks #116) | `tools/call` `params.name` is a string; `arguments` is an object; `CallToolResult.content` is an array of supported 2025-11-25 content blocks |
 | Do the argument **values** conform to the tool's `inputSchema`, and does `structuredContent` conform to the tool's `outputSchema`? | `Schema::Validator` (M1-F, #28) | `{"limit": 0}` violates `minimum: 1`; `structuredContent` misses a required output property |
 | Is this envelope a valid JSON-RPC message, and which error reply code applies? | `Protocol::Envelope` (M1-D) + M1-H composition | malformed frame → `-32600`; unknown method → `-32601`; payload shape failure → `-32602`; invalid handler output → `-32603` |
 
@@ -43,7 +43,7 @@ diagnostics, not equality keys across schemas (member names containing
 | `InvalidParams` | malformed inbound wire payload | `-32602` invalid params (with the request id) |
 | `UnsupportedMethod` | valid envelope whose method has no M1 payload contract | `-32601` method not found |
 | `InvalidResult` | malformed outbound server/handler output (initialize result, tools/list result, Tool metadata, CallToolResult) | `-32603`; never serialize the invalid value (D-8) |
-| `Unsupported` | valid JSON outside the supported subset (unsupported server capability, content block variant, tool feature advertisement, schema declaration) | explicit rejection — never silently accepted or dropped; M1-H chooses the channel (e.g. `-32603` for an unsupported handler result, `-32602` for a request payload) |
+| `Unsupported` | valid JSON outside the supported subset (unsupported server capability, unsupported member of a known content block, tool feature advertisement, schema declaration) | explicit rejection — never silently accepted or dropped; M1-H chooses the channel (e.g. `-32603` for an unsupported handler result, `-32602` for a request payload) |
 | `MethodContract` | supported method name + `:request`/`:notification` kind (lookup only, no dispatch) | M1-H routes requests/notifications; D-4 (`notification method carrying an id → -32601`) uses the kind |
 | schema-invalid arguments | **not** produced here — `CallToolParams` carries the arguments object | M1-H runs M1-F, maps failure to in-band `isError` (D-7/D-11) |
 
@@ -99,12 +99,17 @@ ToolAnnotations, or ToolExecution members are rejected explicitly as
 
 | Member | Rule |
 | --- | --- |
-| `content` | required array (empty allowed). Every block must be an object with string `type`. Only `type: "text"` is supported: required string `text`, optional typed `annotations` (`audience` array of `"user"`/`"assistant"`, `priority` number 0..1, `lastModified` string), optional `_meta` object. |
-| `content` unsupported variants | `image`, `audio`, `resource_link`, `resource` are valid spec variants outside the subset → `Unsupported` at `$.content[i].type` |
-| `content` malformed | missing/non-string `type`, unknown type string, missing/non-string `text`, non-object block → `InvalidResult`; unknown members in a text block or annotations → `Unsupported`. No tacit acceptance of malformed/unknown block types. |
-| `structuredContent` | optional JSON object (String keys; values passed through). Explicit `null` or non-object → `InvalidResult`. Conformance to a tool's `outputSchema` is M1-F's instance check, composed by M1-H. |
+| `content` | required array of 0..`MAX_CONTENT_BLOCKS` (256) blocks (empty allowed). Every block is an exact-class object with string `type`; each block and the complete content array must fit `MAX_CONTENT_BLOCK_BYTES` (1,048,576) and `MAX_CONTENT_TOTAL_BYTES` (4,194,304) compact serialized UTF-8 JSON bytes; over-bound content is `InvalidResult` (`-32603`). All blocks allow optional typed `annotations` (`audience` array of `"user"`/`"assistant"`, `priority` finite number 0..1, `lastModified` string) and optional `_meta` object (String keys; JSON values). |
+| `text` block | `{"type":"text","text":String}`; exact member set `type,text,annotations,_meta`; empty text allowed (existing v0.1 wire shape unchanged). The v0.2.0 per-block 1 MiB and content-total 4 MiB bounds apply to text blocks/content arrays too, so a v0.1 large text result beyond those limits now fails closed `-32603`. |
+| `image`/`audio` blocks | `type` `"image"`/`"audio"`, required `data` String valid standard RFC 4648 base64 (alphabet/padding/no whitespace/newlines, canonical zero pad bits, empty string valid), required non-empty `mimeType` String; no decoding, dimension/size sniffing or content-type verification. |
+| `resource_link` block | required non-empty `name`/`uri` Strings (opaque reference; no URI parsing/resolution/fetch), optional `title`/`description` Strings, `icons` existing `Icon` array shape, non-empty `mimeType` String, non-negative Integer `size`; exact member set. |
+| `resource` block | required `resource` object containing non-empty `uri`, optional non-empty `mimeType`, optional `_meta`, and **exactly one** of `text` String (empty allowed) or `blob` standard base64 String (empty allowed); both/neither is `InvalidResult`; no resource read/fetch or base64 decode. |
+| `content` malformed/unsupported | missing/non-string `type`, unknown type string, missing/wrong-type fields, invalid base64, both/neither embedded text/blob, non-object block, non-string keys or over-bound content/size → `InvalidResult`; unknown members in a known block/resource/annotations → `Unsupported`. Both map to sanitized `-32603` at the boundary; never partially serialized. |
+| `structuredContent` | optional JSON object (String keys; values passed through). Explicit `null` or non-object → `InvalidResult`. Conformance to a tool's `outputSchema` is M1-F's instance check, composed by M1-H; `isError: true` remains exempt. |
 | `isError` | optional boolean; explicit `false` is preserved in `to_h`; `null` or non-boolean → `InvalidResult` |
 | `_meta` | optional object; String keys, values passed through |
+
+Typed content value classes: `TextContent`, `ImageContent` (`data`, `mime_type`, `annotations`, `meta`, `to_h`), `AudioContent` (same), `ResourceLink` (`name`, `title`, `description`, `uri`, `icons`, `mime_type`, `size`, `annotations`, `meta`, `to_h`), `TextResourceContents`/`BlobResourceContents` (`uri`, `mime_type`, `text`/`blob`, `meta`, `to_h`) and `EmbeddedResource` (`resource`, `annotations`, `meta`, `to_h`), all frozen module-owned copies. `build_call_tool_result` accepts validated block value classes as content entries. v0.2.0 accepts `resource_link`/embedded `resource` without advertising a `resources` capability or adding resources endpoints (recorded SHOULD deviation in ADR 0012); malformed/other capabilities remain unchanged.
 
 ## Request payload details
 
@@ -134,8 +139,12 @@ ToolAnnotations, or ToolExecution members are rejected explicitly as
   `validate_list_tools_result` / `build_list_tools_result`): optional
   params object with optional string `cursor` (`null` or non-string →
   `InvalidParams`) and `_meta`. The result validator accepts the
-  schema's optional string `nextCursor`; the M1 builder never emits it
-  (single page, no cursor state).
+  schema's optional string `nextCursor`; `build_list_tools_result(tools:,
+  next_cursor: nil, meta:)` emits it only when supplied. This module is
+  shape-only (and `page_size` is a server configuration option, not a wire
+  params member); v0.2.0 (#115) bounded cursor/page-size validation and
+  page slicing live in `Protocol::ListPagination`, whose default page size
+  256 returns one full page without `nextCursor`.
 - **ping / notifications** (`validate_ping_params`,
   `validate_empty_result`, `build_empty_result`,
   `validate_initialized_params`, `validate_cancelled_params`): params
@@ -198,7 +207,8 @@ ToolAnnotations, or ToolExecution members are rejected explicitly as
 | Client capabilities and known capability sub-objects | tolerated — "not a closed set" |
 | Implementation, Icon | tolerated (typed known fields still checked) |
 | `_meta` | the permitted extension point: String keys, values passed through uninterpreted (pc-params-meta); only the declared `progressToken` is typed in request params (string or integer, D-14) |
-| Tool, ToolAnnotations, content Annotations, TextContent blocks, ToolExecution | rejected explicitly as `Unsupported` — unsupported feature advertisement must fail loudly |
+| Tool, ToolAnnotations, content Annotations, ToolExecution | unknown members rejected explicitly as `Unsupported` — unsupported feature advertisement/unknown member must fail loudly |
+| Supported content blocks (`text`, `image`, `audio`, `resource_link`, embedded `resource` and resource contents) | known members validated/accepted per the content-block contract; unknown members rejected explicitly as `Unsupported`; no image/audio decoding, MIME sniffing or URI validation/fetching |
 
 ## Domain admission
 
@@ -297,8 +307,10 @@ Rejected shapes (outcome → path):
 | `initialize` result with `"capabilities": {"tools": {}, "logging": {"listChanged": true}}` | `Unsupported` | `$.capabilities.logging.listChanged` |
 | Tool with `"execution": {"taskSupport": "required"}` | `Unsupported` | `$.execution.taskSupport` |
 | Tool with `inputSchema: {"type": "object", "pattern": "^a$"}` | `Unsupported` | `$.inputSchema.pattern` |
-| `CallToolResult` content block `{"type": "image", ...}` | `Unsupported` | `$.content[0].type` |
+| `CallToolResult` image block with invalid base64 or empty `mimeType` | `InvalidResult` | `$.content[0].data` / `$.content[0].mimeType` |
+| `CallToolResult` content block `{"type": "text", "text": "x", "future": 1}` | `Unsupported` | `$.content[0].future` |
 | `CallToolResult` content block `{"type": "video"}` | `InvalidResult` | `$.content[0].type` |
+| `CallToolResult` embedded resource with both `text` and `blob` | `InvalidResult` | `$.content[0].resource` |
 | `CallToolResult` with `"structuredContent": null` | `InvalidResult` | `$.structuredContent` |
 
 ## Out of scope (hand-off)
@@ -306,6 +318,9 @@ Rejected shapes (outcome → path):
 Lifecycle state and version negotiation, `ping` serving, registry and
 dispatch, in-band `isError` mapping, `tools/list` pagination state,
 schema instance evaluation (M1-F), stdio/HTTP transports, OAuth,
-server-initiated requests, modern discovery, image/audio/resource
-content blocks, and task execution are outside this module — see
-[protocol-core.md](protocol-core.md) §10 for the M2 hand-off.
+server-initiated requests, modern discovery, image/audio decoding,
+MIME sniffing, URI resolution or resource endpoints, and task execution
+are outside this module — see [protocol-core.md](protocol-core.md) §10
+for the M2 hand-off. The v0.2.0 content block contract is recorded in
+[ADR 0012](decisions/0012-v020-public-api-protocol-contract.md) and
+exercised by [test/protocol/content_blocks_test.rb](../test/protocol/content_blocks_test.rb).

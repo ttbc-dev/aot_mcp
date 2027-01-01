@@ -52,7 +52,7 @@ class PublicFaultTool
     elsif mode == "non_text"
       {
         "content" => [
-          { "type" => "image", "data" => "YWJj", "mimeType" => "image/png" }
+          { "type" => "image", "data" => "not-base64!", "mimeType" => "image/png" }
         ]
       }
     elsif mode == "raise"
