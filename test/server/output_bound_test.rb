@@ -53,7 +53,10 @@ end
 
 class HugeResultHandler
   def call(_arguments)
-    { "content" => [{ "type" => "text", "text" => "x" * (MAX_OUTPUT_BYTES + 100) }] }
+    {
+      "content" => [{ "type" => "text", "text" => "ok" }],
+      "_meta" => { "pad" => "x" * (MAX_OUTPUT_BYTES + 100) }
+    }
   end
 end
 
@@ -118,7 +121,7 @@ assert_equal({}, replies[3]["result"], "ping after replaced reply")
 
 PAD_METADATA = {
   "name" => "pad",
-  "description" => "Return a text block of the requested byte size",
+  "description" => "Return a valid result padded by _meta to the requested byte size",
   "inputSchema" => {
     "type" => "object",
     "properties" => { "bytes" => { "type" => "integer" } },
@@ -129,20 +132,26 @@ PAD_METADATA = {
 
 class PadHandler
   def call(arguments)
-    { "content" => [{ "type" => "text", "text" => "x" * arguments["bytes"] }] }
+    {
+      "content" => [{ "type" => "text", "text" => "ok" }],
+      "_meta" => { "pad" => "x" * arguments["bytes"] }
+    }
   end
 end
 
-# A tools/call reply for a text-only result is serialized by M1 as
-# exactly
-# {"jsonrpc":"2.0","id":<id>,"result":{"content":[{"type":"text","text":<pad>}]}}.
+# A tools/call reply for a content-valid result padded through _meta is
+# serialized by M1 as
+# {"jsonrpc":"2.0","id":<id>,"result":{"content":[{"type":"text","text":"ok"}],"_meta":{"pad":<pad>}}}.
 # Measuring the envelope through the same reply_json the server uses
 # lets pad lengths land on the byte edge rather than an approximation.
 def call_reply_overhead(id)
   AotMCP::Protocol::Envelope.reply_json(
     "jsonrpc" => "2.0",
     "id" => id,
-    "result" => { "content" => [{ "type" => "text", "text" => "" }] }
+    "result" => {
+      "content" => [{ "type" => "text", "text" => "ok" }],
+      "_meta" => { "pad" => "" }
+    }
   ).bytesize
 end
 
@@ -190,8 +199,10 @@ boundary = bound_output.writes.map { |write| JSON.parse(write) }
 assert_equal(10, boundary[0]["id"], "exact-boundary reply id")
 assert_equal(MAX_OUTPUT_BYTES + 1, bound_output.writes[0].bytesize,
              "reply serialized to exactly the bound is written verbatim plus LF")
-assert_equal(small_exact, boundary[0]["result"]["content"][0]["text"].bytesize,
-             "exact-boundary result is not replaced")
+assert_equal("ok", boundary[0]["result"]["content"][0]["text"],
+             "exact-boundary valid content result is not replaced")
+assert_equal(small_exact, boundary[0]["result"]["_meta"]["pad"].bytesize,
+             "exact-boundary padding lands on the wire bound")
 assert_equal(false, boundary[0].key?("error"), "exact-boundary reply has no error")
 
 assert_equal(11, boundary[1]["id"], "boundary-plus-one reply keeps original id")
@@ -205,8 +216,10 @@ assert_equal(false, bound_output.writes[1].include?("xxxxxxxx"),
 assert_equal(MAX_OUTPUT_BYTES + 1, bound_output.writes[2].bytesize,
              "worst-case escaped id reply at exactly the bound is written verbatim")
 assert(boundary[2]["id"] == worst_case_id, "worst-case escaped id echoed exact")
-assert_equal(worst_case_exact, boundary[2]["result"]["content"][0]["text"].bytesize,
-             "worst-case escaped id result is not replaced")
+assert_equal("ok", boundary[2]["result"]["content"][0]["text"],
+             "worst-case escaped id valid content result is not replaced")
+assert_equal(worst_case_exact, boundary[2]["result"]["_meta"]["pad"].bytesize,
+             "worst-case escaped id padding lands on the wire bound")
 
 assert(boundary[3]["id"] == worst_case_id_next,
        "replaced reply echoes the worst-case escaped id exact")

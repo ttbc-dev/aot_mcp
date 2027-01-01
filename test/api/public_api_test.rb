@@ -433,7 +433,7 @@ assert_equal(1, report.arguments_seen.length,
 api_error(replies[7], -32_603, 6, "outputSchema mismatch")
 api_error(replies[8], -32_603, 7, "missing structuredContent with outputSchema")
 api_error(replies[9], -32_603, 8, "malformed result content")
-api_error(replies[10], -32_603, 9, "unsupported non-text content")
+api_error(replies[10], -32_603, 9, "invalid non-text content")
 
 raise_reply = api_result(replies[11], 10, "handler raise maps in-band")
 assert_equal(true, raise_reply["isError"], "handler raise isError true")
