@@ -134,13 +134,76 @@ stateless dispatch support this compatibility policy. Serving a tool
 before readiness never advances session state or bypasses validation or
 consumer authorization. M2 sends no server-initiated requests.
 
-## Execution and request accounting (#42, #46; #79 amendment)
+## Execution and request accounting (#42, #46; #79 amendment; #118 bounded mode)
 
-Choose a synchronous, single-reader, single-writer loop. Process one
-frame through validation, handler execution, reply serialization and
-flush before reading the next frame. No internal worker queue, background
-handler, server-initiated request, retry or automatic replay. Kernel pipe
-backpressure applies to pipelined input. One handler runs at a time.
+Two execution modes share the same protocol core, lifecycle, tracker
+identity rules, registry and dispatch validation:
+
+- **`:sync` (default, v0.1.x-compatible):** a synchronous,
+  single-reader, single-writer loop. Process one frame through
+  validation, handler execution, reply serialization and flush before
+  reading the next frame. No internal worker queue, background handler,
+  server-initiated request, retry or automatic replay. Kernel pipe
+  backpressure applies to pipelined input. One handler runs at a time.
+  Cooperative deadline context queries and the terminal deadline gate
+  work inline; client cancellation received during work stays unread
+  until the reply is flushed and is stale/ignored, and EOF is not
+  observed until the handler returns. The synchronous observation limit
+  remains intentionally unchanged.
+- **`:bounded` (opt-in, issue #118 / ADR 0012):** one reader consumes
+  frames while one handler worker slot executes, one writer owns all
+  stdout serialization/flush over a bounded `MAX_OUTBOUND_QUEUE = 64`
+  complete-envelope queue, and at most two active requests
+  (`MAX_ACTIVE_REQUESTS = 2`: one handler request plus at most one
+  reader-processed non-handler control/lifecycle request) are tracked;
+  `MAX_HANDLER_SLOTS = 1`, no pending handler queue, no per-request
+  thread creation or worker pool. Non-handler control/lifecycle requests
+  (`ping`, `initialize`, `tools/list`, and `logging/setLevel` when
+  enabled) are answered through the reader/control path while work runs,
+  subject to single-writer ordering, bounded queue backpressure, output
+  readiness and Ruby/OS scheduling. A second concurrent `tools/call` is
+  rejected `-32600` with the exact ID before any handler invocation
+  without altering active work. All server-owned threads (writer and
+  handler worker; the reader is the caller thread) are created per
+  connection, joined and cleaned before `serve_stdio` returns, and never
+  shared across connections. Cooperative cancellation, deadline,
+  interleaved input, prompt control and EOF/fatal cleanup apply in this
+  mode; a blocked handler is never preempted or killed and can delay
+  cooperative close.
+
+Bounded execution invariants:
+`INV-EXEC-01` single writer (one complete M1 envelope + LF, max 8 MiB
+output, no partial retry, fatal write closes status `1`),
+`INV-EXEC-02` bounded input/output/queues/threads (input 1 MiB/4,096-byte
+chunks, outbound queue 64, one handler slot, two active requests, no
+pending handler queue/thread pool),
+`INV-EXEC-03` request accounting (exact type-sensitive ID echo, owned
+keys, duplicate pending/active `-32600` without mutation, bounded
+outstanding state released exactly once, no lifetime completed-ID
+history),
+`INV-EXEC-04` dispatch/validation ordering (no handler invocation before
+params/tool/schema validation; pinned channels unchanged; sanitized
+`-32603` on unexpected failure),
+`INV-EXEC-05` lifecycle commit (`initialize` enters
+`initialize_accepted` only after reply written+flushed; failed write
+never commits),
+`INV-EXEC-06` notification ordering/silence (request-scoped progress/log
+precede terminal reply; no notification after completion/close;
+notifications silent),
+`INV-EXEC-07` cooperative cancellation (non-preemptive flag observed at
+safe points; bounded reader observes while work runs; suppression/race
+resolved by terminal writer commit order; released once; no
+`Timeout`/`Thread#kill` preemption),
+`INV-EXEC-08` deadline (monotonic `CLOCK_MONOTONIC` timestamp;
+cooperative query and terminal commit enforcement; fixed sanitized
+outcome; blocked handler cannot be forced),
+`INV-EXEC-09` EOF/close (bounded reader observes EOF; admits no new
+work, clears pending/active/queued state, cooperatively cancels/joins
+active work before return; no orphan threads/queues) and
+`INV-EXEC-10` runtime parity (same source must compile/run on pinned
+Spinel both required native targets and pass CRuby 3.4.13/4.0.10/4.1.0
+plus the 4.1.0 frozen-string-literal oracle; a required native shape
+failure stops for Maintainer Decision, never silent CRuby-only fallback).
 
 ### Identity and bounded outstanding accounting (#42, #79)
 
@@ -162,15 +225,21 @@ replies.
 | Reply, exception, cancellation outcome, or fatal write | Release the active record and token exactly once, including failures. |
 | Close | Clear pending and active state and client state. A new connection starts empty. |
 
-The tracker retains only outstanding state: at most one pending ID
-(between record and its start/discard resolution) and at most one active
-record. There is no session-lifetime history of completed IDs, no
-cumulative request count or byte counter, and no session close driven by
-cumulative completed work. A per-ID bound at the direct tracker seam
+The synchronous tracker retains only outstanding state: at most one
+pending ID (between record and its start/discard resolution) and at most
+one active record; the bounded internal tracker retains one pending ID
+and at most two active records (one handler plus at most one control)
+with the same exact-ID, owned-copy, duplicate-pending/active `-32600`
+and close rules. There is no session-lifetime history of completed IDs,
+no cumulative request count or byte counter, and no session close driven
+by cumulative completed work. A per-ID bound at the direct tracker seam
 (1 MiB, matching the transport frame bound) rejects an over-bound ID
 `-32600` with no id echoed and no state retained; over the wire an ID
 larger than a frame is already rejected as an oversized frame. Frame and
-result bounds are unchanged.
+result bounds are unchanged. Progress tokens are unique among active
+requests: bounded concurrent requests that reuse an active token reject
+`-32602` with the exact ID without replacing the existing token (exact
+type-sensitive equality; reuse after completion starts a fresh sequence).
 
 Completed-ID reuse is **not** detected. The pinned
 [basic protocol](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f440e1ea5997b8d47a736435652f99ccb7b5eeed/docs/specification/2025-11-25/basic/index.mdx)
@@ -189,14 +258,55 @@ cancellable work, freeing resources and suppressing its response.
 Validate `notifications/cancelled` via `Payload.validate_cancelled_params`.
 An absent request ID, unknown or completed ID, type mismatch, malformed
 payload, duplicate cancellation, or cancellation of `initialize` is
-silent and changes no state. At a direct session boundary, an exact
-match identifies the active operation and its non-cancellable execution
-policy. The handler API has no interruption or cancellation callback.
-The notification cannot release live work or change another record. In
-stdio operation a cancellation received during work stays unread until
-the reply has been flushed, at which point the ID is stale and the
-notification is ignored. Test that race and ordinary cleanup. Never
-simulate successful concurrent cancellation with fixture events alone.
+silent and changes no state. Only an exact active non-initialize request
+in the active record set matches; a duplicate cancellation does not
+mutate state again, and no cancellation can release another record or
+mutate duplicate/mismatched requests.
+
+In `:sync` operation a cancellation received during work stays unread
+until the reply has been flushed, at which point the ID is stale and the
+notification is ignored; a direct session boundary still reports the
+observation policy without interrupting work. In opt-in `:bounded` mode
+the reader consumes `notifications/cancelled` while work runs, marks the
+matching active request's `HandlerContext#cancelled?` true once
+(cooperative, non-preemptive: the handler may stop/free resources/return
+early/raise/ignore and is never interrupted by the server), and resolves
+terminal suppression/race by single-writer commit order: cancellation
+observed before terminal writer commit suppresses that request's terminal
+reply (zero bytes, state released once; progress committed before
+cancellation stands; an in-band handler return/error after cancellation
+emits nothing), while cancellation observed after commit is stale and
+the committed reply stands. The cancellation notification itself never
+produces a reply. Connection EOF, fatal read/write failure or fatal
+context-emission write failure while active also marks `cancelled?` true
+and inert for cooperative cleanup and suppresses the terminal reply
+because the connection is closing; that shutdown flag is not a client
+cancellation event and emits no reply. No `Timeout`/`Thread#raise`/
+`Thread#kill` product cancellation machinery is used.
+
+`handler_deadline:` (positive finite Integer/Float seconds; default
+`nil`) configures a per-`tools/call` cooperative deadline fixed as
+`deadline_at = Process::CLOCK_MONOTONIC + seconds` when the active call
+starts; non-handler requests and detached contexts have `deadline_at =
+nil`. The handler polls `context.deadline_exceeded?`; no timer/preemption
+thread exists. Pre-handler protocol/validation outcomes are never
+replaced by deadline: invalid/unsupported params (`-32602`),
+unknown/empty tool (`-32602`), task-augmented call (`-32602`),
+schema-invalid arguments (in-band `isError` argument result), and
+argument validation `BudgetExceeded`/`InvalidDefinition` (`-32603`) keep
+their pinned channels. Only after params validation, tool lookup and
+schema validation succeed does the deadline gate apply: if already
+expired before a validated invocation would start, the handler is not
+invoked and the fixed deadline outcome is committed; at terminal writer
+commit, if not cancelled and the deadline expired before commit, any
+handler-produced result/error is abandoned for the same fixed outcome
+(if committed before expiry the result/error stands). The fixed outcome
+is JSON-RPC `result` with `isError: true`, content
+`[{"type":"text","text":"Tool execution deadline exceeded"}]` (constant
+`Protocol::Boundary::DEADLINE_ERROR_TEXT`), exact request ID, no
+`structuredContent`, no `_meta`, no `data`. Cancellation observed before
+commit takes precedence over deadline. No preemption or forced
+termination of a blocked handler is claimed.
 
 The pinned [progress](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f440e1ea5997b8d47a736435652f99ccb7b5eeed/docs/specification/2025-11-25/basic/utilities/progress.mdx)
 permits withholding progress updates. Track a supplied valid token
@@ -209,8 +319,9 @@ unreachable (recorded disposition carried to #118). Token reuse after
 completion is permitted and starts a fresh monotonic sequence for the
 new request. Other `_meta` fields remain uninterpreted.
 
-Issue #117 implements the additive progress foundation over the same
-single writer: a context-aware handler (`call(arguments, context)`,
+Issues #117/#118 implement the additive handler context/progress
+foundation over the single writer: a context-aware handler
+(`call(arguments, context)`,
 exact two required positional parameters) receives a per-request
 `AotMCP::HandlerContext`; `context.progress(value, total: nil,
 message: nil)` validates finite JSON number values, optional finite
@@ -232,9 +343,11 @@ invalid result or close stands, while active/token state is released
 once and further retained-context emissions are suppressed. Inbound
 `notifications/progress` remains silent regardless of shape at the
 payload level; an ID-bearing `notifications/progress` method remains
-unknown (`-32601`). Cancellation context methods (`cancelled?`,
-deadline, bounded execution) belong to #118; the synchronous
-cancellation observation limits above are unchanged.
+unknown (`-32601`). Issue #118 implements `cancelled?`, `deadline_at`,
+`deadline_exceeded?`, cooperative cancellation/deadline terminal
+semantics and opt-in bounded execution as specified above; issue #119
+implements the opt-in logging utility below; the default `:sync`
+cancellation observation limit is unchanged.
 
 ### 2025-11-25 logging utility (issue #119 / ADR 0012)
 
@@ -287,19 +400,19 @@ M2's token admission consumes that corrected M1 outcome; no server
 module reinterprets the token type.
 
 The pinned [ping](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f440e1ea5997b8d47a736435652f99ccb7b5eeed/docs/specification/2025-11-25/basic/utilities/ping.mdx)
-requires a prompt empty response. #47 must measure an idle ping and a
-ping queued behind a bounded successful tool with stdin still open. Set
-an idle reply deadline of 1 second, a 1-second silence observation window,
-and a 10-second ordinary reply/exit deadline in the external driver.
-Also hold a handler for longer than 1 second and send ping during that
-work, measuring latency from the client's write. Synchronous execution
-cannot guarantee prompt ping while a long or blocked handler runs, or
-observe EOF/cancellation until the handler returns. No library-enforced
-handler deadline exists in this model. This is a mandatory ping gate,
-not an approved deviation. #40/#42/#46/#47 must resolve it (e.g. verified
-bounded/cooperative execution with prompt ping, or a revised execution
-model) or obtain explicit maintainer acceptance of the scoped limit
-before M2 sign-off. A quick-handler-only test cannot close this gate.
+requires a prompt empty response. Opt-in `:bounded` execution (issue
+#118, ADR 0009/0012) resolves the prompt ping/control path: a valid
+`ping` (or other non-handler control/lifecycle request) received while a
+handler runs is processed through the reader/control path and its reply
+is enqueued/written without waiting for the handler to return, subject
+to single-writer ordering, bounded output-queue backpressure, output
+stream readiness and Ruby/OS scheduling; it does not disrupt the active
+handler request/state. Default `:sync` retains the scoped v0.1.x limit:
+ping/EOF/cancellation during long or blocked handler work are delayed or
+unread until the handler returns, documented and measured by existing
+#47 evidence, not silently upgraded. A quick-handler-only test cannot
+close the bounded prompt-ping behavior; tests/interop for #118 cover a
+blocked handler with prompt control/recovery on CRuby/native targets.
 
 ## Static registry and consumer boundary (#43, #44, #46)
 

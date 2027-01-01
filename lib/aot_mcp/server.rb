@@ -6,6 +6,7 @@ require_relative "protocol/payload"
 require_relative "protocol/boundary"
 require_relative "session/lifecycle"
 require_relative "session/request_tracker"
+require_relative "session/bounded_request_tracker"
 require_relative "tool_registry"
 require_relative "handler_context"
 require_relative "tool_dispatch"
@@ -39,17 +40,23 @@ module AotMCP
 
     # Validate server_info/instructions eagerly through the lifecycle's M1
     # InitializeResult construction and 1 MiB bound so a misconfigured
-    # server fails loud before any MCP message is read or written.
-    # logging is the opt-in 2025-11-25 logging capability flag (default
-    # false preserves capabilities exactly {"tools"=>{}}); page_size is
-    # the bounded tools/list page size (default 256 single page).
+    # server fails loud before any MCP message is read or written. The
+    # v0.2.0 options are validated eagerly: page_size is an exact Integer
+    # 1..256; logging is exact true/false (default false preserves
+    # capabilities exactly {"tools"=>{}}); execution is exactly :sync
+    # (default v0.1.x behavior) or :bounded (opt-in bounded reader/worker
+    # + single writer model); handler_deadline is nil or a positive
+    # finite Integer/Float seconds (cooperative, no preemption).
     def initialize(server_info:, instructions: nil, page_size: 256,
-                    logging: false)
+                   logging: false, execution: :sync,
+                   handler_deadline: nil)
       logging_class = exact_class(logging)
       unless ::TrueClass.equal?(logging_class) || ::FalseClass.equal?(logging_class)
         raise ArgumentError, "logging must be true or false"
       end
       Protocol::ListPagination.validate_page_size!(page_size)
+      validate_execution_option!(execution)
+      validate_handler_deadline_option!(handler_deadline)
       Session::Lifecycle.new(
         server_info: server_info, instructions: instructions,
         logging: logging
@@ -58,6 +65,8 @@ module AotMCP
       @instructions = instructions
       @logging = logging
       @page_size = page_size
+      @execution = execution
+      @handler_deadline = handler_deadline
       @registry = ToolRegistry.new
     end
 
@@ -99,9 +108,13 @@ module AotMCP
         server_info: @server_info, instructions: @instructions,
         logging: @logging
       )
-      tracker = Session::RequestTracker.new
-      transport = Transport::Stdio.new(input: input, output: output)
-      run_loop(transport, lifecycle, tracker, dispatch)
+      if @execution == :bounded
+        run_bounded_loop(input, output, lifecycle, dispatch)
+      else
+        tracker = Session::RequestTracker.new
+        transport = Transport::Stdio.new(input: input, output: output)
+        run_loop(transport, lifecycle, tracker, dispatch)
+      end
     end
 
     private
@@ -284,14 +297,22 @@ module AotMCP
       end
 
       # A started tools/call carries the per-request HandlerContext for
-      # additive context-aware handlers (issue #117). tools/list and
+      # additive context-aware handlers (issue #117) and the cooperative
+      # execution governor for cancellation/deadline (issue #118):
+      # deadline_at is fixed when the active tools/call request starts
+      # (nil when handler_deadline is unconfigured). tools/list and
       # pre-dispatch rejections hold no handler context.
       context = nil
       if started && Protocol::Payload::CallToolParams.equal?(exact_class(validated))
+        deadline_at = nil
+        if !@handler_deadline.nil?
+          deadline_at = Process.clock_gettime(Process::CLOCK_MONOTONIC) + @handler_deadline
+        end
         context = HandlerContext.new(
           request_id: active.id,
           progress_token: active.progress_token,
           writer: transport,
+          deadline_at: deadline_at,
           logging: @logging,
           logging_state: lifecycle
         )
@@ -317,25 +338,17 @@ module AotMCP
         return 1
       end
 
-      envelope = nil
-      oklass = exact_class(outcome)
-      if Protocol::Boundary::Reply.equal?(oklass)
-        envelope = outcome.envelope
-      elsif Protocol::Boundary::Silence.equal?(oklass)
-        # tools/list and tools/call are always answered; silence writes
-        # zero bytes (same contract as notifications).
-      else
-        envelope = Protocol::Envelope.error_envelope(
-          Protocol::Envelope::INTERNAL_ERROR, id: reply_id(request)
-        )
-      end
-
+      normal_envelope = outcome_envelope(outcome, request)
       if context.nil?
-        write_envelope(transport, envelope) unless envelope.nil?
-      else
-        result = context.terminal_commit do
-          write_envelope(transport, envelope) unless envelope.nil?
+        if !normal_envelope.nil?
+          write_json(transport, bounded_reply_json(normal_envelope))
         end
+      else
+        normal_json = normal_envelope.nil? ? nil : bounded_reply_json(normal_envelope)
+        deadline_json = bounded_reply_json(
+          Protocol::Boundary.deadline_reply(request.id).envelope
+        )
+        result = context.commit_terminal_sync(normal_json, deadline_json)
         if result == :fatal
           tracker.finish(request.id) if started
           close_session(lifecycle, tracker)
@@ -386,7 +399,10 @@ module AotMCP
     # write, then hand the bounded string to the transport (which appends
     # exactly one LF and flushes).
     def write_envelope(transport, envelope)
-      json = bounded_reply_json(envelope)
+      write_json(transport, bounded_reply_json(envelope))
+    end
+
+    def write_json(transport, json)
       transport.write_message(json)
       nil
     end
@@ -421,6 +437,38 @@ module AotMCP
     def close_session(lifecycle, tracker)
       lifecycle.close
       tracker.close
+      nil
+    end
+
+    def validate_execution_option!(value)
+      unless ::Symbol.equal?(exact_class(value)) &&
+             (value == :sync || value == :bounded)
+        raise ArgumentError, "execution must be :sync or :bounded"
+      end
+      nil
+    end
+
+    def validate_handler_deadline_option!(value)
+      return nil if value.nil?
+
+      klass = exact_class(value)
+      if ::Integer.equal?(klass)
+        unless value > 0
+          raise ArgumentError, "handler_deadline must be positive finite seconds or nil"
+        end
+        seconds = value.to_f
+        finite = ::Float.instance_method(:finite?).bind(seconds).call
+        unless finite && seconds > 0.0
+          raise ArgumentError, "handler_deadline must be positive finite seconds or nil"
+        end
+      elsif ::Float.equal?(klass)
+        finite = ::Float.instance_method(:finite?).bind(value).call
+        unless finite && value > 0.0
+          raise ArgumentError, "handler_deadline must be positive finite seconds or nil"
+        end
+      else
+        raise ArgumentError, "handler_deadline must be positive finite seconds or nil"
+      end
       nil
     end
 
@@ -507,3 +555,5 @@ module AotMCP
     end
   end
 end
+
+require_relative "server/bounded"

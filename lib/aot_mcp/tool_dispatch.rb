@@ -159,8 +159,20 @@ module AotMCP
         raise ArgumentError, "context must be a AotMCP::HandlerContext"
       end
       @handler_adapter.with_context(context) do
-        Protocol::Boundary.handle_classified(classified, @surface)
+        Protocol::Boundary.handle_classified_with_execution(
+          classified, @surface, context
+        )
       end
+    end
+
+    # Internal #118 bounded reader/control seam: handle a non-handler
+    # classified request (tools/list or a pre-dispatch params/task
+    # rejection) through the same M1-H boundary without taking the
+    # handler adapter context slot, so prompt control replies run while
+    # the single handler worker executes. Callers must never pass a
+    # request that reaches handler invocation.
+    def handle_control_classified(classified)
+      Protocol::Boundary.handle_classified(classified, @surface)
     end
 
     private

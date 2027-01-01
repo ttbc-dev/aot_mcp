@@ -1,0 +1,23 @@
+platform: Linux x86_64 (x86_64-linux)
+v020 probe battery: 17 tracked probe inputs discovered
+spinel: spinel unreleased (22e95820) [gcc 13.3.0 (cc)]
+compiler path: /home/runner/.local/spinel-master-22e95820/bin/spinel
+compiler sha256: 6102e916a776b1cc57b4e5a618b60fcd31e729a6f26f2be9efcad018833c94cb
+bounded_loop_shape: PASS (log .tmp/evidence/v020-probes/logs/bounded_loop_shape.run.log)
+bounded_single_writer: PASS (log .tmp/evidence/v020-probes/logs/bounded_single_writer.run.log)
+cancel_poll_while_work: PASS (log .tmp/evidence/v020-probes/logs/cancel_poll_while_work.run.log)
+condition_variable_signal: PASS (log .tmp/evidence/v020-probes/logs/condition_variable_signal.run.log)
+condition_variable_timeout: PASS (log .tmp/evidence/v020-probes/logs/condition_variable_timeout.run.log)
+fiber_yield: PASS (log .tmp/evidence/v020-probes/logs/fiber_yield.run.log)
+io_select_multi_pipe: PASS (log .tmp/evidence/v020-probes/logs/io_select_multi_pipe.run.log)
+monotonic_deadline: PASS (log .tmp/evidence/v020-probes/logs/monotonic_deadline.run.log)
+nonblocking_read_timeout: PASS (log .tmp/evidence/v020-probes/logs/nonblocking_read_timeout.run.log)
+queue_memory_bound: PASS (log .tmp/evidence/v020-probes/logs/queue_memory_bound.run.log)
+ractor_negative: PASS (log .tmp/evidence/v020-probes/logs/ractor_negative.run.log)
+signal_behavior: PASS (log .tmp/evidence/v020-probes/logs/signal_behavior.run.log)
+thread_cleanup_after_error: PASS (log .tmp/evidence/v020-probes/logs/thread_cleanup_after_error.run.log)
+thread_kill_cleanup: PASS (log .tmp/evidence/v020-probes/logs/thread_kill_cleanup.run.log)
+thread_mutex_queue: PASS (log .tmp/evidence/v020-probes/logs/thread_mutex_queue.run.log)
+thread_queue_cleanup: PASS (log .tmp/evidence/v020-probes/logs/thread_queue_cleanup.run.log)
+timeout_behavior: PASS (log .tmp/evidence/v020-probes/logs/timeout_behavior.run.log)
+v020 probe battery: 17 PASS / 0 non-PASS

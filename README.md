@@ -35,6 +35,19 @@ with the documented [`SECURITY.md`](https://github.com/ttbc-dev/aot_mcp/blob/mai
 [docs/release-notes/v0.1.0.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.1.0.md) and
 [docs/results/2026-12-29-m4-g-release-publication.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2026-12-29-m4-g-release-publication.md).
 
+**v0.2.0 integration draft (not released):** this source line includes
+the integrated v0.2.0 server-core additions from issues #115–#119
+(pagination, five content block types/bounds, progress/context,
+cooperative cancellation/deadline and opt-in bounded execution, opt-in
+logging) reconciled by the #120 integration/API-freeze/verification
+gate. No `v0.2.0` tag, GitHub Release or RubyGems publication exists;
+`AotMCP::VERSION` remains `0.1.1` until separately authorized release
+preparation/tagging, and maintainer disposition/sign-off is requested via
+[docs/results/2027-01-01-v020-j-integration.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2027-01-01-v020-j-integration.md).
+Draft release notes and migration notes are in
+[docs/release-notes/v0.2.0.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.2.0.md).
+The published v0.1.0 and v0.1.1 notes/assets remain unchanged.
+
 **Current release (v0.1.1, dual-channel):** the pure-Ruby RubyGem
 `aot_mcp` (loaded with `require "aot_mcp"`) is published for stock
 CRuby alongside the retained source-checkout and pinned-Spinel native
@@ -72,13 +85,14 @@ project.
 
 | Area | Supported by current source (v0.1.0 published scope is recorded in its release notes) |
 | --- | --- |
-| Protocol | MCP **2025-11-25** over stdio only: `initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call`, `notifications/cancelled` (observed, non-interrupting), outbound `notifications/progress` for active request tokens (context-aware handler API, issue #117), and opt-in 2025-11-25 logging (`logging` capability, `logging/setLevel`, filtered outbound `notifications/message` via `Server.new(logging: true)` and `HandlerContext#log`, issue #119; default disabled). JSON-RPC 2.0 over LF-delimited messages. No HTTP/SSE, OAuth, client features, resources, prompts, sampling, tasks or newer protocol generations. |
-| Tool model | Static registration at startup; bounded JSON Schema 2020-12 subset for `inputSchema` / `outputSchema`; legacy `call(arguments)` and additive context-aware `call(arguments, context)` handlers (`progress` and opt-in `log` context emission); five 2025-11-25 result content block types (`text`, `image`, `audio`, `resource_link`, embedded `resource` text/blob) with strict shape validation and content bounds; bounded cursor pagination for `tools/list` (`page_size` 1..256, default 256 single page, opaque stateless cursors); structured content and `isError` result channels. Tool result content validation follows [ADR 0012](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0012-v020-public-api-protocol-contract.md); `resource_link`/embedded `resource` are accepted without a `resources` capability or endpoints. |
+| Protocol | MCP **2025-11-25** over stdio only: `initialize`, `notifications/initialized`, `ping`, `tools/list` (bounded cursor pagination, issue #115), `tools/call` (five content block types and bounds, issue #116), `notifications/cancelled` (stale/observation-only in default `:sync`; cooperative cancellation suppression and deadline in opt-in `:bounded`, issue #118), outbound `notifications/progress` for active request tokens (context-aware handler API, issue #117), and opt-in 2025-11-25 logging (`logging` capability, `logging/setLevel`, filtered outbound `notifications/message` via `Server.new(logging: true)` and `HandlerContext#log`, issue #119; default disabled). JSON-RPC 2.0 over LF-delimited messages. No HTTP/SSE, OAuth, client features, resources capability/endpoints, prompts, sampling, tasks or newer protocol generations (including 2026-07-28 per-request metadata/logLevel). |
+| Tool model | Static registration at startup; bounded JSON Schema 2020-12 subset for `inputSchema` / `outputSchema` (ADR 0011 bounded non-regexp expansion explicitly deferred/not implemented in v0.2.0; `pattern`/`patternProperties` NO-GO/Unsupported); legacy `call(arguments)` and additive context-aware `call(arguments, context)` handlers with `HandlerContext` progress/log/cancellation/deadline methods; five 2025-11-25 result content block types (`text`, `image`, `audio`, `resource_link`, embedded `resource` text/blob) with strict shape validation and content bounds; bounded cursor pagination for `tools/list` (`page_size` 1..256, default 256 single page, opaque stateless cursors); structured content and `isError` result channels. Tool result content validation follows [ADR 0012](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0012-v020-public-api-protocol-contract.md); `resource_link`/embedded `resource` are accepted without a `resources` capability or endpoints. |
+| Execution model | Default `:sync` preserves the v0.1.x Synchronous single-reader/single-writer loop (cooperative deadline/cancellation context only). Opt-in `execution: :bounded` adds one reader, one single writer, one handler slot, a bounded 64-entry outbound queue, prompt control/ping, cooperative cancellation and cooperative `handler_deadline` (no preemption; opt-in logging via `logging: true`). |
 | Ruby runtime | CRuby **3.4.x**, **4.0.x** and **4.1.x** (tested patches: 3.4.13, 4.0.10 and 4.1.0). Zero runtime dependencies beyond the Ruby standard library `json`. |
-| Native runtime | Pinned Spinel commit `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`): macOS 15 arm64 (`minos 15.0`) and Ubuntu 24.04 x86-64 (`glibc 2.38`, system-library allowlist only). Published release archives are built and verified on the matching target runners; a local build on a newer host inherits that host SDK's higher deployment floor (for example `minos 26.0` on macOS 26) and is not the published release artifact. No other OS, ABI, architecture or Ruby series is claimed. |
-| Public API | `AotMCP::Server` and the documented building blocks in [docs/api-reference.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/api-reference.md). Everything outside that reference is internal and may change without notice. |
+| Native runtime | Pinned Spinel commit `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`): macOS 15 arm64 (`minos 15.0`) and Ubuntu 24.04 x86-64 (`glibc 2.38`, system-library allowlist only). v0.2.0 thread/Mutex use automatically selects the pinned Spinel MT runtime/JSON variant (`libspinel_rt_mt.a` + `packages/json/sp_json_mt.o`, same source and license/notice obligations; see [docs/embedded-component-inventory.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/embedded-component-inventory.md)). Published release archives are built and verified on the matching target runners; a local build on a newer host inherits that host SDK's higher deployment floor (for example `minos 26.0` on macOS 26) and is not the published release artifact. No other OS, ABI, architecture or Ruby series is claimed. |
+| Public API | `AotMCP::Server` and the documented building blocks in [docs/api-reference.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/api-reference.md), including the reconciled v0.2.0 additive surface. Everything outside that reference is internal and may change without notice. |
 | Example consumer | `examples/stdio_server.rb` — a fixed three-tool example (`echo`, `status`, `word_count`), not a generic or dynamically discovering server. `examples/quickstart_server.rb` is an independent two-tool example. |
-| Distribution | `v0.1.0`: source checkout and GitHub release native example archives `mcp-example-server-<version>-<os>-<arch>.tar.gz` (no gem published for `v0.1.0`). `v0.1.1` (published 2026-12-31): adds the pure-Ruby RubyGem `aot_mcp` on RubyGems.org (CRuby, `require "aot_mcp"`, no runtime gem dependencies) and publishes the native example archives `mcp-example-server-0.1.1-<os>-<arch>.tar.gz` alongside the source layout. |
+| Distribution | `v0.1.0`: source checkout and GitHub release native example archives `mcp-example-server-<version>-<os>-<arch>.tar.gz` (no gem published for `v0.1.0`). `v0.1.1` (published 2026-12-31): adds the pure-Ruby RubyGem `aot_mcp` on RubyGems.org (CRuby, `require "aot_mcp"`, no runtime gem dependencies) and publishes the native example archives `mcp-example-server-0.1.1-<os>-<arch>.tar.gz` alongside the source layout. `v0.2.0` is an unreleased integration draft: no v0.2.0 tag, GitHub Release, RubyGem or native archive has been published; fresh candidate verification evidence is recorded in [docs/results/2027-01-01-v020-j-integration.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2027-01-01-v020-j-integration.md). |
 | License | Original aot_mcp code: **MIT OR Apache-2.0** (dual; either license at the user's option), Copyright (c) 2026 TTBC. Third-party/embedded components keep their own terms and notices; see [NOTICE](https://github.com/ttbc-dev/aot_mcp/blob/main/NOTICE), [THIRD_PARTY.md](https://github.com/ttbc-dev/aot_mcp/blob/main/THIRD_PARTY.md), [docs/licensing.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/licensing.md) and [docs/provenance-audit.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/provenance-audit.md). |
 
 The immutable `v0.1.0` release notes record that published release's
@@ -240,7 +254,10 @@ exit(server.serve_stdio)
 ```
 
 - Declaration/registration errors raise typed `AotMCP::ToolRegistry::*Error`
-  exceptions before state changes.
+  exceptions before state changes. Context-aware handlers may use the
+  exact additive `call(arguments, context)` signature for progress,
+  opt-in logging and cooperative cancellation/deadline; existing
+  `call(arguments)` handlers remain supported unchanged.
 - Schema-invalid call arguments return an in-band `isError: true` result
   and never invoke the handler.
 - A handler raising `StandardError` returns the fixed in-band text
@@ -409,6 +426,7 @@ make native-probes                # M0 language probes (evidence only)
 make native-test REQUIRE=1        # every product test compiled/run natively
 make server-test                  # example server over pipes (CRuby + native)
 make sdk-smoke                    # pinned ruby-sdk interop client (if present)
+make sdk-cancel-smoke             # pinned ruby-sdk cancellation smoke (if present)
 make dist                         # build the example archive (clean tree required)
 make dist-inspect                 # archive whitelist/ABI/dependency/notice gates
 make dist-verify                  # inspect + clean smoke + binding + CRuby source
@@ -430,48 +448,63 @@ authorization before any draft release. See
 
 ## Execution, resource bounds and security responsibilities
 
-- **Synchronous single-reader/single-writer loop.** One handler runs at a
-  time. `ping` during long or blocked handler work, cancellation during
-  work, and EOF observation while a handler runs are not prompt or
-  concurrent. There is no library-enforced handler deadline; use bounded
-  handlers and your process supervisor for deadlines.
+- **Synchronous execution (default `:sync`) and opt-in `:bounded` mode.**
+  Default `Server.new(execution: :sync)` is the v0.1.x synchronous
+  single-reader/single-writer loop: one handler runs at a time; `ping`
+  during long/blocked handler work, client cancellation during work and
+  EOF observation while a handler runs are not prompt/concurrent;
+  cancellation is stale after the reply; no library-enforced deadline
+  exists unless opted in. Opt-in `Server.new(execution: :bounded)` (#118,
+  ADR 0009/0012) adds one reader, one single writer over a bounded
+  64-envelope outbound queue, one handler worker slot, and at most two
+  active requests (one handler plus one control). It answers
+  `ping`/control requests while work runs, observes cooperative
+  cancellation (`notifications/cancelled` matching an active
+  non-initialize request), `handler_deadline`, EOF/fatal I/O during
+  work, and rejects a second concurrent `tools/call` `-32600` with exact
+  ID and no handler queue/backlog. Cooperative only: no preemption,
+  timer/thread injection or force-kill is used; a blocked handler that
+  ignores `context.cancelled?` delays cooperative close. `initialize`
+  still commits only after its reply is written and flushed.
+- **Cooperative deadline.** `Server.new(handler_deadline: positive
+  finite seconds)` exposes an immutable monotonic `context.deadline_at`/
+  `context.deadline_exceeded?`. Pre-handler params/tool-lookup/schema
+  error channels are never replaced. If no cancellation suppressed the
+  reply and the deadline expired before terminal commit, the server
+  returns the fixed sanitized in-band `isError: true` text
+  `Tool execution deadline exceeded` (`Protocol::Boundary::DEADLINE_ERROR_TEXT`)
+  with the exact ID and no `structuredContent`/`_meta`/`data`. Default
+  `handler_deadline: nil` preserves no-deadline behavior.
 - **Request IDs.** A client MUST NOT reuse a request ID in a session. The
   server accounts only for outstanding pending/active requests (one
-  pending slot and one active request) and offers no lifetime duplicate
-  detection, history cap or replay protection; reuse is a sender
-  violation, not compliant behavior or idempotence.
-- **Progress notifications (current source, issue #117).** A
-  context-aware `call(arguments, context)` handler receives a
-  per-request `AotMCP::HandlerContext` (`request_id`, `progress_token`,
-  `progress(value, total: nil, message: nil)`). Progress emits strictly
-  increasing, single complete `notifications/progress` envelopes (no
-  `id`, exact validated String/Integer token echo, optional `total` and
-  `message`) through the same single writer before the request's terminal
-  reply; requests without a token emit nothing. Invalid, non-finite,
-  non-increasing or over-8 MiB emissions raise `ArgumentError` before
-  write without advancing state; a writer/flush failure closes the
-  connection with status `1`, no retry and no terminal reply. Retained or
-  closed contexts are inert. Cancellation/deadline context methods and
-  bounded execution (#118) remain unimplemented pending their issue.
-- **Opt-in 2025-11-25 logging (current source, issue #119).**
-  `Server.new(logging: false)` is the default: initialize capabilities
-  stay exactly `{"tools":{}}` and `logging/setLevel` answers `-32601`.
-  `Server.new(logging: true)` advertises exactly
+  pending slot and one active request in `:sync`; bounded one handler +
+  one control in `:bounded`) and offers no lifetime duplicate detection,
+  history cap or replay protection; reuse is a sender violation, not
+  compliant behavior or idempotence.
+- **Handler context, progress and opt-in logging.** A context-aware
+  `call(arguments, context)` handler receives a per-request
+  `AotMCP::HandlerContext` (`request_id`, `progress_token`,
+  `cancelled?`, `deadline_at`, `deadline_exceeded?`,
+  `progress(value, total: nil, message: nil)`, `log(level, data,
+  logger: nil)`). Progress emits strictly increasing, single complete
+  `notifications/progress` envelopes (no `id`, exact validated
+  String/Integer token echo, optional `total`/`message`) through the
+  single writer before the terminal reply; requests without a token emit
+  nothing. `Server.new(logging: false)` is the default and keeps
+  initialize capabilities exactly `{"tools":{}}` and `logging/setLevel`
+  as `-32601`. `Server.new(logging: true)` (#119) advertises exactly
   `{"tools":{},"logging":{}}`, serves `logging/setLevel` for the eight
-  RFC 5424 levels (`debug`, `info`, `notice`, `warning`, `error`,
-  `critical`, `alert`, `emergency`) with a per-connection level starting
-  at `"info"` and reset on close/new connection, and lets a context-aware
-  handler call `context.log(level, data, logger: nil)`. Accepted emissions
-  write one complete `notifications/message` envelope (levels at or
-  above the current threshold, no `id`, canonical `level`/`logger`/`data`
-  member order) through the same single writer before the request's
-  terminal reply. Invalid params return `-32602` with the exact ID;
-  invalid/non-JSON/over-8-MiB log arguments raise `ArgumentError` before
-  write; writer/flush failure closes the connection with status `1`, no
-  retry and no terminal reply. Logging is per-connection only, writes no
-  diagnostics to stdout, performs no automatic secret redaction or
-  persistence, and has no structured backend/OTel dependency. The modern
-  2026-07-28 per-request `_meta` logLevel mapping is not implemented.
+  RFC 5424 levels with a per-connection level starting at `"info"` and
+  reset on close/new connection, and emits filtered
+  `notifications/message` (no `id`, canonical `level`/`logger`/`data`)
+  through the single writer before the terminal reply. Invalid params
+  return `-32602` with exact ID; invalid/non-finite/non-increasing
+  progress or invalid/non-JSON/over-bound log arguments raise
+  `ArgumentError` before write; writer/flush failure closes with status
+  `1`, no retry and no terminal reply. Retained/closed contexts are
+  inert. Logging performs no automatic secret redaction or persistence
+  and has no structured backend/OTel dependency; modern 2026-07-28
+  per-request `logLevel` is not implemented.
 - **Wire bounds.** Input frames are LF-delimited and capped at 1 MiB;
   serialized replies are capped at 8 MiB (oversized replies are replaced
   with sanitized `-32603` carrying the original ID); each outbound
@@ -499,19 +532,24 @@ authorization before any draft release. See
   sanitized `-32603`; no base64 decoding, MIME sniffing, URI validation
   or resource fetching is performed, and the tools-only capability map
   does not advertise `resources` or expose resources endpoints.
-- **Schema bounds.** Declarations use a bounded JSON Schema 2020-12
-  subset: depth 64, 10,000 subschemas, JSON container depth 256, 100,000
-  JSON values; instance validation uses 5,000 work units, at most 100
-  errors, instance depth 100 and evaluation depth 64. Unsupported
-  keywords/dialects are rejected explicitly, never silently ignored.
+- **Schema bounds and v0.2.0 deferral.** Declarations use a bounded JSON
+  Schema 2020-12 subset: depth 64, 10,000 subschemas, JSON container
+  depth 256, 100,000 JSON values; instance validation uses 5,000 work
+  units, at most 100 errors, instance depth 100 and evaluation depth 64.
+  Unsupported keywords/dialects are rejected explicitly, never silently
+  ignored. No schema keyword expansion is implemented in v0.2.0;
+  [ADR 0011](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0011-schema-subset-expansion-feasibility.md)
+  bounded non-regexp expansion is an explicit deferral request requiring
+  maintainer acceptance/follow-up issues, and `pattern`/
+  `patternProperties` remain NO-GO/Unsupported.
 - **Consumer responsibilities.** You own tool authorization/access
   control, rate limits, result sizing, handler resource limits, secrets
   and any filesystem/network access performed by your tool code. The
   library and example server validate protocol shape and schema only —
-  JSON Schema validation is not a sandbox. Logging `data` and `logger` are
-  consumer-supplied JSON: do not put secrets in them, because the library
-  performs no redaction or scrubbing; use stderr for non-MCP diagnostics
-  because stdout is reserved for MCP messages.
+  JSON Schema validation is not a sandbox. Logging `data`/`logger` are
+  consumer-supplied JSON and are not redacted; do not put secrets in
+  them, and use stderr for non-MCP diagnostics. Do not write diagnostics
+  to stdout from handlers; stdout is reserved for MCP messages.
 - **Example server scope.** `examples/stdio_server.rb` and the packaged
   `bin/mcp-example-server` expose exactly `echo`, `status` and
   `word_count`; they do not discover arbitrary tools at runtime and are
@@ -521,21 +559,30 @@ authorization before any draft release. See
 
 Not implemented: HTTP/SSE transports, OAuth or authorization flows, MCP
 client features, Resources capability/endpoints/registries or Prompts,
-sampling, tasks, image/audio decoding or MIME sniffing, URI
-validation/fetching, resources/prompts pagination, client-side
-page-iteration loops, pagination caching hints, runtime/dynamic tool
-discovery, server-initiated requests, newer protocol generations
-(including 2026-07-28 `server/discover` and 2026-07-28 per-request
-`_meta` logging/logLevel), structured logging backends/OTel or automatic
-log secret-redaction/persistence, and other OS/architecture/ABI/
-Ruby-series combinations than the matrix above.
+sampling, roots, elicitation, completion, tasks, image/audio decoding or
+MIME sniffing, URI validation/fetching, resources/prompts pagination,
+client-side page-iteration loops, pagination caching hints,
+runtime/dynamic tool discovery, list-change notifications,
+server-initiated requests, newer protocol generations (including
+2026-07-28 `server/discover`, MRTR, subscriptions/listen, caching or
+per-request `_meta` metadata/logLevel), structured logging backends/OTel
+or automatic log secret-redaction/persistence, and other
+OS/architecture/ABI/Ruby-series combinations than the matrix above.
+Schema keyword expansion (ADR 0011 bounded non-regexp expansion) is
+explicitly deferred/not implemented in v0.2.0; `pattern`/
+`patternProperties`, `format` assertion semantics, remote/file `$ref`,
+`$id`/anchors/dynamic refs, `$vocabulary`, `unevaluated*`,
+`contentSchema` and other dialects remain unsupported. Execution
+preemption/kill, prompt ping/cancellation/EOF during work in default
+`:sync`, handler queues/concurrent tool execution in `:bounded`, and
+lifetime completed-ID detection/replay protection are not implemented.
 `resource_link` and embedded `resource` result content blocks are
 accepted as opaque/self-contained content without advertising or
 implementing the MCP `resources` capability (recorded ADR 0012 SHOULD
 deviation).
 `v0.1.0` did not publish a RubyGem; `v0.1.1` `aot_mcp` is published on
-RubyGems.org. Compatibility with the official MCP Ruby SDK or other MCP
-SDKs is not claimed.
+RubyGems.org; no `v0.2.0` artifact is published. Compatibility with the
+official MCP Ruby SDK or other MCP SDKs is not claimed.
 
 ## Troubleshooting
 
@@ -550,8 +597,13 @@ SDKs is not claimed.
   `tools/check.rb` fails loudly outside the supported series.
 - **A tool call returns `isError: true`:** invalid arguments return the
   schema path/keyword in the error text without invoking the handler;
-  handler `StandardError` returns the fixed text `Tool execution failed`.
-  Check stderr/logs for your handler's diagnostic output.
+  handler `StandardError` returns the fixed text `Tool execution failed`;
+  an opted-in deadline expiry returns the fixed text
+  `Tool execution deadline exceeded`. Check stderr/logs for your
+  handler's diagnostic output and cooperative `deadline_exceeded?`.
+- **`logging/setLevel` returns `-32601`:** logging is disabled by
+  default; construct `AotMCP::Server.new(logging: true, ...)` to enable
+  the capability/`logging/setLevel`/`notifications/message`.
 - **Malformed/oversized input or output errors:** keep each JSON frame
   under 1 MiB, ensure handlers return documented validated content
   blocks (per-block ≤1 MiB, content ≤4 MiB, total reply ≤8 MiB), and
