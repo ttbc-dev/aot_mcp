@@ -456,9 +456,12 @@ while i < expected.length
   end
   assert_equal(expected[i][3], row["return"], "progress return #{label}")
   assert_equal(true, row["context"].class == AotMCP::HandlerContext, "context class #{label}")
-  assert_equal(false, row["context"].respond_to?(:cancelled?), "cancelled? deferred to #118")
-  assert_equal(false, row["context"].respond_to?(:deadline_at), "deadline_at deferred to #118")
-  assert_equal(false, row["context"].respond_to?(:deadline_exceeded?), "deadline_exceeded? deferred to #118")
+  assert_equal(true, row["context"].respond_to?(:cancelled?), "cancelled? available (#118)")
+  assert_equal(false, row["context"].cancelled?, "sync context cancelled? false during/after work")
+  assert_equal(true, row["context"].respond_to?(:deadline_at), "deadline_at available (#118)")
+  assert_equal(nil, row["context"].deadline_at, "unconfigured deadline_at nil")
+  assert_equal(true, row["context"].respond_to?(:deadline_exceeded?), "deadline_exceeded? available (#118)")
+  assert_equal(false, row["context"].deadline_exceeded?, "no-deadline deadline_exceeded? false")
   assert_equal(false, row["context"].respond_to?(:log), "log deferred to #119")
   i += 1
 end
@@ -864,6 +867,8 @@ assert_equal(false, fatal_output.writes.join.include?("fatal-tok"),
              "failed progress notification not recorded")
 assert_equal(false, fatal_output.writes[0].include?("Tool execution failed"),
              "fatal writer failure never mapped to in-band tool error")
+assert_equal(true, fatal_handler.contexts[0].cancelled?,
+             "sync fatal progress emission marks context cancelled true")
 assert_equal(false, fatal_handler.contexts[0].progress(2),
              "context inert after fatal progress write failure")
 
@@ -882,6 +887,8 @@ assert_equal(1, rescued_status, "rescued progress write failure still fatal stat
 assert_equal(1, rescued_output.writes.length, "rescued fatal failure writes no terminal reply")
 assert_equal(2, rescued_output.write_attempts, "rescued fatal failure no retry")
 assert_equal([:write_failure], rescued_handler.rescued, "handler observed WriteFailure and rescued")
+assert_equal(true, rescued_handler.contexts[0].cancelled?,
+             "sync rescued fatal progress emission still marks cancelled true")
 
 # Flush failure during progress: bytes may have been written, but the
 # failure is fatal with no retry and no terminal reply.

@@ -270,6 +270,12 @@ jobs:
         # checkout fetched above is at the recorded default location.
         run: |
           make sdk-smoke 2>&1 | tee .tmp/evidence/sdk-smoke.log
+      - name: Real SDK client cancellation smoke (issue #118)
+        # Pinned ruby-sdk legacy client cancels a bounded cooperative
+        # handler through MCP::Cancellation; fixture marker proves
+        # server-side observation on CRuby and the compiled native binary.
+        run: |
+          make sdk-cancel-smoke 2>&1 | tee .tmp/evidence/sdk-cancel-smoke.log
       - name: Join M3-G candidate evidence (required)
         # M3-G (issue #66): join the verification manifest and all three
         # composable gate reports for THIS candidate to the 74-case

@@ -1,4 +1,4 @@
-.PHONY: check native-probes native-smoke native-test spinel-compat spinel-compat-cruby stdio-probes slice-probes transport-test server-test wire-test sdk-smoke dist dist-inspect dist-smoke dist-verify dist-clean-runtime dist-measure m3-readiness slice-dist slice-dist-inspect slice-dist-smoke slice-dist-measure slice-dist-verify toolchain-repros gem gem-verify gem-install-test clean
+.PHONY: check native-probes native-smoke native-test spinel-compat spinel-compat-cruby stdio-probes slice-probes transport-test server-test wire-test sdk-smoke sdk-cancel-smoke dist dist-inspect dist-smoke dist-verify dist-clean-runtime dist-measure m3-readiness slice-dist slice-dist-inspect slice-dist-smoke slice-dist-measure slice-dist-verify toolchain-repros gem gem-verify gem-install-test clean
 
 RUBY ?= ruby
 # The default compiler is the pin resolved from docs/pins/toolchain.json —
@@ -308,6 +308,51 @@ sdk-smoke:
 				fi; \
 			else \
 				echo "sdk smoke native: COMPILE-FAIL (log .tmp/sdk/native.compile.log)"; \
+				status=1; \
+			fi; \
+		fi; \
+	fi; \
+	exit $$status
+
+# M2-H real SDK client cancellation smoke (issue #118): the pinned
+# official ruby-sdk client (legacy 2025-11-25 mode, docs/pins/toolchain.json)
+# cancels a bounded cooperative handler through MCP::Cancellation and the
+# server fixture records its cancellation observation. Runs on CRuby and
+# the compiled pinned Spinel binary; absent checkout/toolchain reports
+# NOT RUN (never faked).
+sdk-cancel-smoke:
+	@status=0; \
+	mkdir -p .tmp/sdk .tmp/native; \
+	if [ -n "$(MCP_SDK_LIB)" ]; then sdk_lib=$(MCP_SDK_LIB); \
+	elif [ -d "$$HOME/.local/src/ruby-sdk/lib" ]; then sdk_lib=$$HOME/.local/src/ruby-sdk/lib; \
+	else sdk_lib=""; fi; \
+	if [ -z "$$sdk_lib" ]; then \
+		echo "sdk cancel smoke: NOT RUN - pinned ruby-sdk checkout absent (set MCP_SDK_LIB)"; \
+	else \
+		echo "sdk cancel smoke: using $$sdk_lib"; \
+		if $(RUBY) -I "$$sdk_lib" test/cruby_only/cancel_client_smoke.rb \
+			--runtime cruby --server test/server/fixtures/bounded_cancellation_fixture.rb \
+			> .tmp/sdk/sdk-cancel-smoke-cruby.json 2>&1; then \
+			cat .tmp/sdk/sdk-cancel-smoke-cruby.json; \
+		else \
+			cat .tmp/sdk/sdk-cancel-smoke-cruby.json; status=1; \
+		fi; \
+		if ! [ -x "$(SPINEL)" ] && ! command -v "$(SPINEL)" >/dev/null 2>&1; then \
+			echo "sdk cancel smoke native: NOT RUN - $(SPINEL) absent"; \
+		else \
+			rm -f .tmp/native/bounded_cancellation_fixture; \
+			if $(SPINEL) test/server/fixtures/bounded_cancellation_fixture.rb -I lib \
+				-o .tmp/native/bounded_cancellation_fixture > .tmp/sdk/cancel-native.compile.log 2>&1 \
+				&& [ -x .tmp/native/bounded_cancellation_fixture ]; then \
+				if $(RUBY) -I "$$sdk_lib" test/cruby_only/cancel_client_smoke.rb \
+					--runtime native --bin .tmp/native/bounded_cancellation_fixture \
+					> .tmp/sdk/sdk-cancel-smoke-native.json 2>&1; then \
+					cat .tmp/sdk/sdk-cancel-smoke-native.json; \
+				else \
+					cat .tmp/sdk/sdk-cancel-smoke-native.json; status=1; \
+				fi; \
+			else \
+				echo "sdk cancel smoke native: COMPILE-FAIL (log .tmp/sdk/cancel-native.compile.log)"; \
 				status=1; \
 			fi; \
 		fi; \

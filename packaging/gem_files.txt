@@ -19,7 +19,9 @@ lib/aot_mcp/schema.rb
 lib/aot_mcp/schema/definition.rb
 lib/aot_mcp/schema/validator.rb
 lib/aot_mcp/server.rb
+lib/aot_mcp/server/bounded.rb
 lib/aot_mcp/session.rb
+lib/aot_mcp/session/bounded_request_tracker.rb
 lib/aot_mcp/session/lifecycle.rb
 lib/aot_mcp/session/request_tracker.rb
 lib/aot_mcp/tool_dispatch.rb
