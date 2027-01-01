@@ -1,0 +1,3 @@
+dda1aed5d35e4df646f9e4dd2b7ddbe9ea41faee39e4d29f2df264f6e395b187  bin/spinel
+9886d05bc2fe4776669f4b3870bc658af1fb484c9ec21b6be55cfe9e2bcccdb7  lib/libspinel_rt.a
+657c961d382f21e9db220381c279bdbd1e652c57128c762bee45d31d3b3a3764  bin/fluxpinel

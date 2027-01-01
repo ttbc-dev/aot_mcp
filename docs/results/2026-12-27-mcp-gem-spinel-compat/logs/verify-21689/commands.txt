@@ -1,0 +1,44 @@
+# Exact reproduction commands for logs/verify-21689 (Spinel #21689 follow-up at master 46797c61eb)
+# Paths abbreviated:
+#   LOG=docs/results/2026-12-27-mcp-gem-spinel-compat/logs/verify-21689
+#   INPUTS=docs/results/2026-12-27-mcp-gem-spinel-compat/inputs
+#   SPINEL=~/.herdr/worktrees/spinel/verify-21689/bin/spinel
+#   G=/tmp/mcp-gemhome113/gems
+#   INC_113="-I $G/mcp-1.13.1/lib -I $G/json_schemer-2.5.0/lib -I $G/hana-1.3.7/lib -I $G/regexp_parser-2.14.0/lib -I $G/simpleidn-0.3.0/lib"
+#   (no bigdecimal gem lib on -I; GEM_HOME/GEM_PATH/BUNDLE_GEMFILE/RUBYOPT unset for Spinel)
+
+# Upstream fetch and independent worktree (fresh, no local patches)
+cd ~/src-jj/github.com/matz/spinel
+git fetch origin
+git worktree add ~/.herdr/worktrees/spinel/verify-21689 46797c61ebd684b6464c5944e8c6acb54ed57717
+cd ~/.herdr/worktrees/spinel/verify-21689
+git merge-base --is-ancestor f86df4f22b HEAD && echo ancestor
+export PATH="$HOME/.local/share/mise/installs/ruby/4.0.10/bin:$PATH"
+/usr/bin/time -l make deps > "$LOG/build/deps.log" 2>&1
+/usr/bin/time -l make -j1 > "$LOG/build/build.log" 2>&1
+/usr/bin/time -l make fluxpinel > "$LOG/build/fluxpinel-build.log" 2>&1
+./bin/spinel --version
+./bin/fluxpinel --version
+shasum -a 256 bin/spinel lib/libspinel_rt.a bin/fluxpinel
+
+# Gem inputs: /tmp/mcp-gemhome113 existed and all /tmp/mcp-gems/*.gem SHA256 matched
+# logs/mcp-gem/dependencies.txt (recorded in build/gem-sha256.txt). No gem was modified.
+GEM_HOME=/tmp/mcp-gemhome113 GEM_PATH=/tmp/mcp-gemhome113 ruby \
+  -I "$G/mcp-1.13.1/lib" \
+  -e 'require "mcp"; require "regexp_parser"; puts "mcp=#{MCP::VERSION}"; puts "regexp_parser=#{Regexp::Parser::VERSION}"; puts $LOADED_FEATURES.grep(/regexp_parser\/version\.rb/).first; puts $LOADED_FEATURES.grep(/mcp\/version\.rb/).first' \
+  > "$LOG/mcp/cruby/resolution.log" 2>&1
+GEM_HOME=/tmp/mcp-gemhome113 GEM_PATH=/tmp/mcp-gemhome113 ruby "$INPUTS/require_mcp.rb" \
+  > "$LOG/mcp/cruby/require_mcp_113.log" 2>&1
+GEM_HOME=/tmp/mcp-gemhome113 GEM_PATH=/tmp/mcp-gemhome113 ruby "$INPUTS/server_new.rb" \
+  > "$LOG/mcp/cruby/server_new_113.log" 2>&1
+GEM_HOME=/tmp/mcp-gemhome113 GEM_PATH=/tmp/mcp-gemhome113 ruby "$INPUTS/minimal_server.rb" \
+  < "$INPUTS/call.txt" > "$LOG/mcp/cruby/minimal_server_113.log" 2>&1
+
+# Unmodified mcp 1.13.1 dependency graph AOT compile (7200 s budget, same command as verify-20863)
+python3 "$LOG/run_bounded.py" 7200 "$LOG/mcp/require_mcp_113.compile.summary" -- \
+  env -u GEM_HOME -u GEM_PATH -u BUNDLE_GEMFILE -u RUBYOPT \
+  caffeinate -i /usr/bin/time -l "$SPINEL" --timing --jobs=2 --split-parts=32 \
+  "$INPUTS/require_mcp.rb" $INC_113 -o /tmp/require_mcp_113_21689 \
+  > "$LOG/mcp/require_mcp_113.aot.compile.log" 2>&1
+
+# server_new.rb / minimal_server.rb are only run if a binary is produced.

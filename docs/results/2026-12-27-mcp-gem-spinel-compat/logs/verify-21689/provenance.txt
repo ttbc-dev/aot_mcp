@@ -1,0 +1,100 @@
+date: 2027-01-01 (UTC) / 2027-01-01 (JST)
+host: Darwin 25.6.0 arm64, macOS 26.7.1 (Build 25G241), Apple A18 Pro, 8 GB RAM, 6 cores
+host load during runs: build started at 14:05 JST with load averages 2.52 / 2.02 / 1.56;
+build finished at 14:07 JST with 9.57 / 5.72 / 3.15 (see build/load-before.txt and
+build/load-after.txt; shared host)
+compiler:
+Apple clang version 21.0.0 (clang-2100.1.1.101)
+Target: arm64-apple-darwin25.6.0
+cruby:
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+gem executable: 4.0.20
+
+spinel worktree (no local patches; detached HEAD):
+  /Users/shin/.herdr/worktrees/spinel/verify-21689
+  HEAD: 46797c61ebd684b6464c5944e8c6acb54ed57717
+  commit date: 2027-01-01T12:47:03+09:00
+  subject: Merge PR #21633: Answer no to to_set or to_str where CRuby has none
+  f86df4f22b is an ancestor of HEAD (verified with git merge-base --is-ancestor)
+  build started (UTC): 2027-01-01T05:05:07Z
+  build finished (UTC): 2027-01-01T05:07:17Z
+
+build commands (CRuby 4.0.10 on PATH, serialized):
+  make deps        # prism v1.9.0, rbs v4.3.0
+  make -j1
+  make fluxpinel
+
+build timings (/usr/bin/time -l on the make process itself; peak memory is the make process, not children):
+  deps:      1.60s real, 0.41s user, 0.43s sys; max RSS 53,264,384 B; peak memory footprint 3,571,928 B
+  make -j1:  102.35s real, 502.31s user, 23.29s sys; max RSS 1,026,293,760 B; peak memory footprint 5,177,560 B
+  fluxpinel: 16.44s real, 15.06s user, 2.06s sys; max RSS 835,321,856 B; peak memory footprint 5,292,248 B
+
+build outputs:
+  bin/spinel --version: spinel 2026.12.22+11080 (46797c61ebd6) [apple clang 21.0.0 (cc)]
+  bin/fluxpinel --version: fluxpinel 1 (spinel 46797c61e, ruby 4.0.10) [aarch64-darwin]
+  bin/spinel sha256: dda1aed5d35e4df646f9e4dd2b7ddbe9ea41faee39e4d29f2df264f6e395b187
+  lib/libspinel_rt.a sha256: 9886d05bc2fe4776669f4b3870bc658af1fb484c9ec21b6be55cfe9e2bcccdb7
+  bin/fluxpinel sha256: 657c961d382f21e9db220381c279bdbd1e652c57128c762bee45d31d3b3a3764
+
+gem inputs:
+  /tmp/mcp-gemhome113 already existed at task start (not recreated);
+  /tmp/mcp-gems/*.gem SHA256s match logs/mcp-gem/dependencies.txt exactly
+  (see build/gem-sha256.txt); resolved gems in build/gemhome113-gems.txt:
+    bigdecimal-4.1.4, hana-1.3.7, json_schemer-2.5.0, mcp-1.13.1,
+    regexp_parser-2.14.0, simpleidn-0.3.0
+  No gem source or lockfile was edited.
+  CRuby resolution for 1.13.1 confirmed (mcp/cruby/resolution.log):
+    mcp=1.13.1; regexp_parser=2.14.0
+    loaded regexp_parser from /private/tmp/mcp-gemhome113/gems/regexp_parser-2.14.0/lib/regexp_parser/version.rb
+    loaded mcp from /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/version.rb
+  Input fixture unchanged: inputs/require_mcp.rb sha256
+    a92da940edda815b747018af4d7e8f21661e71a635831340e963a7448a37f2e6
+
+bigdecimal / environment handling for Spinel:
+  external bigdecimal 4.1.4 gem lib is NOT in any Spinel -I list;
+  GEM_HOME/GEM_PATH/BUNDLE_GEMFILE/RUBYOPT are unset for every Spinel compile/run.
+  Compile log contains zero references to bigdecimal-4.1.4.
+  Spinel uses its bundled packages/bigdecimal.
+
+compiler options and budget:
+  --timing --jobs=2 --split-parts=32 ; default optimization
+  compile timeout budget: 7200 s per AOT compile invocation, enforced by run_bounded.py
+  (setsid process group; SIGTERM then SIGKILL after 10 s; samples process-group RSS every 3 s)
+  caffeinate -i /usr/bin/time -l wraps each Spinel compile.
+
+CRuby reference runs (all exit 0; mcp/cruby/):
+  resolution.log: mcp=1.13.1, regexp_parser=2.14.0 (load paths above)
+  require_mcp_113.log: mcp_version=1.13.1
+  server_new_113.log: server_name=probe server_version=1.0.0
+  minimal_server_113.log: 3 JSON-RPC frames including "sum=5"; rc=0
+
+compile results observed 2027-01-01 UTC:
+  unmodified mcp 1.13.1 require graph (original dependency graph, same command as verify-20863):
+    command: spinel --timing --jobs=2 --split-parts=32 inputs/require_mcp.rb \
+               -I .../mcp-1.13.1/lib -I .../json_schemer-2.5.0/lib \
+               -I .../hana-1.3.7/lib -I .../regexp_parser-2.14.0/lib \
+               -I .../simpleidn-0.3.0/lib -o /tmp/require_mcp_113_21689
+    rc=1 timeout=False elapsed=3871.42s peak_tree_kb=1938656
+    /usr/bin/time -l: 3871.37 real 3084.97 user 322.94 sys;
+                     max RSS 2,035,564,544 B; peak memory footprint 10,559,072,168 B
+    phases: analysis 3213049.1ms (an_pre_fixpoint 4987.1ms, an_cls_facts 3202.2ms,
+            analysis_fixpoint 2492431.4ms rounds=25 total_rounds=42,
+            analysis_renarrow 562776.8ms rounds=3, an_post_fixpoint 230363.7ms,
+            an_procs 29771.3ms, an_method_backstops 194086.1ms,
+            an_late_widen 64991.6ms, an_nullable_returns 35343.6ms,
+            an_reconcile_check 22373.5ms);
+            codegen: cg_prepare 21612.9ms, cg_preamble 26407.2ms, cg_classes 204.1ms,
+            cg_methods 591338.2ms methods=22706, cg_dispatch 1467.1ms, cg_main 19.3ms,
+            cg_assemble 6463.6ms, cg_write_barriers 5662.0ms
+    result: 5 codegen refusals, nothing written; exit 1; no C emitted; C compile/run not reached
+    match_length.rb:80 refusal: ABSENT from compile log (see mcp/codegen-refusals.txt)
+    loaded dependency path in log:
+      /private/tmp/mcp-gemhome113/gems/regexp_parser-2.14.0/lib/regexp_parser/scanner.rb:2456
+    compile start/finish UTC: 2027-01-01T05:07:30Z / 2027-01-01T06:12:01Z
+
+  standalone regexp_parser 2.14.0 probe: NOT RUN in this follow-up (unchanged from
+  verify-20863: PASS on 2026-12-31 at d30d6d267af4).
+
+host load note: shared 8 GB host; wall times include contention.
+No compile hit the 7200 s timeout and none was killed for memory pressure.
+No verification process was left running after the runs.
