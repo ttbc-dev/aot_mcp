@@ -1,0 +1,41 @@
+{
+  "schema": "aot_mcp-bounded-resource-measurement/1",
+  "recorded_at": "2027-01-01T12:48:56Z",
+  "ruby": "ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [arm64-darwin25]",
+  "platform": {
+    "system": "Darwin",
+    "machine": "arm64"
+  },
+  "measurements": {
+    "baseline_threads": 1,
+    "active_threads": 4,
+    "active_thread_delta": 3,
+    "threads_after_return": 1,
+    "thread_leak_delta": 0,
+    "queue_limit_entries": 64,
+    "queue_fill_entries": 64,
+    "queue_estimated_payload_bytes": 262144,
+    "queue_overflow_status": "full",
+    "queue_drained_entries": 65,
+    "repeated_connections": 30,
+    "heap_before_slots": 22260,
+    "heap_after_slots": 22289,
+    "heap_growth_slots": 29,
+    "rss_before_kb": 20592,
+    "rss_after_kb": 24848,
+    "rss_growth_kb": 4256,
+    "threads_after_repeated_connections": 1
+  },
+  "checks": {
+    "active_thread_delta_bounded": true,
+    "blocking_connection_status_zero": true,
+    "threads_joined_before_return": true,
+    "writer_first_enqueue": true,
+    "queue_bounded_at_limit": true,
+    "queue_drained_all_ordered": true,
+    "repeated_heap_growth_bounded": true,
+    "repeated_rss_growth_bounded": true,
+    "repeated_no_thread_leak": true
+  },
+  "status": "PASS"
+}
