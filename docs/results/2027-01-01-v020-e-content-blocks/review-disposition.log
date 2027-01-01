@@ -180,3 +180,38 @@ original scenario text preserved.
      local manifest-diff/test self-check completed and recorded; caller must
      commit/push and refresh PR scaffold CI + required native workflow
      evidence for the new code revision.
+
+10. Final merge/integration and evidence refresh (17c8c9a, 2027-01-01)
+   - Merged origin/main 77d27b0 (#136 #117 progress context, already
+     containing #134 #115 pagination and #114 #132 contract) into
+     issue-116-agent at merge commit
+     17c8c9a5755de70427878a2833bb262f13624956. Resolved conflicts in
+     README.md, docs/api-reference.md, test/cruby_only/stdio_wire_driver.rb,
+     test/server/fixtures/wire_fixture.rb and tools/notice_inventory.rb
+     preserving both #115/#117 surfaces (context-aware handler/progress,
+     pagination) and #116 content block support; refreshed README/embedded
+     notice digests. No #115/#117 work reverted.
+   - Final code local verification: CRuby 4.1.0 tools/product_test.rb 26/26
+     PASS and frozen oracle 26/26 PASS; CRuby 4.0.10 frozen oracle 26/26
+     PASS; pinned ruby-sdk content client PASS on 3.4.13/4.0.10/4.1.0;
+     local pinned-Spinel content_blocks/content_wire PASS; wire driver
+     self-test 27/27 + CRuby 15/15 PASS; docs_commands/license_notice/
+     notice_inventory/full doc-link checks PASS.
+   - PR scaffold CI run 53198479328 at 17c8c9a completed success:
+     scaffold-linux 3.4.13/4.0.10/4.1.0, scaffold-macos and
+     scaffold-required all PASS; previous scaffold run 53154515217 at
+     c728cdf was also green but superseded by the #117 merge.
+   - Required native workflow run 53198472931 at 17c8c9a completed success:
+     linux-x86_64 and darwin-arm64 native jobs PASS (26/26 product tests,
+     15/15 wire CRuby+native, sdk-smoke PASS per target) plus m3-readiness
+     PASS (source tree be47e3a3c2a3...); tracked native-17c8c9a-* logs/
+     reports and native-run-53198472931-summary.json in result directory.
+     Earlier c728cdf native run 53196629445 also succeeded but is superseded
+     by the #117 merge and not claimed as final evidence.
+   - Shadow review on c728cdf returned adapter error/provider_refused
+     (verdict 42de7244d388, state error no reason); per policy not
+     loop-retried. All review threads on PR #135 were resolved
+     (GraphQL reviewThreads isResolved=true), and old kept-open
+     result-record docs_commands finding is stale/fixed. Final-head shadow
+     re-review outcome remains recorded honestly as blocked/inconclusive if
+     the bot does not produce a verdict; no open code/docs findings remain.

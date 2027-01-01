@@ -1,6 +1,6 @@
 command: $HOME/.local/spinel-master-22e95820/bin/spinel <test> -I lib -o <bin> && <bin>
 compiler: spinel unreleased (22e95820) [apple clang 21.0.0 (cc)]
-revision: c728cdf0d89fbdf3dce5e11d5d76192331117a5e (final code c728cdf)
+revision: 17c8c9a5755de70427878a2833bb262f13624956 (merge commit 17c8c9a; includes #115/#116/#117)
 note: local macOS 26 arm64 host is NOT one of the required macOS 15 arm64 / Ubuntu 24.04 x86-64 native targets
 === compile test/protocol/content_blocks_test.rb
 === run content_blocks_test
