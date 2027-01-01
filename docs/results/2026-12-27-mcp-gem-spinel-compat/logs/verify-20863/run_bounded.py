@@ -2,9 +2,10 @@
 """Run a command with a wall-clock budget and process-group cleanup.
 
 Usage: run_bounded.py BUDGET_SECONDS SUMMARY_FILE -- command [args...]
-Writes process stdout/stderr to SUMMARY_FILE + ".stdout" (or caller redirects),
-and writes a machine-readable summary line to SUMMARY_FILE. Also samples the
-process-group RSS every 3 s and logs summary `peak_tree_kb=`.
+Does not capture process stdout/stderr; callers redirect them externally (for
+example, `> COMPILE_LOG 2>&1` as shown in commands.txt). Writes a
+machine-readable summary line to SUMMARY_FILE. Also samples the process-group
+RSS every 3 s and logs summary `peak_tree_kb=`.
 """
 import os
 import signal
