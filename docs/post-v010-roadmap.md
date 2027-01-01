@@ -17,9 +17,17 @@ existing milestone history is in [roadmap.md](roadmap.md).
 - Current main includes Ruby 4.1.0 support (#103, merged), the
   advisory Spinel upstream compatibility lane (#105, merged), the #103
   post-merge docs fix (PR #110, merged), the v0.1.1 publication/rename
-  work and the v0.2.0 decision records #111/#112/#113 (merged). Open
-  post-v0.1.0 work: #114 v0.2.0-C contract review/merge, then #115–#119
-  after #114 and #120 last.
+  work and the v0.2.0 decision/contract records #111/#112/#113/#114
+  (merged). The v0.2.0 server-core implementation issues #115
+  (pagination), #116 (content types/bounds), #117 (progress/context),
+  #118 (cooperative cancellation/deadline and opt-in bounded execution)
+  and #119 (opt-in logging) are merged to main. #113's bounded
+  non-regexp schema expansion is **not implemented in v0.2.0** and is
+  explicitly deferred for maintainer acceptance; `pattern`/
+  `patternProperties` remain NO-GO/Unsupported. Issue #120 is the
+  integration/API freeze review, docs reconciliation and verification
+  gate; maintainer disposition/sign-off and any tag/release are separate
+  and not yet authorized.
 - Latest published MCP protocol revision is **2026-07-28**; aot_mcp
   currently targets **2025-11-25** only.
 - The official Ruby SDK v1.15.0 is a behavior/interop reference, not a
@@ -30,7 +38,7 @@ existing milestone history is in [roadmap.md](roadmap.md).
 | Milestone | Focus | GitHub milestone | Issue state |
 | --- | --- | --- | --- |
 | v0.1.1 — Ecosystem Readiness | Finish existing release/channel readiness work; no new feature surface | [#6](https://github.com/ttbc-dev/aot_mcp/milestone/6) | Existing issues #104/#109 plus #124 comprehensive `aot_mcp` rename (#103/#105 completed, PR #110 merged); no new feature issues created here |
-| v0.2.0 — Server Core Expansion | Complete 2025-11-25 tools-server core and settle execution/transport/client boundaries | [#7](https://github.com/ttbc-dev/aot_mcp/milestone/7) | Issues #111–#120 created |
+| v0.2.0 — Server Core Expansion | Complete 2025-11-25 tools-server core and settle execution/transport/client boundaries | [#7](https://github.com/ttbc-dev/aot_mcp/milestone/7) | Issues #111–#119 implemented/merged; #120 integration/API-freeze/verification gate active; #113 expansion explicitly deferred (not implemented in v0.2.0) |
 | v0.3.0 — Server Capability Expansion | Resources, Prompts, subscriptions/list changes, completion, capability advertisement | [#8](https://github.com/ttbc-dev/aot_mcp/milestone/8) | Milestone-level plan only |
 | v0.4.0 — MCP Client Foundation | Shared protocol core + independent stdio MCP Client | [#9](https://github.com/ttbc-dev/aot_mcp/milestone/9) | Milestone-level plan only |
 | v0.5.0 — Modern Protocol 2026-07-28 | Dual-era/latest stable revision: per-request metadata, discover, resultType, MRTR, caching, subscriptions/listen | [#10](https://github.com/ttbc-dev/aot_mcp/milestone/10) | Milestone-level plan only |
@@ -139,6 +147,20 @@ reassigning them (existing issues are not edited by this roadmap work).
   execution/logging/pagination, handler context, five content types,
   progress, cooperative cancellation/deadline and logging; no product
   code and no breaking v0.x entry removal.
+  Implementation evidence is recorded in
+  [results/2027-01-01-v020-d-tools-list-pagination.md](results/2027-01-01-v020-d-tools-list-pagination.md),
+  [results/2027-01-01-v020-e-content-blocks.md](results/2027-01-01-v020-e-content-blocks.md),
+  [results/2027-01-01-v020-f-progress-context.md](results/2027-01-01-v020-f-progress-context.md),
+  [results/2027-01-01-v020-g-cancellation-deadlines.md](results/2027-01-01-v020-g-cancellation-deadlines.md)
+  and [results/2027-01-01-v020-h-logging.md](results/2027-01-01-v020-h-logging.md);
+  #118 satisfied the required-target #111 probe gate on macOS 15 arm64
+  and Ubuntu 24.04 x86-64, and #120 reconciles the final API/docs and
+  full verification matrix in
+  [results/2027-01-01-v020-j-integration.md](results/2027-01-01-v020-j-integration.md).
+  #113 remains an explicit v0.2.0 deferral: no schema keyword expansion
+  is implemented, `pattern`/`patternProperties` remain NO-GO, and
+  ADR 0011 acceptance/follow-up issues require a separate maintainer
+  decision.
 - **Deliverables:** Accepted ADRs for execution model, transport/client
   boundary and v0.2 API contract; updated public API reference with
   migration notes; implemented pagination, content types, progress,
