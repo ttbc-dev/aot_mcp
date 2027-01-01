@@ -110,22 +110,25 @@ module AotMCP
     # strictly exceed the last accepted value for this active request;
     # invalid or non-increasing arguments raise ArgumentError without
     # writing or advancing the accepted sequence. An over-bound
-    # notification raises ArgumentError before write. A writer failure
-    # is fatal: the context becomes cancelled/inert, the error
-    # propagates, and the server closes the connection with status 1
-    # without a terminal reply even if the handler rescues the error.
+    # notification raises ArgumentError before write; the output-size
+    # validation runs for every call before the no-token/inactive/detached
+    # short-circuit so over-bound calls always raise without writing or
+    # advancing state. A writer failure is fatal: the context becomes
+    # cancelled/inert, the error propagates, and the server closes the
+    # connection with status 1 without a terminal reply even if the
+    # handler rescues the error.
     def progress(value, total: nil, message: nil)
       params = validated_progress_params(value, total, message)
+      json = progress_envelope_json(params)
+      if byte_length(json) > Transport::Stdio::MAX_OUTPUT_BYTES
+        raise ArgumentError, "progress notification exceeds output bound"
+      end
       accepted = false
       @mutex.synchronize do
         if @active && !@fatal && !@progress_token.nil?
           last = @last_progress
           if !last.nil? && !(params.progress > last)
             raise ArgumentError, "progress must be strictly increasing"
-          end
-          json = progress_envelope_json(params)
-          if byte_length(json) > Transport::Stdio::MAX_OUTPUT_BYTES
-            raise ArgumentError, "progress notification exceeds output bound"
           end
           begin
             if @bounded
@@ -425,7 +428,12 @@ module AotMCP
       klass = exact_class(value)
       if ::Integer.equal?(klass)
         raise ArgumentError, "deadline_at must be positive finite seconds" unless value > 0
-        value.to_f
+        seconds = value.to_f
+        finite = ::Float.instance_method(:finite?).bind(seconds).call
+        unless finite && seconds > 0.0
+          raise ArgumentError, "deadline_at must be positive finite seconds"
+        end
+        seconds
       elsif ::Float.equal?(klass)
         finite = ::Float.instance_method(:finite?).bind(value).call
         unless finite && value > 0.0

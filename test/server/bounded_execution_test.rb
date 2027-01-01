@@ -543,7 +543,7 @@ end
 assert_raises(ArgumentError, "nil execution rejected eagerly") do
   Server.new(server_info: SERVER_INFO, execution: nil)
 end
-[0, -1, 0.0, -0.25, Float::NAN, Float::INFINITY, -Float::INFINITY, "0.1", true, false, [], {}].each do |bad|
+[0, -1, 0.0, -0.25, Float::NAN, Float::INFINITY, -Float::INFINITY, 10**309, 10**400, "0.1", true, false, [], {}].each do |bad|
   assert_raises(ArgumentError, "invalid handler_deadline rejected eagerly") do
     Server.new(server_info: SERVER_INFO, handler_deadline: bad)
   end
@@ -752,6 +752,47 @@ outcome4 = ctx4.commit_terminal_sync(normal_json, deadline_json)
 assert_equal(:written, outcome4, "no-deadline direct normal write")
 assert_equal([normal_json], direct_writer4.messages, "no-deadline direct normal envelope")
 assert_equal(false, ctx4.deadline_exceeded?, "direct no-deadline query false")
+
+# Direct HandlerContext deadline construction rejects Integer values whose
+# Float conversion is non-finite.
+assert_raises(ArgumentError, "direct deadline outside Float range rejected") do
+  AotMCP::HandlerContext.new(
+    request_id: 5, progress_token: nil, writer: FakeContextWriter.new,
+    deadline_at: 10**400
+  )
+end
+
+# Progress output-bound validation runs before active-token/inactive/
+# detached short-circuit: over-bound arguments raise ArgumentError with
+# zero writes on an active no-token context, a closed token context and a
+# detached context, while valid no-token/detached calls still return false.
+overbound_message = "x" * (MAX_OUTPUT_BYTES + 1)
+active_no_token_writer = FakeContextWriter.new
+active_no_token = AotMCP::HandlerContext.new(
+  request_id: 5, progress_token: nil, writer: active_no_token_writer,
+  deadline_at: nil, bounded: false
+)
+assert_equal(false, active_no_token.progress(1), "active no-token valid progress false")
+assert_raises(ArgumentError, "active no-token over-bound progress raises") do
+  active_no_token.progress(1, message: overbound_message)
+end
+assert_equal(0, active_no_token_writer.messages.length, "active no-token over-bound writes nothing")
+closed_token = AotMCP::HandlerContext.new(
+  request_id: 6, progress_token: "closed-tok", writer: FakeContextWriter.new,
+  deadline_at: nil, bounded: false
+)
+assert_equal(:written, closed_token.commit_terminal_sync(normal_json, deadline_json),
+             "closed token context commits before over-bound check")
+assert_raises(ArgumentError, "inactive/closed token context over-bound progress raises") do
+  closed_token.progress(1, message: overbound_message)
+end
+detached_no_token = AotMCP::HandlerContext.new(
+  request_id: nil, progress_token: nil, writer: nil
+)
+assert_equal(false, detached_no_token.progress(1), "detached no-token valid progress false")
+assert_raises(ArgumentError, "detached no-token over-bound progress raises") do
+  detached_no_token.progress(1, message: overbound_message)
+end
 
 # --- direct bounded request-tracker bounds/accounting -----------------
 

@@ -304,6 +304,24 @@ class PositionalOptionalKeywordHandler
   end
 end
 
+class KeywordOnlyOptionalHandler
+  def call(flag: nil)
+    flag
+  end
+end
+
+class ContextRequiredKeywordHandler
+  def call(arguments, context, flag:)
+    [arguments, context, flag]
+  end
+end
+
+class ForwardingHandler
+  def call(...)
+    :forwarded
+  end
+end
+
 assert_raises(Registry::InvalidHandlerError, "nil handler rejected") do
   registry.register(minimal_tool("newtool"), nil)
 end
@@ -337,6 +355,12 @@ end
 assert_raises(Registry::InvalidHandlerError, "splat plus required-keyword call rejected") do
   registry.register(minimal_tool("newtool"), SplatRequiredKeywordHandler.new)
 end
+assert_raises(Registry::InvalidHandlerError, "keyword-only optional-keyword call rejected") do
+  registry.register(minimal_tool("newtool"), KeywordOnlyOptionalHandler.new)
+end
+assert_raises(Registry::InvalidHandlerError, "context-aware required-keyword call rejected") do
+  registry.register(minimal_tool("newtool"), ContextRequiredKeywordHandler.new)
+end
 assert_equal(before, state_of(registry), "invalid handlers leave registry unchanged")
 
 # Optional/variadic call signatures that still accept call(arguments) are
@@ -347,9 +371,12 @@ arity_registry.register(minimal_tool("variadic"), VariadicArgHandler.new)
 arity_registry.register(minimal_tool("one_optional"), OneRequiredOptionalHandler.new)
 arity_registry.register(minimal_tool("optional_keyword"), PositionalOptionalKeywordHandler.new)
 arity_registry.register(minimal_tool("context_aware"), TwoArityHandler.new)
-assert_equal(["optional", "variadic", "one_optional", "optional_keyword", "context_aware"],
+arity_registry.register(minimal_tool("forwarding"), ForwardingHandler.new)
+assert_equal(["optional", "variadic", "one_optional", "optional_keyword", "context_aware", "forwarding"],
              arity_registry.names,
              "legacy one-positional and exact two-required context-aware signatures are accepted")
+assert_equal(false, arity_registry.context_aware_handler?(arity_registry.handler_for("forwarding")),
+             "argument forwarding remains legacy")
 assert_equal(false, arity_registry.context_aware_handler?(arity_registry.handler_for("one_optional")),
              "optional second positional remains legacy")
 assert_equal(true, arity_registry.context_aware_handler?(arity_registry.handler_for("context_aware")),

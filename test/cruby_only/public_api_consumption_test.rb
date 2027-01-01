@@ -57,7 +57,8 @@ lib_files.each do |path|
       [/\bdefine_method\b/, "define_method"],
       [/\bdefine_singleton_method\b/, "define_singleton_method"],
       [/\bautoload\b/, "autoload"],
-      [/\bconst_get\b/, "const_get"]
+      [/\bconst_get\b/, "const_get"],
+      [/\.parameters\b/, "Proc#/Method#parameters"]
     ]
     forbidden.each do |pattern, name|
       check("lib/ has no #{name} call site (#{location})", !stripped.match?(pattern))

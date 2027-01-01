@@ -444,6 +444,11 @@ module AotMCP
         unless value > 0
           raise ArgumentError, "handler_deadline must be positive finite seconds or nil"
         end
+        seconds = value.to_f
+        finite = ::Float.instance_method(:finite?).bind(seconds).call
+        unless finite && seconds > 0.0
+          raise ArgumentError, "handler_deadline must be positive finite seconds or nil"
+        end
       elsif ::Float.equal?(klass)
         finite = ::Float.instance_method(:finite?).bind(value).call
         unless finite && value > 0.0
