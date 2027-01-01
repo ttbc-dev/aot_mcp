@@ -143,17 +143,23 @@ module AotMCP
       # inputSchema/outputSchema declaration gate), tool names must be
       # unique within the surface, and handler must be a Handler.
       class Surface
-        attr_reader :server_info, :instructions, :tools, :handler
+        attr_reader :server_info, :instructions, :tools, :handler, :logging
 
-        def initialize(server_info:, tools:, handler:, instructions: nil)
+        def initialize(server_info:, tools:, handler:, instructions: nil,
+                       logging: false)
           unless handler_contract?(handler)
             raise ArgumentError, "handler must be a Boundary::Handler"
+          end
+          logging_class = Boundary.exact_class(logging)
+          unless ::TrueClass.equal?(logging_class) || ::FalseClass.equal?(logging_class)
+            raise ArgumentError, "logging must be true or false"
           end
 
           info_result =
             begin
               Payload.build_initialize_result(
-                server_info: server_info, instructions: instructions
+                server_info: server_info, instructions: instructions,
+                logging: logging
               )
             rescue StandardError
               # A malformed Implementation object can raise inside to_h
@@ -170,6 +176,7 @@ module AotMCP
           @instructions = info_result.instructions
           @tools = list
           @handler = handler
+          @logging = logging
           freeze
         end
 
@@ -364,6 +371,8 @@ module AotMCP
           handle_tools_list(request, surface)
         elsif name == "tools/call"
           handle_tools_call(request, surface)
+        elsif name == "logging/setLevel"
+          handle_logging_set_level(request, surface)
         else
           error_reply(Envelope::METHOD_NOT_FOUND, request.id)
         end
@@ -375,7 +384,8 @@ module AotMCP
           return params_error(request.id, outcome)
         end
         result = Payload.build_initialize_result(
-          server_info: surface.server_info, instructions: surface.instructions
+          server_info: surface.server_info, instructions: surface.instructions,
+          logging: surface.logging
         )
         unless Payload::InitializeResult.equal?(exact_class(result))
           return error_reply(Envelope::INTERNAL_ERROR, request.id)
@@ -402,6 +412,26 @@ module AotMCP
         end
         result = Payload.build_list_tools_result(tools: surface.tools)
         unless Payload::ListToolsResult.equal?(exact_class(result))
+          return error_reply(Envelope::INTERNAL_ERROR, request.id)
+        end
+        result_reply(request.id, result.to_h)
+      end
+
+      # Stateless single-frame handling for logging/setLevel when the
+      # surface opts into logging capability advertisement. Disabled
+      # surfaces answer the known contract method as unknown (-32601).
+      # Per-connection level state is owned by Session::Lifecycle in the
+      # server composition, not by this pure boundary.
+      def self.handle_logging_set_level(request, surface)
+        unless surface.logging
+          return error_reply(Envelope::METHOD_NOT_FOUND, request.id)
+        end
+        outcome = Payload.validate_set_level_params(request.params)
+        unless Payload::SetLevelParams.equal?(exact_class(outcome))
+          return params_error(request.id, outcome)
+        end
+        result = Payload.build_empty_result
+        unless Payload::EmptyResult.equal?(exact_class(result))
           return error_reply(Envelope::INTERNAL_ERROR, request.id)
         end
         result_reply(request.id, result.to_h)
@@ -666,6 +696,7 @@ module AotMCP
                            :handle_request, :dispatch_request,
                            :handle_initialize, :handle_ping,
                            :handle_tools_list, :handle_tools_call,
+                           :handle_logging_set_level,
                            :invoke_tool, :argument_error_text,
                            :tool_error_reply, :params_error, :result_reply,
                            :error_reply, :reply_id, :guard_container,

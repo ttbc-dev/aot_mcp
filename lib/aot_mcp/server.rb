@@ -40,12 +40,20 @@ module AotMCP
     # Validate server_info/instructions eagerly through the lifecycle's M1
     # InitializeResult construction and 1 MiB bound so a misconfigured
     # server fails loud before any MCP message is read or written.
-    def initialize(server_info:, instructions: nil)
+    # logging is the opt-in 2025-11-25 logging capability flag (default
+    # false preserves capabilities exactly {"tools"=>{}}).
+    def initialize(server_info:, instructions: nil, logging: false)
+      logging_class = exact_class(logging)
+      unless ::TrueClass.equal?(logging_class) || ::FalseClass.equal?(logging_class)
+        raise ArgumentError, "logging must be true or false"
+      end
       Session::Lifecycle.new(
-        server_info: server_info, instructions: instructions
+        server_info: server_info, instructions: instructions,
+        logging: logging
       )
       @server_info = server_info
       @instructions = instructions
+      @logging = logging
       @registry = ToolRegistry.new
     end
 
@@ -79,10 +87,12 @@ module AotMCP
       dispatch = ToolDispatch.new(
         registry: @registry,
         server_info: @server_info,
-        instructions: @instructions
+        instructions: @instructions,
+        logging: @logging
       )
       lifecycle = Session::Lifecycle.new(
-        server_info: @server_info, instructions: @instructions
+        server_info: @server_info, instructions: @instructions,
+        logging: @logging
       )
       tracker = Session::RequestTracker.new
       transport = Transport::Stdio.new(input: input, output: output)
@@ -276,7 +286,9 @@ module AotMCP
         context = HandlerContext.new(
           request_id: active.id,
           progress_token: active.progress_token,
-          writer: transport
+          writer: transport,
+          logging: @logging,
+          logging_state: lifecycle
         )
       end
 

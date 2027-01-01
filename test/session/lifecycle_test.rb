@@ -17,6 +17,9 @@ Payload = AotMCP::Protocol::Payload
 
 SERVER_INFO = { "name" => "demo-server", "version" => "1.0.0" }
 
+class LifecycleLevelStringSub < String
+end
+
 def classify_request(id, method, params = :absent)
   frame = { "jsonrpc" => "2.0", "id" => id, "method" => method }
   frame["params"] = params unless params == :absent
@@ -409,5 +412,179 @@ end
 assert_raises(FrozenError, "nested client capabilities are frozen") do
   session_b.client_capabilities["roots"]["listChanged"] = false
 end
+
+# --- logging configuration, level state and admission (#119) ----------
+
+assert_raises(ArgumentError, "lifecycle rejects non-boolean logging string") do
+  Lifecycle.new(server_info: SERVER_INFO, logging: "yes")
+end
+assert_raises(ArgumentError, "lifecycle rejects nil logging") do
+  Lifecycle.new(server_info: SERVER_INFO, logging: nil)
+end
+assert_raises(ArgumentError, "lifecycle rejects integer logging") do
+  Lifecycle.new(server_info: SERVER_INFO, logging: 1)
+end
+
+default_logging = new_lifecycle
+assert_equal(:fresh, default_logging.state, "logging lifecycle fresh")
+assert_equal("info", default_logging.log_level, "default log level info")
+assert_equal(true, default_logging.log_level.frozen?, "default log level frozen")
+assert_equal({ "tools" => {} },
+             default_logging.admit_request(classify_request(1, "initialize", valid_init_params)).result.capabilities,
+             "default logging disabled capabilities tools only")
+
+levels = Payload::LOGGING_LEVELS
+levels.each do |level|
+  mutable = level.dup
+  assigned = default_logging.set_log_level(mutable)
+  assert_equal(level, assigned, "set_log_level returns assigned #{level}")
+  assert_equal(true, assigned.frozen?, "assigned level frozen #{level}")
+  mutable.replace("changed")
+  assert_equal(level, default_logging.log_level, "lifecycle owns level copy #{level}")
+  assert_equal(true, default_logging.log_level.frozen?, "stored level frozen #{level}")
+end
+
+[
+  ["nil", nil],
+  ["integer", 1],
+  ["float", 1.0],
+  ["boolean", true],
+  ["array", []],
+  ["object", {}],
+  ["unknown warn", "warn"],
+  ["uppercase", "INFO"],
+  ["empty", ""],
+  ["string subclass", LifecycleLevelStringSub.new("info")]
+].each do |label, bad_level|
+  before = default_logging.log_level
+  assert_raises(ArgumentError, "set_log_level invalid #{label} raises") do
+    default_logging.set_log_level(bad_level)
+  end
+  assert_equal(before, default_logging.log_level, "invalid set_log_level leaves #{label} unchanged")
+end
+
+default_logging.set_log_level("critical")
+default_logging.close
+assert_equal("info", default_logging.log_level, "close resets log level to info")
+assert_equal(true, default_logging.log_level.frozen?, "reset log level frozen")
+default_logging.close
+assert_equal("info", default_logging.log_level, "repeated close keeps info")
+
+# logging enabled lifecycle advertises capability and serves setLevel in
+# fresh, initialize_accepted and ready open states; closed has no reply.
+logging_lifecycle = Lifecycle.new(server_info: SERVER_INFO, logging: true)
+assert_equal("info", logging_lifecycle.log_level, "enabled lifecycle default level info")
+pending_logging = logging_lifecycle.admit_request(
+  classify_request("init", "initialize", valid_init_params("2025-11-25", "log-client"))
+)
+assert_equal(Lifecycle::InitializePending, pending_logging.class, "logging lifecycle initialize pending")
+assert_equal({ "tools" => {}, "logging" => {} }, pending_logging.result.capabilities,
+             "enabled initialize result advertises logging capability")
+assert_equal({ "tools" => {}, "logging" => {} }, pending_logging.result.to_h["capabilities"],
+             "enabled initialize result to_h advertises logging capability")
+
+fresh_set = logging_lifecycle.admit_request(
+  classify_request("set-fresh", "logging/setLevel", { "level" => "debug" })
+)
+assert_equal(Lifecycle::Result, fresh_set.class, "fresh logging/setLevel Result")
+assert_equal({}, fresh_set.result.to_h, "fresh logging/setLevel EmptyResult {}")
+assert_equal("debug", logging_lifecycle.log_level, "fresh logging/setLevel updates level")
+assert_equal(:fresh, logging_lifecycle.state, "logging/setLevel leaves fresh state")
+
+invalid_set = logging_lifecycle.admit_request(
+  classify_request("set-bad", "logging/setLevel", { "level" => "fatal" })
+)
+assert_error(invalid_set, -32_602, "set-bad", "enabled invalid setLevel")
+assert_equal("debug", logging_lifecycle.log_level, "invalid setLevel leaves level unchanged")
+
+missing_set = logging_lifecycle.admit_request(
+  classify_request("set-missing", "logging/setLevel", {})
+)
+assert_error(missing_set, -32_602, "set-missing", "enabled missing level")
+extra_set = logging_lifecycle.admit_request(
+  classify_request("set-extra", "logging/setLevel", { "level" => "info", "extra" => true })
+)
+assert_error(extra_set, -32_602, "set-extra", "enabled extra setLevel member")
+non_object_set = logging_lifecycle.admit_request(
+  classify_request("set-nil", "logging/setLevel", nil)
+)
+assert_error(non_object_set, -32_602, "set-nil", "enabled null setLevel params")
+assert_equal("debug", logging_lifecycle.log_level, "invalid setLevel variants keep level")
+
+assert_equal(true, logging_lifecycle.commit_initialize(pending_logging),
+             "logging lifecycle commit initialize")
+assert_equal(:initialize_accepted, logging_lifecycle.state, "logging lifecycle accepted state")
+accepted_set = logging_lifecycle.admit_request(
+  classify_request(0, "logging/setLevel", { "level" => "warning", "_meta" => { "trace" => "x" } })
+)
+assert_equal(Lifecycle::Result, accepted_set.class, "accepted logging/setLevel Result")
+assert_equal({}, accepted_set.result.to_h, "accepted logging/setLevel EmptyResult")
+assert_equal("warning", logging_lifecycle.log_level, "accepted logging/setLevel updates level")
+assert_equal(:initialize_accepted, logging_lifecycle.state, "accepted logging/setLevel keeps state")
+
+assert_silent(logging_lifecycle.route_notification(classify_notification("notifications/initialized")),
+              "logging lifecycle initialized notification")
+assert_equal(:ready, logging_lifecycle.state, "logging lifecycle ready state")
+assert_silent(logging_lifecycle.route_notification(
+                classify_notification("notifications/message",
+                                      { "level" => "error", "data" => "inbound" })
+              ),
+              "inbound notifications/message silent")
+assert_equal(:ready, logging_lifecycle.state, "inbound notifications/message keeps ready")
+ready_set = logging_lifecycle.admit_request(
+  classify_request(-7, "logging/setLevel", { "level" => "emergency" })
+)
+assert_equal(Lifecycle::Result, ready_set.class, "ready logging/setLevel Result")
+assert_equal({}, ready_set.result.to_h, "ready logging/setLevel EmptyResult")
+assert_equal("emergency", logging_lifecycle.log_level, "ready logging/setLevel updates level")
+assert_equal(:ready, logging_lifecycle.state, "ready logging/setLevel keeps ready")
+
+logging_lifecycle.close
+assert_equal("info", logging_lifecycle.log_level, "enabled close resets level to info")
+assert_equal(Lifecycle::Closed,
+             logging_lifecycle.admit_request(classify_request(1, "logging/setLevel", { "level" => "debug" })).class,
+             "closed logging/setLevel returns Closed")
+assert_equal(true, logging_lifecycle.closed?, "logging lifecycle closed")
+
+# Disabled lifecycle keeps setLevel unknown -32601 in every open state and
+# never mutates the per-connection level, regardless of param validity.
+disabled_lifecycle = Lifecycle.new(server_info: SERVER_INFO, logging: false)
+disabled_fresh = disabled_lifecycle.admit_request(
+  classify_request("d-fresh", "logging/setLevel", { "level" => "debug" })
+)
+assert_error(disabled_fresh, -32_601, "d-fresh", "disabled fresh logging/setLevel -32601")
+disabled_invalid = disabled_lifecycle.admit_request(
+  classify_request("d-invalid", "logging/setLevel", { "level" => "fatal" })
+)
+assert_error(disabled_invalid, -32_601, "d-invalid", "disabled invalid logging/setLevel still -32601")
+assert_equal("info", disabled_lifecycle.log_level, "disabled logging/setLevel never changes level")
+disabled_pending = disabled_lifecycle.admit_request(
+  classify_request(1, "initialize", valid_init_params)
+)
+assert_equal(true, disabled_lifecycle.commit_initialize(disabled_pending),
+             "disabled lifecycle commit initialize")
+assert_error(disabled_lifecycle.admit_request(classify_request(2, "logging/setLevel", { "level" => "error" })),
+             -32_601, 2, "disabled accepted logging/setLevel -32601")
+assert_silent(disabled_lifecycle.route_notification(classify_notification("notifications/initialized")),
+              "disabled lifecycle initialized")
+assert_error(disabled_lifecycle.admit_request(classify_request(3, "logging/setLevel", { "level" => "notice" })),
+             -32_601, 3, "disabled ready logging/setLevel -32601")
+assert_equal("info", disabled_lifecycle.log_level, "disabled logging level remains info")
+assert_error(disabled_lifecycle.admit_request(classify_request(4, "notifications/message")),
+             -32_601, 4, "id-bearing notifications/message is -32601")
+disabled_lifecycle.close
+assert_equal(Lifecycle::Closed,
+             disabled_lifecycle.admit_request(classify_request(5, "logging/setLevel", { "level" => "info" })).class,
+             "disabled closed logging/setLevel returns Closed")
+
+# set_log_level is available directly and does not leak across instances.
+instance_a = Lifecycle.new(server_info: SERVER_INFO, logging: true)
+instance_b = Lifecycle.new(server_info: SERVER_INFO, logging: true)
+instance_a.set_log_level("alert")
+assert_equal("alert", instance_a.log_level, "instance A level set")
+assert_equal("info", instance_b.log_level, "instance B level unaffected")
+instance_a.close
+assert_equal("info", instance_a.log_level, "instance A close resets")
+assert_equal("info", instance_b.log_level, "instance B remains info")
 
 puts "lifecycle: PASS"

@@ -11,19 +11,19 @@ module AotMCP
   # second argument of `call(arguments, context)`; legacy
   # `call(arguments)` handlers never receive it.
   #
-  # This issue implements the progress foundation of the ADR 0012
-  # HandlerContext surface:
+  # This file implements the ADR 0012 HandlerContext methods assigned to
+  # issues #117 and #119:
   #
   #   #request_id      exact owned request ID (String or Integer)
   #   #progress_token  exact owned validated token (String/Integer/nil)
   #   #progress(value, total: nil, message: nil)
+  #   #log(level, data, logger: nil)
   #
   # The remaining ADR 0012 HandlerContext methods are deliberately NOT
-  # implemented here and are owned by later issues:
+  # implemented here and are owned by later issue #118 (v0.2.0-G):
   #
   #   #cancelled?, #deadline_at, #deadline_exceeded? and bounded-mode
-  #   context behavior  -- issue #118 (v0.2.0-G)
-  #   #log and logging  -- issue #119 (v0.2.0-H)
+  #   context behavior
   #
   # Direct construction is internal/unsupported. The server constructs
   # one context per active request and passes the connection writer so
@@ -41,10 +41,16 @@ module AotMCP
     # Internal server/direct-dispatch constructor. writer is nil for a
     # detached inert context; otherwise it is the single connection
     # writer (Transport::Stdio) that owns output serialization.
-    def initialize(request_id:, progress_token:, writer: nil)
+    # logging/logging_state carry the connection's opt-in logging
+    # enablement and per-connection level source (Session::Lifecycle);
+    # a detached context has neither and emits nothing.
+    def initialize(request_id:, progress_token:, writer: nil,
+                   logging: false, logging_state: nil)
       @request_id = own_id(request_id)
       @progress_token = own_token(progress_token)
       @writer = writer
+      @logging = logging
+      @logging_state = logging_state
       @active = !writer.nil?
       @fatal = false
       @last_progress = nil
@@ -101,6 +107,43 @@ module AotMCP
             raise
           end
           @last_progress = params.progress
+          accepted = true
+        end
+      end
+      accepted
+    end
+
+    # Emit one notifications/message notification when logging is
+    # enabled for this connection, the context is active, and the
+    # requested level is at or above the connection's current log level.
+    # Arguments validate first: level exact String in LOGGING_LEVELS,
+    # logger nil or String, data an exact-class JSON value within codec
+    # depth/value bounds and the notification output bound. Invalid or
+    # over-bound arguments raise ArgumentError before any write and
+    # never serialize invalid data. Disabled/inactive/closed contexts or
+    # levels below the threshold return false and write nothing. A
+    # writer failure is fatal to the connection and leaves the context
+    # inert, same as progress.
+    def log(level, data, logger: nil)
+      params = validated_logging_params(level, data, logger)
+      json = logging_envelope_json(params)
+      if byte_length(json) > Transport::Stdio::MAX_OUTPUT_BYTES
+        raise ArgumentError, "logging notification exceeds output bound"
+      end
+      accepted = false
+      @mutex.synchronize do
+        if log_emittable?(params.level)
+          begin
+            @writer.write_message(json)
+          rescue Transport::Stdio::WriteFailure
+            @fatal = true
+            @active = false
+            raise
+          rescue Transport::Stdio::InvalidOutput
+            @fatal = true
+            @active = false
+            raise
+          end
           accepted = true
         end
       end
@@ -170,6 +213,61 @@ module AotMCP
         raise ArgumentError, "invalid progress notification arguments"
       end
       outcome
+    end
+
+    def validated_logging_params(level, data, logger)
+      outcome =
+        begin
+          Protocol::Payload.build_logging_message_params(
+            level: level, data: data, logger: logger
+          )
+        rescue StandardError
+          nil
+        end
+      unless Protocol::Payload::LoggingMessageParams.equal?(exact_class(outcome))
+        raise ArgumentError, "invalid logging notification arguments"
+      end
+      outcome
+    end
+
+    def logging_envelope_json(params)
+      envelope = Hash.new
+      envelope["jsonrpc"] = Protocol::Envelope::JSONRPC_VERSION
+      envelope["method"] = "notifications/message"
+      envelope["params"] = params.to_h
+      begin
+        Protocol::Envelope.reply_json(envelope)
+      rescue Protocol::CodecError
+        raise ArgumentError, "logging notification cannot be encoded"
+      end
+    end
+
+    # Caller holds @mutex. Filter against the connection's current log
+    # level using the RFC 5424 severity order; equal emits.
+    def log_emittable?(level)
+      return false unless @active && !@fatal && @logging
+      return false if @logging_state.nil?
+
+      current = @logging_state.log_level
+      level_rank = severity_rank(level)
+      current_rank = severity_rank(current)
+      return false if level_rank.nil? || current_rank.nil?
+      level_rank >= current_rank
+    end
+
+    def severity_rank(level)
+      klass = exact_class(level)
+      return nil unless ::String.equal?(klass)
+
+      levels = Protocol::Payload::LOGGING_LEVELS
+      i = 0
+      while i < levels.length
+        if ::String.instance_method(:==).bind(level).call(levels[i])
+          return i
+        end
+        i += 1
+      end
+      nil
     end
 
     def progress_envelope_json(params)

@@ -459,7 +459,7 @@ while i < expected.length
   assert_equal(false, row["context"].respond_to?(:cancelled?), "cancelled? deferred to #118")
   assert_equal(false, row["context"].respond_to?(:deadline_at), "deadline_at deferred to #118")
   assert_equal(false, row["context"].respond_to?(:deadline_exceeded?), "deadline_exceeded? deferred to #118")
-  assert_equal(false, row["context"].respond_to?(:log), "log deferred to #119")
+  assert_equal(true, row["context"].respond_to?(:log), "log implemented by #119")
   i += 1
 end
 

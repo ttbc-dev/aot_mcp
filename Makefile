@@ -252,19 +252,25 @@ wire-test:
 	$(RUBY) test/cruby_only/stdio_wire_driver.rb --self-test || status=1; \
 	$(RUBY) test/cruby_only/stdio_wire_driver.rb \
 		--runtime cruby --server test/server/fixtures/wire_fixture.rb \
+		--logging-server test/server/fixtures/logging_fixture.rb \
 		--out .tmp/wire || status=1; \
 	if ! [ -x "$(SPINEL)" ] && ! command -v "$(SPINEL)" >/dev/null 2>&1; then \
 		echo "wire native: NOT RUN - $(SPINEL) absent"; \
 	else \
-		rm -f .tmp/native/wire_fixture; \
+		rm -f .tmp/native/wire_fixture .tmp/native/logging_fixture \
+			.tmp/wire/native.compile.log .tmp/wire/logging-native.compile.log; \
 		if $(SPINEL) test/server/fixtures/wire_fixture.rb -I lib \
 			-o .tmp/native/wire_fixture > .tmp/wire/native.compile.log 2>&1 \
-			&& [ -x .tmp/native/wire_fixture ]; then \
+			&& [ -x .tmp/native/wire_fixture ] \
+			&& $(SPINEL) test/server/fixtures/logging_fixture.rb -I lib \
+			-o .tmp/native/logging_fixture > .tmp/wire/logging-native.compile.log 2>&1 \
+			&& [ -x .tmp/native/logging_fixture ]; then \
 			$(RUBY) test/cruby_only/stdio_wire_driver.rb \
 				--runtime native --bin .tmp/native/wire_fixture \
+				--logging-bin .tmp/native/logging_fixture \
 				--out .tmp/wire || status=1; \
 		else \
-			echo "wire native: COMPILE-FAIL (log .tmp/wire/native.compile.log)"; \
+			echo "wire native: COMPILE-FAIL (logs .tmp/wire/native.compile.log, .tmp/wire/logging-native.compile.log)"; \
 			status=1; \
 		fi; \
 	fi; \
