@@ -1,0 +1,14 @@
+date=2027-01-01T13:13:14Z
+host=Darwin 25.6.0 arm64 (non-target local)
+spinel=spinel unreleased (22e95820) [apple clang 21.0.0 (cc)]
+runtime=compiled pinned Spinel binary exit status + sentinel
+run=1 rc=0 output=bounded_execution: PASS 
+run=2 rc=0 output=bounded_execution: PASS 
+run=3 rc=0 output=bounded_execution: PASS 
+run=4 rc=0 output=bounded_execution: PASS 
+run=5 rc=0 output=bounded_execution: PASS 
+run=6 rc=0 output=bounded_execution: PASS 
+run=7 rc=0 output=bounded_execution: PASS 
+run=8 rc=0 output=bounded_execution: PASS 
+run=9 rc=0 output=bounded_execution: PASS 
+run=10 rc=0 output=bounded_execution: PASS 

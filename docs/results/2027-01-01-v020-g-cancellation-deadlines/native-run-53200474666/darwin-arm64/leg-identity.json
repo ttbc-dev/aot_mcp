@@ -1,0 +1,22 @@
+{
+  "schema": "aot_mcp-ci-leg-identity/1",
+  "runner": "macos-15",
+  "target": "darwin-arm64",
+  "system": "Darwin",
+  "machine": "arm64",
+  "source_git_commit": "6becc7de4bd4662448e03b60ef744562bf2b3a80",
+  "pins": {
+    "spinel_ref": "master-22e95820",
+    "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+    "cruby_development": "4.1.0",
+    "cruby_minimum_series": "3.4.13",
+    "protocol_revision": "2025-11-25"
+  },
+  "artifact": {
+    "name": "mcp-example-server-0.1.1-darwin-arm64.tar.gz",
+    "sha256": "ecc92b27d54a3023d88bc4d4061f36f6256c4ba22935872f5cb6c190bd5fda07",
+    "bytes": 1371319,
+    "binary_sha256": "14af24050cde7eadae099647b3a02cd65e911efd0ee261618e1e556e6655a3a1",
+    "binary_bytes": 3428736
+  }
+}

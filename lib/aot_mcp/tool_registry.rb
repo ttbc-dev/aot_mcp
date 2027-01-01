@@ -269,9 +269,10 @@ module AotMCP
 
     # Classify a handler's public call method without dispatching on the
     # candidate or its respond_to?/method overrides. Bound public_method
-    # avoids respond_to? spoofing; Method#parameters is used only to
-    # reject keyword-only/keyword-required signatures that Method#arity
-    # alone accepts (supported by pinned Spinel, covered natively).
+    # avoids respond_to? spoofing. Per AGENTS.md this does not rely on
+    # Proc#/Method#parameters; it derives the parameter shape from the
+    # finite Method#inspect signature text (same format on CRuby and the
+    # pinned Spinel, covered by native tests) plus Method#arity.
     #
     # Accepted shapes (ADR 0012):
     #   :legacy         arity 1/-1/-2, at most one required positional,
@@ -285,10 +286,12 @@ module AotMCP
 
       call_method = ::Kernel.instance_method(:public_method).bind(handler).call(:call)
       arity = call_method.arity
-      params = call_method.parameters
-      if arity == 2 && context_callable?(params)
+      tokens = signature_parameter_tokens(call_method)
+      return nil if tokens.nil?
+
+      if arity == 2 && context_callable?(tokens)
         :context_aware
-      elsif (arity == 1 || arity == -1 || arity == -2) && positional_callable?(params)
+      elsif (arity == 1 || arity == -1 || arity == -2) && positional_callable?(tokens)
         :legacy
       else
         nil
@@ -297,51 +300,117 @@ module AotMCP
       nil
     end
 
+    # Extract the parameter list text from Method#inspect:
+    # "#<Method: Owner#call(x, y=..., k: ...) file:line>" (CRuby singleton
+    # owner uses ".call(...)" instead of "#call(...)"; Spinel expands
+    # "..." forwarding to anonymous rest/keyrest/block tokens). This is a
+    # bounded local parse over a module-owned plain String; no caller
+    # object is dispatched on.
+    def signature_parameter_tokens(call_method)
+      text = call_method.inspect
+      unless ::String.equal?(exact_class(text))
+        return nil
+      end
+      hash_at = text.index("#call(")
+      dot_at = text.index(".call(")
+      start = nil
+      if hash_at.nil?
+        start = dot_at
+      elsif dot_at.nil?
+        start = hash_at
+      elsif hash_at < dot_at
+        start = hash_at
+      else
+        start = dot_at
+      end
+      return nil if start.nil?
+
+      i = start + 6
+      depth = 1
+      tokens = []
+      current = String.new
+      while i < text.length
+        ch = text.slice(i, 1)
+        if ch == "("
+          depth += 1
+          current << ch if depth > 1
+        elsif ch == ")"
+          depth -= 1
+          if depth == 0
+            cleaned = current.strip
+            tokens << cleaned unless cleaned.empty?
+            return tokens
+          end
+          current << ch
+        elsif ch == "," && depth == 1
+          cleaned = current.strip
+          tokens << cleaned unless cleaned.empty?
+          current = String.new
+        else
+          current << ch
+        end
+        i += 1
+      end
+      nil
+    end
+
+    # Parameter shape summary from signature tokens:
+    # [required_positional, positional_slots, has_rest, required_keyword].
+    # Method#inspect elides defaults as "..." ("y=...", "k: ..."), so a
+    # keyword token's first colon marks the keyword separator and a bare
+    # trailing colon marks a required keyword.
+    def parameter_shape(tokens)
+      required_positional = 0
+      positional_slots = 0
+      has_rest = false
+      required_keyword = false
+      i = 0
+      while i < tokens.length
+        token = tokens[i]
+        if token.start_with?("**")
+          # optional keyword rest
+        elsif token.start_with?("*")
+          has_rest = true
+        elsif token.start_with?("&")
+          # block parameter does not add a positional slot
+        elsif token == "..."
+          has_rest = true
+        else
+          colon = token.index(":")
+          equal = token.index("=")
+          if !colon.nil? && (equal.nil? || colon < equal)
+            if colon == token.length - 1
+              required_keyword = true
+            end
+          else
+            positional_slots += 1
+            if equal.nil?
+              required_positional += 1
+            end
+          end
+        end
+        i += 1
+      end
+      [required_positional, positional_slots, has_rest, required_keyword]
+    end
+
     # True when call(arguments) can be invoked with exactly one positional
     # argument: no required keyword parameters and at least one positional
     # parameter slot (req/opt/rest). Rejects def call(**options),
     # def call(flag:), def call(*args, flag:), and similar signatures.
-    def positional_callable?(params)
-      required_positional = 0
-      positional_slots = 0
-      has_rest = false
-      i = 0
-      while i < params.length
-        kind = params[i][0]
-        if kind == :req
-          required_positional += 1
-          positional_slots += 1
-        elsif kind == :opt
-          positional_slots += 1
-        elsif kind == :rest
-          has_rest = true
-        elsif kind == :keyreq
-          return false
-        end
-        i += 1
-      end
-      return false if required_positional > 1
+    def positional_callable?(tokens)
+      shape = parameter_shape(tokens)
+      return false if shape[3]
+      return false if shape[0] > 1
 
-      has_rest || positional_slots >= 1
+      shape[2] || shape[1] >= 1
     end
 
     # True when call(arguments, context) has exactly two required
     # positional parameters and no required keyword parameter.
-    def context_callable?(params)
-      required_positional = 0
-      i = 0
-      while i < params.length
-        kind = params[i][0]
-        if kind == :req
-          required_positional += 1
-        elsif kind == :opt || kind == :rest
-          return false
-        elsif kind == :keyreq
-          return false
-        end
-        i += 1
-      end
-      required_positional == 2
+    def context_callable?(tokens)
+      shape = parameter_shape(tokens)
+      shape[0] == 2 && shape[1] == 2 && !shape[2] && !shape[3]
     end
 
     def byte_length(string)
