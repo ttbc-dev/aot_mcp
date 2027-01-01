@@ -1,0 +1,8 @@
+date=2027-01-01T06:03:04Z
+spinel unreleased (22e95820) [apple clang 21.0.0 (cc)]
+Darwin 25.6.0 arm64
+spinel_sha256=0be86c3ac1f719f941fcbafe3465c2a911301c72084d62d2755140d13c9490fa
+ruby 3.4.13 (2026-11-19 revision 48857d6f2e) +PRISM [arm64-darwin25]
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [arm64-darwin25]
+frozen_oracle=4.1.0 --enable-frozen-string-literal
