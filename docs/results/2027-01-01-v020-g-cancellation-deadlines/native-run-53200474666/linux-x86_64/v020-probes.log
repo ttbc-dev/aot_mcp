@@ -1,0 +1,18 @@
+platform=Linux-x86_64 verdict=PASS compiler=spinel unreleased (22e95820) [gcc 13.3.0 (cc)]
+probe=bounded_loop_shape status=PASS
+probe=bounded_single_writer status=PASS
+probe=cancel_poll_while_work status=PASS
+probe=condition_variable_signal status=PASS
+probe=condition_variable_timeout status=PASS
+probe=fiber_yield status=PASS
+probe=io_select_multi_pipe status=PASS
+probe=monotonic_deadline status=PASS
+probe=nonblocking_read_timeout status=PASS
+probe=queue_memory_bound status=PASS
+probe=ractor_negative status=PASS
+probe=signal_behavior status=PASS
+probe=thread_cleanup_after_error status=PASS
+probe=thread_kill_cleanup status=PASS
+probe=thread_mutex_queue status=PASS
+probe=thread_queue_cleanup status=PASS
+probe=timeout_behavior status=PASS

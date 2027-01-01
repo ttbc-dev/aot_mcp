@@ -1,0 +1,64 @@
+{
+  "schema": "aot_mcp-v020-probe-battery/1",
+  "kind": "gate",
+  "recorded_at": "2027-01-01T21:28:13Z",
+  "status": "PASS",
+  "verdict": "PASS",
+  "platform": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "ruby_platform": "x86_64-linux"
+  },
+  "source_git_commit": "6becc7de4bd4662448e03b60ef744562bf2b3a80",
+  "compiler": {
+    "path": "/home/runner/.local/spinel-master-22e95820/bin/spinel",
+    "version": "spinel unreleased (22e95820) [gcc 13.3.0 (cc)]",
+    "sha256": "6102e916a776b1cc57b4e5a618b60fcd31e729a6f26f2be9efcad018833c94cb"
+  },
+  "expected_outputs": "authored #111 observations",
+  "negative_classified": [
+    "ractor_negative"
+  ],
+  "inputs_discovered": [
+    "bounded_loop_shape",
+    "bounded_single_writer",
+    "cancel_poll_while_work",
+    "condition_variable_signal",
+    "condition_variable_timeout",
+    "fiber_yield",
+    "io_select_multi_pipe",
+    "monotonic_deadline",
+    "nonblocking_read_timeout",
+    "queue_memory_bound",
+    "ractor_negative",
+    "signal_behavior",
+    "thread_cleanup_after_error",
+    "thread_kill_cleanup",
+    "thread_mutex_queue",
+    "thread_queue_cleanup",
+    "timeout_behavior"
+  ],
+  "cases": {
+    "bounded_loop_shape": "PASS",
+    "bounded_single_writer": "PASS",
+    "cancel_poll_while_work": "PASS",
+    "condition_variable_signal": "PASS",
+    "condition_variable_timeout": "PASS",
+    "fiber_yield": "PASS",
+    "io_select_multi_pipe": "PASS",
+    "monotonic_deadline": "PASS",
+    "nonblocking_read_timeout": "PASS",
+    "queue_memory_bound": "PASS",
+    "ractor_negative": "PASS",
+    "signal_behavior": "PASS",
+    "thread_cleanup_after_error": "PASS",
+    "thread_kill_cleanup": "PASS",
+    "thread_mutex_queue": "PASS",
+    "thread_queue_cleanup": "PASS",
+    "timeout_behavior": "PASS"
+  },
+  "failures": [],
+  "compile_deadline_seconds": 300,
+  "run_deadline_seconds": 30,
+  "exit_status": 0
+}

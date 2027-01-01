@@ -66,6 +66,7 @@ module AotMCP
       # the wire (CWE-209).
       ARGUMENT_ERROR_PREFIX = "Invalid arguments for tool "
       HANDLER_ERROR_TEXT = "Tool execution failed"
+      DEADLINE_ERROR_TEXT = "Tool execution deadline exceeded"
 
       # Diagnostic silence reasons carried on Silence#reason. They are
       # local diagnostics for tests and M2 logging, not wire output.
@@ -302,6 +303,17 @@ module AotMCP
       # value that is not an Envelope outcome fails closed as sanitized
       # -32603 with no id member.
       def self.handle_classified(classified, surface)
+        handle_classified_with_execution(classified, surface, nil)
+      end
+
+      # Internal server composition seam (issue #118): handle one
+      # classified outcome with an optional cooperative execution
+      # governor (the per-request HandlerContext). The governor marks
+      # validated handler-execution entry and supplies the cooperative
+      # pre-invocation deadline query; it never affects pre-handler
+      # params/tool-lookup/schema-validation error channels. Direct
+      # public handle_classified calls pass nil and remain stateless.
+      def self.handle_classified_with_execution(classified, surface, execution)
         klass = exact_class(classified)
         if Envelope::Invalid.equal?(klass)
           error_reply(classified.code, classified.id)
@@ -310,7 +322,7 @@ module AotMCP
         elsif Envelope::Notification.equal?(klass)
           handle_notification(classified)
         elsif Envelope::Request.equal?(klass)
-          handle_request(classified, surface)
+          handle_request(classified, surface, execution)
         else
           # Unreachable for Envelope outcomes; fail closed without
           # trusting the object.
@@ -348,15 +360,15 @@ module AotMCP
       # handling it — including a result that cannot be encoded — is a
       # sanitized -32603 (pc-err-internal, D-8); the boundary keeps
       # serving subsequent frames.
-      def self.handle_request(request, surface)
+      def self.handle_request(request, surface, execution)
         begin
-          dispatch_request(request, surface)
+          dispatch_request(request, surface, execution)
         rescue StandardError
           error_reply(Envelope::INTERNAL_ERROR, request.id)
         end
       end
 
-      def self.dispatch_request(request, surface)
+      def self.dispatch_request(request, surface, execution)
         if reply_id(request.id).nil?
           # An id that cannot be a wire JSON string (e.g. an ASCII-8BIT
           # String passed through handle_value) can never be echoed;
@@ -382,7 +394,7 @@ module AotMCP
         elsif name == "tools/list"
           handle_tools_list(request, surface)
         elsif name == "tools/call"
-          handle_tools_call(request, surface)
+          handle_tools_call(request, surface, execution)
         else
           error_reply(Envelope::METHOD_NOT_FOUND, request.id)
         end
@@ -433,7 +445,7 @@ module AotMCP
         result_reply(request.id, result.to_h)
       end
 
-      def self.handle_tools_call(request, surface)
+      def self.handle_tools_call(request, surface, execution)
         outcome = Payload.validate_call_tool_params(request.params)
         unless Payload::CallToolParams.equal?(exact_class(outcome))
           return params_error(request.id, outcome)
@@ -457,6 +469,18 @@ module AotMCP
         check = Schema::Validator.validate_tool(tool.input_schema, arguments)
         check_klass = exact_class(check)
         if Schema::Validator::Valid.equal?(check_klass)
+          # Only after params validation, tool lookup and schema
+          # validation succeed does the cooperative deadline gate apply
+          # (INV-EXEC-04): if a configured deadline is already exceeded
+          # when a validated handler invocation would start, the handler
+          # is not invoked and the fixed deadline outcome is committed.
+          # Pre-handler error channels above are never replaced.
+          unless execution.nil?
+            execution.mark_handler_execution!
+            if execution.deadline_exceeded?
+              return deadline_reply(request.id)
+            end
+          end
           # The handler receives a deeply frozen module-owned copy of the
           # admitted argument tree (see isolate_json): no in-place
           # mutation, top-level or nested, can reach the caller's frame.
@@ -600,6 +624,15 @@ module AotMCP
           # JSON domain: never passed through into a frozen reply.
           raise NonJsonValue, "value is not an exact-class JSON value"
         end
+      end
+
+      # Fixed sanitized in-band deadline outcome (issue #118): exact ID,
+      # isError true, content [{"type":"text","text":DEADLINE_ERROR_TEXT}],
+      # no structuredContent, no _meta, no data. Internal seam used both
+      # for pre-invocation expiry inside the boundary and for terminal
+      # commit deadline replacement by Server composition.
+      def self.deadline_reply(id)
+        tool_error_reply(id, DEADLINE_ERROR_TEXT)
       end
 
       def self.tool_error_reply(id, text)

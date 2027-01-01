@@ -1,0 +1,53 @@
+{
+  "schema": "aot_mcp-native-test-report/1",
+  "kind": "gate",
+  "recorded_at": "2027-01-01T20:58:20Z",
+  "status": "PASS",
+  "verdict": "PASS",
+  "platform": {
+    "system": "Darwin",
+    "machine": "arm64"
+  },
+  "pins": {
+    "spinel_ref": "master-22e95820",
+    "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+    "cruby_development": "4.1.0",
+    "cruby_minimum_series": "3.4.13",
+    "protocol_revision": "2025-11-25"
+  },
+  "source_git_commit": "867cf8b093ac888bf6d34ef0dc79102009adbdb7",
+  "source_tree_sha256": "432787d9330cdf35ea2bcabd17b93ae54052003195dd044581d712a5aae8c9f5",
+  "compiler": {
+    "version": "spinel unreleased (22e95820) [apple clang 17.0.0 (cc)]"
+  },
+  "entries_discovered": 25,
+  "cases": {
+    "test/api/public_api_test.rb": "PASS",
+    "test/api/quickstart_example_test.rb": "PASS",
+    "test/dispatch/tool_dispatch_test.rb": "PASS",
+    "test/pagination/list_pagination_test.rb": "PASS",
+    "test/protocol/boundary_test.rb": "PASS",
+    "test/protocol/envelope_test.rb": "PASS",
+    "test/protocol/json_codec_test.rb": "PASS",
+    "test/protocol/module_contract_test.rb": "PASS",
+    "test/protocol/payload_test.rb": "PASS",
+    "test/protocol/progress_payload_test.rb": "PASS",
+    "test/protocol/tool_metadata_test.rb": "PASS",
+    "test/registry/consumer_handlers_test.rb": "PASS",
+    "test/registry/tool_registry_test.rb": "PASS",
+    "test/schema/definition_test.rb": "PASS",
+    "test/schema/validator_spoof_test.rb": "PASS",
+    "test/schema/validator_test.rb": "PASS",
+    "test/server/bounded_execution_test.rb": "PASS",
+    "test/server/long_session_test.rb": "PASS",
+    "test/server/output_bound_test.rb": "PASS",
+    "test/server/progress_test.rb": "PASS",
+    "test/server/server_test.rb": "PASS",
+    "test/session/lifecycle_test.rb": "PASS",
+    "test/session/request_tracker_test.rb": "PASS",
+    "test/smoke_test.rb": "PASS",
+    "test/transport/stdio_test.rb": "PASS"
+  },
+  "failures": [],
+  "exit_status": 0
+}
