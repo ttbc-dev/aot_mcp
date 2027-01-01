@@ -862,11 +862,29 @@ CRuby-only).
 | Content bounds | 256 blocks, 1 MiB/block, 4 MiB content array, existing 8 MiB reply cap. | Alternatives: only 8 MiB total with no content sub-bounds (weaker early fail-closed/memory bound) or larger per-block; chosen explicit bounded values with fail-closed `-32603`. |
 | Schema expansion in v0.2.0 | Existing v0.1/M1 keyword subset unchanged; ADR 0011 decided separately, `pattern`/`patternProperties` NO-GO, format annotation-only if approved. | Alternative: implement ADR 0011 bounded expansion inside #120/v0.2.0. Not authorized by #114 dependency; requires maintainer acceptance of ADR 0011 and follow-up implementation issues + native evidence, or explicit deferral at #120. |
 
-Maintainer review/approval: this ADR is the #114 deliverable and
-requires maintainer review/approval of the PR (and ADR 0006 change
-review) before implementation issues #115–#119 treat it as accepted.
-The independent review disposition, findings closure and honest
-recording of any blocked external review are in
-[result record](../results/2027-01-01-v020-c-public-api-contract.md)
-and the ADR 0006/0012 review entries; no maintainer approval is claimed
-before PR review/merge.
+## Review and approval record
+
+- Independent manifest-contract review: pi reviewer (`packet-only`,
+  separate no-session process) reviewed the `origin/main...HEAD`
+  packet with the impact manifest and ADR 0009/0010/0011 context on
+  2027-01-01; result: **no findings** (no CRITICAL/CONSIDER/MINOR
+  FIND-NNN). Its three context requests were checked against the
+  repository: (1) the pinned SDK reference is commit `87cb94cc`
+  (v1.13.1) per `docs/pins/toolchain.json`, while the gap-analysis
+  v1.15.0 note is broader behavior research — no contradiction with
+  the pinned interop harness; (2) existing `Session::Lifecycle`
+  admission serves `tools/list`/`tools/call` in every open state, so
+  admitting `logging/setLevel` in fresh/initialize_accepted/ready when
+  enabled is consistent; (3) existing `Payload.build_initialize_result`,
+  `Icon`, `ToolRegistry::Error`, `Boundary::Handler#invoke` and
+  detached direct-dispatch context behavior match the additive/
+  unchanged table in this ADR and `api-reference.md`. No product code
+  was changed by the review.
+- Findings ledger: empty (`findings.json` with no findings); no
+  provider_refused/outage was encountered for the independent review.
+- Maintainer review/approval: this ADR is the #114 deliverable and
+  requires maintainer review/approval of the PR (and ADR 0006 change
+  review) before implementation issues #115–#119 treat it as accepted.
+  No maintainer approval is claimed before PR review/merge; the review
+  disposition and check evidence are in the
+  [result record](../results/2027-01-01-v020-c-public-api-contract.md).
