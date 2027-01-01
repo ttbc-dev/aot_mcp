@@ -60,3 +60,39 @@ original scenario text preserved.
    compile/run PASS under local pinned Spinel (non-target macOS 26 arm64).
    No further unresolved findings; required native/PR-CI statuses tracked in
    the result record and updated after completion.
+
+5. External shadow review (advisory bot on PR #135)
+   Reviewed heads: 49629467 (verdict 74554210818f; 3 folded findings) and
+   74c00e6466 (verdict c1df52e65a53; 2 inline findings). All 5 findings fixed
+   in code/docs commit 5041ec8515:
+   - FIND-005 (red/high, security performance): check_content_total_size
+     serialized the full content array before 4 MiB check, allowing 256x1 MiB
+     blocks to force ~256 MiB JSON generation. FIXED by accumulating exact
+     array size from per-block encoded sizes (2 + sum bytes + commas) while
+     validating each block and rejecting as soon as total exceeds bound;
+     256-block over-total regression added to content_blocks_test.
+   - FIND-006 (low docs): result doc claimed docs_commands_test at final code
+     but final-focused log did not run it. FIXED: regenerated final-focused log
+     at 5041ec8 including docs_commands_test PASS; result record aligned.
+   - FIND-007/FIND-009 (low docs duplicate): tool-dispatch text-only
+     byte-identical claim lacked bounds caveat. FIXED in docs/tool-dispatch.md
+     (in-bound text unchanged; >1 MiB/block or >4 MiB/content -32603).
+   - FIND-008 (low docs): feature-gap summary still listed non-text content
+     blocks among largest gaps. FIXED in docs/post-v010-feature-gap-analysis.md
+     to note pagination/content blocks implemented (#115/#116).
+   No provider_refused/outage. Shadow re-review/PR bot checks continue on the
+   new head; replies with 5041ec8 and this log are posted to PR #135 threads.
+
+6. Shadow re-review and final evidence update
+   On 5041ec8 the shadow bot verified FIND-005/FIND-007/FIND-008/FIND-009
+   fixed and reported FIND-006 (result record cited log missing
+   docs_commands_test) plus a new low finding that the result record still
+   showed PR scaffold CI as NOT RUN while scaffold-linux legs had passed.
+   FIXED in the docs-only result-record update commit after 5041ec8:
+   final-focused-tests-cruby-4.1.0.log now explicitly runs
+   docs_commands_test (PASS at 5041ec8), frozen/client/local-Spinel logs
+   are regenerated at 5041ec8, and native run 53139217578 (final code
+   5041ec8, both required targets + m3-readiness PASS) and PR scaffold run
+   53139223322 (5041ec8, all CRuby matrix jobs + scaffold-required PASS)
+   with tracked per-target logs/summaries are recorded. No open code
+   change remains for this issue; PR #135 continues monitoring.
