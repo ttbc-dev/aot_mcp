@@ -82,18 +82,23 @@ module AotMCP
     # is fatal: the context becomes inert, the error propagates, and the
     # server closes the connection with status 1 without a terminal
     # reply even if the handler rescues the error.
+    #
+    # Shape and output-bound validation run before the no-token,
+    # inactive, closed or detached short-circuit: a shape-valid
+    # over-bound message raises ArgumentError in every context state
+    # without writing or advancing state.
     def progress(value, total: nil, message: nil)
       params = validated_progress_params(value, total, message)
+      json = progress_envelope_json(params)
+      if byte_length(json) > Transport::Stdio::MAX_OUTPUT_BYTES
+        raise ArgumentError, "progress notification exceeds output bound"
+      end
       accepted = false
       @mutex.synchronize do
         if @active && !@fatal && !@progress_token.nil?
           last = @last_progress
           if !last.nil? && !(params.progress > last)
             raise ArgumentError, "progress must be strictly increasing"
-          end
-          json = progress_envelope_json(params)
-          if byte_length(json) > Transport::Stdio::MAX_OUTPUT_BYTES
-            raise ArgumentError, "progress notification exceeds output bound"
           end
           begin
             @writer.write_message(json)
