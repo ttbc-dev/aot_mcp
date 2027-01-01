@@ -72,8 +72,9 @@ project.
 
 | Area | Supported by current source (v0.1.0 published scope is recorded in its release notes) |
 | --- | --- |
-| Protocol | MCP **2025-11-25** over stdio only: `initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call`, `notifications/cancelled` (observed, non-interrupting), and outbound `notifications/progress` for active request tokens (context-aware handler API, issue #117). JSON-RPC 2.0 over LF-delimited messages. No HTTP/SSE, OAuth, client features, resources, prompts, sampling, tasks or newer protocol generations. |
+| Protocol | MCP **2025-11-25** over stdio only: `initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call`, `notifications/cancelled` (stale/observation-only in default `:sync`; cooperative cancellation suppression and handler deadline in opt-in `:bounded`, issue #118), and outbound `notifications/progress` for active request tokens (context-aware handler API, issue #117). JSON-RPC 2.0 over LF-delimited messages. No HTTP/SSE, OAuth, client features, resources, prompts, sampling, tasks or newer protocol generations. |
 | Tool model | Static registration at startup; bounded JSON Schema 2020-12 subset for `inputSchema` / `outputSchema`; legacy `call(arguments)` and additive context-aware `call(arguments, context)` handlers; text content blocks; bounded cursor pagination for `tools/list` (`page_size` 1..256, default 256 single page); structured content and `isError` result channels. |
+| Execution model | Default `:sync` preserves the v0.1.x synchronous single-reader/single-writer loop (lazy deadline/cancellation context only). Opt-in `execution: :bounded` adds one reader, one single writer, one handler slot, a bounded 64-entry outbound queue, prompt control/ping, cooperative cancellation and cooperative `handler_deadline` (no preemption). |
 | Ruby runtime | CRuby **3.4.x**, **4.0.x** and **4.1.x** (tested patches: 3.4.13, 4.0.10 and 4.1.0). Zero runtime dependencies beyond the Ruby standard library `json`. |
 | Native runtime | Pinned Spinel commit `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`): macOS 15 arm64 (`minos 15.0`) and Ubuntu 24.04 x86-64 (`glibc 2.38`, system-library allowlist only). Published release archives are built and verified on the matching target runners; a local build on a newer host inherits that host SDK's higher deployment floor (for example `minos 26.0` on macOS 26) and is not the published release artifact. No other OS, ABI, architecture or Ruby series is claimed. |
 | Public API | `AotMCP::Server` and the documented building blocks in [docs/api-reference.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/api-reference.md). Everything outside that reference is internal and may change without notice. |
@@ -409,6 +410,7 @@ make native-probes                # M0 language probes (evidence only)
 make native-test REQUIRE=1        # every product test compiled/run natively
 make server-test                  # example server over pipes (CRuby + native)
 make sdk-smoke                    # pinned ruby-sdk interop client (if present)
+make sdk-cancel-smoke             # pinned ruby-sdk cancellation smoke (if present)
 make dist                         # build the example archive (clean tree required)
 make dist-inspect                 # archive whitelist/ABI/dependency/notice gates
 make dist-verify                  # inspect + clean smoke + binding + CRuby source
@@ -430,30 +432,70 @@ authorization before any draft release. See
 
 ## Execution, resource bounds and security responsibilities
 
-- **Synchronous single-reader/single-writer loop.** One handler runs at a
-  time. `ping` during long or blocked handler work, cancellation during
-  work, and EOF observation while a handler runs are not prompt or
-  concurrent. There is no library-enforced handler deadline; use bounded
-  handlers and your process supervisor for deadlines.
+- **Synchronous default and bounded opt-in.** `Server.new(execution: :sync)`
+  is the default and preserves the v0.1.x Synchronous single-reader/
+  single-writer loop: one
+  handler runs at a time, `ping`/EOF/cancellation during work are delayed
+  or unread (cancellation is stale after the reply), and no library
+  preemption or prompt ping is claimed. `Server.new(execution: :bounded)`
+  opts into the bounded ADR 0009 model: one reader consumes frames while
+  one handler-worker slot runs, one writer owns all serialized stdout
+  through a 64-entry bounded queue, and non-handler control/lifecycle
+  requests (`ping`, `tools/list`, `initialize`) are answered while a
+  handler runs. Bounded limits are `MAX_HANDLER_SLOTS = 1`,
+  `MAX_ACTIVE_REQUESTS = 2` (one handler plus at most one control), and
+  no pending handler backlog (a second concurrent `tools/call` is
+  rejected `-32600` with the exact ID; no per-request threads). Cooperative
+  cancellation/deadline never force a blocked handler to return and a
+  blocked handler can delay EOF/close completion.
+- **Cooperative cancellation, deadline and interleaved input (current
+  source, issue #118).** `Server.new(handler_deadline: nil |
+  positive_finite_seconds)` fixes `context.deadline_at` (monotonic
+  `Float`) when an active `tools/call` starts; `context.cancelled?` and
+  `context.deadline_exceeded?` are cooperative monotonic queries (no
+  timer/preemptive kill; `:sync` keeps the documented observation limit,
+  except a fatal emission failure marks it cancelled). In `:bounded`
+  mode, a valid exact String/Integer `notifications/cancelled` matching
+  the active non-initialize request (malformed/unknown/completed/type-
+  mismatched/duplicate/initialize cancellations stay silent and
+  state-preserving) sets `cancelled?` and suppresses the terminal reply
+  when observed before writer commit; after commit the reply stands.
+  Deadline expiry is enforced only after params/tool/schema validation
+  succeeds and at terminal commit before commit, replacing normal/error
+  results with the fixed in-band `isError: true` result
+  `[{"type":"text","text":"Tool execution deadline exceeded"}]`
+  (`Protocol::Boundary::DEADLINE_ERROR_TEXT`, exact ID, no
+  `structuredContent`/`_meta`); pre-handler validation errors keep their
+  pinned channels and cancellation takes precedence over deadline. EOF or
+  fatal read/write failure during work marks the active context cancelled
+  and inert, suppresses its terminal reply, joins the cooperative handler
+  and returns status `0` (clean EOF) or `1` (fatal I/O/write failure). No
+  `Timeout`/`Thread#raise`/`Thread#kill` product cancellation machinery
+  is used. Progress-token collisions among the simultaneously active
+  bounded requests reject `-32602` without replacing the existing token.
 - **Request IDs.** A client MUST NOT reuse a request ID in a session. The
-  server accounts only for outstanding pending/active requests (one
-  pending slot and one active request) and offers no lifetime duplicate
-  detection, history cap or replay protection; reuse is a sender
-  violation, not compliant behavior or idempotence.
+  server accounts only for outstanding pending/active requests (in
+  `:sync` one pending slot and one active record; in `:bounded` one
+  pending slot and at most two active records: one handler plus one
+  control) and offers no lifetime duplicate detection, history cap or
+  replay protection; reuse is a sender violation, not compliant behavior
+  or idempotence.
 - **Progress notifications (current source, issue #117).** A
   context-aware `call(arguments, context)` handler receives a
   per-request `AotMCP::HandlerContext` (`request_id`, `progress_token`,
+  `cancelled?`, `deadline_at`, `deadline_exceeded?`,
   `progress(value, total: nil, message: nil)`). Progress emits strictly
   increasing, single complete `notifications/progress` envelopes (no
   `id`, exact validated String/Integer token echo, optional `total` and
-  `message`) through the same single writer before the request's terminal
-  reply; requests without a token emit nothing. Invalid, non-finite,
-  non-increasing or over-8 MiB emissions raise `ArgumentError` before
-  write without advancing state; a writer/flush failure closes the
-  connection with status `1`, no retry and no terminal reply. Retained or
-  closed contexts are inert. Cancellation/deadline context methods and
-  bounded execution (#118) and the logging utility (#119) remain
-  unimplemented pending their issues.
+  `message`) through the single writer before the request's terminal
+  reply/error/deadline outcome; requests without a token emit nothing.
+  Invalid, non-finite, non-increasing or over-8 MiB emissions raise
+  `ArgumentError` before write without advancing state; a writer/flush
+  failure closes the connection with status `1`, no retry and no terminal
+  reply. Retained or closed contexts are inert; a cancellation or
+  connection close does not emit a notification or reply. The logging
+  utility (`context.log`, `logging/setLevel`, `notifications/message`)
+  and 2025-11-25 logging capability remain unimplemented (#119).
 - **Wire bounds.** Input frames are LF-delimited and capped at 1 MiB;
   serialized replies are capped at 8 MiB (oversized replies are replaced
   with sanitized `-32603` carrying the original ID); each outbound
@@ -470,7 +512,11 @@ authorization before any draft release. See
   (`ToolRegistry#list_result` raises `InvalidCursorError`). Clients must
   omit `cursor` on the first page and replay only server-issued cursors;
   the v0.1.x ignored-arbitrary-string-cursor behavior is a documented
-  migration change.
+  migration change. In `:bounded` mode the outbound writer queue is
+  capped at 64 complete envelopes (producers wait under backpressure),
+  at most 2 active requests and 1 handler slot are admitted, and no
+  per-request thread or pending handler queue exists; `tools/call`
+  deadline outcomes stay within the same 8 MiB reply bound.
 - **Schema bounds.** Declarations use a bounded JSON Schema 2020-12
   subset: depth 64, 10,000 subschemas, JSON container depth 256, 100,000
   JSON values; instance validation uses 5,000 work units, at most 100
@@ -494,8 +540,10 @@ client features, Resources, Prompts, sampling, tasks,
 image/audio/resource content blocks, resources/prompts pagination,
 client-side page-iteration loops, pagination caching hints,
 runtime/dynamic tool discovery, server-initiated requests, newer protocol
-generations (including 2026-07-28 `server/discover`), and other
-OS/architecture/ABI/Ruby-series combinations than the matrix above.
+generations (including 2026-07-28 `server/discover`), 2025-11-25
+logging (#119), hard handler preemption/killing or cancellation of
+`initialize`, and other OS/architecture/ABI/Ruby-series combinations than
+the matrix above.
 `v0.1.0` did not publish a RubyGem; `v0.1.1` `aot_mcp` is published on
 RubyGems.org. Compatibility with the official MCP Ruby SDK or other MCP
 SDKs is not claimed.

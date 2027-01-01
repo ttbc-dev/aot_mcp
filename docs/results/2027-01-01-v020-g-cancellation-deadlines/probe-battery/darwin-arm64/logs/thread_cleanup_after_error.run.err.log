@@ -1,0 +1,2 @@
+#<Thread:0x0000000300028030 /Users/runner/work/aot_mcp/aot_mcp/docs/results/2027-01-01-v020-a-execution-model-probe/inputs/thread_cleanup_after_error.rb:4 aborting> terminated with exception (report_on_exception is true):
+boom (RuntimeError)

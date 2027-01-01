@@ -1,0 +1,1 @@
+ping_line=PONG 2 cancel_line=CANCELLED 1 lines=2 prompt_ping=true cancel_observed=true eof_seen=true threads_dead=true
