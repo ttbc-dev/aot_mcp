@@ -168,6 +168,49 @@ class WireContentBlocksTool
   end
 end
 
+class WireProgressTool
+  METADATA = {
+    "name" => "progress",
+    "description" => "Emit strictly increasing progress notifications for the active token",
+    "inputSchema" => {
+      "type" => "object",
+      "properties" => {
+        "steps" => { "type" => "array", "items" => { "type" => "number" } }
+      },
+      "required" => ["steps"],
+      "additionalProperties" => false
+    }
+  }.freeze
+
+  def call(arguments, context)
+    steps = arguments["steps"]
+    total = steps.length
+    i = 0
+    while i < total
+      context.progress(steps[i], total: total, message: "step #{i + 1}")
+      i += 1
+    end
+    { "content" => [{ "type" => "text", "text" => "progress:#{total}" }] }
+  end
+end
+
+class WireProgressFailTool
+  METADATA = {
+    "name" => "progress_fail",
+    "description" => "Emit progress then raise a tool failure carrying secret text",
+    "inputSchema" => {
+      "type" => "object",
+      "properties" => {},
+      "additionalProperties" => false
+    }
+  }.freeze
+
+  def call(_arguments, context)
+    context.progress(1)
+    raise RuntimeError, "SECRET-WIRE-PROGRESS-98765"
+  end
+end
+
 server = AotMCP::Server.new(
   server_info: { "name" => "aot_mcp-wire-fixture", "version" => "0.1.0" },
   instructions: "M2-H wire fixture"
@@ -179,5 +222,7 @@ server.register(WireSlowTool::METADATA, WireSlowTool.new)
 server.register(WireRaisingTool::METADATA, WireRaisingTool.new)
 server.register(WireBadResultTool::METADATA, WireBadResultTool.new)
 server.register(WireContentBlocksTool::METADATA, WireContentBlocksTool.new)
+server.register(WireProgressTool::METADATA, WireProgressTool.new)
+server.register(WireProgressFailTool::METADATA, WireProgressFailTool.new)
 server.seal
 exit(server.serve_stdio)

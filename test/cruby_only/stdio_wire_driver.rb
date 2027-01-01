@@ -383,9 +383,9 @@ CASES = {
     list = s.read_json_line(ORDINARY_TIMEOUT)
     c.check(rpc_result?(list, 2) &&
             tools_list_result?(list["result"],
-                               ["echo", "counting", "structured", "slow", "raising",
-                                "bad_result", "content_blocks"]),
-            "tools/list seven tools in insertion order, no nextCursor, no handlers")
+                               ["echo", "counting", "structured", "slow", "raising", "bad_result",
+                                "content_blocks", "progress", "progress_fail"]),
+            "tools/list nine tools in insertion order, no nextCursor, no handlers")
     call_frame(s, 3, "echo", { "text" => "wire" })
     echo = s.read_json_line(ORDINARY_TIMEOUT)
     c.check(rpc_result?(echo, 3) && text_result?(echo["result"], "echo:wire"), "echo call result")
@@ -543,6 +543,65 @@ CASES = {
     status = s.wait_exit
     c.check(status && status.exitstatus == 0, "content blocks clean exit 0")
     clean_eof?(s, c, "content blocks clean stdout")
+  end,
+
+  "progress_notifications" => lambda do |s, c, _cmd, _log|
+    handshake(s, c, "progress")
+    call_frame(s, 2, "progress", { "steps" => [1, 2] },
+               { "progressToken" => "tok-wire" })
+    first = s.read_line(ORDINARY_TIMEOUT)
+    c.check(first == '{"jsonrpc":"2.0","method":"notifications/progress","params":{"progressToken":"tok-wire","progress":1,"total":2,"message":"step 1"}}',
+            "exact first progress notification bytes (no id, canonical order, token echo)")
+    second = s.read_line(ORDINARY_TIMEOUT)
+    c.check(second == '{"jsonrpc":"2.0","method":"notifications/progress","params":{"progressToken":"tok-wire","progress":2,"total":2,"message":"step 2"}}',
+            "exact second progress notification bytes")
+    reply = s.read_json_line(ORDINARY_TIMEOUT)
+    c.check(rpc_result?(reply, 2) && text_result?(reply["result"], "progress:2"),
+            "final reply follows ordered progress notifications")
+
+    call_frame(s, 3, "progress", { "steps" => [0.5] }, { "progressToken" => 0 })
+    zero_line = s.read_line(ORDINARY_TIMEOUT)
+    c.check(zero_line == '{"jsonrpc":"2.0","method":"notifications/progress","params":{"progressToken":0,"progress":0.5,"total":1,"message":"step 1"}}',
+            "exact integer zero token progress notification")
+    zero_reply = s.read_json_line(ORDINARY_TIMEOUT)
+    c.check(rpc_result?(zero_reply, 3) && text_result?(zero_reply["result"], "progress:1"),
+            "integer token call reply")
+
+    call_frame(s, 4, "progress", { "steps" => [1] })
+    no_token_reply = s.read_json_line(ORDINARY_TIMEOUT)
+    c.check(rpc_result?(no_token_reply, 4) && text_result?(no_token_reply["result"], "progress:1"),
+            "no-token progress call replies normally")
+    quiet_ok?(s, c, "no-token progress emits no notification")
+
+    call_frame(s, 5, "progress_fail", {}, { "progressToken" => "fail-tok" })
+    fail_progress = s.read_line(ORDINARY_TIMEOUT)
+    c.check(fail_progress == '{"jsonrpc":"2.0","method":"notifications/progress","params":{"progressToken":"fail-tok","progress":1}}',
+            "progress before handler raise exact notification bytes")
+    fail_reply = s.read_json_line(ORDINARY_TIMEOUT)
+    c.check(rpc_result?(fail_reply, 5) &&
+            tool_error_result?(fail_reply["result"], "Tool execution failed"),
+            "handler raise after progress maps to sanitized in-band error")
+    c.check(!JSON.generate(fail_reply).include?("SECRET-WIRE-PROGRESS-98765") &&
+            !s.stderr_lines.join.include?("SECRET-WIRE-PROGRESS-98765"),
+            "progress handler exception text never reaches wire or stderr")
+
+    call_frame(s, 6, "progress", { "steps" => [1] }, { "progressToken" => "tok-wire" })
+    reuse_line = s.read_line(ORDINARY_TIMEOUT)
+    c.check(reuse_line == '{"jsonrpc":"2.0","method":"notifications/progress","params":{"progressToken":"tok-wire","progress":1,"total":1,"message":"step 1"}}',
+            "token reuse starts fresh sequence and same writer order")
+    reuse_reply = s.read_json_line(ORDINARY_TIMEOUT)
+    c.check(rpc_result?(reuse_reply, 6) && text_result?(reuse_reply["result"], "progress:1"),
+            "reply after token reuse")
+
+    request(s, 7, "notifications/progress", { "progressToken" => 1, "progress" => 1 })
+    id_bearing = s.read_json_line(ORDINARY_TIMEOUT)
+    c.check(rpc_error?(id_bearing, -32_601, 7), "id-bearing notifications/progress -32601")
+    notification(s, "notifications/progress", { "progressToken" => 1, "progress" => 2 })
+    quiet_ok?(s, c, "inbound progress notifications remain silent")
+    s.close_stdin
+    status = s.wait_exit
+    c.check(status && status.exitstatus == 0, "progress case clean exit 0")
+    clean_eof?(s, c, "progress case clean stdout")
   end,
 
   "silence_frames" => lambda do |s, c, _cmd, _log|

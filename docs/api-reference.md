@@ -63,12 +63,14 @@ separate package.
 - **Protocol subset**: MCP 2025-11-25 stdio tools server only.
   `initialize`, `notifications/initialized`, `ping`, `tools/list`,
   `tools/call`, `notifications/cancelled` (observed, non-interrupting),
-  single-page `tools/list` (v0.1 baseline), no tasks. The frozen v0.1
-  baseline accepted text content blocks only; the current v0.2.0 source
-  adds the five 2025-11-25 result content block types with explicit
-  shape validation and bounds (ADR 0012, issue #116) without adding a
-  `resources` capability or endpoints. No HTTP/SSE, OAuth, client
-  features, resources/prompts/sampling, or newer protocol generation.
+  outbound `notifications/progress` for active request tokens (issue
+  #117; additive context-aware handler API), five 2025-11-25 result
+  content block types with explicit shape validation and bounds (ADR
+  0012, issue #116) without adding a `resources` capability or endpoints,
+  bounded `tools/list` cursor pagination (issue #115), no tasks. No
+  logging capability/utility (#119), no bounded execution/cancellation
+  context (#118), no HTTP/SSE, OAuth, client features,
+  resources/prompts/sampling, or newer protocol generation.
 - **Same source, static structure**: one Ruby source runs on CRuby and
   compiles with the pinned Spinel. `lib/` contains no `eval`,
   `method_missing` dispatch, runtime code generation, dynamic require,
@@ -78,11 +80,14 @@ separate package.
   single-writer stdio serving. `ping` during long/blocked handler work,
   cancellation during work, and EOF observation while a handler runs
   are not prompt/concurrent; there is no library-enforced handler
-  deadline. Completed request-ID reuse is not detected (a client MUST
-  NOT reuse an ID in a session; the server offers no lifetime replay
-  protection). Consumers own access control, rate limits and result
-  sizing. These are disclosed support limits, not features to upgrade
-  silently.
+  deadline. Progress notifications from context-aware handlers are
+  emitted inline through the same single writer before the request's
+  terminal reply; no notification is emitted without an active token or
+  after terminal commit/close. Completed request-ID reuse is not
+  detected (a client MUST NOT reuse an ID in a session; the server
+  offers no lifetime replay protection). Consumers own access control,
+  rate limits and result sizing. These are disclosed support limits,
+  not features to upgrade silently.
 
 ## Consumer entry point and representations
 
@@ -142,13 +147,21 @@ supplied plumbing, not a wire protocol extension.
 ### Handler contract
 
 A handler is any statically instantiated object with one public
-`call(arguments)` method:
+`call` method in one of two accepted shapes (v0.2.0 additive, issue
+#117 / ADR 0012):
 
-- Signature: one positional argument slot (`arity == 1`, or optional/
-  variadic with at most one required positional parameter) and no
-  required keyword parameter. Private `call`, zero/two-required-
-  positional signatures, and required-keyword signatures are rejected
-  with `ToolRegistry::InvalidHandlerError`.
+- **Legacy `call(arguments)`**: one positional argument slot
+  (`arity == 1`, or optional/variadic with at most one required
+  positional parameter) and no required keyword parameter. Invoked with
+  one argument; legacy behavior is unchanged.
+- **Context-aware `call(arguments, context)`**: exact two required
+  positional parameters (`arity == 2`) and no required keyword
+  parameter. Invoked with the frozen arguments and a per-request
+  `AotMCP::HandlerContext`. Optional/variadic signatures (including
+  `def call(arguments, context = nil)`) remain legacy and are invoked
+  with one argument; private `call`, zero/three-required-positional
+  signatures, and required-keyword signatures are rejected with
+  `ToolRegistry::InvalidHandlerError`.
 - `arguments` is the M1-validated, deeply frozen module-owned copy of
   the admitted argument tree. Missing `arguments` is normalized to a
   fresh frozen `{}` per invocation. Mutating it anywhere raises
@@ -158,13 +171,48 @@ A handler is any statically instantiated object with one public
 - Raise `StandardError` to report a tool-execution failure. The server
   maps it to the in-band `isError: true` result with the fixed text
   `Tool execution failed`; exception class/message/backtrace never
-  reach the wire.
+  reach the wire. An unrescued `ArgumentError` from invalid
+  `context.progress` arguments follows the same D-7 mapping; the invalid
+  emission writes nothing before raising.
 - Consumer classes are plain objects (they do not need to subclass a
   library class). Handlers are held by reference; the consumer owns
   their state. One handler runs at a time in the synchronous loop.
   Handlers must not write to stdout; use stderr for diagnostics.
 - Rejecting an invalid handler or declaration is atomic: neither the
   registry index nor the insertion-ordered metadata changes.
+
+### `AotMCP::HandlerContext` (v0.2.0-F, issue #117)
+
+Per-request server-owned object passed as the second handler argument.
+Direct construction is internal/unsupported. Public methods implemented
+by issue #117 for the progress foundation:
+
+| Method | Contract |
+| --- | --- |
+| `#request_id` | Frozen owned copy of the exact request ID (String or Integer, preserving wire type/value), or `nil` for a detached direct-dispatch context with no readable request ID. Retained after close. |
+| `#progress_token` | Frozen owned copy of the exact validated `_meta.progressToken` String or Integer, or `nil` when the request supplied no token. Retained after close; no coercion. |
+| `#progress(value, total: nil, message: nil)` | Validates first: `value` finite JSON number, optional `total` finite JSON number >= value, optional `message` String, then serializes the canonical notification envelope and enforces the `8,388,608`-byte output bound. Without a token, on an inactive/closed/detached context, or for valid arguments after terminal commit it returns `false` and writes nothing; shape and over-bound validation still run before that short-circuit, so invalid/non-finite/over-bound arguments raise `ArgumentError` even on no-token, closed or detached contexts without any write or state change. With an active token, accepted values must strictly exceed the last accepted value for that request (first finite value unconstrained); accepted emission writes one complete `notifications/progress` envelope (no `id`, canonical member order, exact token echo) plus LF through the single writer and returns `true`; non-increasing values raise `ArgumentError` before any write without advancing state. A writer/flush failure is fatal to the connection (status `1`, no retry, no terminal reply even if rescued) and leaves the context inert. |
+
+Progress notifications are request-scoped and ordered before that
+request's terminal reply/error/deadline outcome; notifications are
+silent and produce no reply or handler re-entry. The handler emission
+scope closes when the handler `call` returns or raises (a handler-created
+thread racing that boundary either wins before it, emitting before the
+reply, or observes `false` and writes nothing afterwards); active/token
+state is released on reply, handler raise, invalid result or close, and
+a retained context stays inert. Inbound `notifications/progress` remains
+silent; an id-bearing `notifications/progress` is `-32601`.
+
+**Deferred contract methods:** ADR 0012 assigns `#cancelled?`,
+`#deadline_at`, `#deadline_exceeded?` and bounded-execution context
+behavior to issue #118, and `#log` and the logging utility to issue
+#119. Issue #117 implements no stub/placeholder for those methods; the
+final api-reference reconciliation is owned by issue #120.
+
+Detached contexts used by direct `ToolDispatch#handle_classified` (and
+direct dispatch calls outside `Server#serve_stdio`) reflect the
+supplied request ID/token where available, have no writer, and valid
+`progress` calls return `false` without emitting.
 
 ### Tool declaration / metadata representation
 
@@ -244,6 +292,7 @@ Wire channel mapping (fixed by the protocol boundary):
 | --- | --- |
 | `AotMCP::VERSION` | constant (String `x.y.z`). |
 | `AotMCP::Server` | `.new(server_info:, instructions: nil)`, `#register(declaration, handler)`, `#seal`, `#sealed?`, `#serve_stdio(input: $stdin, output: $stdout)`; handler contract and metadata/result representations above. |
+| `AotMCP::HandlerContext` | Per-request context implementing `#request_id`, `#progress_token`, `#progress(value, total: nil, message: nil)` (issue #117); direct construction internal. `#cancelled?`/`#deadline_at`/`#deadline_exceeded?` remain #118 and `#log` remains #119 per ADR 0012. |
 | `AotMCP::ToolRegistry` | `.new`, `#register`, `#seal`, `#sealed?`, `#list`, `#lookup`, `#names`, `#size`, `#list_result`; constants `MAX_TOOLS = 256`, `MAX_LIST_BYTES = 1_048_576`; error classes `Error`, `SealedError`, `DuplicateNameError`, `InvalidDeclarationError`, `UnsupportedDeclarationError`, `InvalidHandlerError`, `LimitExceededError` (`SealedError` etc. are `Error` subclasses). |
 | Example consumer pattern | [examples/stdio_server.rb](https://github.com/ttbc-dev/aot_mcp/blob/main/examples/stdio_server.rb) plus [examples/stdio_server/tools/](https://github.com/ttbc-dev/aot_mcp/tree/main/examples/stdio_server/tools) (`echo`, `status`, `word_count`). Adding a tool requires a new class with `call(arguments)` and one `register` line in the consumer entry point; no protocol/transport/registry edits. |
 
@@ -274,7 +323,7 @@ helpers are internal.
 | `AotMCP::Session::RequestTracker` | `.new`, `#record(request)`, `#start(request, progress_token: nil)`, `#discard(request)`, `#finish(id)`, `#route_notification(notification)`, `#route_response(response)`, `#close`; queries `#active`, `#active?`, `#pending?`, `#pending_id`, `#closed?`; constants `MAX_ID_BYTES = 1_048_576`, `NON_CANCELLABLE = "non-cancellable"`; outcome classes `ActiveRequest`, `Recorded`, `Started`, `Rejected`, `Released`, `NotActive`, `Ignored`, `CancellationObserved`, `Closed` with documented readers/predicates (`id`, `active`, `code`, `reason`, `method_name`, `progress_token`, `cancellation_requested?`, `execution_policy`, `accepted?`, `silent?`). `ActiveRequest#with_cancellation_requested` and direct construction of outcome classes are internal. |
 | `AotMCP::Protocol::JSONCodec` / `AotMCP::Protocol::CodecError` | `JSONCodec.decode(input)`, `JSONCodec.encode(value)`, constants `MAX_DEPTH = 100`, `MAX_VALUE_COUNT = 1_000_000`; malformed/unencodable input raises `AotMCP::Protocol::CodecError` (not a `JSON::*` class). |
 | `AotMCP::Protocol::Envelope` | Constants `PARSE_ERROR`, `INVALID_REQUEST`, `METHOD_NOT_FOUND`, `INVALID_PARAMS`, `INTERNAL_ERROR`, `MESSAGES`, `RPC_PREFIX`, `JSONRPC_VERSION`; `classify(value)`, `process(text)`, `result_envelope(id, result)`, `error_envelope(code, message = nil, id: nil, data: nil)`, `parse_error`, `invalid_request(id: nil)`, `method_not_found(id)`, `invalid_params(id, data: nil)`, `internal_error(id, data: nil)`, `reply_json(envelope)`; outcome classes `Request` (`id`, `method_name`, `params`), `Notification` (`method_name`, `params`), `InboundResponse` (`well_formed?`, `id`, `result`, `error`), `Invalid` (`code`, `reason`, `id`, `reply`). |
-| `AotMCP::Protocol::Payload` | Constants `PROTOCOL_VERSION = "2025-11-25"`, `MAX_TOOL_NAME_LENGTH = 128`, `MAX_CONTENT_BLOCKS = 256`, `MAX_CONTENT_BLOCK_BYTES = 1_048_576`, `MAX_CONTENT_TOTAL_BYTES = 4_194_304`; `contract_for(method_name)`; validators/builders `validate_initialize_params`, `build_initialize_result`, `validate_initialize_result`, `validate_initialized_params`, `validate_cancelled_params`, `validate_ping_params`, `build_empty_result`, `validate_empty_result`, `validate_list_tools_params`, `build_list_tools_result`, `validate_list_tools_result`, `validate_tool`, `build_tool`, `validate_call_tool_params`, `build_call_tool_result`, `validate_call_tool_result`; outcome classes `MethodContract` (`method_name`, `kind`, `request?`, `notification?`), `UnsupportedMethod` (`method_name`), `InvalidParams` (`path`, `reason`), `InvalidResult` (`path`, `reason`), `Unsupported` (`path`, `reason`); typed payload value classes `Icon`, `Implementation`, `Annotations`, `ToolAnnotations`, `TextContent`, `ImageContent`, `AudioContent`, `ResourceLink`, `TextResourceContents`, `BlobResourceContents`, `EmbeddedResource`, `InitializeParams`, `InitializeResult`, `InitializedParams`, `CancelledParams`, `PingParams`, `EmptyResult`, `ListToolsParams`, `ListToolsResult`, `ToolMetadata`, `CallToolParams`, `CallToolResult` with documented readers and `to_h`. Direct construction of these value/outcome classes is internal unless documented as a builder input; use validators/builders. |
+| `AotMCP::Protocol::Payload` | Constants `PROTOCOL_VERSION = "2025-11-25"`, `MAX_TOOL_NAME_LENGTH = 128`, `MAX_CONTENT_BLOCKS = 256`, `MAX_CONTENT_BLOCK_BYTES = 1_048_576`, `MAX_CONTENT_TOTAL_BYTES = 4_194_304`; `contract_for(method_name)`; validators/builders `validate_initialize_params`, `build_initialize_result`, `validate_initialize_result`, `validate_initialized_params`, `validate_cancelled_params`, `validate_progress_params`, `build_progress_params`, `validate_ping_params`, `build_empty_result`, `validate_empty_result`, `validate_list_tools_params`, `build_list_tools_result`, `validate_list_tools_result`, `validate_tool`, `build_tool`, `validate_call_tool_params`, `build_call_tool_result`, `validate_call_tool_result`; outcome classes `MethodContract` (`method_name`, `kind`, `request?`, `notification?`), `UnsupportedMethod` (`method_name`), `InvalidParams` (`path`, `reason`), `InvalidResult` (`path`, `reason`), `Unsupported` (`path`, `reason`); typed payload value classes `Icon`, `Implementation`, `Annotations`, `ToolAnnotations`, `TextContent`, `ImageContent`, `AudioContent`, `ResourceLink`, `TextResourceContents`, `BlobResourceContents`, `EmbeddedResource`, `InitializeParams`, `InitializeResult`, `InitializedParams`, `CancelledParams`, `ProgressParams` (`progress_token`, `progress`, `total`, `message`, `meta`, `to_h`), `PingParams`, `EmptyResult`, `ListToolsParams`, `ListToolsResult`, `ToolMetadata`, `CallToolParams`, `CallToolResult` with documented readers and `to_h`. Direct construction of these value/outcome classes is internal unless documented as a builder input; use validators/builders. |
 | `AotMCP::Protocol::Boundary` | Constants `ARGUMENT_ERROR_PREFIX`, `HANDLER_ERROR_TEXT`, `SILENCE_NOTIFICATION`, `SILENCE_INBOUND_RESPONSE`; `handle_text(text, surface)`, `handle_value(value, surface)`, `handle_classified(classified, surface)`; outcome classes `Reply` (`envelope`, `json`, `error?`) and `Silence` (`reason`); `Handler` (subclass and implement `invoke(name, arguments)`; default raises `HandlerContractError`); `HandlerContractError < StandardError`; `Surface.new(server_info:, tools:, handler:, instructions: nil)` with readers `server_info`, `instructions`, `tools`, `handler` (eagerly validates tool declarations, unique names, metadata and handler class). |
 | `AotMCP::Schema::Definition` | Constant `DIALECT = "https://json-schema.org/draft/2020-12/schema"`, bounds `MAX_DEPTH = 64`, `MAX_SUBSCHEMAS = 10_000`, `MAX_JSON_DEPTH = 256`, `MAX_JSON_VALUES = 100_000`; `declare(value)`, `declare_tool_root(value)`; outcomes `Accepted` (`schema`), `Invalid` (`path`, `reason`), `Unsupported` (`path`, `reason`). |
 | `AotMCP::Schema::Validator` | Constants `MAX_EVALUATION_DEPTH = 64`, `MAX_INSTANCE_DEPTH = 100`, `MAX_WORK = 5_000`, `MAX_ERRORS = 100`; `validate(declaration, instance)`, `validate_tool(declaration, instance)`; outcomes `Valid`, `Invalid` (`errors`), `Error` (`instance_path`, `schema_path`, `keyword`, `reason`), `InvalidDefinition` (`path`, `reason`, `kind`), `BudgetExceeded` (`unit`, `limit`, `path`, `reason`). |
@@ -288,12 +337,12 @@ boundary, and explicit registry rejection:
 
 | Exception class | Raised by | Meaning |
 | --- | --- | --- |
-| `ArgumentError` | `Server.new` / `#serve_stdio`; `ToolDispatch.new`; `Lifecycle` transitions with a non-`Envelope` outcome; `RequestTracker` transitions with the wrong outcome class or a non-String/Integer progress token; `Boundary::Surface.new`; `Envelope`/`JSONCodec` builders given invalid arguments. | Misconfiguration or programmer error, not a wire condition. |
+| `ArgumentError` | `Server.new` / `#serve_stdio`; `ToolDispatch.new`; `Lifecycle` transitions with a non-`Envelope` outcome; `RequestTracker` transitions with the wrong outcome class or a non-String/Integer progress token; `Boundary::Surface.new`; `Envelope`/`JSONCodec` builders given invalid arguments; `HandlerContext#progress` invalid/non-finite/non-increasing arguments or an over-bound notification. | Misconfiguration or programmer error, not a wire condition. Invalid progress arguments are raised before any write; if uncaught in a handler the ordinary D-7 sanitized in-band tool error mapping applies. |
 | `AotMCP::ToolRegistry::SealedError` | `register` after `seal` | Registry is sealed. |
 | `AotMCP::ToolRegistry::DuplicateNameError` | `register` with an existing name | Tool names are unique per registry. |
 | `AotMCP::ToolRegistry::InvalidDeclarationError` | `register` with malformed metadata/schema | Declaration failed M1 validation; state unchanged. |
 | `AotMCP::ToolRegistry::UnsupportedDeclarationError` | `register` with valid but unsupported metadata/schema feature | Explicit subset rejection; state unchanged. |
-| `AotMCP::ToolRegistry::InvalidHandlerError` | `register` with an object lacking the public `call(arguments)` contract | Handler contract rejected; state unchanged. |
+| `AotMCP::ToolRegistry::InvalidHandlerError` | `register` with an object lacking the public `call(arguments)` or exact context-aware `call(arguments, context)` contract | Handler contract rejected; state unchanged. |
 | `AotMCP::ToolRegistry::LimitExceededError` | `register`/`seal` exceeding 256 tools or 1 MiB `tools/list` | Bounded registry/list limit; state unchanged. |
 | `AotMCP::Protocol::CodecError` | `Protocol::JSONCodec.decode` / `encode` and builders that eagerly encode | Malformed/unencodable JSON value; diagnostic message is not wire text. |
 | `AotMCP::Protocol::Boundary::HandlerContractError` | default `Boundary::Handler#invoke`; internal adapter miss | Unimplemented/missing boundary handler; mapped in-band by the boundary when invoked through a reply path. |
@@ -312,6 +361,7 @@ internal.
 | Registered tool metadata | Registry stores a deep canonical frozen `Payload::ToolMetadata` isolated from the caller's Hash at every depth (`inputSchema`, `outputSchema`, annotations, icons, `_meta`). Mutating the original Hash after `register` changes nothing; mutating the returned object raises `FrozenError`. |
 | `ToolRegistry#list` / `#names` | Frozen Arrays; elements are canonical frozen metadata/name Strings. |
 | Handler arguments | Deeply frozen module-owned copy per invocation; absent arguments become a fresh frozen `{}`. A handler cannot mutate the caller's frame or a previous call's arguments. |
+| Handler context | Server-owned per request; `request_id`/`progress_token` are frozen owned copies retained after close; `#progress` validates and emits without retaining caller data and is serialized with handler-scope closure and terminal commit per request. Handlers must treat it as read-only and must not retain it for use after `call` returns (the handler emission scope closes at `call` return/raise, so a retained context returns `false`/writes nothing). |
 | Handler result | Validated and copied into a frozen reply/result boundary before serialization; retaining and mutating a returned Hash after `call` cannot change a built reply. Invalid results are never serialized. |
 | `Server` configuration | `server_info`/`instructions` are validated eagerly and used to build the initialize result; invalid metadata fails at construction. Treat configuration as immutable after construction. |
 | Session/request state | `Lifecycle` and `RequestTracker` own frozen copies of client info/capabilities, IDs, method names and progress tokens; caller mutation of request params/IDs cannot change tracked state. `close` clears per-connection state and is terminal for that instance; a new `serve_stdio` call builds fresh state. |
@@ -325,9 +375,12 @@ Everything not listed under "Supported public surface" is internal,
 including but not limited to:
 
 - `AotMCP::Server#registry` and all private methods of every class;
-- `AotMCP::ToolRegistry#handler_for` and private helpers;
-- `AotMCP::ToolDispatch#registry`, `#surface`, `#handler_adapter` and
-  `ToolDispatch::HandlerAdapter`;
+- `AotMCP::ToolRegistry#handler_for`, `#context_aware_handler?` and
+  private helpers;
+- `AotMCP::HandlerContext` construction/internal coordination methods;
+- `AotMCP::ToolDispatch#registry`, `#surface`, `#handler_adapter`,
+  `#handle_classified_with_context` and
+  `ToolDispatch::HandlerAdapter` / context plumbing;
 - `AotMCP::Transport::Stdio#pending_bytesize` and private framing
   helpers;
 - `AotMCP::Session::RequestTracker::ActiveRequest#with_cancellation_requested`
@@ -344,15 +397,19 @@ including but not limited to:
   (Ruby SDK, MCP Inspector, `json_schemer`, Spinel toolchain/libprism/
   RBS). They are evidence/tooling, not product API.
 
-## v0.2.0 contract addition (reviewed; issue #114)
+## v0.2.0 contract addition (reviewed; issue #114; #115/#116/#117 implemented)
 
 The v0.x public surface above remains frozen and valid. The reviewed
 v0.2.0 public API, protocol and compatibility contract is
 [ADR 0012](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0012-v020-public-api-protocol-contract.md)
-(issue #114). Implementation proceeds per issue #115–#119; the five
-content block types below are implemented by issue #116 on the current
-source, while the remaining additions are owned by their separate
-issues and final reconciliation/freeze by #120. Its additive, opt-in
+(issue #114). Implementation status: issues #115 (bounded `tools/list`
+pagination), #116 (five content block types and bounds) and #117
+(additive context-aware handler signature, `AotMCP::HandlerContext`
+`request_id`/`progress_token`/`progress` foundation, progress payload
+validator/builder and outbound `notifications/progress`) are implemented
+on the current source; #118 cancellation/deadline/bounded execution and
+#119 logging remain assigned to their issues. Final reconciliation of
+this section is owned by #120. Its additive, opt-in
 contract scope for the implementation issues #115–#119 is:
 
 - optional `AotMCP::HandlerContext` as the second argument of an

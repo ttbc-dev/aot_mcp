@@ -193,15 +193,41 @@ simulate successful concurrent cancellation with fixture events alone.
 The pinned [progress](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f440e1ea5997b8d47a736435652f99ccb7b5eeed/docs/specification/2025-11-25/basic/utilities/progress.mdx)
 permits withholding progress updates. Track a supplied valid token
 with its active request, using the same type-sensitive equality as IDs.
-A string or integer token must be unique among active requests —
-unreachable under the one-active-request model and pending the gate-table
-disposition below. A
-collision gives `-32602` without replacing another request's token.
-Token reuse after completion is permitted. Other `_meta` fields remain
-uninterpreted. No handler progress API or outbound progress notifications
-in M2. Inbound `notifications/progress` is silent regardless of shape
-at the payload level, since the server has no outbound active requests.
-An ID-bearing progress method is unknown (`-32601`).
+A string or integer token must be unique among active requests; under
+the one-active-request synchronous model a second active request,
+including a token collision, is rejected `-32600` without replacing
+another request's token and the distinct collision `-32602` path is
+unreachable (recorded disposition carried to #118). Token reuse after
+completion is permitted and starts a fresh monotonic sequence for the
+new request. Other `_meta` fields remain uninterpreted.
+
+Issue #117 implements the additive progress foundation over the same
+single writer: a context-aware handler (`call(arguments, context)`,
+exact two required positional parameters) receives a per-request
+`AotMCP::HandlerContext`; `context.progress(value, total: nil,
+message: nil)` validates finite JSON number values, optional finite
+`total >= value` and optional String `message`, enforces strictly
+increasing values per active request (first accepted value
+unconstrained), and emits one complete `notifications/progress`
+envelope with no `id`, canonical params order and exact token echo
+before the request's terminal reply. A request without a token emits
+nothing and returns `false`; inactive/closed/retained/detached contexts
+emit nothing and return `false` for valid arguments. Invalid or
+non-finite or non-increasing arguments and over-bound (`> 8,388,608`
+byte) notifications raise `ArgumentError` before any write without
+advancing accepted progress; an uncaught `ArgumentError` follows the
+D-7 sanitized in-band tool-error mapping. A writer/flush failure during
+progress is fatal (`serve_stdio` returns `1`, no retry, no terminal
+reply even if rescued). Notifications are silent and never trigger
+handler re-entry; progress already committed before a handler raise,
+invalid result or close stands, while active/token state is released
+once and further retained-context emissions are suppressed. Inbound
+`notifications/progress` remains silent regardless of shape at the
+payload level; an ID-bearing `notifications/progress` method remains
+unknown (`-32601`). Cancellation context methods (`cancelled?`,
+deadline, bounded execution) belong to #118 and logging (`context.log`,
+`logging/setLevel`, `notifications/message`) to #119; the synchronous
+cancellation observation limits above are unchanged.
 
 The M1 discrepancy identified by #40 was corrected by
 [#49](https://github.com/ttbc-dev/aot_mcp/issues/49):
@@ -231,7 +257,8 @@ before M2 sign-off. A quick-handler-only test cannot close this gate.
 ## Static registry and consumer boundary (#43, #44, #46)
 
 Registration accepts a tool declaration and a statically constructed
-handler instance with one fixed `call(arguments)` interface. Validate
+handler instance with one fixed interface: legacy `call(arguments)` or
+exact additive context-aware `call(arguments, context)` (issue #117). Validate
 metadata and schemas using `Payload.validate_tool` and its M1 schema
 validators. Reject duplicate or invalid names (M1 alphabet and 1–128
 characters), unsupported capability/metadata/schema declarations and
@@ -296,13 +323,18 @@ server.seal
 server.serve_stdio
 ```
 
-Each consumer handler implements `call(arguments)` and returns a
-`CallToolResult`-shaped Hash or `Payload::CallToolResult`. The registry
-adapter subclasses `Boundary::Handler` and implements
-`invoke(name, arguments)` by looking up the corresponding instance and
-calling it. All classes and require paths are statically declared.
-A third consumer tool needs a new class and a registration in the
-consumer entry point only. Handler arguments are the deeply frozen
+Each consumer handler implements either legacy `call(arguments)` or the
+additive context-aware exact `call(arguments, context)` (issue #117) and
+returns a `CallToolResult`-shaped Hash or `Payload::CallToolResult`.
+Optional/variadic signatures remain legacy and are invoked with one
+argument. The registry adapter subclasses `Boundary::Handler` and
+implements `invoke(name, arguments)` by looking up the corresponding
+instance and calling the matching fixed interface; context-aware
+handlers receive the per-request `HandlerContext` (or an inert detached
+context for direct `ToolDispatch#handle_classified` use outside a
+serving connection). All classes and require paths are statically
+declared. A third consumer tool needs a new class and a registration in
+the consumer entry point only. Handler arguments are the deeply frozen
 M1-H-owned copy, with missing arguments normalized to a fresh `{}` at
 invocation. Consumers can keep domain state, but must not mutate inputs,
 write to stdout, or access the session registry directly. Use stderr for
@@ -410,7 +442,7 @@ Additional gates requiring explicit disposition:
 | Progress-token integer discrepancy | Resolved by #49: the M1 decision, documentation and tests land with the correction; #42 consumes the corrected M1 outcome for token correlation. |
 | Classified-frame boundary seam | Resolved by #51: `Boundary.handle_classified(classified, surface)` is public with authored tests for every classified outcome shape; #44 and #46 consume the seam for the dispatch path. |
 | Seen-history burn and hard cap | Resolved by #79 (maintainer direction 2026-12-23): the lifetime 4,096-ID / 4 MiB history cap and completed-ID rejection are removed as release blockers. Bounded outstanding-request accounting only (one pending ID, one active record); duplicate pending/active IDs are still `-32600`; completed-ID reuse is a sender violation the server no longer detects. |
-| Progress-token uniqueness invariant | "Unique among active requests" is unreachable under the one-active-request model. #40/#42 record whether it is retained for a future interleaved model or removed. |
+| Progress-token uniqueness invariant | "Unique among active requests" is unreachable under the one-active-request model; #117 actioned progress notifications while preserving the existing one-active `-32600` rejection without changing tracker accounting; the distinct collision path remains carried to #118/bounded model disposition. |
 | Prompt ping during long work, cancellation and shutdown limits | #42/#46 model, #47 actual wire measurement. #40 records verified model or scoped maintainer acceptance before M2 sign-off. |
 | Pinned tools security requirements (access control, rate limiting, output sanitization) | #44/#46 own validation and sanitized wire outcomes. Local stdio process trust alone is insufficient for arbitrary sensitive tools. Consumer must define access control and rate limits; #40 and #47 must review the enforcement contract and tests or obtain explicit scoped acceptance before sign-off. |
 | M1 bounded 2020-12 subset and SDK disagreements | #40/#47 preserve M1's documented explicit unsupported outcomes and reconcile any normative coverage gap by tracked decision before sign-off. SDK client success alone is insufficient. |

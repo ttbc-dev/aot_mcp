@@ -7,6 +7,7 @@ require_relative "protocol/boundary"
 require_relative "session/lifecycle"
 require_relative "session/request_tracker"
 require_relative "tool_registry"
+require_relative "handler_context"
 require_relative "tool_dispatch"
 require_relative "transport/stdio"
 
@@ -258,6 +259,7 @@ module AotMCP
       validated = validated_params_for(request)
 
       started = false
+      active = nil
       if pre_dispatch_rejection?(validated)
         tracker.discard(request)
       else
@@ -266,23 +268,65 @@ module AotMCP
           return handle_start_rejection(transport, lifecycle, tracker, start)
         end
         started = true
+        active = start.active
+      end
+
+      # A started tools/call carries the per-request HandlerContext for
+      # additive context-aware handlers (issue #117). tools/list and
+      # pre-dispatch rejections hold no handler context.
+      context = nil
+      if started && Protocol::Payload::CallToolParams.equal?(exact_class(validated))
+        context = HandlerContext.new(
+          request_id: active.id,
+          progress_token: active.progress_token,
+          writer: transport
+        )
       end
 
       outcome = nil
       begin
-        outcome = dispatch.handle_classified(request)
+        if context.nil?
+          outcome = dispatch.handle_classified(request)
+        else
+          outcome = dispatch.handle_classified_with_context(request, context)
+        end
       rescue StandardError
         outcome = nil
       end
 
+      # A fatal progress-emission writer failure overrides the in-band
+      # handler-error mapping: suppress the terminal reply, close with
+      # status 1 and never retry (ADR 0012 handler context contract).
+      if !context.nil? && context.fatal?
+        tracker.finish(request.id) if started
+        close_session(lifecycle, tracker)
+        return 1
+      end
+
+      envelope = nil
       oklass = exact_class(outcome)
       if Protocol::Boundary::Reply.equal?(oklass)
-        write_envelope(transport, outcome.envelope)
+        envelope = outcome.envelope
       elsif Protocol::Boundary::Silence.equal?(oklass)
         # tools/list and tools/call are always answered; silence writes
         # zero bytes (same contract as notifications).
       else
-        write_error(transport, Protocol::Envelope::INTERNAL_ERROR, reply_id(request))
+        envelope = Protocol::Envelope.error_envelope(
+          Protocol::Envelope::INTERNAL_ERROR, id: reply_id(request)
+        )
+      end
+
+      if context.nil?
+        write_envelope(transport, envelope) unless envelope.nil?
+      else
+        result = context.terminal_commit do
+          write_envelope(transport, envelope) unless envelope.nil?
+        end
+        if result == :fatal
+          tracker.finish(request.id) if started
+          close_session(lifecycle, tracker)
+          return 1
+        end
       end
       tracker.finish(request.id) if started
       nil
