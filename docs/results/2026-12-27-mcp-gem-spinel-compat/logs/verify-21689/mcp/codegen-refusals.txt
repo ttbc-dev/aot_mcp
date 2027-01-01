@@ -1,0 +1,28 @@
+Codegen refusals extracted from require_mcp_113.aot.compile.log (2027-01-01, master 46797c61eb)
+
+Total: 5 refusals, nothing written (line 323)
+
+307:spinel: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/prompt.rb:96: Class.new with a non-constant superclass is not supported; use a constant superclass (see docs/limitations.md)
+308:spinel: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/resource.rb:128: Class.new with a non-constant superclass is not supported; use a constant superclass (see docs/limitations.md)
+309:spinel: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/resource_template.rb:169: Class.new with a non-constant superclass is not supported; use a constant superclass (see docs/limitations.md)
+310:spinel: /Users/shin/.herdr/worktrees/spinel/verify-21689/packages/net/net/protocol.rb:33: module_eval of a String is supported only where the text and the body it runs in are known at compile time (see docs/limitations.md)
+317:spinel: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/tool.rb:130: Class.new with a non-constant superclass is not supported; use a constant superclass (see docs/limitations.md)
+323:spinel: 5 refusals, nothing written
+
+Non-fatal warnings (not refusals):
+2:warning: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/client/http.rb:255: cannot load such file -- event_stream_parser (the LoadError is raised where MCP::Client is first used)
+3:warning: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/client/http.rb:1160: cannot load such file -- faraday (the LoadError is raised where MCP::Client is first used)
+4:warning: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/client/oauth/flow.rb:204: cannot load such file -- faraday (the LoadError is raised where MCP::Client is first used)
+5:warning: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/client/oauth/id_jag_token_exchange.rb:102: cannot load such file -- faraday (the LoadError is raised where MCP::Client is first used)
+6:warning: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/server/oauth/jwt_verifier.rb:11: cannot load such file -- jwt (the LoadError is raised where MCP::Server is first used)
+7:warning: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/server/transports/streamable_http_transport.rb:14: cannot load such file -- rack (the LoadError is raised where MCP::Server is first used)
+305:spinel: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/client/oauth/flow.rb:206: warning: uninitialized constant Faraday: defined nowhere in the program (raises NameError when reached)
+306:spinel: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/client/http.rb:256: warning: uninitialized constant EventStreamParser: defined nowhere in the program (raises NameError when reached)
+311:spinel: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/server/oauth/jwt_verifier.rb:106: warning: uninitialized constant JWT: defined nowhere in the program (raises NameError when reached)
+312:spinel: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/server/oauth/jwt_verifier.rb:164: warning: uninitialized constant JWT::JWK::KeyBase: defined nowhere in the program (raises NameError when reached)
+313:spinel: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/server/oauth/jwt_verifier.rb:345: warning: uninitialized constant JWT::JWK: defined nowhere in the program (raises NameError when reached)
+314:spinel: /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/server/transports/streamable_http_transport.rb:555: warning: uninitialized constant Rack: defined nowhere in the program (raises NameError when reached)
+315:spinel: /private/tmp/mcp-gemhome113/gems/regexp_parser-2.14.0/lib/regexp_parser/scanner.rb:2456: warning: uninitialized constant Ractor: defined nowhere in the program (raises NameError when reached)
+316:spinel: /private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0/lib/json_schemer/result.rb:43: warning: uninitialized constant I18n: defined nowhere in the program (raises NameError when reached)
+
+match_length.rb references: 0
