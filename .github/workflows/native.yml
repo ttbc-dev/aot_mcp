@@ -137,6 +137,20 @@ jobs:
       - name: Record built Spinel version
         run: |
           "$(./tools/spinel_pin.sh --bin)" --version
+      - name: "Native smoke, probe goldens and example server driver (required, issue #120)"
+        # v0.2.0 integration gate required tests that are not covered by
+        # the product/native-test/dist gates: the native smoke test, every
+        # tracked probe against its authored golden output, and the
+        # example-server pipe driver on CRuby + the compiled pinned-Spinel
+        # binary. Logs upload with the per-target evidence artifact.
+        run: |
+          mkdir -p .tmp/evidence
+          make native-smoke SPINEL="$(./tools/spinel_pin.sh --bin)" \
+            2>&1 | tee .tmp/evidence/native-smoke.log
+          make native-probes SPINEL="$(./tools/spinel_pin.sh --bin)" \
+            2>&1 | tee .tmp/evidence/native-probes.log
+          make server-test SPINEL="$(./tools/spinel_pin.sh --bin)" \
+            2>&1 | tee .tmp/evidence/server-test.log
       - name: "v0.2.0 #111 concurrency/IO probe battery (required gate, issue #118)"
         # ADR 0012 / ADR 0009 carried condition: the tracked #111 probe
         # inputs must execute on both required native targets before
