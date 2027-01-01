@@ -39,9 +39,9 @@ sections B and C.
   [ADR 0002](../decisions/0002-protocol-revision-2025-11-25.md),
   [ADR 0006](../decisions/0006-v0x-public-consumer-api-freeze.md), and
   the current `lib/` tree (18 files).
-- Exact commands (run from the issue worktree; replace `$RUBY_HOME` with
-  the mise install root; logs normalize the local home prefix to
-  `$HOME`):
+- Exact commands (run from the issue worktree; `RUBY410`/`RUBY40`/`RUBY34`
+  are the explicit mise-install paths below; logs normalize the local home
+  prefix to `$HOME`):
 
 ```sh
 RUBY410=$HOME/.local/share/mise/installs/ruby/4.1.0/bin/ruby
@@ -52,12 +52,16 @@ RUBY=$RUBY34 "$RUBY34" tools/check.rb
 RUBY=$RUBY40 "$RUBY40" tools/check.rb
 RUBY=$RUBY410 "$RUBY410" tools/check.rb
 
-RUBYOPT=--enable-frozen-string-literal "$RUBY410" tools/product_test.rb
-RUBYOPT=--enable-frozen-string-literal "$RUBY40" tools/product_test.rb
+RUBYOPT=--enable-frozen-string-literal RUBY="$RUBY410" "$RUBY410" tools/product_test.rb
+RUBYOPT=--enable-frozen-string-literal RUBY="$RUBY40" "$RUBY40" tools/product_test.rb
 
-# cited module file:line existence/range audit for ADR 0010
-ruby -e '<cited-path-line audit inline script>' \
-  > docs/results/2027-01-01-v020-b-transport-boundary/cited-path-line-audit.log
+# full + partial module path/file:line audit for ADR 0010; the exact
+# Ruby script and output are recorded in cited-path-line-audit.log and
+# can be rerun from the log with:
+ruby -e "$(sed -n '/^--- script ---$/,/^--- output ---$/p' \
+  docs/results/2027-01-01-v020-b-transport-boundary/cited-path-line-audit.log \
+  | sed '1d;$d')" \
+  > /tmp/cited-path-line-audit.rerun.log
 ```
 
 Native commands (`make native-test REQUIRE=1`, `make native-smoke`) were
@@ -69,7 +73,7 @@ not run; see the observation table for the NOT RUN reason.
 | --- | --- | --- | --- | --- |
 | ADR 0010 decision record | Minimal transport contract, ownership matrix, client/server boundary, legacy vs modern revisions, rejected alternatives/non-goals, follow-ups | [ADR 0010](../decisions/0010-transport-and-client-server-boundary.md) created with accepted decision status and no implementation/public-API change | PASS | [0010-transport-and-client-server-boundary.md](../decisions/0010-transport-and-client-server-boundary.md) |
 | Architecture references updated minimally | Point v0.2.0-B B/C recommendations to ADR 0010 without authorizing implementation | Two localized pointers added in [post-v010-architecture-impact.md](../post-v010-architecture-impact.md) sections B and C | PASS | [post-v010-architecture-impact.md](../post-v010-architecture-impact.md) |
-| Cited module paths and file:line range audit | Every cited `.rb` path exists and every cited line is within the file | 18 distinct full-path references audited, 0 bad; all path/line refs recorded in ADR | PASS | [cited-path-line-audit.log](2027-01-01-v020-b-transport-boundary/cited-path-line-audit.log) |
+| Cited module paths and file:line range audit | Every cited `.rb` path (full and partial references) exists and every cited line is within the file; reproducible script recorded in the log | 48 references audited (full-path `lib/...` references plus partial basenames mapped uniquely under `lib/`), 0 bad; exact Ruby script and output are in the log | PASS | [cited-path-line-audit.log](2027-01-01-v020-b-transport-boundary/cited-path-line-audit.log) |
 | CRuby 3.4.13 `tools/check.rb` | Syntax, smoke, probes, product tests, pins, gemspec, tool self-tests, public API consumption and doc links all pass | `check: all green`; 21/21 CRuby product entries PASS including doc links | PASS | [cruby-3.4.13-check.log](2027-01-01-v020-b-transport-boundary/cruby-3.4.13-check.log) |
 | CRuby 4.0.10 `tools/check.rb` | Same full check | `check: all green`; 21/21 CRuby product entries PASS including doc links | PASS | [cruby-4.0.10-check.log](2027-01-01-v020-b-transport-boundary/cruby-4.0.10-check.log) |
 | CRuby 4.1.0 `tools/check.rb` (primary development runtime) | Same full check | `check: all green`; 21/21 CRuby product entries PASS including doc links | PASS | [cruby-4.1.0-check.log](2027-01-01-v020-b-transport-boundary/cruby-4.1.0-check.log) |
@@ -109,7 +113,10 @@ shared-doc edits are localized pointers in
 no product source, frozen public API, pin or release artifact changed;
 all three supported CRuby series pass `tools/check.rb` including doc
 links, and the separate 4.1.0 (and retained 4.0.10 comparison)
-frozen-string-literal product oracles pass.
+frozen-string-literal product oracles pass. Independent manifest review
+found no high/critical issues; its two low findings (frozen oracle command
+reproduction text and cited-reference audit coverage/reproducibility) were
+fixed in this record and the audit log.
 
 Not proven/authorized here: any transport seam, client state machine,
 HTTP adapter, modern protocol implementation or native Spinel run; those
