@@ -1249,6 +1249,7 @@ module AotMCP
           )
         end
         blocks = []
+        total_bytes = 2
         i = 0
         while i < items.length
           path = "$.content[#{i}]"
@@ -1258,13 +1259,27 @@ module AotMCP
           elsif block.is_a?(Unsupported)
             return block
           end
-          size_problem = check_content_block_size(block, path)
-          return result_failure(size_problem) unless size_problem.nil?
+          block_bytes = content_block_bytes(block, path)
+          if block_bytes.is_a?(Problem)
+            return result_failure(block_bytes)
+          end
+          if block_bytes > MAX_CONTENT_BLOCK_BYTES
+            return result_failure(
+              Problem.new(path,
+                          "content block exceeds #{MAX_CONTENT_BLOCK_BYTES} bytes")
+            )
+          end
+          total_bytes += block_bytes
+          total_bytes += 1 if i > 0
+          if total_bytes > MAX_CONTENT_TOTAL_BYTES
+            return result_failure(
+              Problem.new("$.content",
+                          "content exceeds #{MAX_CONTENT_TOTAL_BYTES} bytes")
+            )
+          end
           blocks << block
           i += 1
         end
-        total_problem = check_content_total_size(blocks)
-        return result_failure(total_problem) unless total_problem.nil?
 
         structured_content = nil
         if hash_key?(value, "structuredContent")
@@ -1877,40 +1892,19 @@ module AotMCP
         end
       end
 
-      def self.check_content_block_size(block, path)
+      # Encode one validated block and return its exact compact UTF-8 JSON
+      # byte size (or a Problem for non-encodable _meta values). The content
+      # array bound is accumulated from these per-block sizes as
+      # 2 ('[' ']') + sum(block bytes) + (blocks-1) commas, so validation
+      # never generates an unbounded combined array string.
+      def self.content_block_bytes(block, path)
         encoded = nil
         begin
           encoded = JSONCodec.encode(block.to_h)
         rescue StandardError
           return Problem.new(path, "content block is not encodable as JSON")
         end
-        bytes = ::String.instance_method(:bytesize).bind(encoded).call
-        if bytes > MAX_CONTENT_BLOCK_BYTES
-          return Problem.new(path,
-                             "content block exceeds #{MAX_CONTENT_BLOCK_BYTES} bytes")
-        end
-        nil
-      end
-
-      def self.check_content_total_size(blocks)
-        values = []
-        i = 0
-        while i < blocks.length
-          values << blocks[i].to_h
-          i += 1
-        end
-        encoded = nil
-        begin
-          encoded = JSONCodec.encode(values)
-        rescue StandardError
-          return Problem.new("$.content", "content is not encodable as JSON")
-        end
-        bytes = ::String.instance_method(:bytesize).bind(encoded).call
-        if bytes > MAX_CONTENT_TOTAL_BYTES
-          return Problem.new("$.content",
-                             "content exceeds #{MAX_CONTENT_TOTAL_BYTES} bytes")
-        end
-        nil
+        ::String.instance_method(:bytesize).bind(encoded).call
       end
 
       # --- Small helpers ----------------------------------------------
@@ -2312,8 +2306,8 @@ module AotMCP
                            :check_content_block, :check_text_content,
                            :check_media_content, :check_resource_link_content,
                            :check_embedded_resource_content,
-                           :check_resource_content, :check_content_block_size,
-                           :check_content_total_size, :check_required_string,
+                           :check_resource_content, :content_block_bytes,
+                           :check_required_string,
                            :check_required_non_empty_string,
                            :check_optional_string,
                            :check_optional_non_empty_string,

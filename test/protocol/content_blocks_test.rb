@@ -625,6 +625,19 @@ assert_failure(validate_content(over_total_blocks),
                InvalidResult, "$.content",
                "content one byte over MAX_CONTENT_TOTAL_BYTES rejected")
 
+# Many blocks (within MAX_CONTENT_BLOCKS and per-block bound) whose
+# accumulated array exceeds the total bound reject without generating
+# a combined 256-block array string.
+many_over_total = []
+i = 0
+while i < 256
+  many_over_total << { "type" => "text", "text" => "w" * 20_000 }
+  i += 1
+end
+assert_failure(validate_content(many_over_total),
+               InvalidResult, "$.content",
+               "256 blocks over MAX_CONTENT_TOTAL_BYTES rejected")
+
 # --- frozen module-owned copies and domain admission -------------------
 
 raw_data = String.new("Zg==")

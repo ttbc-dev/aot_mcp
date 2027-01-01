@@ -163,10 +163,11 @@ proposed milestone, `P1` = high-value near-term, `P2` = later/conditional,
    gaps are completeness of the 2025-11-25 server surface and the execution
    model limits accepted for v0.1.0.
 2. **The largest user-visible gaps within the current protocol revision**
-   are progress notifications, real cancellation/deadlines, pagination,
-   non-text content blocks, the bounded schema subset, resources and
-   prompts, logging/completion, and notifications/list changes. These are
-   mostly server-side and can be sequenced without remote transport.
+   are progress notifications, real cancellation/deadlines, the bounded
+   schema subset, resources and prompts, logging/completion, and
+   notifications/list changes. Pagination and non-text content blocks are
+   now implemented in v0.2.0 (#115/#116); the remaining gaps are mostly
+   server-side and can be sequenced without remote transport.
 3. **The latest stable revision (`2026-07-28`) is a breaking generation**:
    stateless per-request metadata, `server/discover`, `resultType`, MRTR,
    `subscriptions/listen`, caching hints, new error codes, and deprecation

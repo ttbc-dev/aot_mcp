@@ -93,9 +93,10 @@ Every reply carries `jsonrpc: "2.0"`, the exact request ID and exactly
 one of `result`/`error`; M1-H P-1–P-9 (no `data`, no raw exception text,
 no tasks) remain in force. v0.2.0 (#116/ADR 0012) accepts the five
 2025-11-25 content block types with strict shape/bounds validation;
-text-only results remain byte-identical, and `resource_link`/embedded
-`resource` results do not advertise a `resources` capability or expose
-resource endpoints. Arguments arrive at the
+in-bound text-only results remain byte-identical, while results over
+1 MiB/block or 4 MiB/content now fail closed `-32603` under the new
+content bounds. `resource_link`/embedded `resource` results do not
+advertise a `resources` capability or expose resource endpoints. Arguments arrive at the
 handler as the deeply frozen M1-H-owned copy; mutating them raises
 `FrozenError` and cannot reach the caller's frame.
 
