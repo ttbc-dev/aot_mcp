@@ -1,0 +1,27 @@
+command: RUBYOPT=--enable-frozen-string-literal RUBY=$HOME/.local/share/mise/installs/ruby/4.0.10/bin/ruby $HOME/.local/share/mise/installs/ruby/4.0.10/bin/ruby tools/product_test.rb
+version: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+platform: arm64-darwin25
+ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+product tests (cruby): 21 entries discovered (19 cruby_only excluded)
+test/api/public_api_test.rb: PASS (log .tmp/product-test/api/public_api_test.cruby.log)
+test/api/quickstart_example_test.rb: PASS (log .tmp/product-test/api/quickstart_example_test.cruby.log)
+test/dispatch/tool_dispatch_test.rb: PASS (log .tmp/product-test/dispatch/tool_dispatch_test.cruby.log)
+test/protocol/boundary_test.rb: PASS (log .tmp/product-test/protocol/boundary_test.cruby.log)
+test/protocol/envelope_test.rb: PASS (log .tmp/product-test/protocol/envelope_test.cruby.log)
+test/protocol/json_codec_test.rb: PASS (log .tmp/product-test/protocol/json_codec_test.cruby.log)
+test/protocol/module_contract_test.rb: PASS (log .tmp/product-test/protocol/module_contract_test.cruby.log)
+test/protocol/payload_test.rb: PASS (log .tmp/product-test/protocol/payload_test.cruby.log)
+test/protocol/tool_metadata_test.rb: PASS (log .tmp/product-test/protocol/tool_metadata_test.cruby.log)
+test/registry/consumer_handlers_test.rb: PASS (log .tmp/product-test/registry/consumer_handlers_test.cruby.log)
+test/registry/tool_registry_test.rb: PASS (log .tmp/product-test/registry/tool_registry_test.cruby.log)
+test/schema/definition_test.rb: PASS (log .tmp/product-test/schema/definition_test.cruby.log)
+test/schema/validator_spoof_test.rb: PASS (log .tmp/product-test/schema/validator_spoof_test.cruby.log)
+test/schema/validator_test.rb: PASS (log .tmp/product-test/schema/validator_test.cruby.log)
+test/server/long_session_test.rb: PASS (log .tmp/product-test/server/long_session_test.cruby.log)
+test/server/output_bound_test.rb: PASS (log .tmp/product-test/server/output_bound_test.cruby.log)
+test/server/server_test.rb: PASS (log .tmp/product-test/server/server_test.cruby.log)
+test/session/lifecycle_test.rb: PASS (log .tmp/product-test/session/lifecycle_test.cruby.log)
+test/session/request_tracker_test.rb: PASS (log .tmp/product-test/session/request_tracker_test.cruby.log)
+test/smoke_test.rb: PASS (log .tmp/product-test/smoke_test.cruby.log)
+test/transport/stdio_test.rb: PASS (log .tmp/product-test/transport/stdio_test.cruby.log)
+product tests: 21 PASS / 0 FAIL

@@ -341,6 +341,52 @@ including but not limited to:
   (Ruby SDK, MCP Inspector, `json_schemer`, Spinel toolchain/libprism/
   RBS). They are evidence/tooling, not product API.
 
+## v0.2.0 contract addition (planned; issue #114)
+
+The v0.x public surface above remains frozen and valid. The reviewed
+v0.2.0 public API, protocol and compatibility contract is
+[ADR 0012](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0012-v020-public-api-protocol-contract.md)
+(issue #114, docs-only; no product implementation yet). Its additive,
+opt-in contract scope for the implementation issues #115–#119 is:
+
+- optional `AotMCP::HandlerContext` as the second argument of an
+  exact-arity context-aware `call(arguments, context)` handler (legacy
+  `call(arguments)` handlers keep working unchanged);
+- optional `Server.new` keywords `page_size: 256`, `logging: false`,
+  `execution: :sync` and `handler_deadline: nil` (defaults preserve the
+  v0.1.x synchronous, tools-only, single-page, no-deadline behavior);
+  `execution: :bounded` is opt-in per ADR 0009;
+- bounded `tools/list` pagination (opaque stateless cursor; invalid
+  cursor `-32602`; default page size 256 stays single-page for every
+  legal registry);
+- five result content block types (`text`, `image`, `audio`,
+  `resource_link`, embedded `resource` text/blob) with explicit shape
+  validation and bounds (invalid/unsupported/over-bound -> sanitized
+  `-32603`), without adding a `resources` capability in v0.2.0;
+- outbound `notifications/progress` for active request tokens with
+  strictly increasing values before the terminal reply;
+- cooperative cancellation/deadline context semantics (no preemptive
+  killing; deadline terminal outcome fixed; cancellation suppression
+  only in opt-in bounded mode) and prompt ping/control interleaving in
+  opt-in bounded mode;
+- opt-in 2025-11-25 logging (`logging: true` adds the `logging`
+  capability to initialize results, serves `logging/setLevel` with a
+  per-connection level defaulting to `"info"`, and emits filtered
+  `notifications/message` via `HandlerContext#log`; disabled default
+  keeps initialize capabilities exactly `{"tools":{}}` and
+  `logging/setLevel` as `-32601`).
+
+Exact signatures, error mappings, bounds, unsupported/limits, spec
+references, required tests/evidence and release-note migration notes
+(notably invalid-cursor rejection and opt-in bounded behavior) are in
+ADR 0012. The schema keyword subset stays the v0.1/M1 subset in this
+implementation scope; ADR 0011's separate feasibility conditions
+(including `pattern`/`patternProperties` NO-GO) apply. Final
+`api-reference.md` reconciliation with the implemented v0.2.0 surface,
+release-note/README support-limit updates and the API freeze gate are
+owned by #120; this section does not itself change the frozen v0.x
+entries or authorize product code.
+
 ## Verification and references
 
 - Authored public API contract test (product test set; compiled and run
@@ -351,6 +397,7 @@ including but not limited to:
   [test/cruby_only/public_api_consumption_test.rb](https://github.com/ttbc-dev/aot_mcp/blob/main/test/cruby_only/public_api_consumption_test.rb).
 - Release/evidence context and the reviewed freeze decision:
   [ADR 0006](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0006-v0x-public-consumer-api-freeze.md),
+  [ADR 0012](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0012-v020-public-api-protocol-contract.md) (v0.2.0 planned additive contract),
   [m4-release-contract.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/m4-release-contract.md),
   [results/2026-12-24-m4-b-api-freeze.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2026-12-24-m4-b-api-freeze.md).
 - Behavior notes for each module remain in
