@@ -141,7 +141,10 @@ def main
       invalid_rejected = false
       begin
         response = client.list_tools(cursor: "forged-cursor")
-        invalid_rejected = response.is_a?(Hash) && !response["error"].nil?
+        error = response.is_a?(Hash) ? response["error"] : nil
+        invalid_rejected = error.is_a?(Hash) &&
+                           error["code"] == -32_602 &&
+                           !error.key?("data")
       rescue StandardError => e
         invalid_rejected = e.respond_to?(:code) && e.code == -32_602
       end

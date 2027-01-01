@@ -24,13 +24,14 @@ Issue: #115 — v0.2.0-D: Implement bounded cursor pagination for
   `22e9582018369e9156ac36a2ccf599dede7916c3`
   (`master-22e95820`, `spinel unreleased (22e95820)`); pinned
   ruby-sdk `87cb94cc67996bfe15186984e58a128848b20f11` (v1.13.1).
-- Tested source revision:
+- Tested product source revision:
   `c9b6841808d369a36f0ad518cedbc10b192ce76a` (`issue-115-agent`;
   implementation, tests, docs and initial result record; parent
-  `origin/main` `4a5aff5`). The final evidence commit adds only
-  `docs/results/` logs and this completed result record; product
-  `lib/`, `test/`, `tools/`, `packaging/` and docs contracts are identical
-  to the tested revision.
+  `origin/main` `4a5aff5`). The native workflow ran at this exact SHA.
+  Subsequent commits (`8b5ca92` and the review-fix evidence commit)
+  change only `docs/results/` evidence and the CRuby-only SDK harness
+  assertion; product `lib/`, `test/**/*_test.rb`, fixtures, tools and
+  packaging are identical to the tested revision.
 - Inputs: issue #115, ADR 0012 pagination contract, docs/api-reference,
   protocol-core/boundary/tool-dispatch/server-contract, existing product
   tests, pinned ruby-sdk client page iteration API. Commands below were
@@ -107,10 +108,55 @@ native-test summary logs below.
 | Distribution/wire/SDK regression gates in native workflow | existing dist/wire/SDK gates keep passing with updated invalid-cursor policy | workflow run `53128632297` completed `success` including both native legs and m3-readiness; `tools/dist_wire_driver.rb` invalid-cursor case updated to `-32602` and self-tests pass in all three CRuby checks | PASS | [logs/native-workflow-run-53128632297.json](2027-01-01-v020-d-tools-list-pagination/logs/native-workflow-run-53128632297.json) |
 | Docs and scoped surface | update API reference, server contract, tool dispatch, README limits/support notes, notice digest, gem allowlist for new internal lib file | docs updated with exact v0.2.0 pagination surface/migration; `tools/notice_inventory.rb` README SHA256 updated; `packaging/gem_files.txt` includes `lib/aot_mcp/protocol/list_pagination.rb`; doc links and notice/gem self-tests pass all CRuby checks | PASS | [logs/cruby-4.1.0-check.log](2027-01-01-v020-d-tools-list-pagination/logs/cruby-4.1.0-check.log) |
 | Scope guard | only ADR 0012 pagination contract; no resources/prompts lists, client loop, caching hints, schema expansion, list_changed or v0.2 concurrency/content/progress/logging features | diff adds only pagination implementation/tests/fixture/harness, required docs/result evidence, notice digest and gem allowlist entry; frozen v0.x entries preserved | PASS | [docs/api-reference.md](../../docs/api-reference.md), [test/pagination/list_pagination_test.rb](../../test/pagination/list_pagination_test.rb) |
+| Independent manifest review findings closed | findings reproduced/fixed and manifest traceability complete; no unaddressed critical/medium/low review finding | FIND-001 manifest INV-006/INV-007 risk/test mapping added and manifest check passes; FIND-002 SDK harness Hash-path error now requires exact `-32602` and no `data`, with negative-control fake `-32601` server making the harness FAIL and real server PASS | PASS | [logs/sdk-pagination-cruby.json](2027-01-01-v020-d-tools-list-pagination/logs/sdk-pagination-cruby.json), [logs/sdk-pagination-native-darwin-arm64.json](2027-01-01-v020-d-tools-list-pagination/logs/sdk-pagination-native-darwin-arm64.json) |
 
 Statuses: PASS / FAIL / COMPILE-FAIL / TIMEOUT / NOT RUN. The Linux
 real-client SDK pagination smoke is explicitly NOT RUN; no Linux client
 result is claimed. All cited logs/artifacts are tracked files.
+
+## Review disposition
+
+Independent pi manifest-contract review (`packet-only`, no session,
+reviewed diff `origin/main...8b5ca92` with the impact manifest and ADR
+0012 pagination contract) returned two non-code-blocking findings and
+six context requests:
+
+- **FIND-001 (medium, manifest traceability):** INV-001..INV-008 were
+  declared directly affected but `risks[]` only carried INV-001..005 and
+  INV-008, leaving INV-006 (immutable validated page results) and
+  INV-007 (exact JSON wire envelope/ID/no-data/bounds) unmapped.
+  **Fixed:** manifest risks now explicitly map INV-006 and INV-007 to
+  their existing immutable-result and exact-wire-envelope assertions in
+  `test/pagination/list_pagination_test.rb`; `check-manifest.py` passes.
+- **FIND-002 (low, evidence assertion looseness):**
+  `test/cruby_only/sdk_pagination_smoke.rb` accepted any error hash in
+  the Hash-return branch instead of requiring `-32602` and no `data`,
+  weakening the real-client invalid-cursor claim. **Fixed:** the Hash
+  branch now requires `error["code"] == -32602 && !error.key?("data")`.
+  Negative-control reproduction: running the harness against a temporary
+  fake stdio server returning `-32601` for the forged cursor produced
+  `invalid_cursor_rejected=false` and harness `status=FAIL`, exit 1;
+  the real fixture server produced `status=PASS`, exit 0 (logs
+  regenerated in `logs/sdk-pagination-cruby.json` and
+  `logs/sdk-pagination-native-darwin-arm64.json`).
+
+Context requests were verified against the current tree and earlier
+revision: (1) INV-006/INV-007 definitions and tests are now mapped in
+manifest risks; (2) `git diff --stat c9b6841..8b5ca92` touched only
+`docs/results/` evidence, and the follow-up review-fix commit changes
+only the CRuby-only harness plus result evidence; product source/tests
+match native-tested revision `c9b6841`; (3) the prior private
+`ToolRegistry#build_list_result` had no seal/guard precondition and
+remains used by `preflight_list!`; unsealed `list_result` behavior is
+unchanged; (4) `lib/aot_mcp/server.rb` has exactly one
+`ToolDispatch.new` call (in `serve_stdio`) and it propagates
+`page_size`; (5) `Payload.validate_tool` rejects an inputSchema without
+root `type: "object"`, so the minimal tool JSON is 44 bytes, larger
+than the 42-byte max `,"nextCursor":"<26-byte-cursor>"` addition;
+non-final pages therefore fit the same 1 MiB total cap by construction
+and are additionally preflight-checked; (6) the pinned ruby-sdk raises
+on `-32602`, while the harness Hash branch is now strict and
+negative-controlled.
 
 ## Compatibility and maintenance cost
 
