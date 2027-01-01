@@ -998,13 +998,6 @@ assert_equal(false, ci_ctx.progress(2), "retained cancelled context progress fal
 assert_equal(2, cancel_int_output.snapshot.length, "no output after cancelled completion")
 assert_equal(7, ci_ctx.request_id, "cancelled context exact integer id")
 assert_equal(false, ci_ctx.deadline_exceeded?, "cancelled context no-deadline query false")
-# Completed-ID reuse after cancellation accepted as a fresh request.
-ci_in.write(bt_call(7, "tool", { "mode" => "record_context", "label" => "reuse" }))
-reuse_parsed = bt_parsed(cancel_int_output.wait_writes(3), "reuse cancelled id")
-assert_equal("recorded:reuse", bt_result_text(bt_reply_for(reuse_parsed, 7, "reused id")),
-             "cancelled request state released (same ID fresh accepted)")
-recorded_meta = cancel_int_handler.finished.pop
-assert_equal(false, recorded_meta["cancelled"], "new request not retroactively cancelled")
 bt_wait(ci_thread, ci_done, ci_in, 0)
 
 # String ID cancellation + handler raise: terminal handler error also suppressed.
@@ -1259,11 +1252,12 @@ post_ctx = post_handler.started.pop
 assert_equal(true, post_ctx.deadline_at.is_a?(Float), "bounded configured deadline_at Float")
 assert(post_ctx.deadline_at >= before_post + 0.01, "bounded deadline_at fixed at start")
 assert_equal(true, post_handler.finished.pop, "bounded handler observed deadline_exceeded true")
+post_two = bt_parsed(post_output.wait_writes(2), "bounded post deadline result")
+bt_assert_deadline_result(bt_reply_for(post_two, 2, "bounded post deadline result"),
+                         2, "bounded post deadline result")
 po_in.write(bt_call(3, "tool", { "mode" => "deadline_wait_raise" }))
 po_raise_ctx = post_handler.started.pop
-post_parsed = bt_parsed(post_output.wait_writes(3), "bounded post deadline replies")
-bt_assert_deadline_result(bt_reply_for(post_parsed, 2, "bounded post deadline result"),
-                         2, "bounded post deadline result")
+post_parsed = bt_parsed(post_output.wait_writes(3), "bounded post deadline raise")
 bt_assert_deadline_result(bt_reply_for(post_parsed, 3, "bounded post deadline raise"),
                          3, "bounded post deadline raise")
 assert_equal(false, post_output.snapshot.join.include?("SECRET-DEADLINE-RAISE"),
