@@ -81,7 +81,12 @@ module AotMCP
                 "no registered handler for the requested tool"
         end
         if @registry.context_aware_handler?(handler)
-          handler.call(arguments, @context_slot.current)
+          context = @context_slot.current
+          begin
+            handler.call(arguments, context)
+          ensure
+            context.close_handler_scope
+          end
         else
           handler.call(arguments)
         end

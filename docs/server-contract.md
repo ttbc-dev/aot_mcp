@@ -257,7 +257,8 @@ before M2 sign-off. A quick-handler-only test cannot close this gate.
 ## Static registry and consumer boundary (#43, #44, #46)
 
 Registration accepts a tool declaration and a statically constructed
-handler instance with one fixed `call(arguments)` interface. Validate
+handler instance with one fixed interface: legacy `call(arguments)` or
+exact additive context-aware `call(arguments, context)` (issue #117). Validate
 metadata and schemas using `Payload.validate_tool` and its M1 schema
 validators. Reject duplicate or invalid names (M1 alphabet and 1–128
 characters), unsupported capability/metadata/schema declarations and

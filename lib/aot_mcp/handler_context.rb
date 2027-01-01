@@ -107,6 +107,19 @@ module AotMCP
       accepted
     end
 
+    # Internal: end the handler invocation scope at the exact moment the
+    # handler's call method returns or raises. The context stays active
+    # only while the handler call is running; any handler-created thread
+    # progress call that already won the Mutex lock completes before this
+    # returns, while later retained-context calls return false and write
+    # nothing. Fatal writer state is preserved for terminal suppression.
+    def close_handler_scope
+      @mutex.synchronize do
+        @active = false
+      end
+      nil
+    end
+
     # Internal: run the request's terminal write while coordinating with
     # concurrent progress emissions, then mark the context inactive.
     # Returns :written when the block ran, or :fatal without yielding

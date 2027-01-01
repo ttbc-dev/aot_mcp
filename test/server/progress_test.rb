@@ -238,6 +238,69 @@ class ScriptedProgressHandler
   end
 end
 
+class ThreadedProgressHandler
+  attr_reader :thread_results, :errors_seen, :contexts
+
+  def initialize
+    @thread_results = []
+    @errors_seen = []
+    @contexts = []
+    @record_mutex = Mutex.new
+  end
+
+  def call(arguments, context)
+    @contexts << context
+    mode = arguments["mode"]
+    if mode == "threaded_increasing"
+      gate = Queue.new
+      worker = Thread.new do
+        gate.pop
+        value = context.progress(1, total: 2, message: "thread")
+        @record_mutex.synchronize { @thread_results << value }
+      end
+      gate << true
+      worker.join
+      main_value = context.progress(2, total: 2, message: "main")
+      @record_mutex.synchronize { @thread_results << main_value }
+    elsif mode == "contended_equal"
+      gate = Queue.new
+      workers = []
+      i = 0
+      while i < 2
+        workers << Thread.new do
+          gate.pop
+          begin
+            value = context.progress(10, total: 20)
+            @record_mutex.synchronize { @thread_results << value }
+          rescue ArgumentError
+            @record_mutex.synchronize { @errors_seen << :argument_error }
+          end
+        end
+        i += 1
+      end
+      gate << true
+      gate << true
+      workers.each { |worker| worker.join }
+    elsif mode == "deferred_after_return"
+      gate = Queue.new
+      worker = Thread.new do
+        gate.pop
+        value = context.progress(5, total: 5, message: "deferred")
+        @record_mutex.synchronize { @thread_results << value }
+      end
+      @deferred_gate = gate
+      @deferred_worker = worker
+    end
+    { "content" => [{ "type" => "text", "text" => "threaded:#{mode}" }] }
+  end
+
+  def release_deferred
+    @deferred_gate << true
+    @deferred_worker.join
+    nil
+  end
+end
+
 def progress_metadata(name = "progress")
   {
     "name" => name,
@@ -600,6 +663,46 @@ ordering_handler.contexts.each_with_index do |ctx, index|
   assert_equal(false, ctx.progress(index + 10), "retained context inert #{index}")
   assert_equal(before, output.writes.length, "retained context writes nothing #{index}")
 end
+
+# --- handler-thread progress serialization and retained closure ----
+
+threaded_handler = ThreadedProgressHandler.new
+threaded_server = server_with("progress", threaded_handler)
+threaded_input = p_init(1) +
+                 p_call(2, "progress", { "mode" => "threaded_increasing" }, "thread-tok") +
+                 p_call(3, "progress", { "mode" => "contended_equal" }, "contended-tok") +
+                 p_call(4, "progress", { "mode" => "deferred_after_return" }, "deferred-tok")
+
+status, output = p_serve(threaded_server, threaded_input)
+assert_equal(0, status, "threaded session clean EOF status")
+p_clean_output!(output, "threaded")
+assert_equal(7, output.writes.length,
+             "threaded writes: init + 2 ordered thread/main notifications + 1 contended notification + 3 replies")
+assert_equal("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\",\"params\":{\"progressToken\":\"thread-tok\",\"progress\":1,\"total\":2,\"message\":\"thread\"}}\n",
+             output.writes[1], "handler-created thread progress serialized before main thread progress")
+assert_equal("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\",\"params\":{\"progressToken\":\"thread-tok\",\"progress\":2,\"total\":2,\"message\":\"main\"}}\n",
+             output.writes[2], "main thread progress serialized after worker")
+p_result(JSON.parse(output.writes[3]), 2, "threaded increasing reply")
+assert_equal("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\",\"params\":{\"progressToken\":\"contended-tok\",\"progress\":10,\"total\":20}}\n",
+             output.writes[4], "contended equal progress serialized to exactly one notification")
+p_result(JSON.parse(output.writes[5]), 3, "contended equal reply")
+p_result(JSON.parse(output.writes[6]), 4, "deferred handler reply before worker release")
+assert_equal(1, threaded_handler.errors_seen.length,
+             "one contended equal progress raised ArgumentError under serialization")
+assert_equal(:argument_error, threaded_handler.errors_seen[0], "contended loser error type")
+
+# Release the handler-created worker only after the handler call returned
+# and the connection finished: the retained context is already inert, so
+# the worker returns false and writes nothing after the terminal reply.
+threaded_handler.release_deferred
+assert_equal([true, true, true, false], threaded_handler.thread_results,
+             "thread/main/main accepted true; deferred retained-context call false")
+assert_equal(7, output.writes.length, "no notification written after terminal reply/close")
+assert_equal("threaded:deferred_after_return",
+             p_result(JSON.parse(output.writes[6]), 4, "deferred reply content")["content"][0]["text"],
+             "deferred mode reply remains intact")
+assert_equal(false, threaded_handler.contexts[2].progress(6, total: 10),
+             "retained context after call return stays inert")
 
 # --- token reuse, type distinction and collision disposition ----------
 

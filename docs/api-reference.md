@@ -193,9 +193,12 @@ by issue #117 for the progress foundation:
 
 Progress notifications are request-scoped and ordered before that
 request's terminal reply/error/deadline outcome; notifications are
-silent and produce no reply or handler re-entry. Active/token state is
-released on reply, handler raise, invalid result or close, and a
-retained context stays inert. Inbound `notifications/progress` remains
+silent and produce no reply or handler re-entry. The handler emission
+scope closes when the handler `call` returns or raises (a handler-created
+thread racing that boundary either wins before it, emitting before the
+reply, or observes `false` and writes nothing afterwards); active/token
+state is released on reply, handler raise, invalid result or close, and
+a retained context stays inert. Inbound `notifications/progress` remains
 silent; an id-bearing `notifications/progress` is `-32601`.
 
 **Deferred contract methods:** ADR 0012 assigns `#cancelled?`,
@@ -356,7 +359,7 @@ internal.
 | Registered tool metadata | Registry stores a deep canonical frozen `Payload::ToolMetadata` isolated from the caller's Hash at every depth (`inputSchema`, `outputSchema`, annotations, icons, `_meta`). Mutating the original Hash after `register` changes nothing; mutating the returned object raises `FrozenError`. |
 | `ToolRegistry#list` / `#names` | Frozen Arrays; elements are canonical frozen metadata/name Strings. |
 | Handler arguments | Deeply frozen module-owned copy per invocation; absent arguments become a fresh frozen `{}`. A handler cannot mutate the caller's frame or a previous call's arguments. |
-| Handler context | Server-owned per request; `request_id`/`progress_token` are frozen owned copies retained after close; `#progress` validates and emits without retaining caller data and is serialized with terminal commit per request. Handlers must treat it as read-only and must not retain it for use after `call` returns (a retained context returns `false`/writes nothing). |
+| Handler context | Server-owned per request; `request_id`/`progress_token` are frozen owned copies retained after close; `#progress` validates and emits without retaining caller data and is serialized with handler-scope closure and terminal commit per request. Handlers must treat it as read-only and must not retain it for use after `call` returns (the handler emission scope closes at `call` return/raise, so a retained context returns `false`/writes nothing). |
 | Handler result | Validated and copied into a frozen reply/result boundary before serialization; retaining and mutating a returned Hash after `call` cannot change a built reply. Invalid results are never serialized. |
 | `Server` configuration | `server_info`/`instructions` are validated eagerly and used to build the initialize result; invalid metadata fails at construction. Treat configuration as immutable after construction. |
 | Session/request state | `Lifecycle` and `RequestTracker` own frozen copies of client info/capabilities, IDs, method names and progress tokens; caller mutation of request params/IDs cannot change tracked state. `close` clears per-connection state and is terminal for that instance; a new `serve_stdio` call builds fresh state. |

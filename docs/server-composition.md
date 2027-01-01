@@ -102,12 +102,14 @@ Frame routing:
      `RequestTracker#start` → for a started `tools/call` a per-request
      `HandlerContext` (request ID, validated token, single writer) is
      passed via the internal `ToolDispatch#handle_classified_with_context`
-     seam → progress emissions are written inline before the terminal
-     reply → the server serializes the terminal `Reply`/sanitized error
-     or nothing for `Silence` under the same context coordination lock
-     (marking the context inactive) → `finish`. A fatal progress writer
-     failure suppresses the terminal reply, releases state and returns
-     connection status `1` without retry.
+     seam → context-aware handler invocation closes the context's
+     emission scope when `call` returns or raises → progress emissions
+     are written inline before the terminal reply → the server serializes
+     the terminal `Reply`/sanitized error or nothing for `Silence` under
+     the same context coordination lock (marking the context inactive) →
+     `finish`. A fatal progress writer failure suppresses the terminal
+     reply, releases state and returns connection status `1` without
+     retry.
    - `Lifecycle::Error`: write the pinned error envelope with the exact
      ID (`discard` consumes the pending ID; no active record starts).
    - `RequestTracker::Rejected` (unreadable/over-bound/duplicate
