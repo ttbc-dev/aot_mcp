@@ -1,4 +1,6 @@
-# Exact reproduction commands for logs/verify-20863
+# Reproduction recipe for logs/verify-20863 (commands used, ordered for a
+# clean rerun; not a timestamped execution transcript -- see provenance.txt
+# for the gem-artifact timestamp caveat).
 # Paths abbreviated:
 #   LOG=docs/results/2026-12-27-mcp-gem-spinel-compat/logs/verify-20863
 #   INPUTS=docs/results/2026-12-27-mcp-gem-spinel-compat/inputs
@@ -19,7 +21,8 @@ export PATH="$HOME/.local/share/mise/installs/ruby/4.0.10/bin:$PATH"
 ./bin/fluxpinel --version
 shasum -a 256 bin/spinel lib/libspinel_rt.a bin/fluxpinel
 
-# Recreate absent /tmp gem homes with exact pinned versions and verify hashes
+# Recreate the /tmp gem homes with exact pinned versions and verify hashes
+# (reproduction step; see provenance.txt for the timestamp caveat)
 mkdir -p /tmp/mcp-gems /tmp/mcp-gemhome113 /tmp/mcp-gemhome110
 cd /tmp/mcp-gems
 gem fetch mcp -v 1.13.1

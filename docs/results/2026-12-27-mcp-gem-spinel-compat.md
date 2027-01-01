@@ -594,21 +594,31 @@ macOS arm64 only; Linux x86-64 **NOT RUN**.
   Binary/archive SHA256 and exact build timings are in
   [provenance.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/provenance.txt)
   and [build/](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/build/).
-- **Gem homes recreated:** `/tmp/mcp-gemhome113` and
-  `/tmp/mcp-gemhome110` were absent at task start (cleaned by the OS
-  since the previous run). They were recreated with `gem fetch` +
-  `gem install --no-document --local` using the exact pinned versions:
-  `mcp` 1.13.1 / 1.10.0, `json_schemer` 2.5.0, `hana` 1.3.7,
-  `regexp_parser` 2.14.0, `simpleidn` 0.3.0, `bigdecimal` 4.1.4. All
-  seven fetched `.gem` SHA256s match
+- **Gem inputs used during runs:** the recorded CRuby checks and
+  Spinel compiles used the pinned gems under `/tmp/mcp-gemhome113`:
+  `mcp` 1.13.1, `json_schemer` 2.5.0, `hana` 1.3.7, `regexp_parser`
+  2.14.0, `simpleidn` 0.3.0, and `bigdecimal` 4.1.4. The
+  `/tmp/mcp-gemhome110` (`mcp` 1.10.0) install log is recorded, but no
+  1.10.0 stage was compiled. The compile log load paths and CRuby
+  gem-resolution log confirm `/tmp/mcp-gemhome113` paths were present
+  and loaded (`mcp=1.13.1`, `regexp_parser=2.14.0`, loaded under
+  `gems/regexp_parser-2.14.0/lib` and `gems/mcp-1.13.1/lib`). All
+  seven recorded `.gem` SHA256s match
   [logs/mcp-gem/dependencies.txt](2026-12-27-mcp-gem-spinel-compat/logs/mcp-gem/dependencies.txt)
   exactly; see
   [gem-sha256.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/build/gem-sha256.txt),
   [gem-install-113.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/build/gem-install-113.log),
   and [gem-install-110.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/build/gem-install-110.log).
-  CRuby resolution confirmed `mcp=1.13.1`, `regexp_parser=2.14.0`, with
-  loaded paths under `gems/regexp_parser-2.14.0/lib` and
-  `gems/mcp-1.13.1/lib`.
+  **Timestamp caveat:** `gem-sha256.txt` records `fetched
+  2026-12-31T22:43:45Z`, which is after the `require "mcp"` compile
+  finished at `2026-12-31T22:42:03Z`
+  ([require_mcp_113.started](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/mcp/require_mcp_113.started)).
+  The gemfetch/install logs have no per-command timestamps, and the
+  state of `/tmp` at task start is not documented by tracked logs. The
+  compile logs establish only that the pinned gem paths under
+  `/private/tmp/mcp-gemhome113/gems/...` were present and loaded during
+  compilation; this record does not claim the gem homes were absent at
+  task start or that fetch/install preceded the compile.
 - The external `bigdecimal` gem `lib` directory was excluded from every
   Spinel `-I` list (Spinel uses its bundled bigdecimal); compile/probe
   logs contain zero references to `bigdecimal-4.1.4`.
@@ -632,7 +642,7 @@ macOS arm64 only; Linux x86-64 **NOT RUN**.
 | Check | Expected | Actual | Result | Evidence |
 | --- | --- | --- | --- | --- |
 | Build Spinel at `d30d6d267a` (contains `cb3e47c9a5`) | build + fluxpinel | `make deps` + `make -j1` (345.0 s) + `make fluxpinel` (116.0 s); `spinel 2026.12.22+10669 (d30d6d267af4)` | PASS | [provenance.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/provenance.txt), [build/](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/build/) |
-| Recreated gem homes match pinned artifacts | same six gems per version, matching SHA256 | all seven `.gem` SHA256s match `dependencies.txt`; installs exited 0 | PASS | [gem-sha256.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/build/gem-sha256.txt) |
+| Recorded gem artifact hashes match pinned dependencies | same six gems per version, matching SHA256 | all seven `.gem` SHA256s match `dependencies.txt`; install logs report 11 gems installed; hash-record timestamp is after compile finish (see provenance timestamp caveat) | PASS | [gem-sha256.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/build/gem-sha256.txt), [provenance.txt](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/provenance.txt) |
 | CRuby `regexp_parser` 2.14.0 probe | deterministic 85-line reference | `regexp_parser_version=2.14.0` through `regexp_parser_probe: DONE`; exit 0 | PASS | [probe.cruby.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/regexp_parser/probe.cruby.log) |
 | Spinel AOT standalone `regexp_parser` 2.14.0 compile | no refusal, emit C/binary | exit 0, no refusals; 118.65 s (analysis 71.2 s, codegen through `codegen_program` 76.9 s cumulative, C compile 39.9 s, link 0.36 s); binary `/tmp/rp_probe_20863` (6,129,440 B) | PASS | [probe.spinel.compile.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/regexp_parser/probe.spinel.compile.log), [probe.spinel.compile.summary](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/regexp_parser/probe.spinel.compile.summary) |
 | Spinel AOT standalone `regexp_parser` 2.14.0 run | match CRuby line-for-line | exit 0; 85 lines; output SHA256 identical to CRuby (`717494c9…`) | PASS | [probe.spinel.run.log](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/regexp_parser/probe.spinel.run.log), [probe.spinel.run.rc](2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/regexp_parser/probe.spinel.run.rc) |
@@ -671,14 +681,11 @@ macOS arm64 only; Linux x86-64 **NOT RUN**.
    completed in 3430.2 s (`analysis_fixpoint` 2781.0 s, 25 rounds / 42
    total; `analysis_renarrow` 550.0 s, 3 rounds; `an_post_fixpoint`
    149.8 s); total wall 4081.5 s, under the 7200 s budget with no
-   timeout. Compared with the 2026-12-30 `11fa5ec5c6` run (analysis
-   4006.2 s, total 4376.8 s, both on heavily loaded hosts), this single
-   run is shorter, but host load and commits differ, so it is recorded
-   as an observation rather than a proven performance improvement.
-   `cg_methods` alone took 592.1 s for 22,701 methods; no C compile or
-   link time exists because nothing was written. This is an observation
-   only: `#20119` remains open, and no performance improvement is
-   claimed from a single run.
+   timeout. This is a single-run observation without a tracked baseline
+   from another revision in this repository; host load is shared, and
+   no performance improvement is claimed. `cg_methods` alone took
+   592.1 s for 22,701 methods; no C compile or link time exists because
+   nothing was written. `#20119` remains open.
 
 ### Refusal diagnostics at `d30d6d267a` (6 total)
 
@@ -701,10 +708,9 @@ not counted as refusals.
    `def` under a run-time-only condition for a name another method
    answers
 
-Compared with `11fa5ec5c6`, the two `jwt_verifier.rb` unsupported-call
-refusals and `protocol_deprecations.rb:44` `warn(uplevel:)` are gone,
-and the bundled `net/protocol.rb:33` `module_eval` refusal is newly
-observed; the `regexp_parser` `match_length.rb:80` refusal persists.
+Those six refusal diagnostics are reported as observed in this single
+`require "mcp"` compile run at `d30d6d267a`; this report makes no
+cross-run comparison.
 
 ### Timings and memory
 
@@ -721,8 +727,9 @@ observed; the `regexp_parser` `match_length.rb:80` refusal persists.
   (four `Class.new` non-constant superclass in `mcp`, one bundled
   `net/protocol.rb` `module_eval`). There was no C compile/link error
   (`c`), no runtime/CRuby output difference (`d`), no timeout (`e`),
-  and no environment/dependency-resolution failure (`f`): the recreated
-  gem homes match pinned SHA256s and all CRuby stages pass.
+  and no environment/dependency-resolution failure (`f`): the recorded
+  gem artifact SHA256s match the pinned values and all CRuby stages
+  pass.
 - Standalone `regexp_parser` 2.14.0 compiles and runs without refusal
   on this master; the `mcp` graph still reports the guarded-def refusal
   plus the `Class.new` / `module_eval` refusals before C emission and

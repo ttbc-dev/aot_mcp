@@ -34,12 +34,15 @@ build outputs:
   bin/fluxpinel sha256: f4afd6f2195de405648c0dfd90e8b4117e775bc47b889506fba6646100a92c4c
 
 gem inputs:
-  /tmp/mcp-gemhome113 and /tmp/mcp-gemhome110 were absent at task start (the OS /tmp cleanup
-  removed them since verify-20119-2). They were recreated with the exact pinned versions from
-  logs/mcp-gem/dependencies.txt:
+  The recorded CRuby checks and Spinel compiles used the pinned gems under
+  /tmp/mcp-gemhome113 (mcp 1.13.1). /tmp/mcp-gemhome110 (mcp 1.10.0) was
+  prepared but no 1.10.0 stage was compiled. The compile log load paths and
+  CRuby gem-resolution log confirm /private/tmp/mcp-gemhome113/gems/...
+  paths were present and loaded during the runs. The exact pinned versions
+  come from logs/mcp-gem/dependencies.txt:
     gem fetch <name> -v <version>  -> /tmp/mcp-gems/*.gem
     gem install --no-document --local --install-dir /tmp/mcp-gemhome<V> <pinned .gem files>
-  All seven fetched .gem SHA256s exactly match the documented values:
+  All seven recorded .gem SHA256s exactly match the documented values:
     bigdecimal 4.1.4:    786b23cdc1f7d300c68400d618781cf8c812a5eceb657e7792774569a8cae593
     hana 1.3.7:          5425db42d651fea08859811c29d20446f16af196308162894db208cac5ce9b0d
     json_schemer 2.5.0:  2f01fb4cce721a4e08dd068fc2030cffd0702a7f333f1ea2be6e8991f00ae396
@@ -48,6 +51,14 @@ gem inputs:
     regexp_parser 2.14.0: 60e5a6d8b164c8d679f4526682ebcba51d6c8e2cd0f372d2999885d46704c476
     simpleidn 0.3.0:     12ca730bed2f3db04d11e9bfd1bca3e11fb37f55b21eb2e9793fb5814bf54d03
   See build/gem-sha256.txt, build/gem-install-113.log, build/gem-install-110.log.
+  Timestamp caveat: build/gem-sha256.txt records "fetched 2026-12-31T22:43:45Z",
+  which is after the require "mcp" compile finished at 2026-12-31T22:42:03Z
+  (mcp/require_mcp_113.started). The gemfetch/install logs contain no
+  per-command timestamps, and the state of /tmp at task start is not
+  documented by tracked logs. The compile logs establish only that the
+  pinned gem paths under /private/tmp/mcp-gemhome113/gems/... were present
+  and loaded during compilation. This record does not claim that the gem
+  homes were absent at task start or that fetch/install preceded the compile.
   Unmodified gems; no gem source or lockfile was edited.
   CRuby resolution for 1.13.1 confirmed:
     mcp=1.13.1; regexp_parser=2.14.0
