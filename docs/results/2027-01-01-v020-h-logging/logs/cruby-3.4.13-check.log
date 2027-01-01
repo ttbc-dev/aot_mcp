@@ -1,0 +1,293 @@
+PASS syntax examples/quickstart/tools/add_tool.rb
+PASS syntax examples/quickstart/tools/repeat_tool.rb
+PASS syntax examples/quickstart_server.rb
+PASS syntax examples/stdio_server.rb
+PASS syntax examples/stdio_server/tools/echo_tool.rb
+PASS syntax examples/stdio_server/tools/status_tool.rb
+PASS syntax examples/stdio_server/tools/word_count_tool.rb
+PASS syntax experiments/spinel-compat/compat_append_integer.rb
+PASS syntax experiments/spinel-compat/compat_autoload.rb
+PASS syntax experiments/spinel-compat/compat_autoload_namespaced.rb
+PASS syntax experiments/spinel-compat/compat_block_capture.rb
+PASS syntax experiments/spinel-compat/compat_case_end_new.rb
+PASS syntax experiments/spinel-compat/compat_class_new.rb
+PASS syntax experiments/spinel-compat/compat_const_get.rb
+PASS syntax experiments/spinel-compat/compat_const_missing.rb
+PASS syntax experiments/spinel-compat/compat_define_singleton.rb
+PASS syntax experiments/spinel-compat/compat_dir_glob.rb
+PASS syntax experiments/spinel-compat/compat_dynamic_require.rb
+PASS syntax experiments/spinel-compat/compat_extend_self.rb
+PASS syntax experiments/spinel-compat/compat_frozen_dispatch.rb
+PASS syntax experiments/spinel-compat/compat_gem_version.rb
+PASS syntax experiments/spinel-compat/compat_hash_inspect.rb
+PASS syntax experiments/spinel-compat/compat_kwargs_transform.rb
+PASS syntax experiments/spinel-compat/compat_masgn_waitpid.rb
+PASS syntax experiments/spinel-compat/compat_method_missing.rb
+PASS syntax experiments/spinel-compat/compat_nil_receiver_gsub.rb
+PASS syntax experiments/spinel-compat/compat_proc_arity.rb
+PASS syntax experiments/spinel-compat/compat_proc_parameters.rb
+PASS syntax experiments/spinel-compat/compat_ractor_noenc.rb
+PASS syntax experiments/spinel-compat/compat_requires.rb
+PASS syntax experiments/spinel-compat/compat_rescue_union.rb
+PASS syntax experiments/spinel-compat/compat_rescue_var.rb
+PASS syntax experiments/spinel-compat/compat_set_encoding.rb
+PASS syntax experiments/spinel-compat/compat_set_select.rb
+PASS syntax experiments/spinel-compat/compat_stored_block_ensure.rb
+PASS syntax experiments/spinel-compat/compat_struct_members.rb
+PASS syntax experiments/spinel-compat/compat_unicode_normalize.rb
+PASS syntax experiments/spinel-compat/compat_when_splat.rb
+PASS syntax experiments/spinel-compat/compat_yield_ensure.rb
+PASS syntax experiments/spinel-compat/fixtures/foo_top.rb
+PASS syntax experiments/spinel-compat/fixtures/holder_foo.rb
+PASS syntax experiments/stdio-transport/stdio_driver.rb
+PASS syntax experiments/stdio-transport/stdio_probe_server.rb
+PASS syntax experiments/toolchain/set_select_dispatch_fail.rb
+PASS syntax experiments/toolchain/set_select_dispatch_include_fail.rb
+PASS syntax experiments/toolchain/set_select_dispatch_ordered_pass.rb
+PASS syntax experiments/toolchain/set_select_via_implicit_caller.rb
+PASS syntax experiments/toolchain/stored_block_ensure.rb
+PASS syntax experiments/toolchain/yield_ensure_control.rb
+PASS syntax experiments/toolchain/yield_ensure_nested_rescue.rb
+PASS syntax experiments/toolchain/yield_ensure_raise.rb
+PASS syntax experiments/vertical-slice/mcp_slice_server.rb
+PASS syntax experiments/vertical-slice/sdk_client_smoke.rb
+PASS syntax experiments/vertical-slice/slice_driver.rb
+PASS syntax lib/aot_mcp.rb
+PASS syntax lib/aot_mcp/handler_context.rb
+PASS syntax lib/aot_mcp/protocol.rb
+PASS syntax lib/aot_mcp/protocol/boundary.rb
+PASS syntax lib/aot_mcp/protocol/envelope.rb
+PASS syntax lib/aot_mcp/protocol/json_codec.rb
+PASS syntax lib/aot_mcp/protocol/list_pagination.rb
+PASS syntax lib/aot_mcp/protocol/payload.rb
+PASS syntax lib/aot_mcp/schema.rb
+PASS syntax lib/aot_mcp/schema/definition.rb
+PASS syntax lib/aot_mcp/schema/validator.rb
+PASS syntax lib/aot_mcp/server.rb
+PASS syntax lib/aot_mcp/session.rb
+PASS syntax lib/aot_mcp/session/lifecycle.rb
+PASS syntax lib/aot_mcp/session/request_tracker.rb
+PASS syntax lib/aot_mcp/tool_dispatch.rb
+PASS syntax lib/aot_mcp/tool_registry.rb
+PASS syntax lib/aot_mcp/transport.rb
+PASS syntax lib/aot_mcp/transport/stdio.rb
+PASS syntax lib/aot_mcp/version.rb
+PASS syntax probes/exceptions.rb
+PASS syntax probes/json.rb
+PASS syntax probes/json_parity_probe.rb
+PASS syntax probes/messages_probe.rb
+PASS syntax probes/registration.rb
+PASS syntax probes/streams.rb
+PASS syntax probes/support/shout_tool.rb
+PASS syntax test/api/public_api_test.rb
+PASS syntax test/api/quickstart_example_test.rb
+PASS syntax test/cruby_only/aot_mcp_isolation_test.rb
+PASS syntax test/cruby_only/boundary_surface_spoof_test.rb
+PASS syntax test/cruby_only/clean_runtime_test.rb
+PASS syntax test/cruby_only/content_blocks_client_driver.rb
+PASS syntax test/cruby_only/dist_packaging_test.rb
+PASS syntax test/cruby_only/dist_verify_test.rb
+PASS syntax test/cruby_only/docs_commands_test.rb
+PASS syntax test/cruby_only/gem_packaging_test.rb
+PASS syntax test/cruby_only/gem_release_test.rb
+PASS syntax test/cruby_only/license_notice_test.rb
+PASS syntax test/cruby_only/logging_client_smoke.rb
+PASS syntax test/cruby_only/long_session_rss.rb
+PASS syntax test/cruby_only/m3_readiness_test.rb
+PASS syntax test/cruby_only/measurement_test.rb
+PASS syntax test/cruby_only/progress_client_smoke.rb
+PASS syntax test/cruby_only/public_api_consumption_test.rb
+PASS syntax test/cruby_only/public_surface_audit_test.rb
+PASS syntax test/cruby_only/release_automation_test.rb
+PASS syntax test/cruby_only/release_candidate_test.rb
+PASS syntax test/cruby_only/scaffold_matrix_test.rb
+PASS syntax test/cruby_only/sdk_client_smoke.rb
+PASS syntax test/cruby_only/sdk_pagination_smoke.rb
+PASS syntax test/cruby_only/spinel_compat_test.rb
+PASS syntax test/cruby_only/stdio_server_driver.rb
+PASS syntax test/cruby_only/stdio_transport_driver.rb
+PASS syntax test/cruby_only/stdio_wire_driver.rb
+PASS syntax test/cruby_only/validator_identity_test.rb
+PASS syntax test/cruby_only/wire_parity_test.rb
+PASS syntax test/dispatch/tool_dispatch_test.rb
+PASS syntax test/pagination/list_pagination_test.rb
+PASS syntax test/protocol/boundary_test.rb
+PASS syntax test/protocol/content_blocks_test.rb
+PASS syntax test/protocol/envelope_test.rb
+PASS syntax test/protocol/json_codec_test.rb
+PASS syntax test/protocol/logging_payload_test.rb
+PASS syntax test/protocol/module_contract_test.rb
+PASS syntax test/protocol/payload_test.rb
+PASS syntax test/protocol/progress_payload_test.rb
+PASS syntax test/protocol/tool_metadata_test.rb
+PASS syntax test/registry/consumer_handlers_test.rb
+PASS syntax test/registry/tool_registry_test.rb
+PASS syntax test/schema/definition_test.rb
+PASS syntax test/schema/validator_spoof_test.rb
+PASS syntax test/schema/validator_test.rb
+PASS syntax test/server/content_wire_test.rb
+PASS syntax test/server/fixtures/logging_fixture.rb
+PASS syntax test/server/fixtures/pagination_fixture.rb
+PASS syntax test/server/fixtures/progress_fixture.rb
+PASS syntax test/server/fixtures/wire_fixture.rb
+PASS syntax test/server/logging_test.rb
+PASS syntax test/server/long_session_test.rb
+PASS syntax test/server/output_bound_test.rb
+PASS syntax test/server/progress_test.rb
+PASS syntax test/server/server_test.rb
+PASS syntax test/session/lifecycle_test.rb
+PASS syntax test/session/request_tracker_test.rb
+PASS syntax test/smoke_test.rb
+PASS syntax test/support/assertions.rb
+PASS syntax test/support/consumer_tools/echo_tool.rb
+PASS syntax test/support/consumer_tools/shout_tool.rb
+PASS syntax test/support/consumer_tools/sum_tool.rb
+PASS syntax test/support/public_api_tools/fault_tool.rb
+PASS syntax test/support/public_api_tools/greet_tool.rb
+PASS syntax test/support/public_api_tools/payload_result_tool.rb
+PASS syntax test/support/public_api_tools/report_tool.rb
+PASS syntax test/transport/fixtures/stdio_fixture.rb
+PASS syntax test/transport/stdio_test.rb
+PASS syntax tools/bounded_exec.rb
+PASS syntax tools/bounded_run.rb
+PASS syntax tools/check.rb
+PASS syntax tools/ci_aggregate.rb
+PASS syntax tools/clean_runtime_client.rb
+PASS syntax tools/clean_runtime_gate.rb
+PASS syntax tools/clean_runtime_lib.rb
+PASS syntax tools/clean_runtime_relay.rb
+PASS syntax tools/cruby_matrix_runner.rb
+PASS syntax tools/dist_candidate_check.rb
+PASS syntax tools/dist_evidence.rb
+PASS syntax tools/dist_manifest_check.rb
+PASS syntax tools/dist_wire_driver.rb
+PASS syntax tools/embedded_inventory.rb
+PASS syntax tools/gem_install_test.rb
+PASS syntax tools/gem_package.rb
+PASS syntax tools/gem_release.rb
+PASS syntax tools/inspector_client.rb
+PASS syntax tools/m3_readiness_gate.rb
+PASS syntax tools/measure_gate.rb
+PASS syntax tools/native_quickstart_check.rb
+PASS syntax tools/native_test.rb
+PASS syntax tools/notice_inventory.rb
+PASS syntax tools/product_test.rb
+PASS syntax tools/public_surface_audit.rb
+PASS syntax tools/release_approval.rb
+PASS syntax tools/release_build.rb
+PASS syntax tools/release_candidate.rb
+PASS syntax tools/release_environment_gate.rb
+PASS syntax tools/release_promote.rb
+PASS syntax tools/release_publish.rb
+PASS syntax tools/spinel_compat.rb
+PASS syntax tools/test_discovery.rb
+PASS syntax tools/verify_session.rb
+PASS syntax tools/wire_parity_gate.rb
+PASS shell syntax experiments/stdio-transport/run.sh
+PASS shell syntax experiments/toolchain/run_repros.sh
+PASS shell syntax experiments/vertical-slice/run.sh
+PASS shell syntax tools/clean_runtime_gate.sh
+PASS shell syntax tools/clean_runtime_smoke.sh
+PASS shell syntax tools/dist_cruby_source_check.sh
+PASS shell syntax tools/dist_layout.sh
+PASS shell syntax tools/dist_name.sh
+PASS shell syntax tools/dist_require.sh
+PASS shell syntax tools/dist_verify.sh
+PASS shell syntax tools/inspect_package.sh
+PASS shell syntax tools/package.sh
+PASS shell syntax tools/package_slice.sh
+PASS shell syntax tools/product_clean_smoke.sh
+PASS shell syntax tools/sdk_pin.sh
+PASS shell syntax tools/slice_dist_name.sh
+PASS shell syntax tools/slice_dist_verify.sh
+PASS shell syntax tools/spinel_pin.sh
+PASS python syntax tools/measure.py
+PASS runtime is a supported CRuby series (3.4.x / 4.0.x / 4.1.x) — 3.4.13
+PASS smoke_test
+PASS probe exceptions
+PASS probe json
+PASS probe json_parity_probe
+PASS probe messages_probe
+PASS probe registration
+PASS probe streams
+    platform: arm64-darwin25
+    ruby: ruby 3.4.13 (2026-11-19 revision 48857d6f2e) +PRISM [arm64-darwin25]
+    product tests (cruby): 28 entries discovered (19 cruby_only excluded)
+    test/api/public_api_test.rb: PASS (log .tmp/product-test/api/public_api_test.cruby.log)
+    test/api/quickstart_example_test.rb: PASS (log .tmp/product-test/api/quickstart_example_test.cruby.log)
+    test/dispatch/tool_dispatch_test.rb: PASS (log .tmp/product-test/dispatch/tool_dispatch_test.cruby.log)
+    test/pagination/list_pagination_test.rb: PASS (log .tmp/product-test/pagination/list_pagination_test.cruby.log)
+    test/protocol/boundary_test.rb: PASS (log .tmp/product-test/protocol/boundary_test.cruby.log)
+    test/protocol/content_blocks_test.rb: PASS (log .tmp/product-test/protocol/content_blocks_test.cruby.log)
+    test/protocol/envelope_test.rb: PASS (log .tmp/product-test/protocol/envelope_test.cruby.log)
+    test/protocol/json_codec_test.rb: PASS (log .tmp/product-test/protocol/json_codec_test.cruby.log)
+    test/protocol/logging_payload_test.rb: PASS (log .tmp/product-test/protocol/logging_payload_test.cruby.log)
+    test/protocol/module_contract_test.rb: PASS (log .tmp/product-test/protocol/module_contract_test.cruby.log)
+    test/protocol/payload_test.rb: PASS (log .tmp/product-test/protocol/payload_test.cruby.log)
+    test/protocol/progress_payload_test.rb: PASS (log .tmp/product-test/protocol/progress_payload_test.cruby.log)
+    test/protocol/tool_metadata_test.rb: PASS (log .tmp/product-test/protocol/tool_metadata_test.cruby.log)
+    test/registry/consumer_handlers_test.rb: PASS (log .tmp/product-test/registry/consumer_handlers_test.cruby.log)
+    test/registry/tool_registry_test.rb: PASS (log .tmp/product-test/registry/tool_registry_test.cruby.log)
+    test/schema/definition_test.rb: PASS (log .tmp/product-test/schema/definition_test.cruby.log)
+    test/schema/validator_spoof_test.rb: PASS (log .tmp/product-test/schema/validator_spoof_test.cruby.log)
+    test/schema/validator_test.rb: PASS (log .tmp/product-test/schema/validator_test.cruby.log)
+    test/server/content_wire_test.rb: PASS (log .tmp/product-test/server/content_wire_test.cruby.log)
+    test/server/logging_test.rb: PASS (log .tmp/product-test/server/logging_test.cruby.log)
+    test/server/long_session_test.rb: PASS (log .tmp/product-test/server/long_session_test.cruby.log)
+    test/server/output_bound_test.rb: PASS (log .tmp/product-test/server/output_bound_test.cruby.log)
+    test/server/progress_test.rb: PASS (log .tmp/product-test/server/progress_test.cruby.log)
+    test/server/server_test.rb: PASS (log .tmp/product-test/server/server_test.cruby.log)
+    test/session/lifecycle_test.rb: PASS (log .tmp/product-test/session/lifecycle_test.cruby.log)
+    test/session/request_tracker_test.rb: PASS (log .tmp/product-test/session/request_tracker_test.cruby.log)
+    test/smoke_test.rb: PASS (log .tmp/product-test/smoke_test.cruby.log)
+    test/transport/stdio_test.rb: PASS (log .tmp/product-test/transport/stdio_test.cruby.log)
+    product tests: 28 PASS / 0 FAIL
+PASS product tests (cruby)
+PASS pins structure
+PASS spinel pin is a full commit SHA — 22e958201836
+PASS embedded component pins structure
+PASS spinel_pin.sh --ref == pins ref — master-22e95820
+PASS spinel_pin.sh --commit == pins commit — 22e9582018369e9156ac36a2ccf599dede7916c3
+PASS spinel_pin.sh --bin == $HOME/.local/spinel-<ref>/bin/spinel — /Users/shin/.local/spinel-master-22e95820/bin/spinel
+PASS sdk_pin.sh --commit == pins ruby_sdk.commit — 87cb94cc67996bfe15186984e58a128848b20f11
+PASS sdk_pin.sh --gem-name == pins ruby_sdk.harness_gem_name — json_schemer
+PASS sdk_pin.sh --gem-version == pins ruby_sdk.harness_gem_version — 2.5.0
+PASS mcp_inspector pin structure
+PASS dist_name.sh version == AotMCP::VERSION — resolver="0.1.1" constant="0.1.1"
+PASS gemspec version/allowlist/metadata
+PASS self-test tools/verify_session.rb --self-test
+PASS self-test tools/verify_session.rb --profile product --self-test
+PASS self-test tools/inspect_package.sh --self-test
+PASS self-test tools/clean_runtime_smoke.sh --self-test
+PASS self-test tools/product_clean_smoke.sh --self-test
+PASS self-test tools/product_test.rb --self-test
+PASS self-test tools/native_test.rb --self-test
+PASS self-test test/cruby_only/dist_packaging_test.rb
+PASS self-test test/cruby_only/dist_verify_test.rb
+PASS self-test tools/dist_evidence.rb --self-test
+PASS self-test test/cruby_only/clean_runtime_test.rb
+PASS self-test tools/dist_wire_driver.rb --self-test
+PASS self-test tools/inspector_client.rb --self-test
+PASS self-test tools/wire_parity_gate.rb --self-test
+PASS self-test test/cruby_only/wire_parity_test.rb
+PASS self-test tools/measure_gate.rb --self-test
+PASS self-test test/cruby_only/measurement_test.rb
+PASS self-test tools/m3_readiness_gate.rb --self-test
+PASS self-test test/cruby_only/m3_readiness_test.rb
+PASS self-test tools/notice_inventory.rb --self-test
+PASS self-test test/cruby_only/license_notice_test.rb
+PASS self-test tools/public_surface_audit.rb --self-test
+PASS self-test test/cruby_only/public_surface_audit_test.rb
+PASS self-test test/cruby_only/docs_commands_test.rb
+PASS self-test test/cruby_only/release_automation_test.rb
+PASS self-test test/cruby_only/gem_packaging_test.rb
+PASS self-test test/cruby_only/gem_release_test.rb
+PASS self-test test/cruby_only/release_candidate_test.rb
+PASS self-test test/cruby_only/aot_mcp_isolation_test.rb
+PASS self-test test/cruby_only/scaffold_matrix_test.rb
+PASS self-test tools/spinel_compat.rb --self-test
+PASS self-test test/cruby_only/spinel_compat_test.rb
+PASS public API CRuby consumption (--disable-gems)
+PASS doc links
+
+check: all green

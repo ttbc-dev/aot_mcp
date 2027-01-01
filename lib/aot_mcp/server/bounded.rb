@@ -672,7 +672,9 @@ module AotMCP
               progress_token: active.progress_token,
               writer: state.writer,
               deadline_at: deadline_at,
-              bounded: true
+              bounded: true,
+              logging: @logging,
+              logging_state: state.lifecycle
             )
             state.active_contexts[active.id] = context
             state.handler_active = true

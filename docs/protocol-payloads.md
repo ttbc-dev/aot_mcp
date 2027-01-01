@@ -39,7 +39,7 @@ diagnostics, not equality keys across schemas (member names containing
 
 | Outcome | Meaning | M1-H / M2 mapping |
 | --- | --- | --- |
-| typed payload object | valid shape (`InitializeParams`, `InitializeResult`, `InitializedParams`, `CancelledParams`, `PingParams`, `EmptyResult`, `ListToolsParams`, `ListToolsResult`, `CallToolParams`, `CallToolResult`, `ToolMetadata`) | serialize via `to_h` + `Envelope.result_envelope` where applicable |
+| typed payload object | valid shape (`InitializeParams`, `InitializeResult`, `InitializedParams`, `CancelledParams`, `SetLevelParams`, `LoggingMessageParams`, `ProgressParams`, `PingParams`, `EmptyResult`, `ListToolsParams`, `ListToolsResult`, `CallToolParams`, `CallToolResult`, `ToolMetadata`) | serialize via `to_h` + `Envelope.result_envelope` where applicable |
 | `InvalidParams` | malformed inbound wire payload | `-32602` invalid params (with the request id) |
 | `UnsupportedMethod` | valid envelope whose method has no M1 payload contract | `-32601` method not found |
 | `InvalidResult` | malformed outbound server/handler output (initialize result, tools/list result, Tool metadata, CallToolResult) | `-32603`; never serialize the invalid value (D-8) |
@@ -52,15 +52,20 @@ diagnostics, not equality keys across schemas (member names containing
 
 | Method | Kind | Params shape | Result shape |
 | --- | --- | --- | --- |
-| `initialize` | request | required object: string `protocolVersion`, object `capabilities`, `clientInfo` Implementation; optional `_meta` | `protocolVersion` always `"2025-11-25"`, `capabilities` exactly `{"tools":{}}`, `serverInfo` Implementation, optional string `instructions`, optional `_meta` |
+| `initialize` | request | required object: string `protocolVersion`, object `capabilities`, `clientInfo` Implementation; optional `_meta` | `protocolVersion` always `"2025-11-25"`, `capabilities` exactly `{"tools":{}}` or (opt-in logging) `{"tools":{},"logging":{}}`, `serverInfo` Implementation, optional string `instructions`, optional `_meta` |
 | `notifications/initialized` | notification | optional object; optional `_meta` | silence (M2 consumes) |
 | `ping` | request | optional object; optional `_meta` | `{}` (EmptyResult), optional `_meta` |
 | `tools/list` | request | optional object; optional string `cursor`, optional `_meta` | `tools` array required (validated Tool metadata), optional string `nextCursor`, optional `_meta` |
 | `tools/call` | request | required object: string `name`, optional object `arguments`, optional `_meta`, optional object `task` | CallToolResult (below) |
+| `logging/setLevel` | request | required closed object: exact String `level` in `Payload::LOGGING_LEVELS`, optional object `_meta`, no other members | `{}` (`EmptyResult`) when logging is enabled; disabled M2 server answers `-32601` without payload validation |
 | `notifications/cancelled` | notification | required object: optional `requestId` (string or integer), optional string `reason`, optional `_meta` | silence (cancel semantics are M2) |
 
 Everything outside this table is `UnsupportedMethod` (`-32601` on a
-request, silence on a notification). Required protocol method handling
+request, silence on a notification). `logging/setLevel` is a known
+request contract; server/lifecycle configuration decides enablement
+(disabled answers `-32601`). Inbound `notifications/message` and
+`notifications/progress` are not added as request methods (notification
+silence; id-bearing `-32601` per M1). Required protocol method handling
 — including serving `ping` with `{}` — is M2's; this module only pins
 the payload shapes (D-9).
 
@@ -154,11 +159,51 @@ Typed content value classes: `TextContent`, `ImageContent` (`data`, `mime_type`,
   All of these are shape-only — no cursor, cancellation, or lifecycle
   state lives here.
 
+## Logging payload details (v0.2.0-H, issue #119)
+
+- **Constants:** `Payload::LOGGING_LEVELS = %w[debug info notice warning
+  error critical alert emergency]` (frozen, RFC 5424 severity order) and
+  `Payload::DEFAULT_LOGGING_LEVEL = "info"` (frozen).
+- **`validate_set_level_params(value)`:** params must be a closed object
+  with required exact String `level` in `LOGGING_LEVELS` and optional
+  object `_meta`; missing/non-object params, missing/wrong-type/unknown
+  level or any extra member → `InvalidParams` with deterministic path
+  (`$.level`, `$._meta`, or `$.<member>`). Valid input → frozen
+  `SetLevelParams` (`level`, `meta`, `to_h` canonical order `level`,
+  `_meta`) with an owned frozen level String.
+- **`validate_logging_message_params(value)` /
+  `build_logging_message_params(level:, data:, logger: nil, meta: nil)`:**
+  object with required level in `LOGGING_LEVELS`, optional String
+  `logger`, required `data` exact-class JSON value and optional object `_meta`
+  within the shared codec depth/value budget reserving the notification
+  envelope (at most 98 nested containers each and 999,994 combined
+  `data`+`_meta` values so the complete `notifications/message` envelope
+  fits the codec's 100-container/1,000,000-value limits), and no other
+  members. `data` and `_meta` are copied into deeply frozen module-owned
+  trees (caller mutation cannot change the value); non-JSON domain values
+  (subclasses, symbols, non-finite numbers, cycles, over-depth/over-count)
+  → `InvalidParams`. The validator returns frozen
+  `LoggingMessageParams` (`level`, `logger`, `data`, `meta`, `to_h`
+  canonical order `level`, `logger`, `data`, `_meta`) or `InvalidParams`;
+  the builder returns `LoggingMessageParams` or `InvalidResult` (never
+  serializes invalid data). `logger: ""` and `data: nil` (JSON null) are
+  valid; `logger: nil` omits the member and `data` is always emitted.
+- **`build_initialize_result(..., logging: false)` /
+  `validate_initialize_result`:** `logging` must be exact `true`/`false`
+  (builder otherwise `InvalidResult` at `$.capabilities.logging`);
+  enabled results emit capabilities exactly `{"tools"=>{},
+  "logging"=>{}}`. Validator accepts optional empty `logging` object and
+  rejects any logging sub-member or other capability as `Unsupported`
+  (`$.capabilities.logging.<member>` / `$.capabilities.<name>`);
+  non-object `logging` is `InvalidResult`, missing `tools` is
+  `InvalidResult`.
+
 ## Extension policy
 
 | Object kind | Unknown members |
 | --- | --- |
-| Request params (all methods), result objects (`InitializeResult`, `ListToolsResult`, `EmptyResult`, `CallToolResult`) | tolerated — the pinned `Request`/`Result` schemas are open (pc-cls-extension) |
+| Request params (all methods except closed logging params), result objects (`InitializeResult`, `ListToolsResult`, `EmptyResult`, `CallToolResult`) | tolerated — the pinned `Request`/`Result` schemas are open (pc-cls-extension) |
+| `logging/setLevel` and `notifications/message` params | closed object: unknown member → `InvalidParams` (`-32602` for setLevel; silent invalid notification); ADR 0012 pins no extra setLevel members |
 | Client capabilities and known capability sub-objects | tolerated — "not a closed set" |
 | Implementation, Icon | tolerated (typed known fields still checked) |
 | `_meta` | the permitted extension point: String keys, values passed through uninterpreted (pc-params-meta); only the declared `progressToken` is typed in request params (string or integer, D-14) |
@@ -259,7 +304,7 @@ Rejected shapes (outcome → path):
 | Input | Outcome | Path |
 | --- | --- | --- |
 | `tools/call` with `"arguments": null` | `InvalidParams` | `$.arguments` |
-| `initialize` result with `"capabilities": {"logging": {}}` | `Unsupported` | `$.capabilities.logging` |
+| `initialize` result with `"capabilities": {"tools": {}, "logging": {"listChanged": true}}` | `Unsupported` | `$.capabilities.logging.listChanged` |
 | Tool with `"execution": {"taskSupport": "required"}` | `Unsupported` | `$.execution.taskSupport` |
 | Tool with `inputSchema: {"type": "object", "pattern": "^a$"}` | `Unsupported` | `$.inputSchema.pattern` |
 | `CallToolResult` image block with invalid base64 or empty `mimeType` | `InvalidResult` | `$.content[0].data` / `$.content[0].mimeType` |

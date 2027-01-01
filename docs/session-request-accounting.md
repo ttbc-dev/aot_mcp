@@ -10,7 +10,10 @@ to note outbound progress emission owned by `HandlerContext` and
 `Server` composition (the tracker still owns only active request/token
 state), and 2027-01-01 by [issue #118](https://github.com/ttbc-dev/aot_mcp/issues/118)
 to add the internal bounded execution tracker and cooperative
-cancellation/deadline context ownership. This document describes
+cancellation/deadline context ownership, and by [issue #119](https://github.com/ttbc-dev/aot_mcp/issues/119)
+to note opt-in logging level state owned by `Session::Lifecycle` and
+outbound `notifications/message` emission owned by `HandlerContext`/`Server`
+(the trackers still own only active request/token state). This document describes
 `AotMCP::Session::RequestTracker`
 (`lib/aot_mcp/session/request_tracker.rb`) and the internal
 `AotMCP::Session::BoundedRequestTracker`
@@ -29,8 +32,9 @@ optional progress token). The internal bounded tracker (used only by
 at most `MAX_ACTIVE_REQUESTS = 2` active records: at most one handler
 request (`tools/call` on the single handler worker slot) plus at most one
 reader-processed control/lifecycle request. Neither tracker owns
-transport, lifecycle state, registry, handler dispatch, progress
-emission or server-initiated requests. Cancellation/deadline context
+transport, lifecycle state, registry, handler dispatch, progress/log
+emission, per-connection logging level state or server-initiated
+requests. Cancellation/deadline context
 flags and terminal suppression belong to `HandlerContext`/`Server`
 composition; the bounded tracker only owns active request records,
 cancellation-requested marks and progress-token admission.
@@ -47,7 +51,7 @@ explicit transitions:
 | `start(request, progress_token: nil)` | Active-work start for an admitted request. Unreadable or over-bound IDs are rejected `-32600` with no id echoed and no state change (the same per-ID bound as `record`). Requires the ID to be the pending ID; a stale start for a different ID is rejected `-32600` and leaves the pending ID intact. Consumes the pending ID even when a later check rejects; rejects a second active request `-32600` without altering the first; starts the one frozen `ActiveRequest(id:, method_name:, progress_token:, cancellation_requested:)`. `progress_token` is the exact value from the M1 payload validator outcome (`meta["progressToken"]`, corrected by #49), or `nil`; M1 owns the wire token-type rule and the tracker does not re-check it (a non-String/Integer value passed directly is a programmer error `ArgumentError`, not a wire rejection, and starts no active work). `method_name` must be a plain UTF-8/US-ASCII String (the M1 `Envelope::Request` guarantee); a defensive guard rejects a subclass/non-encodable value `-32600` without active work after consuming the pending ID. |
 | `discard(request)` | Pending-ID consumption for a recorded request the serving loop answers without active work (a lifecycle rejection or a pre-dispatch payload rejection). Removes the pending ID only when it matches, returning `Ignored`, so a later `start` on the same request is rejected. A closed tracker, an unreadable ID or a non-pending ID (never recorded, already started, already discarded, or a different request) is a silent no-op; the pending and active records are never touched otherwise. |
 | `finish(id)` | Releases the active record exactly once when the exact ID matches, returning `Released(active:)`. No active record, a different/mismatched ID, or a repeated finish is a no-op returning `NotActive` and leaves state intact. No completed-ID state is retained. |
-| `route_notification(notification)` | Always silent. `notifications/cancelled` is validated with `Payload.validate_cancelled_params` and its outcome is consumed directly (internal validator failures are not masked as a malformed-payload ignore); a matching active non-initialize request is marked cancellation-requested and returns `CancellationObserved(active:, execution_policy: "non-cancellable")` without releasing work. Malformed, absent-ID, unknown/stale, type-mismatched, duplicate and initialize cancellations return `Ignored` and change no state. `notifications/progress` and every other notification return `Ignored`; no notification manufactures a reply. |
+| `route_notification(notification)` | Always silent. `notifications/cancelled` is validated with `Payload.validate_cancelled_params` and its outcome is consumed directly (internal validator failures are not masked as a malformed-payload ignore); a matching active non-initialize request is marked cancellation-requested and returns `CancellationObserved(active:, execution_policy: "non-cancellable")` without releasing work. Malformed, absent-ID, unknown/stale, type-mismatched, duplicate and initialize cancellations return `Ignored` and change no state. `notifications/progress`, `notifications/message` and every other notification return `Ignored`; no notification manufactures a reply. |
 | `route_response(response)` | Consumes an inbound response-shaped frame (well-formed or malformed) silently as `Ignored`; no state changes and no server-side handler is dispatched (M2 sends no requests). |
 | `close` | Clears the pending ID and active record and marks the tracker closed. A closed tracker rejects `record`/`start` as `Closed` and ignores routing; a new connection uses a new tracker. |
 
@@ -188,6 +192,14 @@ described in [server-contract.md](server-contract.md).
   regardless of shape; other `_meta` members remain uninterpreted; an
   ID-bearing `notifications/progress` request remains `-32601` by M1
   dispatch.
+- **Logging level and outbound messages (issue #119).** The tracker does
+  not own log level or logging state: the per-connection level (default
+  `"info"`, updated by `logging/setLevel`, reset on close) lives in
+  `Session::Lifecycle`, and accepted `HandlerContext#log` emissions are
+  serialized through the same single writer before the terminal reply.
+  Inbound `notifications/message` is ignored/silent here like other
+  notifications; an ID-bearing `notifications/message` is `-32601` by M1
+  dispatch, not by the tracker.
 - **Prompt ping/control during work.** In `:bounded` mode the reader
   handles `ping`/control/lifecycle requests while one handler runs
   through the single writer/bounded queue, subject to ordering and
@@ -200,10 +212,11 @@ described in [server-contract.md](server-contract.md).
 Authored product tests live in
 [test/session/request_tracker_test.rb](../test/session/request_tracker_test.rb),
 [test/server/long_session_test.rb](../test/server/long_session_test.rb),
-[test/server/progress_test.rb](../test/server/progress_test.rb) and
+[test/server/progress_test.rb](../test/server/progress_test.rb),
+[test/server/logging_test.rb](../test/server/logging_test.rb) and
 [test/server/bounded_execution_test.rb](../test/server/bounded_execution_test.rb)
 (which also exercises the internal bounded tracker, cancellation/deadline
-terminal order and wire behavior).
+terminal order/logging wire behavior).
 They exercise the actual library modules: exact ID matrix and
 string-vs-integer distinction, duplicate pending/active rejection with
 the original record intact, bounded pending slot, stale-transition

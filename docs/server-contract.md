@@ -95,6 +95,9 @@ between accepted and ready. There is no extra intermediate state.
 | Invalid initialized payload | Ignore, silent | Ignore, silent | Ignore, silent | No read or reply |
 | Valid `ping` | `{}`, unchanged | `{}`, unchanged | `{}`, unchanged | No read or reply |
 | Valid `tools/list` or `tools/call` | Serve | Serve | Serve | No read or reply |
+| Valid `logging/setLevel` when `logging: true` | `{}`, update connection level | `{}`, update connection level | `{}`, update connection level | No read or reply |
+| `logging/setLevel` when `logging: false` (valid or invalid params) | `-32601` | `-32601` | `-32601` | No read or reply |
+| Invalid `logging/setLevel` params when `logging: true` | `-32602`, level unchanged | `-32602`, level unchanged | `-32602`, level unchanged | No read or reply |
 | Unknown request or notification-only method with ID | `-32601` | `-32601` | `-32601` | No read or reply |
 | Valid-envelope unknown notification, id-less request method, inbound response (even malformed response-shaped) | Silent | Silent | Silent | No read or reply |
 | EOF or fatal I/O | Closed | Closed | Closed | Closed |
@@ -112,10 +115,15 @@ state and cannot reopen the connection.
 Version negotiation returns `2025-11-25` for any valid offered version,
 including unsupported version strings, per D-12. The client decides
 whether to disconnect if it cannot use the selected revision.
-The result advertises exactly `{"tools":{}}` plus server info and
+The result advertises exactly `{"tools":{}}` by default, or exactly
+`{"tools":{},"logging":{}}` when `Server.new(logging: true)` opts into
+the 2025-11-25 logging utility (issue #119), plus server info and
 optional instructions from the surface. Keep the validated client
 capabilities as owned data and never infer feature support from an
-unknown key. No list-change, logging, task, or additional capability.
+unknown key. No logging sub-members, list-change, resources, prompts,
+tasks or other capability is advertised in v0.2.0; `logging` is legacy
+2025-11-25 only and 2026-07-28 per-request `_meta` logLevel is not
+implemented.
 
 Retain `pc-req-preinit`: serve list and call in both pre-ready states.
 The pinned [lifecycle](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f440e1ea5997b8d47a736435652f99ccb7b5eeed/docs/specification/2025-11-25/basic/lifecycle.mdx)
@@ -150,7 +158,7 @@ identity rules, registry and dispatch validation:
   reader-processed non-handler control/lifecycle request) are tracked;
   `MAX_HANDLER_SLOTS = 1`, no pending handler queue, no per-request
   thread creation or worker pool. Non-handler control/lifecycle requests
-  (`ping`, `initialize`, `tools/list`, and later `logging/setLevel` when
+  (`ping`, `initialize`, `tools/list`, and `logging/setLevel` when
   enabled) are answered through the reader/control path while work runs,
   subject to single-writer ordering, bounded queue backpressure, output
   readiness and Ruby/OS scheduling. A second concurrent `tools/call` is
@@ -337,10 +345,49 @@ once and further retained-context emissions are suppressed. Inbound
 payload level; an ID-bearing `notifications/progress` method remains
 unknown (`-32601`). Issue #118 implements `cancelled?`, `deadline_at`,
 `deadline_exceeded?`, cooperative cancellation/deadline terminal
-semantics and opt-in bounded execution as specified above; logging
-(`context.log`, `logging/setLevel`, `notifications/message`) remains
-#119 and the default `:sync` cancellation observation limit is
-unchanged.
+semantics and opt-in bounded execution as specified above; issue #119
+implements the opt-in logging utility below; the default `:sync`
+cancellation observation limit is unchanged.
+
+### 2025-11-25 logging utility (issue #119 / ADR 0012)
+
+`Server.new(logging: false)` is the default and preserves capabilities
+exactly `{"tools":{}}` with `logging/setLevel` answered as an unknown
+method `-32601` in every open state. `Server.new(logging: true)` opts in:
+`Payload.contract_for("logging/setLevel")` is a known request method,
+its params are the closed object `{"level":<one of
+debug/info/notice/warning/error/critical/alert/emergency>}` with optional
+object `_meta` and no other members, and it is served in fresh,
+initialize_accepted and ready states via `Session::Lifecycle`. Valid
+params return `{}` with the exact ID and update only the current
+connection's level (initial `"info"`, reset on `close`/new connection;
+`Lifecycle#set_log_level` accepts one of `Payload::LOGGING_LEVELS` and
+raises `ArgumentError` without state change on invalid input); invalid
+params return `-32602` with exact ID, no `data` and no state change.
+Level changes are idempotent and affect later emissions on that
+connection only. RFC 5424 severity order is `debug(0) < info(1) <
+notice(2) < warning(3) < error(4) < critical(5) < alert(6) <
+emergency(7)`.
+
+A context-aware handler calls `context.log(level, data, logger: nil)`.
+Arguments validate first (exact level String, nil/String logger, exact
+JSON `data` within codec depth/value bounds and the output bound); invalid
+or over-bound arguments raise `ArgumentError` before any write without
+partial serialization. When logging is enabled, the context/connection is
+active, and `severity(level) >= severity(current_level)` (equal emits), it
+writes one complete `notifications/message` envelope with no `id`,
+canonical params order `level[,logger],data` (no added `_meta`), and one
+LF through the single writer, returning `true`; otherwise valid calls
+return `false` and write nothing. Notifications are ordered before the
+request's terminal reply and stop at terminal commit/close/handler return;
+inbound `notifications/message` is silent, and an identity-bearing
+`notifications/message` is `-32601`. Output is subject to the 8 MiB
+envelope bound; a writer/flush failure is fatal (`serve_stdio` returns
+`1`, no retry, no terminal reply even if rescued). Logging performs no
+secret redaction or persistence and writes no diagnostics to stdout;
+consumers must keep secrets out of `data`/`logger` and use stderr for
+non-MCP diagnostics. No structured logging backend/OTel dependency or
+modern per-request logLevel mapping is added.
 
 The M1 discrepancy identified by #40 was corrected by
 [#49](https://github.com/ttbc-dev/aot_mcp/issues/49):
@@ -445,7 +492,9 @@ implements `invoke(name, arguments)` by looking up the corresponding
 instance and calling the matching fixed interface; context-aware
 handlers receive the per-request `HandlerContext` (or an inert detached
 context for direct `ToolDispatch#handle_classified` use outside a
-serving connection). All classes and require paths are statically
+serving connection), exposing progress plus opt-in logging
+(`context.log`) with per-connection level state owned by
+`Session::Lifecycle`. All classes and require paths are statically
 declared. A third consumer tool needs a new class and a registration in
 the consumer entry point only. Handler arguments are the deeply frozen
 M1-H-owned copy, with missing arguments normalized to a fresh `{}` at
