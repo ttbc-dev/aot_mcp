@@ -147,3 +147,36 @@ original scenario text preserved.
      wire count 14, protocol-boundary historical M1 gaps labelled.
    - Local verification: docs_commands_test PASS, notice_inventory PASS,
      license_notice_test PASS, full doc-link scan PASS, manifest check PASS.
+
+9. Shadow verdict 99cb3f972aa1 on c90c6886e6ef (2027-01-01; working tree)
+   - Real red/security finding (FIND-010, INV-011): per-block 1 MiB bound
+     was enforced only after content_block_bytes fully JSON-encoded the
+     block, leaving unbounded single-block generation/allocation (including
+     large/heavily escaped strings). FIXED: bounded_json_bytes exact-class
+     remaining-budget walker pre-bounds raw block before shape copies/base64
+     scan, checks strings' minimum encoded size before bounded scalar encode,
+     accumulates exact compact UTF-8 bytes for arrays/hashes with immediate
+     over-limit rejection, and computes total content bytes from per-block
+     sizes without full-array generation. Regression tests add 3 MiB
+     over-limit text block and heavily escaped over-limit block rejection
+     while preserving exact 1 MiB/4 MiB boundary acceptance.
+   - Real yellow/data finding (FIND-011, INV-012): nested Hash/Array/String
+     subclasses inside content block _meta passed public Payload validation
+     because JSONCodec case checks match subclasses. FIXED: bounded walker
+     checks exact domain_class at every depth, rejects duplicate string-equal
+     keys/cycles/over-depth/non-finite/non-string keys; regression tests add
+     nested Hash/Array/String subclasses in _meta rejected InvalidResult at
+     $.content[0]; valid exact nested JSON remains accepted.
+   - Kept-open old result-record finding line 130 is STALE (current result
+     record records final scaffold/native PASS; final-focused log explicitly
+     runs docs_commands_test PASS at 5041ec8); unchanged.
+   - Local verification: CRuby 4.1.0 tools/product_test.rb 24/24 PASS and
+     frozen oracle 24/24 PASS; local pinned-Spinel content_blocks_test and
+     content_wire_test compile/run PASS; wire driver CRuby 14/14 PASS;
+     docs_commands_test/notice_inventory/license_notice_test/full doc-link
+     scan/manifest check PASS.
+   - Independent pi invariants review for this stack timed out after 600s
+     (Reviewer status: timed out; classify as blocked, do not retry blindly);
+     local manifest-diff/test self-check completed and recorded; caller must
+     commit/push and refresh PR scaffold CI + required native workflow
+     evidence for the new code revision.

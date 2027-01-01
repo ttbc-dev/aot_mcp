@@ -500,6 +500,7 @@ assert_failure(validate_content([{ "type" => "image", "data" => "Zg==", "mimeTyp
                                    "_meta" => { "nested" => Object.new } }]),
                InvalidResult, "$.content[0]", "non-JSON _meta value rejected")
 
+
 # --- base64 syntax/padding/whitespace ----------------------------------
 
 valid_base64 = ["", "AA==", "AAA=", "AAAA", "Zg==", "Zm8=", "Zm9v", "/+8="]
@@ -571,6 +572,18 @@ over_block_result = validate_content(
 )
 assert_failure(over_block_result, InvalidResult, "$.content[0]",
                "text block one byte over MAX_CONTENT_BLOCK_BYTES rejected")
+
+# A single arbitrarily large exact-JSON block (and a heavily escaped string
+# whose raw bytes fit but encoded JSON exceeds the cap) is rejected by the
+# bounded walker before any whole-block JSON encoding/generation.
+huge_text = "x" * (Payload::MAX_CONTENT_BLOCK_BYTES * 3)
+assert_failure(validate_content([{ "type" => "text", "text" => huge_text }]),
+               InvalidResult, "$.content[0]",
+               "single 3 MiB over-limit block rejected before encoding")
+escaped_over = "\\\"" * (Payload::MAX_CONTENT_BLOCK_BYTES / 3)
+assert_failure(validate_content([{ "type" => "text", "text" => escaped_over }]),
+               InvalidResult, "$.content[0]",
+               "heavily escaped over-limit block rejected by bounded accounting")
 
 # Base64 block boundary: largest canonical padded-free base64 fits, one
 # quartet more exceeds the block bound.
@@ -751,6 +764,22 @@ assert_failure(validate_content([{ "type" => "resource",
                                    "resource" => ContentHashSubclass.new }]),
                InvalidResult, "$.content[0].resource",
                "Hash subclass embedded resource rejected")
+
+# Nested Hash/Array/String subclasses inside _meta must be rejected by the
+# public payload validator itself (not only later by Boundary isolation):
+# JSONCodec's case-based checks match subclasses, so the bounded exact-class
+# content walker must enforce exact classes at every depth.
+nested_sub_hash = ContentHashSubclass.new
+nested_sub_hash["x"] = 1
+nested_sub_array = ContentArraySubclass.new
+nested_sub_array << 1
+nested_sub_string = ContentStringSubclass.new("s")
+[nested_sub_hash, nested_sub_array, nested_sub_string].each_with_index do |nested, index|
+  assert_failure(validate_content([{ "type" => "text", "text" => "x",
+                                     "_meta" => { "nested" => nested } }]),
+                 InvalidResult, "$.content[0]",
+                 "nested _meta subclass #{index} rejected by payload validator")
+end
 
 cyclic_meta = {}
 cyclic_meta["self"] = cyclic_meta

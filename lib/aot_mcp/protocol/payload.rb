@@ -1253,6 +1253,15 @@ module AotMCP
         i = 0
         while i < items.length
           path = "$.content[#{i}]"
+          # Pre-bound the raw block before shape validation copies strings
+          # or scans base64 data: exact JSON values over the block cap fail
+          # without constructing a full encoding; non-exact/incomplete
+          # values defer to the strict shape/domain checks below.
+          raw_bytes = bounded_json_bytes(items[i], MAX_CONTENT_BLOCK_BYTES,
+                                        path, [], 0, false)
+          if raw_bytes.is_a?(Problem)
+            return result_failure(raw_bytes)
+          end
           block = check_content_block(items[i], path)
           if block.is_a?(Problem)
             return result_failure(block)
@@ -1262,12 +1271,6 @@ module AotMCP
           block_bytes = content_block_bytes(block, path)
           if block_bytes.is_a?(Problem)
             return result_failure(block_bytes)
-          end
-          if block_bytes > MAX_CONTENT_BLOCK_BYTES
-            return result_failure(
-              Problem.new(path,
-                          "content block exceeds #{MAX_CONTENT_BLOCK_BYTES} bytes")
-            )
           end
           total_bytes += block_bytes
           total_bytes += 1 if i > 0
@@ -1892,19 +1895,178 @@ module AotMCP
         end
       end
 
-      # Encode one validated block and return its exact compact UTF-8 JSON
-      # byte size (or a Problem for non-encodable _meta values). The content
-      # array bound is accumulated from these per-block sizes as
-      # 2 ('[' ']') + sum(block bytes) + (blocks-1) commas, so validation
-      # never generates an unbounded combined array string.
+      # Measure one validated block's exact compact UTF-8 JSON byte size
+      # with a hard remaining-budget walk over the exact-class JSON tree.
+      # Never generates a whole-block/array JSON string: strings are
+      # minimum-size checked before any bounded scalar encode, and the
+      # walk rejects immediately once the remaining budget is exceeded.
+      # Nested Hash/Array/String subclasses, spoofs, non-string keys,
+      # duplicate keys, non-finite numbers, cycles and over-depth values
+      # return a fail-closed Problem at the block path.
       def self.content_block_bytes(block, path)
-        encoded = nil
-        begin
-          encoded = JSONCodec.encode(block.to_h)
-        rescue StandardError
-          return Problem.new(path, "content block is not encodable as JSON")
+        bounded_json_bytes(block.to_h, MAX_CONTENT_BLOCK_BYTES, path, [], 0,
+                           true)
+      end
+
+      def self.bounded_json_bytes(value, remaining, path, ancestors, depth,
+                                  strict)
+        klass = domain_class(value)
+        if ::Hash.equal?(klass)
+          return over_bound_problem(path) if remaining < 2
+          if ancestors.any? { |open| ::Object.instance_method(:equal?).bind(open).call(value) }
+            return strict ? unencodable_problem(path) : 0
+          end
+          return strict ? unencodable_problem(path) : 0 if depth >= JSONCodec::MAX_DEPTH
+
+          ancestors.push(value)
+          used = 2
+          incomplete = false
+          keys = hash_keys(value)
+          seen = strict ? Hash.new : nil
+          i = 0
+          while i < keys.length
+            key = keys[i]
+            unless string?(key)
+              if strict
+                ancestors.pop
+                return unencodable_problem(path)
+              end
+              incomplete = true
+              i += 1
+              next
+            end
+            if strict
+              key_copy = String.new(key)
+              if hash_key?(seen, key_copy)
+                ancestors.pop
+                return unencodable_problem(path)
+              end
+              seen[key_copy] = true
+            end
+            used += 1 if i > 0
+            if used > remaining
+              ancestors.pop
+              return over_bound_problem(path)
+            end
+            key_bytes = bounded_json_bytes(key, remaining - used, path,
+                                           ancestors, depth + 1, strict)
+            if key_bytes.is_a?(Problem)
+              ancestors.pop
+              return key_bytes
+            end
+            if key_bytes == 0
+              incomplete = true
+            else
+              used += key_bytes
+            end
+            used += 1
+            if used > remaining
+              ancestors.pop
+              return over_bound_problem(path)
+            end
+            element = hash_get(value, key)
+            value_bytes = bounded_json_bytes(element, remaining - used, path,
+                                             ancestors, depth + 1, strict)
+            if value_bytes.is_a?(Problem)
+              ancestors.pop
+              return value_bytes
+            end
+            if value_bytes == 0
+              incomplete = true
+            else
+              used += value_bytes
+            end
+            i += 1
+          end
+          ancestors.pop
+          return strict ? used : (incomplete ? 0 : used)
+        elsif ::Array.equal?(klass)
+          return over_bound_problem(path) if remaining < 2
+          if ancestors.any? { |open| ::Object.instance_method(:equal?).bind(open).call(value) }
+            return strict ? unencodable_problem(path) : 0
+          end
+          return strict ? unencodable_problem(path) : 0 if depth >= JSONCodec::MAX_DEPTH
+
+          ancestors.push(value)
+          used = 2
+          incomplete = false
+          items = array_items(value)
+          i = 0
+          while i < items.length
+            used += 1 if i > 0
+            if used > remaining
+              ancestors.pop
+              return over_bound_problem(path)
+            end
+            item_bytes = bounded_json_bytes(items[i], remaining - used, path,
+                                            ancestors, depth + 1, strict)
+            if item_bytes.is_a?(Problem)
+              ancestors.pop
+              return item_bytes
+            end
+            if item_bytes == 0
+              incomplete = true
+            else
+              used += item_bytes
+            end
+            i += 1
+          end
+          ancestors.pop
+          return strict ? used : (incomplete ? 0 : used)
+        elsif ::String.equal?(klass)
+          unless encodable_string?(value)
+            return strict ? unencodable_problem(path) : 0
+          end
+          raw_bytes = ::String.instance_method(:bytesize).bind(value).call
+          return over_bound_problem(path) if raw_bytes + 2 > remaining
+
+          encoded = nil
+          begin
+            encoded = JSONCodec.encode(value)
+          rescue StandardError
+            return strict ? unencodable_problem(path) : 0
+          end
+          bytes = ::String.instance_method(:bytesize).bind(encoded).call
+          return over_bound_problem(path) if bytes > remaining
+
+          bytes
+        elsif ::Integer.equal?(klass)
+          encoded = nil
+          begin
+            encoded = JSONCodec.encode(value)
+          rescue StandardError
+            return strict ? unencodable_problem(path) : 0
+          end
+          bytes = ::String.instance_method(:bytesize).bind(encoded).call
+          return over_bound_problem(path) if bytes > remaining
+
+          bytes
+        elsif ::Float.equal?(klass)
+          unless ::Float.instance_method(:finite?).bind(value).call
+            return strict ? unencodable_problem(path) : 0
+          end
+          encoded = JSONCodec.encode(value)
+          bytes = ::String.instance_method(:bytesize).bind(encoded).call
+          return over_bound_problem(path) if bytes > remaining
+
+          bytes
+        elsif ::TrueClass.equal?(klass) || ::FalseClass.equal?(klass) ||
+              ::NilClass.equal?(klass)
+          bytes = JSONCodec.encode(value).bytesize
+          return over_bound_problem(path) if bytes > remaining
+
+          bytes
+        else
+          return strict ? unencodable_problem(path) : 0
         end
-        ::String.instance_method(:bytesize).bind(encoded).call
+      end
+
+      def self.over_bound_problem(path)
+        Problem.new(path, "content block exceeds #{MAX_CONTENT_BLOCK_BYTES} bytes")
+      end
+
+      def self.unencodable_problem(path)
+        Problem.new(path, "content block is not encodable as JSON")
       end
 
       # --- Small helpers ----------------------------------------------
@@ -2307,7 +2469,8 @@ module AotMCP
                            :check_media_content, :check_resource_link_content,
                            :check_embedded_resource_content,
                            :check_resource_content, :content_block_bytes,
-                           :check_required_string,
+                           :bounded_json_bytes, :over_bound_problem,
+                           :unencodable_problem, :check_required_string,
                            :check_required_non_empty_string,
                            :check_optional_string,
                            :check_optional_non_empty_string,
