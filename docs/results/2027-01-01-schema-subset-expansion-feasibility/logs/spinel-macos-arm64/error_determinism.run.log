@@ -1,0 +1,7 @@
+order_a=$.type,$.minimum
+order_b=$.type,$.minimum
+order_stable=true
+nested_paths=$.properties.a.type,$.properties.a.minimum
+sanitized=true
+secret_path=$.type
+repeat_stable=true

@@ -1,0 +1,63 @@
+$ /Users/shin/.local/share/mise/installs/ruby/4.1.0/bin/ruby -v
+ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [arm64-darwin25]
+=== input=bounds_negative.rb
+deep_schema=error:depth
+wide_schema=error:count
+long_pattern=error:pattern_too_long
+non_ecma_pattern=error:unsupported_pattern
+invalid_pattern_shape=error:pattern_shape
+external_ref=error:external_ref
+local_ref=ok
+exit_status=0
+=== input=composition_recursion.rb
+nested=ok
+allof_fail=error:type
+anyof_fail=error:anyOf
+oneof_zero=error:oneOf_zero
+oneof_multiple=error:oneOf_multiple
+not_fail=error:not
+not_pass=ok
+true_schema=ok
+false_schema=error:false_schema
+work_bound=error:work
+depth_bound=error:depth
+exit_status=0
+=== input=error_determinism.rb
+order_a=$.type,$.minimum
+order_b=$.type,$.minimum
+order_stable=true
+nested_paths=$.properties.a.type,$.properties.a.minimum
+sanitized=true
+secret_path=$.type
+repeat_stable=true
+exit_status=0
+=== input=ref_defs_local.rb
+local_ref=ok:type=string
+slash_escape=ok:type=integer
+tilde_escape=ok:type=boolean
+root_ref=ok:root
+missing_ref=error:missing_target
+external_ref=error:external_ref
+file_ref=error:external_ref
+relative_ref=error:external_ref
+cycle_depth=error:depth
+exit_status=0
+=== input=regexp_features.rb
+ascii=true:false
+anchors=true:false
+caret_newline=true
+lookahead=true:false
+lookbehind=true:false
+unicode=true:false
+dotall=true
+icase=true
+substring=true
+named=true
+invalid_rejected=true
+exit_status=0
+=== input=regexp_timeout.rb
+timeout_api=true
+timeout_getter=numeric
+timeout_enforced=true
+pathological_bounded=false
+exit_status=0

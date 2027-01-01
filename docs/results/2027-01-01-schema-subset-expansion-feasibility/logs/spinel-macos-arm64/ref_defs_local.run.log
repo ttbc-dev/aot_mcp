@@ -1,0 +1,9 @@
+local_ref=ok:type=string
+slash_escape=ok:type=integer
+tilde_escape=ok:type=boolean
+root_ref=ok:root
+missing_ref=error:missing_target
+external_ref=error:external_ref
+file_ref=error:external_ref
+relative_ref=error:external_ref
+cycle_depth=error:depth

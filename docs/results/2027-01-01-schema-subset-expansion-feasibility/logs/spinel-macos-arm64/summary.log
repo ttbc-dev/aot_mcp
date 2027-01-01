@@ -1,0 +1,77 @@
+$ /Users/shin/.local/spinel-master-22e95820/bin/spinel --version
+spinel unreleased (22e95820) [apple clang 21.0.0 (cc)]
+$ uname -srm
+Darwin 25.6.0 arm64
+=== input=bounds_negative.rb
+compile_status=0 elapsed_seconds=1.177
+compile_log: docs/results/2027-01-01-schema-subset-expansion-feasibility/inputs/bounds_negative.rb -> /tmp/schema113-probe/bounds_negative.bin
+run_status=0 elapsed_seconds=0.239
+run_log: deep_schema=error:depth
+run_log: wide_schema=error:count
+run_log: long_pattern=error:pattern_too_long
+run_log: non_ecma_pattern=error:unsupported_pattern
+run_log: invalid_pattern_shape=error:pattern_shape
+run_log: external_ref=error:external_ref
+run_log: local_ref=ok
+=== input=composition_recursion.rb
+compile_status=0 elapsed_seconds=0.881
+compile_log: docs/results/2027-01-01-schema-subset-expansion-feasibility/inputs/composition_recursion.rb -> /tmp/schema113-probe/composition_recursion.bin
+run_status=0 elapsed_seconds=0.246
+run_log: nested=ok
+run_log: allof_fail=error:type
+run_log: anyof_fail=error:anyOf
+run_log: oneof_zero=error:oneOf_zero
+run_log: oneof_multiple=error:oneOf_multiple
+run_log: not_fail=error:not
+run_log: not_pass=ok
+run_log: true_schema=ok
+run_log: false_schema=error:false_schema
+run_log: work_bound=error:work
+run_log: depth_bound=error:depth
+=== input=error_determinism.rb
+compile_status=0 elapsed_seconds=1.124
+compile_log: docs/results/2027-01-01-schema-subset-expansion-feasibility/inputs/error_determinism.rb -> /tmp/schema113-probe/error_determinism.bin
+run_status=0 elapsed_seconds=0.299
+run_log: order_a=$.type,$.minimum
+run_log: order_b=$.type,$.minimum
+run_log: order_stable=true
+run_log: nested_paths=$.properties.a.type,$.properties.a.minimum
+run_log: sanitized=true
+run_log: secret_path=$.type
+run_log: repeat_stable=true
+=== input=ref_defs_local.rb
+compile_status=0 elapsed_seconds=1.114
+compile_log: docs/results/2027-01-01-schema-subset-expansion-feasibility/inputs/ref_defs_local.rb -> /tmp/schema113-probe/ref_defs_local.bin
+run_status=0 elapsed_seconds=0.258
+run_log: local_ref=ok:type=string
+run_log: slash_escape=ok:type=integer
+run_log: tilde_escape=ok:type=boolean
+run_log: root_ref=ok:root
+run_log: missing_ref=error:missing_target
+run_log: external_ref=error:external_ref
+run_log: file_ref=error:external_ref
+run_log: relative_ref=error:external_ref
+run_log: cycle_depth=error:depth
+=== input=regexp_features.rb
+compile_status=0 elapsed_seconds=0.676
+compile_log: docs/results/2027-01-01-schema-subset-expansion-feasibility/inputs/regexp_features.rb -> /tmp/schema113-probe/regexp_features.bin
+run_status=0 elapsed_seconds=0.274
+run_log: ascii=true:false
+run_log: anchors=true:false
+run_log: caret_newline=true
+run_log: lookahead=true:false
+run_log: lookbehind=true:false
+run_log: unicode=true:false
+run_log: dotall=true
+run_log: icase=true
+run_log: substring=true
+run_log: named=true
+run_log: invalid_rejected=true
+=== input=regexp_timeout.rb
+compile_status=0 elapsed_seconds=0.619
+compile_log: docs/results/2027-01-01-schema-subset-expansion-feasibility/inputs/regexp_timeout.rb -> /tmp/schema113-probe/regexp_timeout.bin
+run_status=0 elapsed_seconds=0.591
+run_log: timeout_api=true
+run_log: timeout_getter=nil
+run_log: timeout_enforced=false
+run_log: pathological_bounded=false

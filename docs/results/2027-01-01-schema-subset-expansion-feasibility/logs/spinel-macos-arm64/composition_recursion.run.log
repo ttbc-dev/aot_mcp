@@ -1,0 +1,11 @@
+nested=ok
+allof_fail=error:type
+anyof_fail=error:anyOf
+oneof_zero=error:oneOf_zero
+oneof_multiple=error:oneOf_multiple
+not_fail=error:not
+not_pass=ok
+true_schema=ok
+false_schema=error:false_schema
+work_bound=error:work
+depth_bound=error:depth
