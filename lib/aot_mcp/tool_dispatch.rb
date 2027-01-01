@@ -108,13 +108,14 @@ module AotMCP
     # handled; Surface construction validates server_info/instructions
     # and the sealed registry list through M1.
     def initialize(registry:, server_info:, instructions: nil,
-                   logging: false)
+                   logging: false, page_size: 256)
       unless ToolRegistry.equal?(exact_class(registry))
         raise ArgumentError, "dispatch requires a AotMCP::ToolRegistry"
       end
       unless registry.sealed?
         raise ArgumentError, "tool registry must be sealed before dispatch"
       end
+      Protocol::ListPagination.validate_page_size!(page_size)
 
       @registry = registry
       @handler_adapter = HandlerAdapter.new(registry)
@@ -132,7 +133,8 @@ module AotMCP
         tools: declarations,
         handler: @handler_adapter,
         instructions: instructions,
-        logging: logging
+        logging: logging,
+        page_size: page_size
       )
       freeze
     end

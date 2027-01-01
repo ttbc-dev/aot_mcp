@@ -41,12 +41,15 @@ module AotMCP
     # InitializeResult construction and 1 MiB bound so a misconfigured
     # server fails loud before any MCP message is read or written.
     # logging is the opt-in 2025-11-25 logging capability flag (default
-    # false preserves capabilities exactly {"tools"=>{}}).
-    def initialize(server_info:, instructions: nil, logging: false)
+    # false preserves capabilities exactly {"tools"=>{}}); page_size is
+    # the bounded tools/list page size (default 256 single page).
+    def initialize(server_info:, instructions: nil, logging: false,
+                    page_size: 256)
       logging_class = exact_class(logging)
       unless ::TrueClass.equal?(logging_class) || ::FalseClass.equal?(logging_class)
         raise ArgumentError, "logging must be true or false"
       end
+      Protocol::ListPagination.validate_page_size!(page_size)
       Session::Lifecycle.new(
         server_info: server_info, instructions: instructions,
         logging: logging
@@ -54,6 +57,7 @@ module AotMCP
       @server_info = server_info
       @instructions = instructions
       @logging = logging
+      @page_size = page_size
       @registry = ToolRegistry.new
     end
 
@@ -88,7 +92,8 @@ module AotMCP
         registry: @registry,
         server_info: @server_info,
         instructions: @instructions,
-        logging: @logging
+        logging: @logging,
+        page_size: @page_size
       )
       lifecycle = Session::Lifecycle.new(
         server_info: @server_info, instructions: @instructions,

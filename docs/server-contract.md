@@ -280,14 +280,34 @@ through M1's codec and validators before serving. No partial registration
 or partial listing. A complete list fits the output limit with any
 admissible request ID.
 
-`tools/list` yields the entire sealed list (including `[]` for empty),
-without `nextCursor`. Preserve M1-H's tolerated string cursor: omitted
-or any string, including empty or unrecognized, returns the same page;
-null and non-string cursors give `-32602` by M1 payload validation. No
-cursor is ever issued. The pinned [pagination](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f440e1ea5997b8d47a736435652f99ccb7b5eeed/docs/specification/2025-11-25/server/utilities/pagination.mdx)
-recommends rejecting invalid cursors; this policy preserves M1's
-single-page compatibility behavior. No history, paging token or list
-change notification.
+`tools/list` pagination is amended by v0.2.0 (issue #115,
+[ADR 0012](decisions/0012-v020-public-api-protocol-contract.md) and
+[api-reference.md](api-reference.md)), superseding the M2-A ignored-
+cursor policy below. `Server.new(page_size: 1..256)` defaults to `256`
+(`ToolRegistry::MAX_TOOLS`), so every legal sealed registry (including
+`[]`) returns one full insertion-ordered page without `nextCursor` and
+existing single-page clients keep the v0.1.x result shape. A smaller
+`page_size` returns bounded pages; `nextCursor` is emitted only when
+later tools exist and the final page omits it. Cursors are opaque,
+deterministic, stateless non-empty ASCII/UTF-8 strings (no LF/whitespace,
+<=256 bytes) carrying offset, page size, registry fingerprint and an
+integrity check; no per-connection/server history or token ledger
+exists, and repeated use is idempotent. Following issued cursors
+enumerates every tool exactly once in stable insertion order with no
+mutation/injection/reordering and no handler invocation. Invalid/empty/
+forged/tampered/foreign/wrong-page-size/misaligned/out-of-range cursors
+return `-32602` with exact ID and no `data`; `null`/non-string cursors
+remain `-32602` by M1 payload validation; direct
+`ToolRegistry#list_result` raises `InvalidCursorError`. Malformed or
+over-bound page results fail closed without truncation; the 256-tool and
+1 MiB compact validated result caps remain. **Migration:** v0.1.x
+ignored arbitrary string cursors; v0.2.0 rejects unissued/empty/forged
+cursors even at the default page size. Clients must omit `cursor` on the
+first page and replay only server-issued cursors. Resources/prompts
+pagination, client iteration loops, caching hints and `list_changed`
+notifications remain out of scope. This paragraph replaces the M2-A
+"tolerate any string cursor" policy recorded at the M2-A acceptance
+revision; the other M2 contracts above remain in force.
 
 Proposed consumer shape (names remain provisional):
 

@@ -3,6 +3,7 @@
 require_relative "json_codec"
 require_relative "envelope"
 require_relative "payload"
+require_relative "list_pagination"
 require_relative "../schema/validator"
 
 module AotMCP
@@ -146,7 +147,7 @@ module AotMCP
         attr_reader :server_info, :instructions, :tools, :handler, :logging
 
         def initialize(server_info:, tools:, handler:, instructions: nil,
-                       logging: false)
+                       logging: false, page_size: 256)
           unless handler_contract?(handler)
             raise ArgumentError, "handler must be a Boundary::Handler"
           end
@@ -154,6 +155,7 @@ module AotMCP
           unless ::TrueClass.equal?(logging_class) || ::FalseClass.equal?(logging_class)
             raise ArgumentError, "logging must be true or false"
           end
+          ListPagination.validate_page_size!(page_size)
 
           info_result =
             begin
@@ -177,7 +179,23 @@ module AotMCP
           @tools = list
           @handler = handler
           @logging = logging
+          @page_size = page_size
+          @fingerprint = ListPagination.registry_fingerprint(list)
           freeze
+        end
+
+        # Internal pagination seam used by Boundary.handle_tools_list.
+        # Returns the validated ListToolsResult page for cursor (nil for
+        # first page); raises ListPagination::InvalidCursor for any
+        # invalid/forged/foreign cursor and ListPagination::LimitExceeded
+        # if the page result would exceed the list byte bound.
+        def list_page(cursor)
+          ListPagination.build_list_result(
+            metadata: @tools,
+            cursor: cursor,
+            page_size: @page_size,
+            fingerprint: @fingerprint
+          )
         end
 
         # Linear name scan over the frozen tool list; returns the
@@ -410,7 +428,14 @@ module AotMCP
         unless Payload::ListToolsParams.equal?(exact_class(outcome))
           return params_error(request.id, outcome)
         end
-        result = Payload.build_list_tools_result(tools: surface.tools)
+        result = nil
+        begin
+          result = surface.list_page(outcome.cursor)
+        rescue ListPagination::InvalidCursor
+          return error_reply(Envelope::INVALID_PARAMS, request.id)
+        rescue ListPagination::LimitExceeded
+          return error_reply(Envelope::INTERNAL_ERROR, request.id)
+        end
         unless Payload::ListToolsResult.equal?(exact_class(result))
           return error_reply(Envelope::INTERNAL_ERROR, request.id)
         end

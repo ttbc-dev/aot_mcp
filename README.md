@@ -73,7 +73,7 @@ project.
 | Area | Supported by current source (v0.1.0 published scope is recorded in its release notes) |
 | --- | --- |
 | Protocol | MCP **2025-11-25** over stdio only: `initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call`, `notifications/cancelled` (observed, non-interrupting), outbound `notifications/progress` for active request tokens (context-aware handler API, issue #117), and opt-in 2025-11-25 logging (`logging` capability, `logging/setLevel`, filtered outbound `notifications/message` via `Server.new(logging: true)` and `HandlerContext#log`, issue #119; default disabled). JSON-RPC 2.0 over LF-delimited messages. No HTTP/SSE, OAuth, client features, resources, prompts, sampling, tasks or newer protocol generations. |
-| Tool model | Static registration at startup; bounded JSON Schema 2020-12 subset for `inputSchema` / `outputSchema`; legacy `call(arguments)` and additive context-aware `call(arguments, context)` handlers (`progress` and opt-in `log` context emission); text content blocks; single-page `tools/list`; structured content and `isError` result channels. |
+| Tool model | Static registration at startup; bounded JSON Schema 2020-12 subset for `inputSchema` / `outputSchema`; legacy `call(arguments)` and additive context-aware `call(arguments, context)` handlers (`progress` and opt-in `log` context emission); text content blocks; bounded cursor pagination for `tools/list` (`page_size` 1..256, default 256 single page); structured content and `isError` result channels. |
 | Ruby runtime | CRuby **3.4.x**, **4.0.x** and **4.1.x** (tested patches: 3.4.13, 4.0.10 and 4.1.0). Zero runtime dependencies beyond the Ruby standard library `json`. |
 | Native runtime | Pinned Spinel commit `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`): macOS 15 arm64 (`minos 15.0`) and Ubuntu 24.04 x86-64 (`glibc 2.38`, system-library allowlist only). Published release archives are built and verified on the matching target runners; a local build on a newer host inherits that host SDK's higher deployment floor (for example `minos 26.0` on macOS 26) and is not the published release artifact. No other OS, ABI, architecture or Ruby series is claimed. |
 | Public API | `AotMCP::Server` and the documented building blocks in [docs/api-reference.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/api-reference.md). Everything outside that reference is internal and may change without notice. |
@@ -479,7 +479,17 @@ authorization before any draft release. See
   bound and over-bound/invalid emissions raise `ArgumentError` before
   write; malformed/oversized input receives the fixed JSON-RPC error and
   the connection can recover. `tools/list` is capped at 256 tools and
-  1 MiB.
+  1 MiB per result; `Server.new(page_size: 1..256)` defaults to `256`,
+  which returns the full list in one page without `nextCursor` for every
+  legal registry. Smaller page sizes slice the sealed list in insertion
+  order with an opaque stateless cursor; `nextCursor` appears only when
+  later tools exist, and invalid/empty/forged/wrong-registry or
+  wrong-page-size cursors return `-32602` with the exact ID and no
+  handler invocation (`ToolRegistry#list_result` raises
+  `InvalidCursorError`). Clients must omit `cursor` on the first page and
+  replay only server-issued cursors; the v0.1.x
+  ignored-arbitrary-string-cursor behavior is a documented migration
+  change.
 - **Schema bounds.** Declarations use a bounded JSON Schema 2020-12
   subset: depth 64, 10,000 subschemas, JSON container depth 256, 100,000
   JSON values; instance validation uses 5,000 work units, at most 100
@@ -502,7 +512,8 @@ authorization before any draft release. See
 
 Not implemented: HTTP/SSE transports, OAuth or authorization flows, MCP
 client features, Resources, Prompts, sampling, tasks,
-image/audio/resource content blocks, multi-page `tools/list`/cursors,
+image/audio/resource content blocks, resources/prompts pagination,
+client-side page-iteration loops, pagination caching hints,
 runtime/dynamic tool discovery, server-initiated requests, newer protocol
 generations (including 2026-07-28 `server/discover` and 2026-07-28
 per-request `_meta` logging/logLevel), structured logging backends/OTel
