@@ -1,9 +1,10 @@
 platform: arm64-darwin25
 ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
-product tests (cruby): 23 entries discovered (19 cruby_only excluded)
+product tests (cruby): 24 entries discovered (19 cruby_only excluded)
 test/api/public_api_test.rb: PASS (log .tmp/product-test/api/public_api_test.cruby.log)
 test/api/quickstart_example_test.rb: PASS (log .tmp/product-test/api/quickstart_example_test.cruby.log)
 test/dispatch/tool_dispatch_test.rb: PASS (log .tmp/product-test/dispatch/tool_dispatch_test.cruby.log)
+test/pagination/list_pagination_test.rb: PASS (log .tmp/product-test/pagination/list_pagination_test.cruby.log)
 test/protocol/boundary_test.rb: PASS (log .tmp/product-test/protocol/boundary_test.cruby.log)
 test/protocol/envelope_test.rb: PASS (log .tmp/product-test/protocol/envelope_test.cruby.log)
 test/protocol/json_codec_test.rb: PASS (log .tmp/product-test/protocol/json_codec_test.cruby.log)
@@ -24,4 +25,4 @@ test/session/lifecycle_test.rb: PASS (log .tmp/product-test/session/lifecycle_te
 test/session/request_tracker_test.rb: PASS (log .tmp/product-test/session/request_tracker_test.cruby.log)
 test/smoke_test.rb: PASS (log .tmp/product-test/smoke_test.cruby.log)
 test/transport/stdio_test.rb: PASS (log .tmp/product-test/transport/stdio_test.cruby.log)
-product tests: 23 PASS / 0 FAIL
+product tests: 24 PASS / 0 FAIL
