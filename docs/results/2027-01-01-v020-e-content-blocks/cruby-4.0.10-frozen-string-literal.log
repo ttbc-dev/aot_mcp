@@ -1,6 +1,6 @@
 command: RUBYOPT=--enable-frozen-string-literal RUBY=$HOME/.local/share/mise/installs/ruby/4.0.10/bin/ruby $HOME/.local/share/mise/installs/ruby/4.0.10/bin/ruby tools/product_test.rb
 version: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
-revision: 5041ec8 (merged origin/main 0d1623f #115 at 74c00e6; shadow review fixes included)
+revision: c728cdf0d89fbdf3dce5e11d5d76192331117a5e (final code c728cdf)
 platform: arm64-darwin25
 ruby: ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
 product tests (cruby): 24 entries discovered (19 cruby_only excluded)
