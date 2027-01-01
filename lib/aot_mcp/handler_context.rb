@@ -110,12 +110,12 @@ module AotMCP
     # strictly exceed the last accepted value for this active request;
     # invalid or non-increasing arguments raise ArgumentError without
     # writing or advancing the accepted sequence. An over-bound
-    # notification raises ArgumentError before write; the output-size
-    # validation runs for every call before the no-token/inactive/detached
-    # short-circuit so over-bound calls always raise without writing or
-    # advancing state. A writer failure is fatal: the context becomes
-    # cancelled/inert, the error propagates, and the server closes the
-    # connection with status 1 without a terminal reply even if the
+    # notification raises ArgumentError before write. Shape and
+    # output-bound validation run before the no-token, inactive, closed or
+    # detached short-circuit so over-bound calls always raise without
+    # writing or advancing state. A writer failure is fatal: the context
+    # becomes cancelled/inert, the error propagates, and the server closes
+    # the connection with status 1 without a terminal reply even if the
     # handler rescues the error.
     def progress(value, total: nil, message: nil)
       params = validated_progress_params(value, total, message)

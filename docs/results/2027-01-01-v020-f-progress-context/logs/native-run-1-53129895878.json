@@ -1,0 +1,41 @@
+{
+  "schema": "aot_mcp-native-run-summary/1",
+  "run_id": 53129895878,
+  "run_url": "https://github.com/ttbc-dev/aot_mcp/actions/runs/53129895878",
+  "workflow": "Native (pinned Spinel)",
+  "head_sha": "44384bdd4c04469d4adf625545cb299a00855947",
+  "status": "completed",
+  "conclusion": "failure",
+  "jobs": [
+    {
+      "name": "native (linux-x86_64, ubuntu-24.04, Linux, x86_64)",
+      "status": "completed",
+      "conclusion": "failure",
+      "failed_or_non_success_steps": [
+        {
+          "name": "Verify the one artifact (inspect + clean smoke + manifest binding + CRuby source layout + M3-D wire parity/interop + M3-E clean runtime + M3-F measurement)",
+          "conclusion": "failure",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "name": "native (darwin-arm64, macos-15, Darwin, arm64)",
+      "status": "completed",
+      "conclusion": "failure",
+      "failed_or_non_success_steps": [
+        {
+          "name": "Verify the one artifact (inspect + clean smoke + manifest binding + CRuby source layout + M3-D wire parity/interop + M3-E clean runtime + M3-F measurement)",
+          "conclusion": "failure",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "name": "m3-readiness",
+      "status": "completed",
+      "conclusion": "skipped",
+      "failed_or_non_success_steps": []
+    }
+  ]
+}

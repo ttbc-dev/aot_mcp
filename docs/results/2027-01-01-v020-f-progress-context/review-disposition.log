@@ -1,0 +1,94 @@
+Review disposition — issue #117 v0.2.0-F outbound progress notifications and handler notification context
+Date: 2027-01-01 (UTC)
+Base: origin/main 4a5aff5fcc84b7a57ba54479b43a479003c11879
+Code-tested revision for CRuby/local evidence: 73fceac1c474d43103ff6c9c991ef9826405c3eb
+
+1. Local issue-start manifest review (independent pi, packet-only, no session)
+   Round 1 reviewed head: 44384bdd4c04469d4adf625545cb299a00855947 (packet 357907 bytes)
+   Result: 3 findings (1 medium, 2 low).
+   - FIND-001 (medium, concurrency-ordering/retained-context-contract, INV-006):
+     Handler-spawned thread progress vs terminal commit had no test, and context
+     inactivation happened only at terminal_commit after boundary validation while
+     docs said a retained context after call returns returns false/writes nothing.
+     Resolution: FIXED in 3a45706. HandlerAdapter closes the context emission scope
+     in ensure when the handler call returns or raises; HandlerContext#close_handler_scope
+     preserves fatal writer state; ThreadedProgressHandler tests cover handler-created
+     thread progress ordering, contended equal progress (one success + one ArgumentError),
+     and a worker released after handler return returning false with no post-reply output.
+   - FIND-002 (low, documentation-contract-inconsistency, INV-008):
+     docs/server-contract.md still said registration accepts one fixed call(arguments)
+     interface. Resolution: FIXED; updated to legacy call(arguments) or exact additive
+     context-aware call(arguments, context).
+   - FIND-003 (low, manifest-completeness):
+     impact manifest behavior_changes omitted detached context inert progress and
+     retained/closed/fatal inert behavior. Resolution: FIXED; both behaviors and
+     executed test evidence recorded in the impact manifest.
+   Round 2 reviewed head: 3a457061deb06999817a4a2a4d70300a3657c45d (packet 373418 bytes,
+   including full invariants source and related product-discovery/payload helper context)
+   Result: reviewer timed out after 600s under host load; classified as blocked review
+   (not CONVERGED); no blind retry. Local self-review and check-manifest.py
+   --findings --require-findings confirmed all three findings closed and tests pass.
+   No provider_refused/auth/quota error was observed; the round-2 limitation is a
+   reviewer timeout, recorded honestly in the result record and PR.
+
+2. Coordinator decision — embedded inventory MT variant (native run 1)
+   First native run 53129895878 on head 44384bd failed both target legs at
+   clean-runtime-gate embedded-component-inventory: unexpected linked package object
+   packages/json/sp_json_mt.o (HandlerContext/ToolDispatch Mutex selects pinned Spinel
+   MT runtime libspinel_rt_mt.a + sp_json_mt.o instead of non-MT libspinel_rt.a +
+   sp_json.o). Coordinator decision: accept exactly the pinned Spinel MT runtime/JSON
+   variant (same source packages/json/sp_json.c, same archive member list/license,
+   compiled with -DSP_THREADS), record actual linked object/archive/source paths
+   dynamically, fail closed on any other linked object/archive, extend fixture
+   self-tests and docs/digests, carry fresh candidate inventory to #120. Implemented in
+   73fceac; do not remove Mutex (ADR 0012 thread-safety / #118 needs threads).
+
+3. Maintainer approval
+   Pending PR review/merge. No maintainer approval is claimed before PR review.
+
+4. Shadow review findings (advisory PR bot) and fixes
+   First shadow review head: e512d82b7e5d04ce0ffe13a297ebf581cbff1d0a
+   Verdict 894290be97e9: 3 findings (2 bug, 1 docs).
+   - FIND-004 docs (result doc native verification pending):
+     Required native-target verification incomplete because result doc said
+     run 2 on 73fceac was pending and PR snapshot head e512d82 had no completed
+     native result. Resolution: native run 2 on 73fceac completed success on
+     both target legs after macOS infra rerun; final tested code revision
+     885f0b5 (merged #115 + shadow fixes) dispatched as native run 53137222131
+     and completed success on both macOS 15 arm64 and Linux x86-64 plus
+     m3-readiness; result doc updated with both run summaries.
+   - FIND-005 bug (lib/aot_mcp/handler_context.rb:83):
+     Output-bound validation ran only inside active-token branch, so shape-valid
+     over-bound message on no-token/closed/detached context returned false instead
+     of documented ArgumentError. Resolution: FIXED in 885f0b5; progress now
+     serializes/validates envelope bound before token/active short-circuit;
+     progress_test adds no-token, closed and detached over-bound ArgumentError
+     tests, local pinned-Spinel progress_test compiles/runs PASS.
+   - FIND-006 bug (tools/embedded_inventory.rb:268):
+     Inventory accepted allowed JSON object and runtime archive independently,
+     allowing mixed MT/non-MT builds and missing -DSP_THREADS/-lpthread flags.
+     Resolution: FIXED in 885f0b5; require matching runtime/JSON variant pair,
+     require -DSP_INT_OVERFLOW_MODE_RAISE and -lm, require MT -DSP_THREADS and
+     -lpthread, reject MT flags on non-MT; clean_runtime_test adds mixed pair,
+     missing MT define/pthread and unwanted non-MT define/pthread controls;
+     docs/embedded-component-inventory.md and notice digest updated.
+   Shadow review on 885f0b56b0313e09dcdb885db62d5a3e0a4d4c14 (verdict
+   2a276b65d867): no new findings reported; prior threads fixed/replied and
+   resolved after final result-doc update. Recorded honestly: shadow advisory
+   review only, not a merge gate; no human/maintainer approval claimed.
+
+5. Merge integration
+   Merged origin/main 0d1623f9598b1d621483c698ff095a2e71480d8e (#115 pagination)
+   into 5e5b776, resolving README/tool-dispatch/notice_inventory conflicts by
+   preserving both #115 pagination and #117 progress/context behavior and docs;
+   product tests 24 entries PASS on CRuby series and frozen oracles.
+
+6. Final head shadow review infrastructure outcome
+   Head: c9a9ce8ff0d0fcaf1d1cc9b59a32600b7f9c6901 (docs-only evidence update)
+   Shadow review status current_head/verdict_head c9a9ce8: verdict 4e77143c0e83
+   returned inconclusive "adapter outcome error: provider_refused". No new findings
+   were posted (0 open at last verdict; previous 3 threads replied/resolved).
+   Per issue-start and shadow-verdict-fix rules, this is recorded honestly as a
+   blocked infrastructure review (provider_refused); no blind retry loop and no
+   CONVERGED claim. PR scaffold CI on the final head is the required local/remote
+   gate; code revision 885f0b5 has both required native target legs PASS.

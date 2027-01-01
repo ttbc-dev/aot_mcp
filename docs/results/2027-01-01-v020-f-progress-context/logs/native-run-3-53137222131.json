@@ -1,0 +1,29 @@
+{
+  "schema": "aot_mcp-native-run-summary/1",
+  "run_id": 53137222131,
+  "run_url": "https://github.com/ttbc-dev/aot_mcp/actions/runs/53137222131",
+  "workflow": "Native (pinned Spinel)",
+  "head_sha": "885f0b56b0313e09dcdb885db62d5a3e0a4d4c14",
+  "status": "completed",
+  "conclusion": "success",
+  "jobs": [
+    {
+      "name": "native (linux-x86_64, ubuntu-24.04, Linux, x86_64)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_or_non_success_steps": []
+    },
+    {
+      "name": "native (darwin-arm64, macos-15, Darwin, arm64)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_or_non_success_steps": []
+    },
+    {
+      "name": "m3-readiness",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_or_non_success_steps": []
+    }
+  ]
+}

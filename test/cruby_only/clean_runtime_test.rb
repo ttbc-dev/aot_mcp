@@ -126,9 +126,11 @@ def tree_digest_ruby(dir)
   Digest::SHA256.hexdigest(lines)
 end
 
-def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, json_references_ruby_json:, mruby_reference: true, repo_notice_resolved: false, repo_checkout_only: false, mruby_files_present: true, mt_variant: false, extra_link: nil, runtime_archive_name: nil)
+def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, json_references_ruby_json:, mruby_reference: true, repo_notice_resolved: false, repo_checkout_only: false, mruby_files_present: true, mt_variant: false, extra_link: nil, runtime_archive_name: nil, threads_define: nil, pthread_lib: nil)
   link_label = mt_variant ? "packages/json/sp_json_mt.o" : "packages/json/sp_json.o"
   runtime_archive_base = runtime_archive_name || (mt_variant ? "libspinel_rt_mt.a" : "libspinel_rt.a")
+  emit_threads_define = threads_define.nil? ? mt_variant : threads_define
+  emit_pthread_lib = pthread_lib.nil? ? mt_variant : pthread_lib
   src = File.join(dir, "spinel-src")
   prefix = File.join(dir, "spinel-prefix")
   source_root = File.join(dir, "candidate-source")
@@ -264,8 +266,8 @@ def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, j
       puts "link " + ENV.fetch("FAKE_SPINEL_PREFIX") + "/lib/spinel/" + extra if extra
       puts "runtime " + ENV.fetch("FAKE_SPINEL_PREFIX") + "/lib/spinel/lib/#{runtime_archive_base}"
       puts "lib -lm"
-      puts "lib -lpthread" if #{mt_variant ? 'true' : 'false'}
-      puts "define -DSP_THREADS" if #{mt_variant ? 'true' : 'false'}
+      puts "lib -lpthread" if #{emit_pthread_lib ? 'true' : 'false'}
+      puts "define -DSP_THREADS" if #{emit_threads_define ? 'true' : 'false'}
       puts "define -DSP_INT_OVERFLOW_MODE_RAISE"
       exit 0
     end
@@ -638,6 +640,66 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
          !st_arch.success? && err_arch.include?("unexpected runtime archive requiring review: lib/libspinel_rt_nogc.a") &&
          inv_arch.nil?,
          "exit=#{st_arch.exitstatus} err=#{err_arch.lines.first&.strip}")
+
+  mixed_fixture = build_inventory_fixture(File.join(dir, "mixed-runtime-variant").tap { |d| FileUtils.mkdir_p(d) },
+                                          mruby_notice_present: false,
+                                          json_license_present: false,
+                                          json_references_ruby_json: true,
+                                          repo_notice_resolved: true,
+                                          mt_variant: true,
+                                          runtime_archive_name: "libspinel_rt.a")
+  st_mixed, err_mixed, inv_mixed = run_inventory(mixed_fixture, dir, "inventory-mixed-variants.json")
+  report("embedded inventory rejects mixed MT/non-MT JSON object and runtime archive",
+         !st_mixed.success? &&
+         err_mixed.include?("runtime archive and linked JSON object variants mismatch: lib/libspinel_rt.a (non-mt) vs packages/json/sp_json_mt.o (mt)") &&
+         inv_mixed.nil?,
+         "exit=#{st_mixed.exitstatus} err=#{err_mixed.lines.first&.strip}")
+
+  missing_define_fixture = build_inventory_fixture(File.join(dir, "mt-missing-threads-define").tap { |d| FileUtils.mkdir_p(d) },
+                                                    mruby_notice_present: false,
+                                                    json_license_present: false,
+                                                    json_references_ruby_json: true,
+                                                    repo_notice_resolved: true,
+                                                    mt_variant: true,
+                                                    threads_define: false)
+  st_md, err_md, inv_md = run_inventory(missing_define_fixture, dir, "inventory-mt-missing-define.json")
+  report("embedded inventory requires -DSP_THREADS for MT variant",
+         !st_md.success? && err_md.include?("MT variant requires -DSP_THREADS define") && inv_md.nil?,
+         "exit=#{st_md.exitstatus} err=#{err_md.lines.first&.strip}")
+
+  missing_pthread_fixture = build_inventory_fixture(File.join(dir, "mt-missing-pthread").tap { |d| FileUtils.mkdir_p(d) },
+                                                     mruby_notice_present: false,
+                                                     json_license_present: false,
+                                                     json_references_ruby_json: true,
+                                                     repo_notice_resolved: true,
+                                                     mt_variant: true,
+                                                     pthread_lib: false)
+  st_mp, err_mp, inv_mp = run_inventory(missing_pthread_fixture, dir, "inventory-mt-missing-pthread.json")
+  report("embedded inventory requires -lpthread for MT variant",
+         !st_mp.success? && err_mp.include?("MT variant requires -lpthread system lib") && inv_mp.nil?,
+         "exit=#{st_mp.exitstatus} err=#{err_mp.lines.first&.strip}")
+
+  unwanted_define_fixture = build_inventory_fixture(File.join(dir, "non-mt-with-threads-define").tap { |d| FileUtils.mkdir_p(d) },
+                                                     mruby_notice_present: false,
+                                                     json_license_present: false,
+                                                     json_references_ruby_json: true,
+                                                     repo_notice_resolved: true,
+                                                     threads_define: true)
+  st_ud, err_ud, inv_ud = run_inventory(unwanted_define_fixture, dir, "inventory-nonmt-define.json")
+  report("embedded inventory rejects -DSP_THREADS on non-MT variant",
+         !st_ud.success? && err_ud.include?("non-MT variant must not include -DSP_THREADS define") && inv_ud.nil?,
+         "exit=#{st_ud.exitstatus} err=#{err_ud.lines.first&.strip}")
+
+  unwanted_pthread_fixture = build_inventory_fixture(File.join(dir, "non-mt-with-pthread").tap { |d| FileUtils.mkdir_p(d) },
+                                                      mruby_notice_present: false,
+                                                      json_license_present: false,
+                                                      json_references_ruby_json: true,
+                                                      repo_notice_resolved: true,
+                                                      pthread_lib: true)
+  st_up, err_up, inv_up = run_inventory(unwanted_pthread_fixture, dir, "inventory-nonmt-pthread.json")
+  report("embedded inventory rejects -lpthread on non-MT variant",
+         !st_up.success? && err_up.include?("non-MT variant must not include -lpthread system lib") && inv_up.nil?,
+         "exit=#{st_up.exitstatus} err=#{err_up.lines.first&.strip}")
 
   mruby_components = inv ? inv["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint") } : []
   json_component = inv ? inv["embedded_components"].find { |c| c["component"].include?("bundled json") } : nil
