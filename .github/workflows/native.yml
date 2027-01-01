@@ -137,6 +137,18 @@ jobs:
       - name: Record built Spinel version
         run: |
           "$(./tools/spinel_pin.sh --bin)" --version
+      - name: "v0.2.0 #111 concurrency/IO probe battery (required gate, issue #118)"
+        # ADR 0012 / ADR 0009 carried condition: the tracked #111 probe
+        # inputs must execute on both required native targets before
+        # #118 concurrency product code ships. --require turns absent
+        # toolchain or a missing tracked input into a nonzero failure;
+        # per-shape PASS/FAIL/COMPILE-FAIL/TIMEOUT/NOT RUN evidence and
+        # logs land under .tmp/evidence/ and upload with the leg artifact.
+        run: |
+          mkdir -p .tmp/evidence
+          ruby tools/v020_probe_battery.rb --require \
+            --spinel "$(./tools/spinel_pin.sh --bin)" \
+            --out .tmp/evidence/v020-probes 2>&1 | tee .tmp/evidence/v020-probes.log
       - name: "Fresh-checkout native quickstart commands (README, #71/#98)"
         run: |
           mkdir -p .tmp/evidence

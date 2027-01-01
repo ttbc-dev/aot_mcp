@@ -306,6 +306,9 @@ def check_tool_selftests
     # and compiler — they need no real toolchain (issue #24).
     [{}, RUBY, "tools/product_test.rb", "--self-test"],
     [{}, RUBY, "tools/native_test.rb", "--self-test"],
+    # v0.2.0 #111 concurrency/IO probe battery runner (issue #118):
+    # fabricated compiler covers PASS/COMPILE-FAIL/TIMEOUT/FAIL/NOT RUN.
+    [{}, RUBY, "tools/v020_probe_battery.rb", "--self-test"],
     # Dist packaging negative controls (M3-B, issue #61): fabricated
     # compilers and scratch repos, no real toolchain needed.
     [{ "RUBY" => RUBY }, RUBY, "test/cruby_only/dist_packaging_test.rb"],
