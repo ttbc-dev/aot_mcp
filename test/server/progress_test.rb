@@ -815,6 +815,32 @@ assert_equal("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\",\"param
 assert_equal("progress:bound", p_result(JSON.parse(output.writes[5]), 2, "bound reply")["content"][0]["text"],
              "bounds session reply")
 
+# Output-bound validation applies before the closed/no-token/detached
+# short-circuit: a shape-valid over-bound message still raises
+# ArgumentError without writing or changing state.
+assert_raises(ArgumentError, "closed context over-bound message raises") do
+  bound_handler.contexts[0].progress(10, message: "x" * MAX_OUTPUT_BYTES)
+end
+assert_equal(6, output.writes.length, "closed over-bound context writes nothing")
+
+notoken_bound_handler = ScriptedProgressHandler.new
+notoken_bound_server = server_with("progress", notoken_bound_handler)
+notoken_bound_input = p_init(1) +
+                      p_call(2, "progress",
+                             { "ops" => [{ "op" => "try_progress", "value" => 1,
+                                                          "message_len" => MAX_OUTPUT_BYTES }],
+                               "label" => "over-no-token" })
+status, output = p_serve(notoken_bound_server, notoken_bound_input)
+assert_equal(0, status, "no-token over-bound session clean EOF status")
+p_clean_output!(output, "no-token over-bound")
+assert_equal(2, output.writes.length, "no-token over-bound writes only init + reply")
+assert_equal([:argument_error], notoken_bound_handler.errors,
+             "no-token over-bound message raises ArgumentError")
+assert_equal([], notoken_bound_handler.returns, "no-token over-bound writes no notification")
+assert_equal("progress:over-no-token",
+             p_result(JSON.parse(output.writes[1]), 2, "no-token over-bound reply")["content"][0]["text"],
+             "no-token handler continues after caught over-bound error")
+
 # Uncaught non-increasing ArgumentError maps to D-7 sanitized in-band
 # error; the accepted progress stands and the session recovers.
 strict_handler = ScriptedProgressHandler.new
@@ -959,6 +985,36 @@ detached_outcome = detached_dispatch.handle_classified(detached_no_token_request
 assert_equal(AotMCP::Protocol::Boundary::Reply, detached_outcome.class, "detached no-token reply")
 assert_equal(nil, detached_handler.contexts[1].progress_token, "detached no-token token nil")
 assert_equal(9, detached_handler.contexts[1].request_id, "detached integer request id")
+
+# Detached context without a token still validates the output bound
+# before returning false (try_progress records an ArgumentError).
+detached_over_handler = ScriptedProgressHandler.new
+detached_over_registry = Registry.new
+detached_over_registry.register(progress_metadata("progress"), detached_over_handler)
+detached_over_registry.seal
+detached_over_dispatch = Dispatch.new(registry: detached_over_registry, server_info: SERVER_INFO)
+detached_over_request = Envelope::classify(
+  "jsonrpc" => "2.0", "id" => "d-over", "method" => "tools/call",
+  "params" => {
+    "name" => "progress",
+    "arguments" => {
+      "ops" => [{ "op" => "try_progress", "value" => 1,
+                  "message_len" => MAX_OUTPUT_BYTES }],
+      "label" => "detached-over"
+    }
+  }
+)
+detached_over_outcome = detached_over_dispatch.handle_classified(detached_over_request)
+assert_equal(AotMCP::Protocol::Boundary::Reply, detached_over_outcome.class,
+             "detached over-bound direct reply")
+detached_over_reply = JSON.parse(detached_over_outcome.json)
+assert_equal("d-over", detached_over_reply["id"], "detached over-bound reply id")
+assert_equal("progress:detached-over", detached_over_reply["result"]["content"][0]["text"],
+             "detached over-bound handler continued after caught error")
+assert_equal(nil, detached_over_handler.contexts[0].progress_token, "detached over-bound no token")
+assert_equal([:argument_error], detached_over_handler.errors,
+             "detached over-bound message raises ArgumentError")
+assert_equal([], detached_over_handler.returns, "detached over-bound emits nothing")
 
 puts "progress: PASS"
 

@@ -282,6 +282,18 @@ unless allowed_runtime_archives.include?(runtime_archive_rel)
   fail!("unexpected runtime archive requiring review: #{sanitize.call(runtime_archive_rel)} (allowed: #{allowed_runtime_archives.join(', ')})")
 end
 runtime_archive_variant = runtime_archive_rel == "lib/libspinel_rt_mt.a" ? "mt" : "non-mt"
+unless runtime_archive_variant == json_linked_variant
+  fail!("runtime archive and linked JSON object variants mismatch: #{runtime_archive_rel} (#{runtime_archive_variant}) vs #{json_linked_label} (#{json_linked_variant})")
+end
+if runtime_archive_variant == "mt"
+  fail!("MT variant requires -DSP_THREADS define; got defines #{defines.inspect}") unless defines.include?("-DSP_THREADS")
+  fail!("MT variant requires -lpthread system lib; got system libs #{system_libs.inspect}") unless system_libs.include?("-lpthread")
+else
+  fail!("non-MT variant must not include -DSP_THREADS define; got defines #{defines.inspect}") if defines.include?("-DSP_THREADS")
+  fail!("non-MT variant must not include -lpthread system lib; got system libs #{system_libs.inspect}") if system_libs.include?("-lpthread")
+end
+fail!("missing required -lm system lib; got system libs #{system_libs.inspect}") unless system_libs.include?("-lm")
+fail!("missing required -DSP_INT_OVERFLOW_MODE_RAISE define; got defines #{defines.inspect}") unless defines.include?("-DSP_INT_OVERFLOW_MODE_RAISE")
 json_source_files = ["packages/json/sp_json.c", "packages/json/sp_json.h", "packages/json/json.rb"]
 json_source_files.each do |rel|
   fail!("linked JSON package source absent: #{rel}") unless File.file?(File.join(src, rel))

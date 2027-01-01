@@ -79,9 +79,13 @@ M4-C results doc and fresh candidate inventory.
     `-DSP_INT_OVERFLOW_MODE_RAISE`.
   The embedded inventory records the actual linked object label,
   resolved path and SHA256 plus the actual runtime archive path, SHA256
-  and members dynamically; it accepts exactly one of the two JSON
-  objects and one of the two runtime archives and rejects any other
-  linked package object or runtime archive.
+  and members dynamically; it accepts only matching mode pairs (non-MT
+  JSON object + non-MT runtime archive, or MT JSON object + MT runtime
+  archive), requires the mode's defines/system libraries
+  (`-DSP_INT_OVERFLOW_MODE_RAISE` and `-lm`; MT additionally requires
+  `-DSP_THREADS` and `-lpthread`, while non-MT rejects those MT flags),
+  and rejects any other linked package object, runtime archive, mixed
+  variant pair or missing/mismatched flag.
 - **v0.2.0 thread use (issue #117):** HandlerContext/ToolDispatch
   synchronization uses Ruby `Mutex`, so pinned Spinel selects the MT
   runtime variant automatically. This selects the precompiled MT
