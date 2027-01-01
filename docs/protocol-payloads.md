@@ -134,8 +134,12 @@ Typed content value classes: `TextContent`, `ImageContent` (`data`, `mime_type`,
   `validate_list_tools_result` / `build_list_tools_result`): optional
   params object with optional string `cursor` (`null` or non-string →
   `InvalidParams`) and `_meta`. The result validator accepts the
-  schema's optional string `nextCursor`; the M1 builder never emits it
-  (single page, no cursor state).
+  schema's optional string `nextCursor`; `build_list_tools_result(tools:,
+  next_cursor: nil, meta:)` emits it only when supplied. This module is
+  shape-only (and `page_size` is a server configuration option, not a wire
+  params member); v0.2.0 (#115) bounded cursor/page-size validation and
+  page slicing live in `Protocol::ListPagination`, whose default page size
+  256 returns one full page without `nextCursor`.
 - **ping / notifications** (`validate_ping_params`,
   `validate_empty_result`, `build_empty_result`,
   `validate_initialized_params`, `validate_cancelled_params`): params
@@ -158,7 +162,8 @@ Typed content value classes: `TextContent`, `ImageContent` (`data`, `mime_type`,
 | Client capabilities and known capability sub-objects | tolerated — "not a closed set" |
 | Implementation, Icon | tolerated (typed known fields still checked) |
 | `_meta` | the permitted extension point: String keys, values passed through uninterpreted (pc-params-meta); only the declared `progressToken` is typed in request params (string or integer, D-14) |
-| Tool, ToolAnnotations, content Annotations, all supported content block/resource members, ToolExecution | rejected explicitly as `Unsupported` — unsupported feature advertisement/unknown member must fail loudly |
+| Tool, ToolAnnotations, content Annotations, ToolExecution | unknown members rejected explicitly as `Unsupported` — unsupported feature advertisement/unknown member must fail loudly |
+| Supported content blocks (`text`, `image`, `audio`, `resource_link`, embedded `resource` and resource contents) | known members validated/accepted per the content-block contract; unknown members rejected explicitly as `Unsupported`; no image/audio decoding, MIME sniffing or URI validation/fetching |
 
 ## Domain admission
 

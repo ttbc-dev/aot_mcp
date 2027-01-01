@@ -11,9 +11,14 @@ normative contract remains
 [pins/toolchain.json](pins/toolchain.json) (spec/schema `f440e1ea`,
 Ruby SDK reference `87cb94cc`).
 
-M1 delivers an in-memory, single-frame library boundary. It is **not**
-a runnable MCP server: there is no transport, no lifecycle state, no
-registry and no public server API yet (M2).
+M1-H delivered an in-memory, single-frame library boundary; at that
+2026-12-21 baseline it was not a runnable MCP server (no transport,
+lifecycle state, registry or public server API yet — those were M2
+work). This document keeps the M1-H contract and hand-off notes;
+M2 subsequently added the server/stdio/registry/lifecycle/client
+harnesses, and v0.2.0 adds bounded `tools/list` pagination (#115,
+`Protocol::ListPagination`/`Surface`/`ToolDispatch`/`Server`) and five
+content block types (#116) on the same boundary seam.
 
 ## Entry point
 
@@ -31,8 +36,12 @@ The boundary is **stateless across frames**: the same frame and
 `Surface` always produce an equal outcome regardless of earlier frames,
 and no dispatch exists beyond the pinned M1 method surface. Lifecycle
 state, an in-flight id registry, cancellation routing, progress-token
-correlation, stdio framing, pagination and the public server API are
-M2's (protocol-core.md §10).
+correlation, stdio framing and the public server API remain M2/server-owned
+(protocol-core.md §10). Pagination was listed as M2 work in the M1-H
+hand-off; v0.2.0 (#115) implements stateless bounded `tools/list`
+cursor/page-size slicing through `Protocol::ListPagination`,
+`Boundary::Surface`, `ToolDispatch` and `Server` on this same boundary
+seam, so it is no longer pending M2 work.
 
 ## Composition map
 
@@ -61,7 +70,7 @@ decision the M1-E/M1-F outcome's, every envelope the M1-D builder's.
 | request payload shape failure (`InvalidParams`, `Unsupported` from a params validator) | `Reply` | `-32602`, `id` echoed |
 | `initialize` valid params | `Reply` | result: `protocolVersion` always `"2025-11-25"` (D-12), `capabilities` exactly `{"tools":{}}`, `serverInfo`/`instructions` from the `Surface` |
 | `ping` | `Reply` | result `{}` (EmptyResult, D-9) |
-| `tools/list` | `Reply` | result: the `Surface`'s full validated tool page, never `nextCursor` (single page, M1 subset) |
+| `tools/list` | `Reply` | result: validated `ListToolsResult` page per v0.2.0 #115 (`page_size` default 256 full single page without `nextCursor`; smaller page size/valid cursor may emit opaque stateless `nextCursor`; invalid cursor `-32602` exact ID, no handler) |
 | request whose `id` cannot be a wire JSON string (non-UTF-8/US-ASCII or invalid encoding; reachable through `handle_value` or an `Envelope.classify`-produced Request handed to `handle_classified`) | `Reply` | `-32600` with the `id` member absent (D-1); never raises while building the reply |
 | `tools/call` valid params, unregistered or empty `name` | `Reply` | `-32602` (`pc-call-unknown`) — distinct from argument validation and handler execution |
 | `tools/call` carrying `params.task` (task-augmented execution) | `Reply` | `-32602` explicit rejection (P-9); handler never invoked |
@@ -172,8 +181,16 @@ A production registry with indexing and registration lifecycle is M2's;
   10,000 subschemas; instance depth 100 / 5,000 work units / 100
   errors. Over-bound outcomes fail closed (`-32603` sanitized or an
   explicit `InvalidDefinition`/`BudgetExceeded`).
-- **Single page**: `tools/list` ignores `cursor` (shape-checked) and
-  never emits `nextCursor`; pagination state is M2.
+- **Bounded pagination (v0.2.0 #115)**: `tools/list` defaults to
+  `page_size: 256`, which returns the full sealed list in one page without
+  `nextCursor` for every legal registry; smaller page sizes slice in
+  stable insertion order with opaque stateless cursors and emit
+  `nextCursor` only when later tools exist. Invalid/empty/forged/foreign/
+  wrong-page-size cursors return `-32602` with exact ID and zero handler
+  invocation; no server-side cursor history or pagination state lives
+  here. The v0.1.x ignored-arbitrary-string-cursor behavior is the
+  documented migration change in ADR 0012 and `docs/api-reference.md`;
+  per-page result remains bounded by 1 MiB.
 - **No session state**: `initialize` answers identically every time; a
   second `initialize`, duplicate pending/active ids, cancellation and
   progress correlation are M2 (protocol-core.md §10).
@@ -204,23 +221,36 @@ re-implement any M1 decision:
    `notifications/cancelled` routing (the boundary validates its shape
    but holds no state), progress-token correlation, era/session
    bookkeeping.
-5. **Pagination (M2)**: `cursor`/`nextCursor` state; the M1 payload
-   validators already accept `nextCursor` on the result shape.
+5. **Pagination (v0.2.0 #115; supersedes the M1-H M2 note)**: stateless
+   bounded `tools/list` cursor/page-size slicing is implemented in
+   `Protocol::ListPagination` and wired through `Surface#page_size`,
+   `ToolRegistry#list_result`, `ToolDispatch` and `Server.new(page_size:)`.
+   Payload validators remain shape-only (`cursor` string / optional
+   `nextCursor` string), and `build_list_tools_result(..., next_cursor:)`
+   emits `nextCursor` only when supplied; default `page_size: 256` returns
+   one full page without `nextCursor`. Invalid/empty/forged/foreign/
+   wrong-page-size cursors return `-32602` with exact ID and zero handler
+   invocation; no per-connection cursor history; each page stays within
+   1 MiB. Resources/prompts pagination, client page-iteration loops,
+   caching hints and `list_changed` remain out of scope.
 
 What M2 must not re-implement: JSON domain admission and codec bounds,
 envelope classification and id-echo rules, payload shape validation,
 schema declaration/instance evaluation, error-code selection and
 sanitization. Each has exactly one owner listed in the composition map.
 
-Still unverified / future (named, not hidden):
+Historical M1-H hand-off gaps (labelled historical; server, stdio
+transport, registry and real-client harnesses were later delivered by
+M2/M3, and v0.2.0 added #115 pagination and #116 content blocks):
 
-- no runnable server, stdio transport, or real MCP client session yet
-  (M2/M3);
-- lifecycle/cancellation/progress behavior (M2);
+- (historical M1-H) no runnable server, stdio transport, or real MCP
+  client session yet (M2/M3);
+- (historical M1-H) lifecycle/cancellation/progress behavior (M2; M2
+  lifecycle/server delivered, progress/cancellation remain separate
+  v0.2.0 issues);
 - task-augmented execution (`execution.taskSupport` other than
   `forbidden` at the surface, `params.task` on a call) — rejected
   explicitly today (P-9 / `Unsupported`; M2+);
-- pagination (`nextCursor` emission) — validator only today (M2);
 - resources capability, `resources/list`/`resources/read` or any
   resource read/fetch/URI-resolution behavior (v0.3.0; `resource_link`
   and embedded `resource` blocks are self-contained/opaque content per

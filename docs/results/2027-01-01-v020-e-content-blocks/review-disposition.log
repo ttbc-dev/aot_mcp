@@ -96,3 +96,54 @@ original scenario text preserved.
    53139223322 (5041ec8, all CRuby matrix jobs + scaffold-required PASS)
    with tracked per-target logs/summaries are recorded. No open code
    change remains for this issue; PR #135 continues monitoring.
+
+7. Shadow verdict c98147560687 on 9aed4c157086 (2027-01-01)
+   - Real docs finding (blue): docs/post-v010-feature-gap-analysis.md:110
+     pagination row still described v0.1 ignored-cursor single-page behavior
+     after #115 implementation. FIXED: pagination row and sibling tools/list
+     row now describe implemented v0.2.0 #115 cursor/page_size/nextCursor/
+     invalid-cursor behavior with evidence link; summary already noted #115.
+   - Real docs finding (blue): docs/protocol-payloads.md:161 extension-policy
+     table claimed "all supported content block/resource members" were
+     rejected as Unsupported. FIXED: split row distinguishes known supported
+     content block/resource members (validated/accepted) from unknown members
+     (rejected Unsupported); tools/list bullet updated for ListPagination
+     next_cursor builder and single-page default.
+   - Sibling stale pagination statements in docs/protocol-boundary.md
+     (wire mapping, Supported subset, future list) aligned with #115.
+   - Kept-open old findings on result record lines 128/130 are STALE on
+     9aed4c1: result record now has no pending scaffold NOT RUN row (records
+     scaffold run 53139223322 / native run 53139217578 PASS) and
+     final-focused-tests-cruby-4.1.0.log explicitly runs docs_commands_test
+     (PASS at 5041ec8); withheld candidate key 3f3b16... is the same stale
+     scaffold-status finding.
+   - Local/docs checks for this round: docs_commands_test, license_notice_test,
+     notice_inventory and doc-link scan on changed docs.
+
+8. Shadow-verdict-fix round for verdict c98147560687 on 9aed4c157086
+   (worktree docs-only, uncommitted at dispatch; caller commits after):
+   - Current real findings FIXED:
+     * docs/post-v010-feature-gap-analysis.md tools/list + pagination rows
+       now describe v0.2.0 #115 bounded cursor pagination with evidence link;
+       conformance row wire matrix count updated to 14 cases including
+       mixed content blocks.
+     * docs/protocol-payloads.md extension policy split into known supported
+       content block/resource members (validated/accepted) vs unknown members
+       (rejected Unsupported); tools/list builder bullet updated for
+       next_cursor and ListPagination; page_size noted as server config.
+   - Sibling stale pagination docs FIXED: docs/protocol-boundary.md entry
+     point, wire mapping, Supported subset, Hand-off item 5 and historical
+     gap labels; docs/protocol-core.md M1 tools/list row annotated with
+     v0.2.0 #115 implementation while preserving historical M1 baseline.
+   - Kept-open old result-record findings lines 128/130 are STALE on
+     9aed4c1 (no pending scaffold NOT RUN row; final-focused log explicitly
+     runs docs_commands_test PASS at 5041ec8). Withheld candidate key
+     3f3b16... is the same stale finding.
+   - Independent pi invariants review round 1 raised FIND-011 (low,
+     remaining M2 pagination wording in protocol-boundary), fixed; round 2
+     with result doc/log/ListPagination/payload excerpts returned NO FINDINGS
+     and confirmed kept-open findings stale. Non-blocking observations applied:
+     manifest role wording aligned to final 5041ec8/24 PASS, feature-gap
+     wire count 14, protocol-boundary historical M1 gaps labelled.
+   - Local verification: docs_commands_test PASS, notice_inventory PASS,
+     license_notice_test PASS, full doc-link scan PASS, manifest check PASS.
