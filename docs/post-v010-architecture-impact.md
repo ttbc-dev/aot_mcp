@@ -13,7 +13,9 @@ Execution-model decision update (2027-01-01, issue #111):
 [probe result](results/2027-01-01-v020-a-execution-model-probe.md) choose
 Option 2 (bounded reader/worker + single writer + cooperative context)
 as the target model, preserve the synchronous v0.x default pending #114,
-and carry a Linux x86-64 probe-execution condition to #118.
+and carry a macOS 15 arm64 + Linux x86-64 required-target probe-execution
+condition to #118 (probe evidence is from a non-target local macOS 26
+arm64 host).
 
 ## Baseline: what exists today
 
@@ -150,9 +152,11 @@ current loop and features that require the loop to change.
 [probe result](results/2027-01-01-v020-a-execution-model-probe.md).
 Option 2 is chosen as the target model with synchronous v0.x default
 behavior preserved pending #114; the pinned Spinel probe battery passes
-on macOS arm64 and is **NOT RUN** on Linux x86-64, carried as a required
-native gate for #118 before concurrency product code ships. No Spinel
-blocker was found on macOS; no CRuby-only fallback is introduced.
+on the non-target local macOS 26 arm64 host and is **NOT RUN** on the
+required native targets (macOS 15 arm64 and Linux x86-64), carried as a
+required native gate for #118 before concurrency product code ships. No
+Spinel blocker was found on the local macOS 26 arm64 host; no
+CRuby-only fallback is introduced.
 
 ### Invariants the execution model must continue to enforce
 

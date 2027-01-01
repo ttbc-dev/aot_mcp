@@ -123,7 +123,8 @@ reassigning them (existing issues are not edited by this roadmap work).
   #111 is recorded in [ADR 0009](decisions/0009-execution-model-and-concurrency.md)
   and [results/2027-01-01-v020-a-execution-model-probe.md](results/2027-01-01-v020-a-execution-model-probe.md):
   Option 2 is the target model with synchronous v0.x default preserved;
-  Linux x86-64 execution of the tracked concurrency/IO probe battery is
+  the probe battery passed on the non-target local macOS 26 arm64 host,
+  while required-target execution (macOS 15 arm64 and Linux x86-64) is
   NOT RUN and is a required gate for #118 before concurrent product code
   ships.
 - **Deliverables:** Accepted ADRs for execution model, transport/client
@@ -170,8 +171,8 @@ Recommended start order:
 3. Implement #115, #116 and #117 in parallel on the approved contract.
 4. Implement #118 and #119 after #117, with #111's execution-model
    outcome ([ADR 0009](decisions/0009-execution-model-and-concurrency.md))
-   and Linux x86-64 execution of its tracked probe battery as the gate
-   for #118.
+   and macOS 15 arm64 + Linux x86-64 execution of its tracked probe
+   battery as the gate for #118.
 5. Complete #120 of the integration gate; request maintainer disposition.
    Any release/tag/publication is separate and requires fresh approval.
 

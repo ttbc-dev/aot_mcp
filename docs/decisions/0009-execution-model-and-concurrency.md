@@ -72,8 +72,10 @@ reading the next frame (`server.rb:96–123`).
 Authored plain-Ruby probes are tracked under
 [results/2027-01-01-v020-a-execution-model-probe/inputs/](../results/2027-01-01-v020-a-execution-model-probe/inputs/)
 and were compiled/run with the exact pinned Spinel compiler on local
-macOS 26 arm64 (`Darwin 25.6.0 arm64`): `spinel unreleased (22e95820)
-[apple clang 21.0.0 (cc)]`, SHA256 `0be86c3a…`. Same probe inputs were
+macOS 26 arm64 (`Darwin 25.6.0 arm64`), which is **not** one of the two
+required native product targets (macOS 15 arm64 and Ubuntu 24.04
+x86-64): `spinel unreleased (22e95820) [apple clang 21.0.0 (cc)]`,
+SHA256 `0be86c3a…`. Same probe inputs were
 also run on CRuby 3.4.13 / 4.0.10 / 4.1.0 and the CRuby 4.1.0
 `--enable-frozen-string-literal` oracle. Exact commands, versions and
 per-case logs are in the
@@ -82,38 +84,40 @@ and `.../logs/summary.log`.
 
 Summary of observed statuses:
 
-| Probe shape | Spinel darwin-arm64 | Spinel linux-x86_64 | CRuby comparison |
-| --- | --- | --- | --- |
-| Thread + Mutex + Queue contention/join | PASS | NOT RUN | PASS (identical stdout on all four CRuby oracles) |
-| Thread queue cleanup and repeated thread cycles | PASS | NOT RUN | PASS |
-| Queue memory/GC bound after drain | PASS | NOT RUN | PASS |
-| Fiber resume/yield/alive | PASS | NOT RUN | PASS |
-| ConditionVariable signal/wait | PASS | NOT RUN | PASS |
-| ConditionVariable timed wait | PASS | NOT RUN | PASS |
-| `IO.select` over multiple pipes + timeout | PASS | NOT RUN | PASS |
-| Non-blocking read (`exception: false`) + timeout/EOF | PASS | NOT RUN | PASS |
-| Monotonic clock/deadline polling | PASS | NOT RUN | PASS |
-| `Timeout.timeout` interrupt + bounded completion | PASS | NOT RUN | PASS |
-| OS signal trap delivery | PASS | NOT RUN | PASS |
-| Cancellation polling while work runs with wake pipe | PASS | NOT RUN | PASS |
-| Bounded writer queue + single complete-line writer | PASS | NOT RUN | PASS |
-| Integrated bounded reader + worker + single writer shape (prompt ping, cancellation, EOF, cleanup) | PASS | NOT RUN | PASS |
-| Thread exception cleanup/re-raise | PASS | NOT RUN | PASS |
-| Thread kill cleanup `ensure` behavior | PASS | NOT RUN | PASS |
-| Ractor availability (negative/out-of-scope construct) | PASS as unsupported classification (`ractor_available=false`) | NOT RUN | CRuby prints `ractor_available=true` (expected divergence) |
+| Probe shape | Spinel local macOS 26 arm64 | Spinel macOS 15 arm64 | Spinel Linux x86-64 | CRuby comparison |
+| --- | --- | --- | --- | --- |
+| Thread + Mutex + Queue contention/join | PASS | NOT RUN | NOT RUN | PASS (identical stdout on all four CRuby oracles) |
+| Thread queue cleanup and repeated thread cycles | PASS | NOT RUN | NOT RUN | PASS |
+| Queue memory/GC bound after drain | PASS | NOT RUN | NOT RUN | PASS |
+| Fiber resume/yield/alive | PASS | NOT RUN | NOT RUN | PASS |
+| ConditionVariable signal/wait | PASS | NOT RUN | NOT RUN | PASS |
+| ConditionVariable timed wait | PASS | NOT RUN | NOT RUN | PASS |
+| `IO.select` over multiple pipes + timeout | PASS | NOT RUN | NOT RUN | PASS |
+| Non-blocking read (`exception: false`) + timeout/EOF | PASS | NOT RUN | NOT RUN | PASS |
+| Monotonic clock/deadline polling | PASS | NOT RUN | NOT RUN | PASS |
+| `Timeout.timeout` interrupt + bounded completion | PASS | NOT RUN | NOT RUN | PASS |
+| OS signal trap delivery | PASS | NOT RUN | NOT RUN | PASS |
+| Cancellation polling while work runs with wake pipe | PASS | NOT RUN | NOT RUN | PASS |
+| Bounded writer queue + single complete-line writer | PASS | NOT RUN | NOT RUN | PASS |
+| Integrated bounded reader + worker + single writer shape (prompt ping, cancellation, EOF, cleanup) | PASS | NOT RUN | NOT RUN | PASS |
+| Thread exception cleanup/re-raise | PASS | NOT RUN | NOT RUN | PASS |
+| Thread kill cleanup `ensure` behavior | PASS | NOT RUN | NOT RUN | PASS |
+| Ractor availability (negative/out-of-scope construct) | PASS as unsupported classification (`ractor_available=false`) | NOT RUN | NOT RUN | CRuby prints `ractor_available=true` (expected divergence) |
 
-Linux x86-64 probe execution is **NOT RUN**: the local host is macOS
-arm64 and no Linux x86-64 runner was used for this arbitrary probe
-battery; the existing native CI workflow at `ca4cf72` passed the
-existing product tests on both `darwin-arm64` and `linux-x86_64`, but
-does not execute these new probe inputs. No Linux probe result is
-presented as PASS. The tracked probes must be run on Linux x86-64 before
-any concurrency product code ships (carried condition for #118), or a
-Maintainer Decision must explicitly disposition the target.
+The required native target probe batteries are **NOT RUN** for both
+macOS 15 arm64 and Ubuntu 24.04 x86-64: the local host is macOS 26
+arm64 (non-target) and no target runner was used for this arbitrary
+probe battery. The existing native CI workflow at `ca4cf72` passed the
+existing product tests on both target platforms, but does not execute
+these new probe inputs. No target-host or Linux probe result is
+presented as PASS. The tracked probes must be run on both required
+native targets before any concurrency product code ships (carried
+condition for #118), or a Maintainer Decision must explicitly
+disposition the target.
 
 A failed native probe is not treated as a product bug here; the Ractor
 probe is a documented negative/unsupported-construct case. Timeout/kill
-support exists on macOS Spinel, but their cleanup/interruption hazards
+support exists on local macOS 26 arm64 Spinel, but their cleanup/interruption hazards
 are why the execution model uses cooperative cancellation, not
 preemptive thread injection.
 
@@ -179,8 +183,8 @@ v0.x default until a reviewed v0.2.0 API change says otherwise.**
      not interrupted. The server never promises arbitrary-handler
      preemption and does not use `Timeout`/`Thread#raise`/`Thread#kill`
      as product deadline machinery (the probes show they exist on
-     macOS Spinel, but their cleanup hazards make preemption
-     inappropriate).
+     local macOS 26 arm64 Spinel, but their cleanup hazards make
+     preemption inappropriate).
    - `initialize` lifecycle transition ordering is unchanged: its reply
      commit/flush precedes `initialize_accepted`, under the same
      serialization/ownership rules.
@@ -274,25 +278,28 @@ v0.x default until a reviewed v0.2.0 API change says otherwise.**
 - **Preemptive `Timeout`/`Thread#raise`/`Thread#kill` deadlines:**
   rejected as product semantics due cleanup/interruption hazards on
   handler state and Spinel parity risk, even though the isolated
-  `Timeout`/kill probes pass on macOS arm64. Cooperative check points
+  `Timeout`/kill probes pass on local macOS 26 arm64 (non-target host).
+  Cooperative check points
   are the contract.
 
 ## Spinel blocker and Maintainer Decision status
 
-No pinned-Spinel blocker was found on macOS arm64 for the required
-probe shapes (threads/mutex/queue, Fiber, ConditionVariable, multi-pipe
-`IO.select`, non-blocking reads/timeouts, monotonic clock, signal/Timeout,
-cooperative cancellation polling, bounded single-writer output and the
-integrated bounded loop shape). Ractor is unsupported on pinned Spinel
-and is explicitly out of scope/not used. Linux x86-64 probe execution is
-**NOT RUN**; this is a recorded verification condition, not a PASS.
+No pinned-Spinel blocker was found on the non-target local macOS 26
+arm64 host for the required probe shapes (threads/mutex/queue, Fiber,
+ConditionVariable, multi-pipe `IO.select`, non-blocking reads/timeouts,
+monotonic clock, signal/Timeout, cooperative cancellation polling,
+bounded single-writer output and the integrated bounded loop shape).
+Ractor is unsupported on pinned Spinel and is explicitly out of
+scope/not used. Both required native target probe batteries (macOS 15
+arm64 and Linux x86-64) are **NOT RUN**; this is a recorded verification
+condition, not a PASS.
 
-If the Linux x86-64 probe battery or the later product implementation
-under #118 shows a required shape cannot compile/run on pinned Spinel
-`22e95820`, raise a Maintainer Decision request with the exact failing
-probe/log and options (defer the capability, narrow its contract, or
-approve a separately componentized artifact with its own support
-matrix). Do not add a CRuby-only product path and do not change the
+If either required target probe battery or the later product
+implementation under #118 shows a required shape cannot compile/run on
+pinned Spinel `22e95820`, raise a Maintainer Decision request with the
+exact failing probe/log and options (defer the capability, narrow its
+contract, or approve a separately componentized artifact with its own
+support matrix). Do not add a CRuby-only product path and do not change the
 compiler pin in this issue.
 
 ## Compatibility and migration
@@ -307,13 +314,14 @@ compiler pin in this issue.
 - A bounded concurrency mode changes observable timing (prompt ping,
   interleaving, cancellation) and must ship with authored happy/error/
   boundary tests on CRuby 3.4.13/4.0.10/4.1.0, the 4.1.0 frozen oracle,
-  and pinned Spinel native macOS arm64 + Linux x86-64 before it is
+  and pinned Spinel native macOS 15 arm64 + Linux x86-64 before it is
   claimed.
 - Follow-up sequencing: #112 transport boundary and #113 schema
   feasibility can proceed in parallel; #114 API/contract records the
   opt-in surface/default; #117/#119 notification work builds on the
   single writer; #118 implements cooperative cancellation/deadline and
-  must execute the Linux x86-64 probe battery first. Role separation:
+  must execute the tracked probe battery on both required native targets
+  (macOS 15 arm64 and Linux x86-64) first. Role separation:
   no feature that needs concurrency is silently made CRuby-only.
 
 ## Consequences
@@ -323,7 +331,8 @@ compiler pin in this issue.
   all capability classifications/invariants are explicit for #114/#117/
   #118/#119.
 - The probe battery and result record are reusable evidence for #118's
-  native gate; Linux x86-64 confirmation remains open and honest.
+  native gate; macOS 15 arm64 and Linux x86-64 target confirmation remains
+  open and honest.
 - Probe RSS observations (about 15.8–17.9 MiB for the small thread/queue
   probe binaries) are feasibility measurements, not product binary-size
   or sustained-load claims; product measurement/distribution evidence

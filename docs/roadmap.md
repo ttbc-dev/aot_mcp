@@ -359,8 +359,9 @@ with its probe battery in
 [results/2027-01-01-v020-a-execution-model-probe.md](results/2027-01-01-v020-a-execution-model-probe.md):
 Option 2 (bounded reader/worker + single writer + cooperative context)
 is the target model, synchronous v0.x default behavior is preserved
-pending #114, macOS arm64 probes PASS and Linux x86-64 probe execution
-is NOT RUN and carried as a gate for #118.
+pending #114; probes PASS on the non-target local macOS 26 arm64 host,
+and macOS 15 arm64 + Linux x86-64 required-target probe execution is
+NOT RUN and carried as a gate for #118.
 
 Created GitHub milestones (existing M0–M4 remain unchanged):
 

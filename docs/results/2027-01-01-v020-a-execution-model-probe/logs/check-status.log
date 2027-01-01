@@ -1,5 +1,3 @@
 check-cruby-3.4.13 exit=0
 check-cruby-4.0.10 exit=0
 check-cruby-4.1.0 exit=0
-frozen-oracle-4.0.10 exit=0
-frozen-oracle-4.1.0 exit=0
