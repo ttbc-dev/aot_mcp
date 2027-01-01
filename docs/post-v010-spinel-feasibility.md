@@ -76,7 +76,7 @@ dimension on the pinned Spinel compiler:
 | --- | --- | --- |
 | Progress notifications (synchronous callback output) | Low | `v0.2.0-A` decides whether output notifications can be emitted by the handler context safely (single writer, ordering, bounds). |
 | Cooperative cancellation, deadlines, interleaved input | Medium | `v0.2.0-A` spikes must PASS on both required native targets before implementation issue `v0.2.0-G` proceeds; otherwise Maintainer Decision. |
-| JSON Schema subset expansion | Medium | `v0.2.0-I` investigation must PASS (bounded regex/format/ref/composition) before expansion implementation is created. |
+| JSON Schema subset expansion | Medium | `#113` / [ADR 0011](decisions/0011-schema-subset-expansion-feasibility.md) recommends GO for bounded non-regexp expansion (local `$ref`/`$defs`, composition, object/array/conditional/numeric keywords, annotation-only `format`) and NO-GO for `pattern`/`patternProperties`/format assertion; required native target evidence remains NOT RUN under Maintainer Decision trigger 2 before any implementation issue is created. |
 | Resources / prompts / completion / pagination / content blocks | Low | No new runtime primitive expected; keep bounded content/URI/JSON handling and run full native suite. |
 | MCP Client (stdio) | Medium | Shared protocol core stays pure Ruby; process spawn/stdio/pipe behaviour must be tested natively; legacy server-request demux needs `v0.2.0-A` reader design. |
 | Modern protocol 2026-07-28 | Medium | JSON/state/streaming shapes; `subscriptions/listen` needs streaming/concurrency design proven on Spinel. |

@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 # Isolated probe: Regexp.timeout availability, timeout enforcement on a
 # long match, and bounded catastrophic-pattern behavior. The run is
-# wrapped in an external deadline by the evidence harness; if the timeout
-# API is absent the pathological match is skipped, never run unbounded
-# locally.
+# wrapped in an external deadline by the evidence harness; the
+# pathological match runs only when the timeout API is present and
+# verified enforced on the long-match control, otherwise it is skipped
+# rather than run unbounded.
 
 api = false
 begin
@@ -40,15 +41,19 @@ if api
   end
   puts "timeout_enforced=#{enforced}"
 
-  bounded = false
-  begin
-    Regexp.timeout = 0.05
-    re = Regexp.new("(a|aa)+$")
-    re.match?("a" * 5_000 + "b")
-  rescue StandardError
-    bounded = true
+  if getter == "numeric" && enforced
+    bounded = false
+    begin
+      Regexp.timeout = 0.05
+      re = Regexp.new("(a|aa)+$")
+      re.match?("a" * 5_000 + "b")
+    rescue StandardError
+      bounded = true
+    end
+    puts "pathological_bounded=#{bounded}"
+  else
+    puts "pathological_bounded=skipped"
   end
-  puts "pathological_bounded=#{bounded}"
 else
   puts "timeout_getter=skipped"
   puts "timeout_enforced=skipped"
