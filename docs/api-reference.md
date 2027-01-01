@@ -136,7 +136,7 @@ source (`lib/aot_mcp/version.rb`).
 
 | Method | Contract |
 | --- | --- |
-| `Server.new(server_info:, instructions: nil, logging: false)` | Validates `server_info` (or a `Payload::Implementation`), optional `instructions` and the boolean `logging` option eagerly through M1 `InitializeResult` construction and the 1 MiB initialize-result bound. Invalid metadata/options raise `ArgumentError` before any MCP message is read or written. `logging: false` (default) advertises exactly `{"tools"=>{}}`; `logging: true` adds the `logging` capability and enables `logging/setLevel` and `HandlerContext#log`. Creates an empty registry. |
+| `Server.new(server_info:, instructions: nil, page_size: 256, logging: false)` | Validates `server_info` (or a `Payload::Implementation`), optional `instructions`, `page_size` (exact Integer `1..256`, default `256` single-page) and the boolean `logging` option eagerly through M1 `InitializeResult` construction and the 1 MiB initialize-result bound. Invalid metadata/options raise `ArgumentError` before any MCP message is read or written. `logging: false` (default) advertises exactly `{"tools"=>{}}`; `logging: true` adds the `logging` capability and enables `logging/setLevel` and `HandlerContext#log`. Creates an empty registry. |
 | `#register(declaration, handler)` | Atomically validates the Tool declaration and handler contract before changing state. Returns `nil` on success; raises the documented `ToolRegistry::*Error` subclasses on rejection with state unchanged. |
 | `#seal` | Seals the registry against registration; repeated calls are harmless and return `nil`. Rechecks the complete `tools/list` preflight. |
 | `#sealed?` | Returns `true` after seal, `false` before. |
@@ -369,14 +369,14 @@ helpers are internal.
 
 | Module | Supported entry points / constants / outcomes |
 | --- | --- |
-| `AotMCP::ToolDispatch` | `.new(registry:, server_info:, instructions: nil, logging: false)`, `#handle_classified(classified)` (returns `Protocol::Boundary::Reply` or `Silence`). Requires a real sealed `ToolRegistry` and valid server metadata/boolean logging option; raises `ArgumentError` otherwise. `#registry`, `#surface`, `#handler_adapter` and `ToolDispatch::HandlerAdapter` are internal implementation seams. |
+| `AotMCP::ToolDispatch` | `.new(registry:, server_info:, instructions: nil, page_size: 256, logging: false)`, `#handle_classified(classified)` (returns `Protocol::Boundary::Reply` or `Silence`). Requires a real sealed `ToolRegistry` and valid server metadata/boolean logging option/page_size `1..256`; raises `ArgumentError` otherwise. `#registry`, `#surface`, `#handler_adapter` and `ToolDispatch::HandlerAdapter` are internal implementation seams. |
 | `AotMCP::Transport::Stdio` | `.new(input:, output:)`, `#read_outcome` (returns `Frame` with `#text`, `OversizeFrame`, `InvalidEncoding` with `#reason`, `EndOfInput`, or `ReadFailure`), `#write_message(message)` (returns `nil`; raises `InvalidOutput` before writing for an invalid message and `WriteFailure` on short write/write/flush failure; never retries after a possibly partial write); constants `MAX_FRAME_BYTES = 1_048_576`, `READ_CHUNK_BYTES = 4_096`, `MAX_OUTPUT_BYTES = 8_388_608`; error classes `Error`, `InvalidOutput < Error`, `WriteFailure < Error`. `#pending_bytesize` is an internal diagnostic. |
 | `AotMCP::Session::Lifecycle` | `.new(server_info:, instructions: nil, logging: false)`, `#admit_request(request)`, `#commit_initialize(pending)`, `#route_notification(notification)`, `#route_response(response)`, `#set_log_level(level)`, `#close`; queries `#state`, `#fresh?`, `#initialize_accepted?`, `#ready?`, `#closed?`, `#negotiated_version`, `#client_info`, `#client_capabilities`, `#log_level`; constants `FRESH`, `INITIALIZE_ACCEPTED`, `READY`, `CLOSED`, `MAX_INITIALIZE_RESULT_BYTES = 1_048_576`, `DUPLICATE_INITIALIZE_MESSAGE = "Server already initialized"`; outcome classes `Admitted`, `InitializePending`, `Result`, `Error`, `Silent`, `Closed` with their documented readers/predicates (`method_name`, `result`, `code`, `id`, `message`, `reason`, `accepted?`, `pending?`, `silent?`, `negotiated_version`, `offered_version`, `client_info`, `client_capabilities`). Transitions accept only their classified `Envelope` outcome and raise `ArgumentError` otherwise. `log_level` is a frozen String default `"info"`; `set_log_level` accepts one of `Payload::LOGGING_LEVELS`, raises `ArgumentError` without changing state on invalid input and returns the frozen assigned level; `close` resets it to `"info"`. When `logging: false`, `logging/setLevel` admission returns `-32601`; when `logging: true`, it is admitted in fresh/initialize_accepted/ready. |
 | `AotMCP::Session::RequestTracker` | `.new`, `#record(request)`, `#start(request, progress_token: nil)`, `#discard(request)`, `#finish(id)`, `#route_notification(notification)`, `#route_response(response)`, `#close`; queries `#active`, `#active?`, `#pending?`, `#pending_id`, `#closed?`; constants `MAX_ID_BYTES = 1_048_576`, `NON_CANCELLABLE = "non-cancellable"`; outcome classes `ActiveRequest`, `Recorded`, `Started`, `Rejected`, `Released`, `NotActive`, `Ignored`, `CancellationObserved`, `Closed` with documented readers/predicates (`id`, `active`, `code`, `reason`, `method_name`, `progress_token`, `cancellation_requested?`, `execution_policy`, `accepted?`, `silent?`). `ActiveRequest#with_cancellation_requested` and direct construction of outcome classes are internal. |
 | `AotMCP::Protocol::JSONCodec` / `AotMCP::Protocol::CodecError` | `JSONCodec.decode(input)`, `JSONCodec.encode(value)`, constants `MAX_DEPTH = 100`, `MAX_VALUE_COUNT = 1_000_000`; malformed/unencodable input raises `AotMCP::Protocol::CodecError` (not a `JSON::*` class). |
 | `AotMCP::Protocol::Envelope` | Constants `PARSE_ERROR`, `INVALID_REQUEST`, `METHOD_NOT_FOUND`, `INVALID_PARAMS`, `INTERNAL_ERROR`, `MESSAGES`, `RPC_PREFIX`, `JSONRPC_VERSION`; `classify(value)`, `process(text)`, `result_envelope(id, result)`, `error_envelope(code, message = nil, id: nil, data: nil)`, `parse_error`, `invalid_request(id: nil)`, `method_not_found(id)`, `invalid_params(id, data: nil)`, `internal_error(id, data: nil)`, `reply_json(envelope)`; outcome classes `Request` (`id`, `method_name`, `params`), `Notification` (`method_name`, `params`), `InboundResponse` (`well_formed?`, `id`, `result`, `error`), `Invalid` (`code`, `reason`, `id`, `reply`). |
 | `AotMCP::Protocol::Payload` | Constants `PROTOCOL_VERSION = "2025-11-25"`, `MAX_TOOL_NAME_LENGTH = 128`, `LOGGING_LEVELS`, `DEFAULT_LOGGING_LEVEL`; `contract_for(method_name)`; validators/builders `validate_initialize_params`, `build_initialize_result`, `validate_initialize_result`, `validate_initialized_params`, `validate_cancelled_params`, `validate_set_level_params`, `validate_logging_message_params`, `build_logging_message_params`, `validate_progress_params`, `build_progress_params`, `validate_ping_params`, `build_empty_result`, `validate_empty_result`, `validate_list_tools_params`, `build_list_tools_result`, `validate_list_tools_result`, `validate_tool`, `build_tool`, `validate_call_tool_params`, `build_call_tool_result`, `validate_call_tool_result`; outcome classes `MethodContract` (`method_name`, `kind`, `request?`, `notification?`), `UnsupportedMethod` (`method_name`), `InvalidParams` (`path`, `reason`), `InvalidResult` (`path`, `reason`), `Unsupported` (`path`, `reason`); typed payload value classes `Icon`, `Implementation`, `Annotations`, `ToolAnnotations`, `TextContent`, `InitializeParams`, `InitializeResult` (`capabilities` exactly tools or tools+logging), `InitializedParams`, `CancelledParams`, `SetLevelParams` (`level`, `meta`, `to_h`), `LoggingMessageParams` (`level`, `logger`, `data`, `meta`, `to_h`), `ProgressParams` (`progress_token`, `progress`, `total`, `message`, `meta`, `to_h`), `PingParams`, `EmptyResult`, `ListToolsParams`, `ListToolsResult`, `ToolMetadata`, `CallToolParams`, `CallToolResult` with documented readers and `to_h`. Direct construction of these value/outcome classes is internal unless documented as a builder input; use validators/builders. |
-| `AotMCP::Protocol::Boundary` | Constants `ARGUMENT_ERROR_PREFIX`, `HANDLER_ERROR_TEXT`, `SILENCE_NOTIFICATION`, `SILENCE_INBOUND_RESPONSE`; `handle_text(text, surface)`, `handle_value(value, surface)`, `handle_classified(classified, surface)`; outcome classes `Reply` (`envelope`, `json`, `error?`) and `Silence` (`reason`); `Handler` (subclass and implement `invoke(name, arguments)`; default raises `HandlerContractError`); `HandlerContractError < StandardError`; `Surface.new(server_info:, tools:, handler:, instructions: nil, logging: false)` with readers `server_info`, `instructions`, `tools`, `handler` (eagerly validates tool declarations, unique names, metadata, handler class and boolean logging option; opt-in logging advertises/logs capability and validates direct `logging/setLevel` statelessly while per-connection level state stays in `Session::Lifecycle`). |
+| `AotMCP::Protocol::Boundary` | Constants `ARGUMENT_ERROR_PREFIX`, `HANDLER_ERROR_TEXT`, `SILENCE_NOTIFICATION`, `SILENCE_INBOUND_RESPONSE`; `handle_text(text, surface)`, `handle_value(value, surface)`, `handle_classified(classified, surface)`; outcome classes `Reply` (`envelope`, `json`, `error?`) and `Silence` (`reason`); `Handler` (subclass and implement `invoke(name, arguments)`; default raises `HandlerContractError`); `HandlerContractError < StandardError`; `Surface.new(server_info:, tools:, handler:, instructions: nil, logging: false, page_size: 256)` with readers `server_info`, `instructions`, `tools`, `handler` (eagerly validates tool declarations, unique names, metadata, handler class, boolean logging option and `page_size` `1..256`; opt-in logging advertises/logs capability and validates direct `logging/setLevel` statelessly while per-connection level state stays in `Session::Lifecycle`; page_size drives bounded `tools/list` pagination). |
 | `AotMCP::Schema::Definition` | Constant `DIALECT = "https://json-schema.org/draft/2020-12/schema"`, bounds `MAX_DEPTH = 64`, `MAX_SUBSCHEMAS = 10_000`, `MAX_JSON_DEPTH = 256`, `MAX_JSON_VALUES = 100_000`; `declare(value)`, `declare_tool_root(value)`; outcomes `Accepted` (`schema`), `Invalid` (`path`, `reason`), `Unsupported` (`path`, `reason`). |
 | `AotMCP::Schema::Validator` | Constants `MAX_EVALUATION_DEPTH = 64`, `MAX_INSTANCE_DEPTH = 100`, `MAX_WORK = 5_000`, `MAX_ERRORS = 100`; `validate(declaration, instance)`, `validate_tool(declaration, instance)`; outcomes `Valid`, `Invalid` (`errors`), `Error` (`instance_path`, `schema_path`, `keyword`, `reason`), `InvalidDefinition` (`path`, `reason`, `kind`), `BudgetExceeded` (`unit`, `limit`, `path`, `reason`). |
 
@@ -462,11 +462,11 @@ validator/builder and outbound `notifications/progress`; issue #119
 (v0.2.0-H) implements opt-in 2025-11-25 logging (server/lifecycle logging
 option, `logging` capability, `logging/setLevel`, per-connection level
 state, `HandlerContext#log`, logging payload classes/validators/builders
-and filtered `notifications/message`); #115 pagination, #116 content
-blocks and #118 cancellation/deadline/bounded execution remain assigned
-to their issues. Final reconciliation of this section is owned by #120.
-Its additive, opt-in contract scope for the implementation issues
-#115–#119 is:
+and filtered `notifications/message`); issue #115 implements bounded
+`tools/list` pagination; #116 content blocks and #118 cancellation/
+deadline/bounded execution remain assigned to their issues. Final
+reconciliation of this section is owned by #120. Its additive, opt-in
+contract scope for the implementation issues #115–#119 is:
 
 - optional `AotMCP::HandlerContext` as the second argument of an
   exact-arity context-aware `call(arguments, context)` handler (legacy
@@ -521,10 +521,11 @@ The following additions from ADR 0012 are implemented and documented
 here as the v0.2.0 pagination surface; all frozen v0.x entries above
 remain valid:
 
-- `Server.new(server_info:, instructions: nil, page_size: 256)`: new
-  optional `page_size` keyword must be an exact Integer in `1..256`;
+- `Server.new(server_info:, instructions: nil, page_size: 256, logging: false)`:
+  new optional `page_size` keyword must be an exact Integer in `1..256`;
   invalid values raise `ArgumentError` eagerly before serving. Default
-  `256` preserves the single-page v0.1.x output.
+  `256` preserves the single-page v0.1.x output (logging is the additive
+  #119 option documented above).
 - `ToolRegistry#list_result(cursor: nil, page_size: MAX_TOOLS)`: no-arg
   calls still return the validated single-page `Payload::ListToolsResult`
   without `nextCursor`. With a smaller page size or server-issued cursor
@@ -532,9 +533,10 @@ remain valid:
   exist. Invalid cursor raises `ToolRegistry::InvalidCursorError
   < ToolRegistry::Error` before page selection; invalid `page_size`
   raises `ArgumentError`; registry state is unchanged.
-- `ToolDispatch.new(registry:, server_info:, instructions: nil, page_size: 256)`
-  and `Boundary::Surface.new(server_info:, tools:, handler:, instructions: nil, page_size: 256)`:
-  optional `page_size` keyword with the same validation/meaning.
+- `ToolDispatch.new(registry:, server_info:, instructions: nil, page_size: 256, logging: false)`
+  and `Boundary::Surface.new(server_info:, tools:, handler:, instructions: nil, logging: false, page_size: 256)`:
+  optional `logging` (#119) and `page_size` keywords with the same
+  validation/meaning.
   `Boundary.handle_*`/`ToolDispatch#handle_classified` map invalid
   cursors to JSON-RPC `-32602` with the exact ID, no `data` and no
   handler invocation; `null`/non-string cursors remain M1 `-32602`
@@ -565,8 +567,10 @@ resources/prompts, client iteration loops, caching hints and
 [test/pagination/list_pagination_test.rb](https://github.com/ttbc-dev/aot_mcp/blob/main/test/pagination/list_pagination_test.rb)
 and
 [results/2027-01-01-v020-d-tools-list-pagination.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2027-01-01-v020-d-tools-list-pagination.md).
-The remaining v0.2.0 additions in ADR 0012 are implemented by their own
-issues (#116–#119); final reconciliation remains #120.
+The remaining v0.2.0 logging addition (#119) is implemented and
+evidenced in [results/2027-01-01-v020-h-logging.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2027-01-01-v020-h-logging.md);
+content blocks (#116) and cancellation/deadline/bounded execution (#118)
+remain their own issues; final reconciliation remains #120.
 
 ## Verification and references
 

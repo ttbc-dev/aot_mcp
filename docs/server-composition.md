@@ -21,7 +21,7 @@ internal implementation surface.
 
 | Item | Contract |
 | --- | --- |
-| `Server.new(server_info:, instructions: nil)` | Validates `server_info`/`instructions` eagerly through the M1 `InitializeResult` construction and 1 MiB bound (via `Session::Lifecycle`); invalid metadata raises `ArgumentError` before any MCP message is read or written. Creates an empty `ToolRegistry`. |
+| `Server.new(server_info:, instructions: nil, page_size: 256, logging: false)` | Validates `server_info`/`instructions`, boolean `logging` and exact-Integer `page_size` `1..256` eagerly through M1 construction and the 1 MiB bound (via `Session::Lifecycle`/`ListPagination`); invalid metadata/options raise `ArgumentError` before any MCP message is read or written. `logging: false` (default) keeps capabilities exactly `{"tools"=>{}}`; `logging: true` adds `{"logging"=>{}}` and enables `logging/setLevel`/`HandlerContext#log`. Creates an empty `ToolRegistry`. |
 | `Server#register(declaration, handler)` | Delegates atomically to `ToolRegistry#register` (validates metadata/schema/handler before mutation; explicit `ToolRegistry::*Error` failures). |
 | `Server#seal` / `#sealed?` | Delegates to `ToolRegistry#seal`; repeated seal is harmless, post-seal registration raises `ToolRegistry::SealedError`. |
 | `Server#serve_stdio(input: $stdin, output: $stdout)` | Serves exactly one connection until EOF or a fatal I/O failure. Requires a sealed registry (`ArgumentError` otherwise, before reading input). Each call builds a fresh `Session::Lifecycle` and `Session::RequestTracker`, so session state never crosses connections. Returns `0` on clean EOF and `1` on unrecoverable read failure, write/flush failure, short write or broken pipe. |
@@ -60,11 +60,11 @@ decision belongs to its existing owner:
 | LF framing, 1 MiB input bound, typed outcomes, bounded writes + LF + flush | `Transport::Stdio` |
 | JSON decode + envelope classification (`Envelope.process`) once per complete frame | M1 `Protocol::Envelope` |
 | Envelope error replies, result/error builders, serialization | M1 `Protocol::Envelope` |
-| `initialize`/`ping` admission, era state, duplicate initialize, `notifications/initialized` | `Session::Lifecycle` |
+| `initialize`/`ping`/`logging/setLevel` admission, per-connection log level state, era state, duplicate initialize, `notifications/initialized` | `Session::Lifecycle` |
 | Bounded pending/active request accounting (duplicate pending/active rejection, no lifetime completed-ID history), active request + progress token, cancellation/progress observation | `Session::RequestTracker` |
 | `tools/list`/`tools/call` params, schema, result validation and error channels | M1 `Protocol::Boundary` via `ToolDispatch` |
 | Sealed tool lookup and handler invocation | `ToolRegistry` / `ToolDispatch::HandlerAdapter` |
-| Per-request `HandlerContext` (request ID/token/progress) and progress notification emission/validation/ordering | `HandlerContext` over the single `Transport::Stdio` writer |
+| Per-request `HandlerContext` (request ID/token/progress/log), logging level filtering and progress/log notification emission/validation/ordering | `HandlerContext` over the single `Transport::Stdio` writer and `Session::Lifecycle` level state |
 | Outcome ordering, write/transition commit, output-bound replacement, cleanup | `Server` |
 
 Frame routing:
@@ -90,7 +90,7 @@ Frame routing:
    instead consumed by `RequestTracker#discard`) → serve:
    - `InitializePending`: write/flush the result envelope, then
      `Lifecycle#commit_initialize(pending)`, then `finish`.
-   - `Result` (`ping`): write/flush the result envelope, then `finish`.
+   - `Result` (`ping`, and `logging/setLevel` when logging is enabled): write/flush the result envelope, then `finish`. `logging/setLevel` updates only that connection's level in `Lifecycle`; disabled logging answers `-32601` through the lifecycle error path and never invokes a handler.
    - `Admitted` (`tools/list`, `tools/call`): the rejections decidable
      from the M1 params-validation outcome alone — invalid/unsupported
      params or a task-augmented call (P-9) — are answered by
@@ -100,16 +100,17 @@ Frame routing:
      only inside dispatch — unregistered/empty tool name, schema-invalid
      arguments — still run under an active record. Otherwise
      `RequestTracker#start` → for a started `tools/call` a per-request
-     `HandlerContext` (request ID, validated token, single writer) is
-     passed via the internal `ToolDispatch#handle_classified_with_context`
+     `HandlerContext` (request ID, validated token, single writer,
+     opt-in logging enabled flag and connection `Lifecycle` level state)
+     is passed via the internal `ToolDispatch#handle_classified_with_context`
      seam → context-aware handler invocation closes the context's
-     emission scope when `call` returns or raises → progress emissions
-     are written inline before the terminal reply → the server serializes
-     the terminal `Reply`/sanitized error or nothing for `Silence` under
-     the same context coordination lock (marking the context inactive) →
-     `finish`. A fatal progress writer failure suppresses the terminal
-     reply, releases state and returns connection status `1` without
-     retry.
+     emission scope when `call` returns or raises → progress and
+     accepted `notifications/message` emissions are written inline before
+     the terminal reply → the server serializes the terminal
+     `Reply`/sanitized error or nothing for `Silence` under the same
+     context coordination lock (marking the context inactive) → `finish`.
+     A fatal progress/log writer failure suppresses the terminal reply,
+     releases state and returns connection status `1` without retry.
    - `Lifecycle::Error`: write the pinned error envelope with the exact
      ID (`discard` consumes the pending ID; no active record starts).
    - `RequestTracker::Rejected` (unreadable/over-bound/duplicate
@@ -127,7 +128,7 @@ diagnostics to stdout (the library emits none at all).
 Before any write, the serialized envelope is checked against
 `Transport::Stdio::MAX_OUTPUT_BYTES` (8,388,608 bytes excluding LF). A
 reply over the bound is replaced with sanitized `-32603` carrying the
-original ID; the oversized value is never written. A progress
+original ID; the oversized value is never written. A progress or logging
 notification over the bound raises `ArgumentError` before any write and
 is never truncated or partially serialized. The replacement error reply
 itself is rechecked; if even that cannot be serialized or does not fit,
@@ -149,7 +150,13 @@ generated results.
   (8 MiB reply replacement with original ID, escaped-ID echo, recovery)
   and [test/server/progress_test.rb](../test/server/progress_test.rb)
   (context-aware handler invocation, exact progress wire/ordering,
-  monotonicity/token cases, bounds, fatal writer failure, cleanup).
+  monotonicity/token cases, bounds, fatal writer failure, cleanup) and
+  [test/server/logging_test.rb](../test/server/logging_test.rb) plus
+  [test/protocol/logging_payload_test.rb](../test/protocol/logging_payload_test.rb)
+  (opt-in logging capability, setLevel validation/admission, level reset,
+  RFC 5424 filtering boundaries, exact notifications/message shape and
+  ordering, invalid/over-bound data, fatal writer failure, handler error
+  path, stdout purity and detached context behavior).
 - External pipe driver: [test/cruby_only/stdio_server_driver.rb](../test/cruby_only/stdio_server_driver.rb)
   drives `examples/stdio_server.rb` over real pipes on CRuby and the
   compiled pinned Spinel binary (`make server-test`, 9 cases each).
@@ -159,9 +166,12 @@ generated results.
 
 - Synchronous execution cannot answer `ping` during long/blocked handler
   work or observe EOF/cancellation until the handler returns; measured
-  at #47. Issue #117 progress notifications are additive inline through
-  the same single writer; cancellation/deadline context methods and
-  bounded execution remain #118, and logging remains #119.
+  at #47. Issue #117 progress notifications and issue #119 opt-in logging
+  notifications are additive inline through the same single writer;
+  logging is per-connection only, disabled by default, performs no
+  secret redaction or persistence, and has no modern per-request
+  logLevel/OTel backend. Cancellation/deadline context methods and
+  bounded execution remain #118.
 - Completed-ID reuse is not detected: a client MUST NOT reuse an ID in
   a session (sender obligation), and the server promises no lifetime
   detection or replay protection (issue #79 removed the provisional

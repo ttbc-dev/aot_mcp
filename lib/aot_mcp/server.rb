@@ -43,8 +43,8 @@ module AotMCP
     # logging is the opt-in 2025-11-25 logging capability flag (default
     # false preserves capabilities exactly {"tools"=>{}}); page_size is
     # the bounded tools/list page size (default 256 single page).
-    def initialize(server_info:, instructions: nil, logging: false,
-                    page_size: 256)
+    def initialize(server_info:, instructions: nil, page_size: 256,
+                    logging: false)
       logging_class = exact_class(logging)
       unless ::TrueClass.equal?(logging_class) || ::FalseClass.equal?(logging_class)
         raise ArgumentError, "logging must be true or false"
