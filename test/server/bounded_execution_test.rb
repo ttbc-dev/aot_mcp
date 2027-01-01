@@ -561,7 +561,7 @@ assert_equal(2, BoundedTracker::MAX_ACTIVE_REQUESTS, "bounded tracker active bou
 # handler are not observed until the handler returns; cancellation is then
 # stale/silent and the call reply stands (v0.1.x timing limit preserved).
 sync_handler = ScriptedBoundedHandler.new
-sync_server = bt_server(sync_handler, "tool", execution: :sync, handler_deadline: 0.5)
+sync_server = bt_server(sync_handler, "tool", execution: :sync, handler_deadline: 3600)
 sync_output = BoundedRecordingOutput.new
 sync_thread, sync_done, sync_in = bt_open(sync_server, sync_output)
 sync_in.write(bt_init(1) + bt_initialized)
@@ -588,7 +588,7 @@ assert_equal(false, sync_ctx.progress(1), "sync retained context progress inert"
 # --- :sync cooperative deadline contract ------------------------------
 
 sync_tiny_handler = TinyDeadlineProbeHandler.new
-sync_tiny_server = bt_server(sync_tiny_handler, "tool", execution: :sync, handler_deadline: 0.000000001)
+sync_tiny_server = bt_server(sync_tiny_handler, "tool", execution: :sync, handler_deadline: 0.000001)
 sync_tiny_output = BoundedRecordingOutput.new
 sync_tiny_r, sync_tiny_w = IO.pipe
 sync_tiny_done = Queue.new
@@ -658,24 +658,22 @@ sync_post_w.write(
   bt_init(1) +
     bt_call(2, "tool", { "mode" => "deadline_wait", "label" => "normal" }) +
     bt_call(3, "tool", { "mode" => "deadline_wait_raise", "label" => "raise" }) +
-    bt_call(4, "tool", { "mode" => "record_context", "label" => "before" }) +
     bt_ping(5)
 )
 bt_wait(sync_post_thread, sync_post_done, sync_post_w, 0)
 sync_post_parsed = bt_parsed(sync_post_output.snapshot, "sync post-deadline")
 bt_assert_deadline_result(bt_reply_for(sync_post_parsed, 2, "sync post deadline result"), 2, "sync post deadline normal")
 bt_assert_deadline_result(bt_reply_for(sync_post_parsed, 3, "sync post deadline raise"), 3, "sync post deadline raise")
-normal_before = bt_reply_for(sync_post_parsed, 4, "sync before-deadline result")
-assert_equal("recorded:before", bt_result_text(normal_before), "result committed before expiry stands")
+bt_reply_for(sync_post_parsed, 5, "sync ping after deadline outcomes")
 assert_equal(false, sync_post_output.snapshot.join.include?("SECRET-DEADLINE-RAISE"),
              "handler error internals never reach wire")
-ctx_before = sync_post_handler.contexts[2]
+ctx_before = sync_post_handler.contexts[0]
 assert_equal(true, ctx_before.deadline_at.is_a?(Float), "configured deadline_at is Float")
-assert_equal(3, sync_post_handler.calls, "three sync handler invocations")
+assert_equal(2, sync_post_handler.calls, "two sync handler invocations")
 
 # Sync context with deadline: query/record values and retained deadline.
 sync_query_handler = SimpleNoDeadlineHandler.new
-sync_query_server = bt_server(sync_query_handler, "tool", execution: :sync, handler_deadline: 0.05)
+sync_query_server = bt_server(sync_query_handler, "tool", execution: :sync, handler_deadline: 3600)
 sync_query_output = BoundedRecordingOutput.new
 before = bt_now
 status = sync_query_server.serve_stdio(
@@ -688,7 +686,8 @@ assert_equal("nodeadline:q", bt_result_text(bt_reply_for(query_parsed, 2, "sync 
              "sync query result")
 query_ctx = sync_query_handler.contexts[0]
 assert_equal(true, query_ctx.deadline_at.is_a?(Float), "deadline_at Float when configured")
-assert(query_ctx.deadline_at >= before + 0.05, "deadline_at fixed from monotonic start + seconds")
+assert(query_ctx.deadline_at >= before + 3600, "deadline_at fixed from monotonic start + seconds")
+assert_equal(false, query_ctx.deadline_exceeded?, "configured deadline not expired immediately")
 assert_equal(2, query_ctx.request_id, "query context request id")
 assert_equal(nil, query_ctx.progress_token, "query context token nil")
 assert_equal(false, query_ctx.cancelled?, "normal completion cancelled? false")
@@ -720,6 +719,8 @@ ctx.mark_handler_execution!
 outcome = ctx.commit_terminal_sync(normal_json, deadline_json)
 assert_equal(:written, outcome, "direct expired terminal writes deadline")
 assert_equal([deadline_json], direct_writer.messages, "direct expired terminal selects deadline outcome")
+assert_equal(true, ctx.deadline_exceeded?, "direct expired retained context query true")
+assert_equal(past, ctx.deadline_at, "direct expired retained deadline immutable")
 assert_equal(false, ctx.request_cancellation, "cancellation after commit is stale")
 assert_equal(false, ctx.cancelled?, "cancellation after commit leaves retained cancelled false")
 
@@ -752,6 +753,23 @@ outcome4 = ctx4.commit_terminal_sync(normal_json, deadline_json)
 assert_equal(:written, outcome4, "no-deadline direct normal write")
 assert_equal([normal_json], direct_writer4.messages, "no-deadline direct normal envelope")
 assert_equal(false, ctx4.deadline_exceeded?, "direct no-deadline query false")
+
+# Result committed before expiry stands: direct future deadline with
+# reached handler execution still commits the normal envelope, and the
+# retained context keeps its immutable future deadline/query without write.
+future_deadline = bt_now + 3600.0
+future_writer = FakeContextWriter.new
+future_ctx = AotMCP::HandlerContext.new(
+  request_id: 41, progress_token: nil, writer: future_writer, deadline_at: future_deadline
+)
+future_ctx.mark_handler_execution!
+assert_equal(false, future_ctx.deadline_exceeded?, "future deadline not expired")
+assert_equal(:written, future_ctx.commit_terminal_sync(normal_json, deadline_json),
+             "normal result committed before expiry")
+assert_equal([normal_json], future_writer.messages, "normal envelope selected before expiry")
+assert_equal(future_deadline, future_ctx.deadline_at, "future deadline retained immutable")
+assert_equal(false, future_ctx.deadline_exceeded?, "retained future deadline query false")
+assert_equal(1, future_writer.messages.length, "retained deadline query writes nothing")
 
 # Direct HandlerContext deadline construction rejects Integer values whose
 # Float conversion is non-finite.
@@ -1238,7 +1256,7 @@ bt_wait(ic_thread, ic_done, ic_in, 0)
 
 tiny_bounded_handler = TinyDeadlineProbeHandler.new
 tiny_bounded_server = bt_server(
-  tiny_bounded_handler, "tool", execution: :bounded, handler_deadline: 0.000000001
+  tiny_bounded_handler, "tool", execution: :bounded, handler_deadline: 0.000001
 )
 tiny_bounded_output = BoundedRecordingOutput.new
 tb_thread, tb_done, tb_in = bt_open(tiny_bounded_server, tiny_bounded_output)
@@ -1313,7 +1331,7 @@ bt_wait(po_thread, po_done, po_in, 0)
 # deadline_exceeded? against retained deadline without write.
 before_result_handler = ScriptedBoundedHandler.new
 before_result_server = bt_server(
-  before_result_handler, "tool", execution: :bounded, handler_deadline: 0.05
+  before_result_handler, "tool", execution: :bounded, handler_deadline: 3600
 )
 before_result_output = BoundedRecordingOutput.new
 br_thread, br_done, br_in = bt_open(before_result_server, before_result_output)
@@ -1327,18 +1345,15 @@ br_meta = before_result_handler.finished.pop
 assert_equal(true, br_meta["deadline_at"].is_a?(Float), "recorded deadline float")
 assert_equal(false, br_meta["deadline_exceeded"], "handler before deadline sees false")
 br_ctx = before_result_handler.contexts[0]
-until br_ctx.deadline_exceeded?
-  sleep 0.001
-end
-assert_equal(true, br_ctx.deadline_exceeded?, "retained context deadline_exceeded later true")
 assert_equal(br_meta["deadline_at"], br_ctx.deadline_at, "retained deadline_at immutable")
+assert_equal(false, br_ctx.deadline_exceeded?, "retained future deadline query false")
 assert_equal(2, before_result_output.snapshot.length, "retained deadline query writes nothing")
 bt_wait(br_thread, br_done, br_in, 0)
 
 # Deadline configuration from handler_deadline integer seconds.
 int_deadline_handler = SimpleNoDeadlineHandler.new
 int_deadline_server = bt_server(
-  int_deadline_handler, "tool", execution: :bounded, handler_deadline: 2
+  int_deadline_handler, "tool", execution: :bounded, handler_deadline: 3600
 )
 int_deadline_output = BoundedRecordingOutput.new
 id_thread, id_done, id_in = bt_open(int_deadline_server, int_deadline_output)

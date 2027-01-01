@@ -185,6 +185,13 @@ Dir.mktmpdir("aot_mcp-consumer") do |dir|
           !out.include?("SECRET-CONSUMPTION-DETAIL"))
 end
 
+session_accounting_doc = File.read(File.join(ROOT, "docs/session-request-accounting.md"))
+check("session request accounting distinguishes synchronous and bounded active-record bounds",
+      session_accounting_doc.include?("The synchronous tracker holds at most one pending ID and one active") &&
+      session_accounting_doc.include?("internal bounded tracker holds the same one pending slot and") &&
+      session_accounting_doc.include?("MAX_ACTIVE_REQUESTS = 2") &&
+      !session_accounting_doc.include?("The tracker holds at most one pending ID and one active record."))
+
 if FAILED.empty?
   puts "public_api_consumption: PASS"
   exit 0

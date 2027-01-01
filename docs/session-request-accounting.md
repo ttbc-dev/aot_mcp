@@ -103,17 +103,22 @@ mutex; the bounded writer owns the outbound total order. See
 
 ## Bounded outstanding state and completed-ID reuse policy
 
-The tracker holds at most one pending ID and one active record. There is
-no session-lifetime accumulation, no eviction-dependent semantics, no
-cumulative request-count or byte counter, and no forced session close
-based on cumulative completed work.
+The synchronous tracker holds at most one pending ID and one active
+record; the internal bounded tracker holds the same one pending slot and
+at most `MAX_ACTIVE_REQUESTS = 2` active records (one handler request on
+the single handler slot plus at most one reader-processed control/lifecycle
+request). Neither tracker has session-lifetime accumulation,
+eviction-dependent semantics, a cumulative request-count or byte
+counter, or a forced session close based on cumulative completed work.
 
 - A new classified Request occupies the one pending slot even when a
   later lifecycle, method or payload check rejects it; the serving loop
   consumes that pending ID via `start` or `discard`. A duplicate pending
   ID, a second request while the pending slot is occupied, and a
   duplicate active ID are rejected `-32600` with the exact ID and leave
-  the existing outstanding record intact.
+  the existing outstanding record intact; the bounded tracker also
+  rejects a distinct request exceeding its two-active-record limit
+  `-32600` without mutating existing work.
 - The pinned specification binds non-reuse to the sender
   (pc-id-uniqueness), so completed-ID reuse is a client violation, not
   a receiver accounting event. The server promises no lifetime detection
