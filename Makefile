@@ -279,8 +279,11 @@ wire-test:
 # M2-H real SDK client smoke (issue #47): the pinned official ruby-sdk
 # client (legacy 2025-11-25 mode, docs/pins/toolchain.json) drives the
 # product example server on CRuby and the compiled pinned Spinel binary.
-# The SDK checkout is resolved from MCP_SDK_LIB or the recorded default
-# location; an absent checkout reports NOT RUN — never a fake pass.
+# It also runs the issue #119 logging real-client smoke against the
+# logging fixture (capability/setLevel/notification tolerance; the
+# client's lack of a logging notification callback is recorded by the
+# smoke). The SDK checkout is resolved from MCP_SDK_LIB or the recorded
+# default location; an absent checkout reports NOT RUN — never a fake pass.
 sdk-smoke:
 	@status=0; \
 	mkdir -p .tmp/sdk .tmp/native; \
@@ -298,10 +301,18 @@ sdk-smoke:
 		else \
 			cat .tmp/sdk/sdk-smoke-cruby.json; status=1; \
 		fi; \
+		if $(RUBY) -I "$$sdk_lib" test/cruby_only/logging_client_smoke.rb \
+			--runtime cruby --server test/server/fixtures/logging_fixture.rb \
+			> .tmp/sdk/logging-smoke-cruby.json 2>&1; then \
+			cat .tmp/sdk/logging-smoke-cruby.json; \
+		else \
+			cat .tmp/sdk/logging-smoke-cruby.json; status=1; \
+		fi; \
 		if ! [ -x "$(SPINEL)" ] && ! command -v "$(SPINEL)" >/dev/null 2>&1; then \
 			echo "sdk smoke native: NOT RUN - $(SPINEL) absent"; \
+			echo "logging smoke native: NOT RUN - $(SPINEL) absent"; \
 		else \
-			rm -f .tmp/native/stdio_server; \
+			rm -f .tmp/native/stdio_server .tmp/native/logging_fixture; \
 			if $(SPINEL) examples/stdio_server.rb -I lib \
 				-o .tmp/native/stdio_server > .tmp/sdk/native.compile.log 2>&1 \
 				&& [ -x .tmp/native/stdio_server ]; then \
@@ -314,6 +325,20 @@ sdk-smoke:
 				fi; \
 			else \
 				echo "sdk smoke native: COMPILE-FAIL (log .tmp/sdk/native.compile.log)"; \
+				status=1; \
+			fi; \
+			if $(SPINEL) test/server/fixtures/logging_fixture.rb -I lib \
+				-o .tmp/native/logging_fixture > .tmp/sdk/logging-native.compile.log 2>&1 \
+				&& [ -x .tmp/native/logging_fixture ]; then \
+				if $(RUBY) -I "$$sdk_lib" test/cruby_only/logging_client_smoke.rb \
+					--runtime native --bin .tmp/native/logging_fixture \
+					> .tmp/sdk/logging-smoke-native.json 2>&1; then \
+					cat .tmp/sdk/logging-smoke-native.json; \
+				else \
+					cat .tmp/sdk/logging-smoke-native.json; status=1; \
+				fi; \
+			else \
+				echo "logging smoke native: COMPILE-FAIL (log .tmp/sdk/logging-native.compile.log)"; \
 				status=1; \
 			fi; \
 		fi; \

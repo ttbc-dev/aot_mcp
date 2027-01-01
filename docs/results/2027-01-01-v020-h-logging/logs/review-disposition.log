@@ -1,0 +1,31 @@
+Review disposition — issue #119 v0.2.0-H 2025-11-25 logging utility
+Date: 2027-01-01 (UTC)
+Prerequisite base for manifest review packet: 885f0b56b0313e09dcdb885db62d5a3e0a4d4c14 (#117 latest + #115 merged main); branch head final review target.
+
+1. Local issue-start manifest review (independent pi, packet-only, no session)
+   Packet: diff + impact_manifest.review.json (evidence result; result doc/logs omitted from packet solely for send-size bound, tracked in branch).
+   Result: 3 findings (FIND-001 medium, FIND-002 low, FIND-003 low), plus 4 context requests.
+
+   FIND-001 (medium, INV-005): logging validator accepted data at codec depth 100 / value count 1,000,000 alone, but the complete notifications/message envelope adds outer containers/values, so HandlerContext#log could fail CodecError -> ArgumentError for documented-valid data.
+   - Fix: reserve notification envelope headroom in Payload: LOGGING_DATA_DEPTH_LIMIT = JSONCodec::MAX_DEPTH - 2 (98 nested data containers), LOGGING_DATA_VALUE_LIMIT = JSONCodec::MAX_VALUE_COUNT - 6 (999,994 data values), with docs updated.
+   - Regression tests: test/protocol/logging_payload_test.rb effective depth-98 accepted/depth-99 rejected and value-count 999,994 accepted/999,995 rejected; test/server/logging_test.rb real Server/HandlerContext boundary emits exact depth-98 notification, accepts count boundary and rejects over-bound depth/count before write.
+   - Result: PASS CRuby/Spinel product runs after fix.
+
+   FIND-002 (low, docs): docs/api-reference.md Supported entry points Server summary omitted page_size after logging keyword added.
+   - Fix: row updated to `.new(server_info:, instructions: nil, page_size: 256, logging: false)`.
+
+   FIND-003 (low, INV-011): logging real-client smoke was not wired into an automated Makefile target.
+   - Fix: Makefile sdk-smoke now runs test/cruby_only/logging_client_smoke.rb for CRuby and the compiled native logging fixture (same pinned-SDK checkout gate; CI native workflow already runs make sdk-smoke), logging results under .tmp/sdk and the local run recorded at logs/sdk-smoke-local.log.
+   - Result: PASS local make sdk-smoke CRuby+native.
+
+   Context requests verified by main agent:
+   - invariants.json INV-001..INV-013 source kept agent-side and manifest references all; test mapping verified.
+   - manifest head_sha/packet range mismatch was an artifact of the size-bounded temporary review tree; final manifest head_sha updated to final branch head for PR/follow-up.
+   - JSONCodec.encode/Envelope.reply_json apply MAX_DEPTH/MAX_VALUE_COUNT to the complete envelope, confirming FIND-001; fixed with headroom and regression tests.
+   - No other Makefile/CI glob ran logging_client_smoke; FIND-003 valid and fixed by sdk-smoke target wiring.
+
+2. External shadow review (advisory bot on PR, if any)
+   Pending PR opening; record findings/fixes here in follow-up if posted.
+
+3. Maintainer approval
+   Not claimed; PR review/merge remains the maintainer gate (no tag/release/visibility change).

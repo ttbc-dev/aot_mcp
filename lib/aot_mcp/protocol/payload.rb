@@ -89,8 +89,12 @@ module AotMCP
       UNSUPPORTED_CONTENT_TYPES = %w[image audio resource_link resource].freeze
       SET_LEVEL_MEMBERS = %w[level _meta].freeze
       LOGGING_MESSAGE_MEMBERS = %w[level logger data _meta].freeze
-      LOGGING_DATA_DEPTH_LIMIT = JSONCodec::MAX_DEPTH
-      LOGGING_DATA_VALUE_LIMIT = JSONCodec::MAX_VALUE_COUNT
+      # Reserve the enclosing notifications/message envelope (root object,
+      # params object, level/logger values) so validated data always fits
+      # the complete envelope's codec depth/value limits: 98 nested data
+      # containers and 999,994 data values (1,000,000 - 6 envelope values).
+      LOGGING_DATA_DEPTH_LIMIT = JSONCodec::MAX_DEPTH - 2
+      LOGGING_DATA_VALUE_LIMIT = JSONCodec::MAX_VALUE_COUNT - 6
 
       # --- Outcomes ---------------------------------------------------
 

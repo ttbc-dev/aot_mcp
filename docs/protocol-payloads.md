@@ -165,8 +165,10 @@ ToolAnnotations, or ToolExecution members are rejected explicitly as
 - **`validate_logging_message_params(value)` /
   `build_logging_message_params(level:, data:, logger: nil, meta: nil)`:**
   object with required level in `LOGGING_LEVELS`, optional String
-  `logger`, required `data` exact-class JSON value within codec depth
-  (100 containers) and value-count (1,000,000) bounds, optional object
+  `logger`, required `data` exact-class JSON value within codec depth/value bounds
+  reserving the notification envelope (at most 98 nested containers and
+  999,994 values so the complete `notifications/message` envelope fits
+  the codec's 100-container/1,000,000-value limits), optional object
   `_meta`, no other members. `data` is copied into a deeply frozen
   module-owned tree (caller mutation cannot change the value); non-JSON
   domain values (subclasses, symbols, non-finite numbers, cycles,

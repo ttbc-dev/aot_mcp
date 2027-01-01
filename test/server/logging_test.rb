@@ -152,6 +152,33 @@ class ScriptedLoggingHandler
       rescue ArgumentError
         @errors << :argument_error
       end
+    elsif name == "log_depth" || name == "try_log_depth"
+      deep = "leaf"
+      i = 0
+      while i < op["depth"]
+        deep = [deep]
+        i += 1
+      end
+      if name == "try_log_depth"
+        begin
+          @returns << context.log("info", deep)
+        rescue ArgumentError
+          @errors << :argument_error
+        end
+      else
+        @returns << context.log("info", deep)
+      end
+    elsif name == "log_count" || name == "try_log_count"
+      data = Array.new(op["count"], nil)
+      if name == "try_log_count"
+        begin
+          @returns << context.log("info", data)
+        rescue ArgumentError
+          @errors << :argument_error
+        end
+      else
+        @returns << context.log("info", data)
+      end
     elsif name == "log_invalid"
       begin
         call_invalid(op, context)
@@ -782,6 +809,48 @@ assert_equal("logged:bound", l_result(JSON.parse(lines[index]), 6, "bound call")
              "bound call reply after exact-bound log")
 index += 1
 assert_equal(lines.length, index, "invalid log stream fully consumed")
+
+# --- effective codec depth/value boundaries through Server/Context ---
+
+boundary_handler = ScriptedLoggingHandler.new
+boundary_server = l_server(boundary_handler, logging: true)
+boundary_input = l_init(1) + l_set_level_value(2, "debug") +
+                 l_call(3, { "ops" => [
+                   { "op" => "log_depth", "depth" => 98 },
+                   { "op" => "try_log_depth", "depth" => 99 },
+                   { "op" => "log_count", "count" => 999_993 },
+                   { "op" => "try_log_count", "count" => 999_994 }
+                 ], "label" => "boundary" })
+status, output = l_serve(boundary_server, boundary_input)
+assert_equal(0, status, "effective codec boundary session EOF status")
+l_clean_output!(output, "effective codec boundary")
+assert_equal([true, true], boundary_handler.returns,
+             "accepted depth-98 and value-count-boundary log calls return true")
+assert_equal([:argument_error, :argument_error], boundary_handler.errors,
+             "over-depth-99 and over-value-count log calls raise ArgumentError before write")
+assert_equal(5, output.writes.length,
+             "boundary writes: init + setLevel + depth-98 log + count-boundary log + reply")
+depth_data = "leaf"
+i = 0
+while i < 98
+  depth_data = [depth_data]
+  i += 1
+end
+expected_depth_line = '{"jsonrpc":"2.0","method":"notifications/message","params":{"level":"info","data":' + JSON.generate(depth_data) + "}}\n"
+assert_equal(expected_depth_line, output.writes[2],
+             "depth-98 data with envelope containers fits codec and emits exact notification")
+count_line = output.writes[3]
+assert(count_line.start_with?('{"jsonrpc":"2.0","method":"notifications/message","params":{"level":"info","data":[null,'),
+       "value-count boundary notification prefix")
+assert(count_line.end_with?("null]}}\n"), "value-count boundary notification suffix")
+assert_equal(count_line.bytesize - 1, count_line.index("\n"), "value-count boundary one LF")
+assert_equal(false, count_line.include?('"id"'), "value-count boundary no id")
+assert(count_line.bytesize < MAX_OUTPUT_BYTES, "value-count boundary line fits output bound")
+assert_equal("logged:boundary",
+             l_result(JSON.parse(output.writes[4]), 3, "boundary call")["content"][0]["text"],
+             "boundary call reply follows accepted logs")
+assert_equal(false, output.writes.join.include?("logging notification cannot be encoded"),
+             "accepted boundary data never fails envelope encoding")
 
 # --- ordering, handler error path, inbound notification silence ------
 

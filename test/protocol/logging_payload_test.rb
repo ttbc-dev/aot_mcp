@@ -253,27 +253,36 @@ logging_params_invalid("cyclic object data",
 
 deep_ok_data = "leaf"
 i = 0
-while i < 100
+while i < 98
   deep_ok_data = [deep_ok_data]
   i += 1
 end
 deep_ok = Payload.validate_logging_message_params(
   "level" => "info", "data" => deep_ok_data
 )
-assert_equal(LoggingMessageParams, deep_ok.class, "data at codec depth 100 accepted")
+assert_equal(LoggingMessageParams, deep_ok.class,
+             "data at effective envelope depth 98 accepted (100 with envelope containers)")
 deep_bad_data = [deep_ok_data]
 deep_bad = Payload.validate_logging_message_params(
   "level" => "info", "data" => deep_bad_data
 )
-assert_equal(Payload::InvalidParams, deep_bad.class, "data at depth 101 rejected")
+assert_equal(Payload::InvalidParams, deep_bad.class, "data at effective depth 99 rejected")
 assert_equal("$.data", deep_bad.path, "depth rejection path")
-assert(deep_bad.reason.include?("deeper than 100"), "depth rejection reason")
+assert(deep_bad.reason.include?("deeper than 98"), "depth rejection reason")
 
-over_count_data = Array.new(1_000_001, nil)
+count_ok_data = Array.new(999_993, nil) # array root + 999,993 values = 999,994 data values
+count_ok = Payload.validate_logging_message_params(
+  "level" => "info", "data" => count_ok_data
+)
+assert_equal(LoggingMessageParams, count_ok.class,
+             "data at effective value count 999,994 accepted")
+assert_equal(999_994, count_ok.data.length + 1, "accepted value count boundary data length")
+over_count_data = Array.new(999_994, nil) # 999,995 data values exceeds effective limit
 over_count = Payload.validate_logging_message_params(
   "level" => "info", "data" => over_count_data
 )
-assert_equal(Payload::InvalidParams, over_count.class, "data above codec value count rejected")
+assert_equal(Payload::InvalidParams, over_count.class,
+             "data above effective value count rejected")
 assert_equal("$.data", over_count.path, "value count rejection path")
 assert(over_count.reason.include?("value count"), "value count rejection reason")
 
