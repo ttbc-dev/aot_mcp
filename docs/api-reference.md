@@ -358,7 +358,7 @@ opt-in contract scope for the implementation issues #115–#119 is:
   `execution: :bounded` is opt-in per ADR 0009;
 - bounded `tools/list` pagination (opaque stateless cursor; invalid
   cursor `-32602`; default page size 256 stays single-page for every
-  legal registry);
+  legal registry; implemented in #115, exact additive surface below);
 - five result content block types (`text`, `image`, `audio`,
   `resource_link`, embedded `resource` text/blob) with explicit shape
   validation and bounds (invalid/unsupported/over-bound -> sanitized
@@ -386,6 +386,59 @@ implementation scope; ADR 0011's separate feasibility conditions
 release-note/README support-limit updates and the API freeze gate are
 owned by #120; this section does not itself change the frozen v0.x
 entries or authorize product code.
+
+### Implemented additive surface: `tools/list` pagination (issue #115)
+
+The following additions from ADR 0012 are implemented and documented
+here as the v0.2.0 pagination surface; all frozen v0.x entries above
+remain valid:
+
+- `Server.new(server_info:, instructions: nil, page_size: 256)`: new
+  optional `page_size` keyword must be an exact Integer in `1..256`;
+  invalid values raise `ArgumentError` eagerly before serving. Default
+  `256` preserves the single-page v0.1.x output.
+- `ToolRegistry#list_result(cursor: nil, page_size: MAX_TOOLS)`: no-arg
+  calls still return the validated single-page `Payload::ListToolsResult`
+  without `nextCursor`. With a smaller page size or server-issued cursor
+  it returns the validated page with `next_cursor` only when later tools
+  exist. Invalid cursor raises `ToolRegistry::InvalidCursorError
+  < ToolRegistry::Error` before page selection; invalid `page_size`
+  raises `ArgumentError`; registry state is unchanged.
+- `ToolDispatch.new(registry:, server_info:, instructions: nil, page_size: 256)`
+  and `Boundary::Surface.new(server_info:, tools:, handler:, instructions: nil, page_size: 256)`:
+  optional `page_size` keyword with the same validation/meaning.
+  `Boundary.handle_*`/`ToolDispatch#handle_classified` map invalid
+  cursors to JSON-RPC `-32602` with the exact ID, no `data` and no
+  handler invocation; `null`/non-string cursors remain M1 `-32602`
+  params errors.
+- `Protocol::Payload.build_list_tools_result(tools: nil, next_cursor: nil, meta: nil)`:
+  additive `next_cursor` keyword; default `nil` preserves the existing
+  keyword calls and result shape.
+
+Page selection uses stable insertion order and at most `page_size`
+tools per page; cursors are opaque deterministic non-empty
+US-ASCII/UTF-8 strings (no LF/whitespace, <=256 bytes) carrying offset,
+page size, registry fingerprint and integrity check, with no server/
+connection-side history, ledger or stored pagination state. Repeated
+use is idempotent; cursors from another registry/page size, malformed/
+tampered/truncated/empty/forged values and misaligned/out-of-range
+offsets are rejected. `MAX_TOOLS = 256` and `MAX_LIST_BYTES = 1_048_576`
+remain enforced for the validated result and each page result without
+truncation or partial emission; a cursor never mutates/injects/reorders
+tools or invokes handlers.
+
+**Migration:** v0.1.x ignored arbitrary string cursors; v0.2.0 rejects
+invalid/empty/forged cursors with `-32602` even at the default page
+size. Clients must omit `cursor` for the first page and replay only
+server-issued cursors; default `page_size: 256` keeps every legal
+registry single-page without `nextCursor`. Pagination for
+resources/prompts, client iteration loops, caching hints and
+`list_changed` remain out of scope. Tests and evidence:
+[test/pagination/list_pagination_test.rb](https://github.com/ttbc-dev/aot_mcp/blob/main/test/pagination/list_pagination_test.rb)
+and
+[results/2027-01-01-v020-d-tools-list-pagination.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2027-01-01-v020-d-tools-list-pagination.md).
+The remaining v0.2.0 additions in ADR 0012 are implemented by their own
+issues (#116–#119); final reconciliation remains #120.
 
 ## Verification and references
 

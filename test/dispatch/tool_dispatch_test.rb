@@ -196,21 +196,30 @@ empty_result = assert_result_reply(
 assert_equal({ "tools" => [] }, empty_result, "empty registry tools/list is []")
 assert_equal(false, empty_result.key?("nextCursor"), "empty tools/list has no nextCursor")
 
-# --- M2-A single-page cursor policy -------------------------------------
+# --- v0.2.0 cursor policy (issue #115) ----------------------------------
 
-cursor_cases = [
+first_page_cases = [
   [:absent, :absent],
-  ["omitted", {}],
-  ["empty string", { "cursor" => "" }],
-  ["unrecognized", { "cursor" => "page-2" }],
-  ["unicode string", { "cursor" => "ページ" }]
+  ["omitted", {}]
 ]
-cursor_cases.each do |label, params|
+first_page_cases.each do |label, params|
   result = assert_result_reply(
     dispatch_frame(empty_dispatch, 0, "tools/list", params), 0, "cursor #{label}"
   )
   assert_equal({ "tools" => [] }, result, "cursor #{label}: same single page")
   assert_equal(false, result.key?("nextCursor"), "cursor #{label}: no nextCursor")
+end
+
+invalid_cursor_cases = [
+  ["empty string", { "cursor" => "" }],
+  ["unrecognized", { "cursor" => "page-2" }],
+  ["unicode string", { "cursor" => "ページ" }]
+]
+invalid_cursor_cases.each do |label, params|
+  assert_error_reply(
+    dispatch_frame(empty_dispatch, 0, "tools/list", params),
+    -32_602, 0, "cursor #{label}"
+  )
 end
 
 assert_error_reply(dispatch_frame(empty_dispatch, "null-cursor", "tools/list", { "cursor" => nil }),
@@ -245,13 +254,10 @@ list_json = Codec.encode(list_result)
 assert_equal(false, list_json.include?("EchoTool"), "tools/list never leaks handler class names")
 assert_equal(false, list_json.include?("SumTool"), "tools/list never leaks handler class names")
 
-cursor_page = assert_result_reply(
+assert_error_reply(
   dispatch_frame(consumer_dispatch, "cursor-page", "tools/list", { "cursor" => "whatever" }),
-  "cursor-page", "non-empty registry string cursor"
+  -32_602, "cursor-page", "forged non-empty registry string cursor"
 )
-assert_equal(["echo", "sum", "shout"], cursor_page["tools"].map { |tool| tool["name"] },
-             "non-empty string cursor returns the same full page")
-assert_equal(false, cursor_page.key?("nextCursor"), "non-empty string cursor emits no nextCursor")
 
 echo_result = assert_result_reply(
   dispatch_frame(consumer_dispatch, 1, "tools/call", { "name" => "echo", "arguments" => { "text" => "hi" } }),
