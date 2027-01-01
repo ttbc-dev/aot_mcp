@@ -358,10 +358,23 @@ The v0.2.0-A execution-model decision (#111) is recorded in
 with its probe battery in
 [results/2027-01-01-v020-a-execution-model-probe.md](results/2027-01-01-v020-a-execution-model-probe.md):
 Option 2 (bounded reader/worker + single writer + cooperative context)
-is the target model, synchronous v0.x default behavior is preserved
-pending #114; probes PASS on the non-target local macOS 26 arm64 host,
-and macOS 15 arm64 + Linux x86-64 required-target probe execution is
-NOT RUN and carried as a gate for #118.
+is the target model, synchronous v0.x default behavior is preserved;
+probes PASS on the non-target local macOS 26 arm64 host, and macOS 15
+arm64 + Linux x86-64 required-target probe execution is NOT RUN and
+carried as a gate for #118. The v0.2.0-B transport/client boundary
+(#112) is recorded in
+[decisions/0010-transport-and-client-server-boundary.md](decisions/0010-transport-and-client-server-boundary.md)
+with [results/2027-01-01-v020-b-transport-boundary.md](results/2027-01-01-v020-b-transport-boundary.md);
+the v0.2.0-I schema feasibility decision (#113) is recorded in
+[decisions/0011-schema-subset-expansion-feasibility.md](decisions/0011-schema-subset-expansion-feasibility.md)
+with [results/2027-01-01-schema-subset-expansion-feasibility.md](results/2027-01-01-schema-subset-expansion-feasibility.md)
+(bounded non-regexp expansion GO as separately gated follow-up;
+`pattern`/`patternProperties` NO-GO; format annotation-only). The
+v0.2.0-C public API/protocol/compatibility contract (#114) is recorded
+in [decisions/0012-v020-public-api-protocol-contract.md](decisions/0012-v020-public-api-protocol-contract.md)
+with [results/2027-01-01-v020-c-public-api-contract.md](results/2027-01-01-v020-c-public-api-contract.md):
+additive/opt-in v0.2.0 surface with `:sync` default, no v0.x entry
+removal and no product source change.
 
 Created GitHub milestones (existing M0–M4 remain unchanged):
 

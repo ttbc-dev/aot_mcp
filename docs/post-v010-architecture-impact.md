@@ -17,6 +17,16 @@ and carry a macOS 15 arm64 + Linux x86-64 required-target probe-execution
 condition to #118 (probe evidence is from a non-target local macOS 26
 arm64 host).
 
+v0.2.0 public API/protocol/compatibility contract update (2027-01-01,
+issue #114): [ADR 0012](decisions/0012-v020-public-api-protocol-contract.md)
+records the reviewed additive v0.2.0 contract (handler execution context,
+opt-in `:bounded` execution with `:sync` default preserved, pagination,
+five content block types, progress, cooperative cancellation/deadline,
+opt-in logging, capabilities, errors, bounds, limits and per-feature
+required tests/evidence), consuming ADR 0009/0010/0011 conditions and
+leaving final `api-reference.md` reconciliation to #120. No product
+source change.
+
 ## Baseline: what exists today
 
 `lib/aot_mcp.rb` statically requires five areas with clear ownership:
@@ -151,12 +161,16 @@ current loop and features that require the loop to change.
 [ADR 0009](decisions/0009-execution-model-and-concurrency.md) with the
 [probe result](results/2027-01-01-v020-a-execution-model-probe.md).
 Option 2 is chosen as the target model with synchronous v0.x default
-behavior preserved pending #114; the pinned Spinel probe battery passes
-on the non-target local macOS 26 arm64 host and is **NOT RUN** on the
-required native targets (macOS 15 arm64 and Linux x86-64), carried as a
-required native gate for #118 before concurrency product code ships. No
-Spinel blocker was found on the local macOS 26 arm64 host; no
-CRuby-only fallback is introduced.
+behavior preserved; the pinned Spinel probe battery passes on the
+non-target local macOS 26 arm64 host and is **NOT RUN** on the required
+native targets (macOS 15 arm64 and Linux x86-64), carried as a required
+native gate for #118 before concurrency product code ships. No Spinel
+blocker was found on the local macOS 26 arm64 host; no CRuby-only
+fallback is introduced. **Update 2027-01-01 (issue #114):**
+[ADR 0012](decisions/0012-v020-public-api-protocol-contract.md) confirms
+`:sync` remains the v0.2.0 default and `:bounded` is explicit opt-in,
+with the required-target probe gate still carried to #118 and cancellation/
+deadlines cooperative only; no product code is authorized by #114.
 
 ### Invariants the execution model must continue to enforce
 

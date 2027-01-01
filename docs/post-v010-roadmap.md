@@ -14,11 +14,12 @@ existing milestone history is in [roadmap.md](roadmap.md).
   `1c701a8`: independent MCP 2025-11-25 stdio tools server, zero runtime
   dependencies, CRuby 3.4.x/4.0.x (v0.1.0 artifacts), pinned Spinel
   native example archives for macOS 15 arm64 and Ubuntu 24.04 x86-64.
-- Current main (`ba31f45`) includes Ruby 4.1.0 support (#103, merged),
-  the advisory Spinel upstream compatibility lane (#105, merged) and
-  the #103 post-merge docs fix (PR #110, merged). Open post-v0.1.0
-  work: #104 (RubyGems packaging + v0.1.1, PR #107) and #109 (macOS CI
-  consolidation).
+- Current main includes Ruby 4.1.0 support (#103, merged), the
+  advisory Spinel upstream compatibility lane (#105, merged), the #103
+  post-merge docs fix (PR #110, merged), the v0.1.1 publication/rename
+  work and the v0.2.0 decision records #111/#112/#113 (merged). Open
+  post-v0.1.0 work: #114 v0.2.0-C contract review/merge, then #115–#119
+  after #114 and #120 last.
 - Latest published MCP protocol revision is **2026-07-28**; aot_mcp
   currently targets **2025-11-25** only.
 - The official Ruby SDK v1.15.0 is a behavior/interop reference, not a
@@ -126,7 +127,18 @@ reassigning them (existing issues are not edited by this roadmap work).
   the probe battery passed on the non-target local macOS 26 arm64 host,
   while required-target execution (macOS 15 arm64 and Linux x86-64) is
   NOT RUN and is a required gate for #118 before concurrent product code
-  ships.
+  ships. #112 is recorded in [ADR 0010](decisions/0010-transport-and-client-server-boundary.md)
+  and [results/2027-01-01-v020-b-transport-boundary.md](results/2027-01-01-v020-b-transport-boundary.md);
+  #113 is recorded in [ADR 0011](decisions/0011-schema-subset-expansion-feasibility.md)
+  and [results/2027-01-01-schema-subset-expansion-feasibility.md](results/2027-01-01-schema-subset-expansion-feasibility.md)
+  (GO bounded non-regexp expansion as a separately gated follow-up;
+  `pattern`/`patternProperties` NO-GO; format annotation-only).
+  #114 is recorded in [ADR 0012](decisions/0012-v020-public-api-protocol-contract.md)
+  and [results/2027-01-01-v020-c-public-api-contract.md](results/2027-01-01-v020-c-public-api-contract.md):
+  additive v0.2.0 public contract with sync default, opt-in bounded
+  execution/logging/pagination, handler context, five content types,
+  progress, cooperative cancellation/deadline and logging; no product
+  code and no breaking v0.x entry removal.
 - **Deliverables:** Accepted ADRs for execution model, transport/client
   boundary and v0.2 API contract; updated public API reference with
   migration notes; implemented pagination, content types, progress,
@@ -167,7 +179,8 @@ Recommended start order:
 
 1. Start #111, #112 and #113 in parallel (design/feasibility; no
    product source changes).
-2. Record/accepted decisions, then complete #114 (API/contract).
+2. Record/accepted decisions (#111/#112/#113 recorded), then complete
+   #114 (API/contract) per [ADR 0012](decisions/0012-v020-public-api-protocol-contract.md).
 3. Implement #115, #116 and #117 in parallel on the approved contract.
 4. Implement #118 and #119 after #117, with #111's execution-model
    outcome ([ADR 0009](decisions/0009-execution-model-and-concurrency.md))

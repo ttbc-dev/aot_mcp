@@ -1,0 +1,62 @@
+Review disposition — issue #114 v0.2.0-C public API/protocol/compatibility contract
+Date: 2027-01-01 (UTC)
+Base: origin/main 4897f5a50506d494dfe568d298ed44d5c7f4d9f1
+
+1. Local issue-start manifest review (independent pi, packet-only, no session)
+   Initial head: 685878d4cf52c38853ad9bb506a9a917a39af72a
+   Result: no findings (no CRITICAL/CONSIDER/MINOR FIND-NNN).
+   Context requests verified in ADR 0012 review record:
+   - pinned ruby-sdk reference is commit 87cb94cc (v1.13.1) per docs/pins/toolchain.json;
+     v1.15.0 in gap analysis is broader behavior research, no harness contradiction
+   - existing Lifecycle pre-ready serving of tools/list/tools/call is consistent with
+     logging/setLevel admission in fresh/initialize_accepted/ready when enabled
+   - existing Payload.build_initialize_result, Icon, ToolRegistry::Error,
+     Boundary::Handler#invoke and detached direct-dispatch behavior match the
+     additive/unchanged surface table
+   No provider_refused/outage occurred for the independent pi review.
+
+2. External shadow review (advisory bot on PR #132)
+   Reviewed head: 9ac58dde21926ce496666ebcdaf97d688ab36a20
+   Verdict b00f2e59425a: 3 low-severity docs findings posted (0 critical/major).
+
+   F-001 HandlerContext#cancelled? semantics on EOF/write failure
+   - scenario (original): HandlerContext#cancelled? is defined as true only after an
+     observed matching notifications/cancelled, but the EOF/close and write-failure
+     rules also say the active context is marked cancelled/inert; the contract does
+     not state whether EOF/write failure flips the public cancelled? predicate,
+     which downstream cooperative cleanup and tests need to know.
+   - resolution: FIXED in ADR 0012. cancelled? is now explicit: true when a matching
+     notifications/cancelled is observed OR the connection enters closing/fatal state
+     (clean EOF, fatal read/write failure, fatal context-emission write failure) while
+     the request is active; normal terminal commit does not flip false to true.
+     Cooperative cancellation contract and EOF/write-failure sections state the same.
+   - regression check: docs contract review + tools/check.rb doc links all three CRuby
+     series; no product test affected (docs-only).
+
+   F-002 Deadline vs pre-handler protocol/validation errors
+   - scenario (original): The deadline contract ambiguity can override pinned pre-handler
+     protocol errors: it says an expired deadline before handler invocation commits the
+     fixed deadline result, and terminal-commit precedence replaces outcomes before
+     normal handling, while INV-EXEC-04 and the error table require params/tool-lookup/
+     schema-validation failures to retain their existing -32602, -32603, or in-band
+     argument-error channels.
+   - resolution: FIXED in ADR 0012. Deadline gate applies only after params validation,
+     tool lookup and argument schema validation succeed; pre-handler errors (-32602,
+     -32603, in-band argument-validation result) keep their pinned channels unchanged
+     and are never replaced by deadline. Terminal-commit precedence is scoped to
+     requests that reached handler execution; error mapping row updated identically.
+   - regression check: docs contract review + tools/check.rb doc links all three CRuby
+     series; no product test affected (docs-only).
+
+   F-003 Cited agent-side findings.json is not tracked
+   - scenario (original): The result record cites the agent-side findings ledger
+     findings.json as review evidence, and ADR 0012 also cites it, but no tracked
+     findings.json exists in the checkout; this conflicts with the repository rule
+     that every artifact cited by a results doc resolve to a tracked file.
+   - resolution: FIXED. ADR 0012 and the result record no longer cite the agent-side
+     findings.json; review disposition is recorded in this tracked log and ADR 0012
+     review/approval record.
+   - regression check: tools/check.rb doc link check passes all three CRuby series.
+
+3. Maintainer approval
+   Pending PR #132 review/merge (ADR 0006/0012 change review). No approval claimed here.
