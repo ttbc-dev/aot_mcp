@@ -40,3 +40,12 @@ Prerequisite base for manifest review packet: 885f0b56b0313e09dcdb885db62d5a3e0a
 
 5. Third local issue-start manifest review (independent pi, packet-only) r3
    Result: NO FINDINGS (final packet uses actual branch HEAD/base, complete changed_files including evidence paths + explicit packet_omitted_paths; all round1/round2 findings verified closed).
+
+6. Shadow review on PR #138 (advisory bot) head d3be7c85dca9
+   Status: INCONCLUSIVE / blocked infra (verdict 1ddad2a06a5c) — review framework scope violation (disallowed tool: abort); 0 findings posted, 0 still-open. Not loop-retried per instructions; recorded honestly as technical failure, not a finding or PASS.
+
+7. Native workflow verification and rerun
+   Run 53199402033 (workflow_dispatch) head d3be7c85dca9a93a9d7585e6306763b16fed949a.
+   Initial macOS job 164742811486 cancelled at 21:19Z while Linux job 164742811732 succeeded 21:36:26Z.
+   Rerun via gh run rerun 53199402033 --job 164742811486 succeeded: macOS job 164755247209 success 21:50:46Z; m3-readiness job 164760461709 success 21:51:00Z; run conclusion success.
+   Both targets PASS: native product tests 26 PASS/0 FAIL incl logging payload/server, wire driver 15/15 CRuby+15/15 native incl logging_notifications, sdk-smoke CRuby+native logging fixture PASS, m3-readiness PASS.
