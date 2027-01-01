@@ -172,7 +172,7 @@ Typed content value classes: `TextContent`, `ImageContent` (`data`, `mime_type`,
   `SetLevelParams` (`level`, `meta`, `to_h` canonical order `level`,
   `_meta`) with an owned frozen level String.
 - **`validate_logging_message_params(value)` /
-  `build_logging_message_params(level:, data:, logger: nil, meta: nil)`:**
+  `build_logging_message_params(level:, data:, logger: nil, meta: nil)`:** 
   object with required level in `LOGGING_LEVELS`, optional String
   `logger`, required `data` exact-class JSON value and optional object `_meta`
   within the shared codec depth/value budget reserving the notification
@@ -323,4 +323,6 @@ MIME sniffing, URI resolution or resource endpoints, and task execution
 are outside this module — see [protocol-core.md](protocol-core.md) §10
 for the M2 hand-off. The v0.2.0 content block contract is recorded in
 [ADR 0012](decisions/0012-v020-public-api-protocol-contract.md) and
-exercised by [test/protocol/content_blocks_test.rb](../test/protocol/content_blocks_test.rb).
+exercised by [test/protocol/content_blocks_test.rb](../test/protocol/content_blocks_test.rb);
+opt-in logging payload validation/builders are exercised by
+[test/protocol/logging_payload_test.rb](../test/protocol/logging_payload_test.rb).

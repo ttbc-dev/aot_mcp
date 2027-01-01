@@ -42,14 +42,14 @@ module AotMCP
     # InitializeResult construction and 1 MiB bound so a misconfigured
     # server fails loud before any MCP message is read or written. The
     # v0.2.0 options are validated eagerly: page_size is an exact Integer
-    # 1..256; logging is exact true/false (default false preserves
-    # capabilities exactly {"tools"=>{}}); execution is exactly :sync
-    # (default v0.1.x behavior) or :bounded (opt-in bounded reader/worker
-    # + single writer model); handler_deadline is nil or a positive
-    # finite Integer/Float seconds (cooperative, no preemption).
+    # 1..256; logging is the boolean opt-in 2025-11-25 logging capability
+    # flag (default false preserves capabilities exactly {"tools"=>{}});
+    # execution is exactly :sync (default v0.1.x behavior) or :bounded
+    # (opt-in bounded reader/worker + single writer model);
+    # handler_deadline is nil or a positive finite Integer/Float seconds
+    # (cooperative, no preemption).
     def initialize(server_info:, instructions: nil, page_size: 256,
-                   logging: false, execution: :sync,
-                   handler_deadline: nil)
+                   logging: false, execution: :sync, handler_deadline: nil)
       logging_class = exact_class(logging)
       unless ::TrueClass.equal?(logging_class) || ::FalseClass.equal?(logging_class)
         raise ArgumentError, "logging must be true or false"

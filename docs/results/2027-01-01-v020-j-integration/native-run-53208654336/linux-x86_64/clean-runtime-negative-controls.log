@@ -1,0 +1,45 @@
+  ok   inspect rejects unexpected runtime dependency — inspect: FAIL - disallowed NEEDED dependency: libevil.so
+  ok   inspect rejects wrong target format — inspect: FAIL - binary format does not match host linux-x86_64: ASCII text
+  ok   inspect rejects missing executable — inspect: FAIL - missing mcp-example-server-0.1.1-linux-x86_64/bin/mcp-example-server
+  ok   inspect rejects invalid package (symlink member) — inspect: FAIL - unsafe archive member type in listing: lrwxrwxrwx runner/runner     0 2027-01-01 22:37 mcp-example-server-0.1.1-linux-x86_64/bin/mcp-example-server -> /bin/sh
+  ok   relay spawns target with exact clean env only — exit=0 keys=["HOME", "PATH", "TMPDIR"] leaked=[] err=
+  ok   developer-path/source-tree reliance fails isolated run — target exited 3
+  ok   authored recovery oracle accepts real product transcript
+  ok   oracle rejects stdout contamination
+  ok   oracle rejects missing post-error recovery reply
+  ok   oracle rejects wrong error code
+  ok   hanging subprocess times out and leaves no orphan — timed_out=true signaled=true alive=false
+  ok   embedded inventory compiles and labels the verified candidate source root — exit=0 cwds=["candidate-source"] err=
+  ok   linked package object digest is measured from resolved link path — sha=49f1467adf2f path=<spinel-prefix>/lib/spinel/packages/json/sp_json.o
+  ok   embedded inventory records non-MT component strings dynamically — runtime=embedded (libspinel_rt.a) json=Spinel bundled json package (packages/json/json.rb + sp_json.o)
+  ok   embedded inventory accepts pinned Spinel MT runtime/json variant and records actual paths — exit=0 mt=PASS linked=packages/json/sp_json_mt.o err=
+  ok   embedded inventory rejects unknown linked package objects — exit=1 doc=absent err=embedded-inventory: FAIL - unexpected linked package object(s) requiring review: packages/json/sp_unknown.o
+  ok   embedded inventory rejects more than one linked JSON object — exit=1 err=embedded-inventory: FAIL - expected exactly one linked JSON package object (packages/json/sp_json.o or packages/json/sp_json_mt.o), got ["packages/json/sp_json.o", "packages/json/sp_json_mt.o"]
+  ok   embedded inventory rejects unexpected runtime archives — exit=1 err=embedded-inventory: FAIL - unexpected runtime archive requiring review: lib/libspinel_rt_nogc.a (allowed: lib/libspinel_rt.a, lib/libspinel_rt_mt.a)
+  ok   embedded inventory rejects mixed MT/non-MT JSON object and runtime archive — exit=1 err=embedded-inventory: FAIL - runtime archive and linked JSON object variants mismatch: lib/libspinel_rt.a (non-mt) vs packages/json/sp_json_mt.o (mt)
+  ok   embedded inventory requires -DSP_THREADS for MT variant — exit=1 err=embedded-inventory: FAIL - MT variant requires -DSP_THREADS define; got defines ["-DSP_INT_OVERFLOW_MODE_RAISE"]
+  ok   embedded inventory requires -lpthread for MT variant — exit=1 err=embedded-inventory: FAIL - MT variant requires -lpthread system lib; got system libs ["-lm"]
+  ok   embedded inventory rejects -DSP_THREADS on non-MT variant — exit=1 err=embedded-inventory: FAIL - non-MT variant must not include -DSP_THREADS define; got defines ["-DSP_THREADS", "-DSP_INT_OVERFLOW_MODE_RAISE"]
+  ok   embedded inventory rejects -lpthread on non-MT variant — exit=1 err=embedded-inventory: FAIL - non-MT variant must not include -lpthread system lib; got system libs ["-lm", "-lpthread"]
+  ok   embedded inventory license strings follow detection booleans — resolved=true unresolved=true no_ref=true tree_only_dtoa=true err=
+  ok   embedded inventory exits nonzero when release blockers are recorded — exit=1 status=BLOCKERS_RECORDED
+  ok   embedded inventory build-only list includes documented inspector harness — inspector=true
+  ok   embedded inventory tracks all documented mruby-derived components — table=true file_list=true
+  ok   embedded inventory separates Spinel regexp shim from mruby-derived components — shim=true
+  ok   embedded inventory never pairs UNRESOLVED status with an unblocked component — unresolved_never_unblocked=true tree_only_mruby=true
+  ok   embedded inventory does not clear mruby blockers from pinned-tree notice alone — tree_only_mruby=true
+  ok   embedded inventory rejects mutated repository license texts via pinned digests — project=true mruby=true err=
+  ok   embedded inventory notice clearance is bound to candidate source root, not checkout — checkout_only=true err=
+  ok   embedded inventory requires candidate --source-root — embedded-inventory: FAIL - missing --source-root
+  ok   embedded inventory rejects checkout path as candidate source-root — embedded-inventory: FAIL - --source-root must differ from --repo-root checkout
+  ok   embedded inventory rejects symlink alias to checkout as candidate source-root — embedded-inventory: FAIL - --source-root must differ from --repo-root checkout
+  ok   embedded inventory rejects marker-preserving candidate notice drift — NOTICE=true README.txt=true THIRD_PARTY.md=true
+  ok   embedded inventory rejects symlinked parent directories in candidate notice materials — symlink_parent=true err=
+  ok   embedded inventory does not resolve mruby notice without pinned mruby files — no_mruby=true err=
+  ok   embedded inventory does not resolve mruby notice from partial pinned mruby files — partial_mruby=true err=
+  ok   embedded inventory fails closed on symbol inspection failure — exit=1 err=embedded-inventory: FAIL - symbol inspection failed: no embedded symbols parsed and no stripped signal (nm status=1, nm -D status=1, file=ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=d2962871fbf8104e4ae7b16db78a6dca0db0b607, for GNU/Linux 3.2.0, not stripped)
+  ok   stale clean-runtime gate outputs are removed on rejected runs — missing=true symlink=true env_mismatch=true env_wire=true usage=true env_usage=true cli_usage=true bad_root=true rel_usage=true rel_cli_usage=true zero=true err=clean-runtime-gate: FAIL - candidate source tree SHA256 b510fdf3dfec73d59e3318ffa8b4a9b2e07ddd4a8dbf557d153ac81e4cd8e545 != bound 0000000000000000000000000000000000000000000000000000000000000000 | clean-runtime-gate: FAIL - usage: clean_runtime_gate.sh <tarball> [--manifest PATH] [--require]
+  ok   recorded runtime member counts in results doc match JSON artifacts — linux=41 local=42 macos15=42
+  ok   M3-G runtime_objects counts object members, not archive index entries — local=41/41(members=42) macos15=41/41(members=42) linux=41/41(members=41)
+  ok   documented release blockers match machine inventory structure — blockers=5 provenance=true
+clean_runtime_test: PASS

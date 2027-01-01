@@ -9,6 +9,153 @@ initial public release `v0.1.0` was published
 on 2026-12-29 under the pre-rename `ruby-mcp` project name; its historical
 record below is retained unchanged.
 
+## v0.2.0 — draft/unreleased (issue #120 integration gate)
+
+Status: **draft for maintainer review; not tagged, released or
+published.** This section records the integrated v0.2.0 source surface
+from issues #115–#119 and the reconciliation gate #120. No tag, GitHub
+Release, RubyGems/npm publication, repository visibility change or
+v0.1.x artifact change is authorized or performed here;
+`AotMCP::VERSION` remains `0.1.1` pending separately authorized release
+preparation. Maintainer disposition/sign-off of the additive API
+surface, the #113 deferral and remaining limits is requested in
+[docs/results/2027-01-01-v020-j-integration.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2027-01-01-v020-j-integration.md).
+Draft release notes with migration details are in
+[docs/release-notes/v0.2.0.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.2.0.md).
+The published v0.1.0 and v0.1.1 entries below remain unchanged.
+
+### Added
+
+- Bounded `tools/list` pagination (issue #115): optional
+  `Server.new(page_size: 1..256)` defaulting to `256` (single page for
+  every legal registry), `ToolRegistry#list_result(cursor:, page_size:)`,
+  `ToolRegistry::InvalidCursorError`, and opaque deterministic stateless
+  server-issued `nextCursor` values (offset/page-size/fingerprint/
+  integrity check, no server history). Default output shape is
+  preserved; invalid/empty/forged/foreign/wrong-type/wrong-page-size
+  cursors return `-32602` with exact ID and no handler invocation.
+- Five 2025-11-25 result content block types and bounds (issue #116):
+  `Payload` value classes `ImageContent`, `AudioContent`,
+  `ResourceLink`, `TextResourceContents`, `BlobResourceContents`,
+  `EmbeddedResource`; constants `MAX_CONTENT_BLOCKS = 256`,
+  `MAX_CONTENT_BLOCK_BYTES = 1_048_576`,
+  `MAX_CONTENT_TOTAL_BYTES = 4_194_304`; strict exact-member/base64/
+  annotation/`_meta` validation; `resource_link` and embedded
+  `resource` accepted without a `resources` capability or endpoints.
+- Additive context-aware handler and progress (issue #117): exact
+  two-required-positional `call(arguments, context)` receives
+  `AotMCP::HandlerContext` with `#request_id`, `#progress_token` and
+  `#progress(value, total: nil, message: nil)`; outbound
+  `notifications/progress` for active validated tokens with strictly
+  increasing values, canonical no-id envelope through the single writer
+  before terminal reply, bounds and cleanup; legacy `call(arguments)`
+  and optional/variadic signatures remain legacy. Adds progress payload
+  validator/builder and `ProgressParams`.
+- Cooperative cancellation, deadline and opt-in bounded execution (issue
+  #118): `Server.new(execution: :sync | :bounded, handler_deadline: nil |
+  positive_finite_seconds)`, `HandlerContext#cancelled?`, `#deadline_at`,
+  `#deadline_exceeded?`, `Boundary::DEADLINE_ERROR_TEXT`
+  (`"Tool execution deadline exceeded"`) and opt-in `:bounded`
+  reader/one-handler-slot/single-writer/64-entry-queue execution with
+  prompt control/ping, cancellation observation/suppression, fixed
+  in-band deadline outcome, EOF/fatal-I/O cooperative cleanup and second
+  concurrent `tools/call` rejection `-32600`. Default `:sync` preserves
+  v0.1.x timing.
+- Opt-in 2025-11-25 logging utility (issue #119):
+  `Server.new(logging: false | true)`; when enabled initialize
+  capabilities are `{"tools":{},"logging":{}}`, `logging/setLevel`
+  serves the eight RFC 5424 levels with a per-connection level default
+  `"info"` reset on close/new connection, and `HandlerContext#log(level,
+  data, logger: nil)` emits filtered `notifications/message`. Adds
+  `Payload::SetLevelParams`, `LoggingMessageParams`,
+  `LOGGING_LEVELS`, `DEFAULT_LOGGING_LEVEL`, validators/builders and
+  `Lifecycle#log_level`/`#set_log_level`; default `logging: false` keeps
+  capabilities exactly `{"tools":{}}` and `logging/setLevel` `-32601`.
+- Additive public options on `ToolDispatch.new`/`Boundary::Surface.new`
+  (`page_size`, `logging`), `Lifecycle.new(logging:)` and additive
+  payload builder keywords (`build_list_tools_result(next_cursor:)`,
+  `build_initialize_result(logging:)`).
+
+### Changed
+
+- `docs/api-reference.md` reconciled by issue #120 to the exact final
+  v0.1.x + v0.2.0 public surface with migration notes; ADR 0006/0011/0012
+  review records updated (maintainer approval still pending).
+- Embedded component inventory/notice records the accepted pinned Spinel
+  MT runtime/JSON variant selected automatically for thread/Mutex use
+  (`libspinel_rt_mt.a` + `sp_json_mt.o`, same pinned source and license/
+  notice obligations); `tools/notice_inventory.rb` hashes updated for
+  changed notice-scanned documents.
+- README/support matrix/limits/unsupported/example docs reconciled,
+  including explicit reference to the `resource_link`/embedded
+  `resource` no-`resources`-capability policy and consumer logging
+  secret responsibilities. Examples usage is unchanged (legacy
+  `call(arguments)` handlers remain supported).
+- Handler validation avoids `Method#parameters` via finite bounded
+  `Method#inspect` signature parsing with the same accepted legacy/
+  context-aware contract (internal implementation detail; public
+  signatures unchanged).
+- CRuby matrix evidence extended to complete checks on 3.4.13/4.0.10/
+  4.1.0 plus separate 4.1.0 frozen-string-literal oracle and retained
+  4.0.10 comparison; both required pinned-Spinel native targets pass
+  fresh distribution/clean-runtime/wire-parity/measurement/real-client/
+  native-product verification from the final source revision.
+
+### Breaking changes and migration
+
+- **Content block bounds (behavior change):** the five content types
+  are a compatible extension, but the 1 MiB/block and 4 MiB/content
+  bounds also apply to text blocks/content arrays; oversized v0.1-style
+  text results now fail closed `-32603`. Clients must accept/validate
+  all five content types; text-only in-bound wire output is unchanged.
+- **`tools/list` cursor policy (behavior change):** invalid/empty/
+  unissued/forged/foreign cursors now return `-32602` instead of being
+  ignored. Omit `cursor` for the first page and replay only
+  server-issued cursors; default `page_size: 256` remains single-page.
+- **Opt-in logging capability:** enabling `logging: true` changes
+  initialize capabilities to include `logging: {}` and enables
+  `logging/setLevel`/`notifications/message`; default behavior is
+  unchanged. Per-connection level resets on close; no automatic secret
+  redaction.
+- **Opt-in deadline/bounded execution:** non-nil `handler_deadline:`, or
+  `execution: :bounded`, changes only opted-in behavior: fixed sanitized
+  in-band deadline error text; prompt control/ping; cancellation
+  suppression before terminal commit; second concurrent `tools/call`
+  `-32600`; blocked handler can delay cooperative close. Default `:sync`
+  and `handler_deadline: nil` preserve v0.1.x behavior.
+- **Schema subset deferral:** no schema keyword expansion is implemented
+  in v0.2.0. ADR 0011 bounded non-regexp expansion remains a proposed
+  follow-up requiring separate maintainer acceptance; `pattern`/
+  `patternProperties` remain NO-GO/Unsupported. Explicit maintainer
+  deferral requested.
+- **No release/identity change:** no tag, release, publication,
+  visibility change, runtime dependency, support-matrix removal,
+  toolchain pin change or v0.1.x artifact change. The `aot_mcp`/
+  `AotMCP` identity and MCP `2025-11-25` wire identifiers are unchanged.
+
+### Known limitations
+
+- Default `:sync` retains delayed ping/cancellation/EOF during blocked
+  handler work; no preemption; completed request-ID reuse remains a
+  sender obligation with no server lifetime detection/history.
+- Opt-in `:bounded` is cooperative and bounded: one handler slot, at most
+  two active requests, 64-envelope outbound queue, no handler queue; a
+  blocked handler that ignores `cancelled?` delays close; second
+  concurrent `tools/call` rejected `-32600`; no preemption/kill.
+- Protocol remains 2025-11-25 stdio tools server only: no resources
+  capability/endpoints, prompts, sampling, roots, elicitation,
+  completion, tasks, client, modern 2026-07-28 lifecycle/MRTR/
+  subscriptions/caching/logLevel, HTTP/SSE or OAuth.
+- Content requires the five types with bounds 256 blocks / 1 MiB block /
+  4 MiB content / 8 MiB reply; no decoding, MIME sniffing, URI
+  validation/fetch or arbitrary-JSON `structuredContent` widening.
+- Logging is legacy/opt-in/per-connection only with no redaction,
+  persistence, structured backend/OTel or modern per-request logLevel.
+- Schema remains the bounded M1 2020-12 subset; ADR 0011 expansion is not
+  implemented in v0.2.0 (explicit deferral request).
+- Maintainer disposition/sign-off, tag and release/publication remain
+  open and separately authorized; no v0.2.0 artifact is published.
+
 ## v0.1.1 — published 2026-12-31
 
 Status: **published on 2026-12-31 (UTC) on GitHub Release and

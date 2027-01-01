@@ -1,8 +1,13 @@
 # ADR 0012 — v0.2.0 public API, protocol and compatibility contract
 
-- Status: **reviewed contract for maintainer approval**, 2027-01-01
+- Status: **reviewed contract; implemented by issues #115–#119 and
+  reconciled by the #120 integration gate**, 2027-01-01
   ([issue #114](https://github.com/ttbc-dev/aot_mcp/issues/114),
-  `v0.2.0-C`). This ADR is the reviewed v0.2.0 public API, protocol and
+  `v0.2.0-C`; integration reconciliation in
+  [issue #120](https://github.com/ttbc-dev/aot_mcp/issues/120)).
+  Maintainer disposition/sign-off of the additive v0.2.0 surface, the
+  #113 deferral and remaining limits is requested via #120 and is not
+  self-claimed. This ADR is the reviewed v0.2.0 public API, protocol and
   compatibility contract that gates implementation issues `v0.2.0-D`
   through `v0.2.0-H` (#115–#119) and integration gate `v0.2.0-J` (#120).
   It changes no product source (`lib/**`, `examples/**`, `test/**`), no
@@ -882,6 +887,56 @@ CRuby-only).
 | Logging default/enablement | `logging: false` default (capabilities same), opt-in `logging: true` adds capability; default level `"info"` per connection. | Alternative: always advertise logging/capability or require setLevel before any emission. Rejected because it breaks v0.1.x capability map/default; before-setLevel "no emission" alternative is stricter but less useful; chosen `"info"` reset per connection and documented; maintainers may require no emission until setLevel if preferred (would need test/documentation update). |
 | Content bounds | 256 blocks, 1 MiB/block, 4 MiB content array, existing 8 MiB reply cap. | Alternatives: only 8 MiB total with no content sub-bounds (weaker early fail-closed/memory bound) or larger per-block; chosen explicit bounded values with fail-closed `-32603`. |
 | Schema expansion in v0.2.0 | Existing v0.1/M1 keyword subset unchanged; ADR 0011 decided separately, `pattern`/`patternProperties` NO-GO, format annotation-only if approved. | Alternative: implement ADR 0011 bounded expansion inside #120/v0.2.0. Not authorized by #114 dependency; requires maintainer acceptance of ADR 0011 and follow-up implementation issues + native evidence, or explicit deferral at #120. |
+
+## Implementation and integration reconciliation (issue #120)
+
+Issue #120 reconciles this contract with the implemented and merged
+#115–#119 code/tests/docs:
+
+- The authoritative public surface in
+  [api-reference.md](../api-reference.md) now documents the exact final
+  additive v0.2.0 entries (`Server.new` options `page_size`, `logging`,
+  `execution`, `handler_deadline`; `HandlerContext` `request_id`,
+  `progress_token`, `cancelled?`, `deadline_at`, `deadline_exceeded?`,
+  `progress`, `log`; `ToolRegistry#list_result(cursor:, page_size:)` and
+  `InvalidCursorError`; `ToolDispatch`/`Boundary::Surface`/`Lifecycle`
+  logging/page-size options and `Boundary::DEADLINE_ERROR_TEXT`;
+  `Payload` content/logging/progress value classes, constants,
+  validators/builders and additive builder keywords; opt-in logging
+  capability/`logging/setLevel`/`notifications/message`; cooperative
+  cancellation/deadline and opt-in bounded execution; five content block
+  types/bounds) plus the migration notes (invalid cursor rejection,
+  tightened oversized-text content bounds, opt-in logging/deadline/
+  bounded behavior). No v0.1.x frozen entry is removed or renamed.
+- Issue #119 logging is integrated with the #118 opt-in bounded
+  execution mode (`HandlerContext#log` uses the bounded single-writer
+  queue/ack path and honors cancellation/terminal-close suppression;
+  `logging/setLevel` is served through the per-connection lifecycle in
+  both `:sync` and `:bounded` modes), and bounded-mode logging coverage
+  was added to the product tests in #120.
+- **#113 disposition:** the v0.2.0 schema keyword subset remains the
+  v0.1/M1 bounded 2020-12 subset; ADR 0011 bounded non-regexp expansion
+  is **not implemented in v0.2.0** and is explicitly deferred for
+  maintainer acceptance/follow-up issues. `pattern`/
+  `patternProperties` remain NO-GO/Unsupported; `format` assertion,
+  remote/file `$ref`, `$id`/anchors/dynamic refs, `$vocabulary`,
+  `unevaluated*`, `contentSchema` and other dialects remain explicitly
+  unsupported. No schema keyword was silently added.
+- The accepted pinned Spinel MT runtime/JSON variant
+  (`libspinel_rt_mt.a` + `sp_json_mt.o`, same source/license/notice
+  obligations) is recorded in
+  [embedded-component-inventory.md](../embedded-component-inventory.md)
+  with matching notice digests; fresh candidate inventory evidence is in
+  the [v0.2.0 integration result](../results/2027-01-01-v020-j-integration.md).
+- Release-note/CHANGELOG migration draft is
+  [release-notes/v0.2.0.md](../release-notes/v0.2.0.md) and the
+  CHANGELOG v0.2.0 draft section, preserving v0.1.0/v0.1.1 material.
+  ADR 0006 and ADR 0011 carry the matching review/deferral records.
+- No tag, GitHub Release, RubyGems/npm publication, repository
+  visibility change, toolchain pin change, v0.1.x artifact change or
+  v0.3+/modern/HTTP/OAuth/client/resources/prompts/task feature is
+  included. Maintainer disposition/sign-off remains open; this record
+  does not self-approve the contract or authorize release.
 
 ## Review and approval record
 

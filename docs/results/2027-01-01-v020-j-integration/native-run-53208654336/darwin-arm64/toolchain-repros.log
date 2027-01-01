@@ -1,0 +1,11 @@
+platform: Darwin arm64
+spinel unreleased (22e95820) [apple clang 17.0.0 (cc)]
+set_select_dispatch_fail: R01 fixed (expected on this pin) (rc=0; stdout: [1, 2, 3])
+set_select_dispatch_include_fail: R01 fixed (expected on this pin) (rc=0; stdout: [1, 2, 3])
+set_select_dispatch_ordered_pass: control PASS (rc=0; stdout: [1, 2, 3])
+set_select_via_implicit_caller: R01 fixed (expected on this pin) (rc=0; stdout: [1, 2, 3])
+stored_block_ensure: PASS (rc=0; stdout: clean)
+yield_ensure_control: correct delivery (rc=1; experiments/toolchain/yield_ensure_control.rb:10:in 'Object#same_frame': boom (RuntimeError))
+yield_ensure_nested_rescue: correct delivery (rc=0; caught: RuntimeError: boom)
+yield_ensure_raise: correct delivery (rc=1; experiments/toolchain/yield_ensure_raise.rb:18:in 'block in <main>': boom (RuntimeError))
+toolchain repros: 0 fault/unexpected verdict(s)

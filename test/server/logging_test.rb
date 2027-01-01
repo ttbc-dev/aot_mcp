@@ -75,6 +75,63 @@ end
 class LoggingStringSpoof < String
 end
 
+class LoggingGateInput
+  def initialize(bytes)
+    @bytes = String.new(bytes)
+    @bytes.force_encoding(Encoding::BINARY)
+    @offset = 0
+    @eof_gate = Queue.new
+  end
+
+  def release_eof
+    @eof_gate << true
+    nil
+  end
+
+  def readpartial(max_bytes)
+    if @offset >= @bytes.bytesize
+      @eof_gate.pop
+      raise EOFError, "end of input"
+    end
+    remaining = @bytes.bytesize - @offset
+    size = remaining < max_bytes ? remaining : max_bytes
+    chunk = @bytes.slice(@offset, size)
+    @offset += size
+    chunk
+  end
+end
+
+class LoggingSignalOutput < LoggingMemoryOutput
+  def initialize
+    super
+    @signal_mutex = Mutex.new
+    @signal_cv = ConditionVariable.new
+  end
+
+  def write(data)
+    @signal_mutex.synchronize do
+      result = super
+      @signal_cv.broadcast
+      result
+    end
+  end
+
+  def wait_writes(count, timeout = 5.0)
+    @signal_mutex.synchronize do
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+      while @writes.length < count
+        remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        raise "logging output wait timeout (have #{@writes.length}, want #{count})" if remaining <= 0.0
+        @signal_cv.wait(@signal_mutex, remaining)
+      end
+    end
+    nil
+  end
+end
+
+class LoggingStringSpoof < String
+end
+
 class LoggingHashSpoof < Hash
 end
 
@@ -360,8 +417,11 @@ def l_parse_notification(line, label)
   parsed
 end
 
-def l_server(handler, logging: true)
-  server = Server.new(server_info: SERVER_INFO, logging: logging)
+def l_server(handler, logging: true, execution: :sync, handler_deadline: nil)
+  server = Server.new(
+    server_info: SERVER_INFO, logging: logging,
+    execution: execution, handler_deadline: handler_deadline
+  )
   server.register(logging_metadata, handler)
   server.seal
   server
@@ -1037,6 +1097,42 @@ assert_equal([false], threaded_handler.deferred_results,
              "deferred log after call return returns false")
 assert_equal(6, output.writes.length,
              "no deferred log written after call return/reply")
+
+# --- bounded execution mode logging integration (#118 + #119) --------
+
+bounded_log_handler = ScriptedLoggingHandler.new
+bounded_log_server = l_server(
+  bounded_log_handler, logging: true, execution: :bounded
+)
+bounded_log_input = l_init(1) + l_set_level_value(2, "debug") +
+                    l_call(3, {
+                      "ops" => [{ "op" => "log", "level" => "info", "data" => "bounded-log" }],
+                      "label" => "bounded"
+                    })
+bounded_gate_input = LoggingGateInput.new(bounded_log_input)
+bounded_log_output = LoggingSignalOutput.new
+bounded_log_thread = Thread.new do
+  bounded_log_server.serve_stdio(input: bounded_gate_input, output: bounded_log_output)
+end
+bounded_log_output.wait_writes(4)
+bounded_gate_input.release_eof
+bounded_log_status = bounded_log_thread.value
+assert_equal(0, bounded_log_status, "bounded logging EOF status")
+assert_equal(4, bounded_log_output.writes.length, "bounded logging write count")
+bounded_init = l_result(JSON.parse(bounded_log_output.writes[0]), 1, "bounded logging init")
+assert_equal({ "tools" => {}, "logging" => {} }, bounded_init["capabilities"],
+             "bounded logging capabilities")
+assert_equal({}, l_result(JSON.parse(bounded_log_output.writes[1]), 2, "bounded setLevel"),
+             "bounded setLevel result empty object")
+bounded_log = l_parse_notification(bounded_log_output.writes[2], "bounded logging")
+assert_equal("info", bounded_log["params"]["level"], "bounded log level")
+assert_equal("bounded-log", bounded_log["params"]["data"], "bounded log data")
+assert_equal("logged:bounded",
+             l_result(JSON.parse(bounded_log_output.writes[3]), 3, "bounded logging call")["content"][0]["text"],
+             "bounded logging reply follows log notification")
+assert_equal([true], bounded_log_handler.returns, "bounded context.log returned true")
+assert_equal(3, bounded_log_handler.contexts[0].request_id,
+             "bounded context carries active request id")
 
 # --- detached direct dispatch and Boundary Surface option ------------
 

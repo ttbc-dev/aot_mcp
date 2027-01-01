@@ -110,8 +110,8 @@ in-band tool-error mapping.
 Authored product tests live in
 [test/dispatch/tool_dispatch_test.rb](../test/dispatch/tool_dispatch_test.rb)
 and the logging/detached-context seam is covered additionally in
-[test/server/logging_test.rb](../test/server/logging_test.rb)
-and exercise the real sealed `ToolRegistry` through production
+[test/server/logging_test.rb](../test/server/logging_test.rb);
+they exercise the real sealed `ToolRegistry` through production
 `ToolDispatch` on CRuby and pinned Spinel: construction/sealing gates,
 adapter subclass/direct-miss fail-closed, empty and multiple-tool
 `tools/list`, v0.2.0 invalid-cursor policy, consumer handlers from

@@ -17,9 +17,10 @@ lifecycle state, registry or public server API yet — those were M2
 work). This document keeps the M1-H contract and hand-off notes;
 M2 subsequently added the server/stdio/registry/lifecycle/client
 harnesses, and v0.2.0 adds bounded `tools/list` pagination (#115,
-`Protocol::ListPagination`/`Surface`/`ToolDispatch`/`Server`) and five
-content block types (#116), and opt-in 2025-11-25 logging (#119)
-validation/capability on the same boundary seam.
+`Protocol::ListPagination`/`Surface`/`ToolDispatch`/`Server`), five
+content block types (#116), context-aware handler progress (#117),
+cooperative cancellation/deadline and opt-in bounded execution (#118),
+and opt-in 2025-11-25 logging (#119) on the same boundary seam.
 
 ## Entry point
 
@@ -113,9 +114,9 @@ wire.
 
 ## Surface contract
 
-`Surface.new(server_info:, tools:, handler:, instructions: nil, logging: false, page_size: 256)` fails
-loudly with `ArgumentError` (a misconfigured surface never starts
-serving) when:
+`Surface.new(server_info:, tools:, handler:, instructions: nil, logging:
+false, page_size: 256)` fails loudly with `ArgumentError` (a
+misconfigured surface never starts serving) when:
 
 - `handler` is not a `Boundary::Handler` (checked without dispatching on
   the candidate or its class: bound `Kernel#is_a?` against the literal

@@ -30,9 +30,15 @@ bundled json) plus the separately recorded `embedded_build_path_metadata`
 observation; the historical artifacts also record each linked package
 object's `resolved_path`. Those artifacts are preserved unchanged and
 recorded the non-MT `libspinel_rt.a` + `packages/json/sp_json.o` variant;
-v0.2.0 thread use selects the MT variant with the same source and
-license/notice obligations, and fresh candidate inventory evidence is
-carried to issue #120.
+v0.2.0 thread/Mutex use (#117 HandlerContext/ToolDispatch synchronisation
+and #118 bounded reader/writer/handler execution) selects the MT variant
+(`libspinel_rt_mt.a` + `packages/json/sp_json_mt.o`) with the same pinned
+source and license/notice obligations, and no new embedded component is
+introduced. The fresh candidate inventory evidence built from the
+integrated v0.2.0 source on both required targets is recorded in
+[results/2027-01-01-v020-j-integration.md](results/2027-01-01-v020-j-integration.md)
+and its tracked per-target logs/artifacts (issue #120); the historical
+ad4c10d/M3-G artifacts remain immutable.
 
 M3-G readiness evidence (2026-12-23-m3-readiness, source `fba0d61`)
 reconfirmed this same embedded component inventory and blocker set on
@@ -86,11 +92,16 @@ M4-C results doc and fresh candidate inventory.
   `-DSP_THREADS` and `-lpthread`, while non-MT rejects those MT flags),
   and rejects any other linked package object, runtime archive, mixed
   variant pair or missing/mismatched flag.
-- **v0.2.0 thread use (issue #117):** HandlerContext/ToolDispatch
-  synchronization uses Ruby `Mutex`, so pinned Spinel selects the MT
-  runtime variant automatically. This selects the precompiled MT
-  objects for the same pinned source; copyrights, license texts and
-  notice obligations are unchanged and no new component is introduced.
+- **v0.2.0 thread use (issues #117/#118):** HandlerContext/ToolDispatch
+  synchronization (#117) and the opt-in bounded reader/writer/handler
+  execution model (#118) use Ruby threads/`Mutex`/`Queue`/`ConditionVariable`,
+  so pinned Spinel selects the MT runtime variant automatically
+  (`libspinel_rt_mt.a` + `sp_json_mt.o`, with `-DSP_THREADS` and
+  `-lpthread`, same source and license/notice obligations). This selects
+  the precompiled MT objects for the same pinned source; copyrights,
+  license texts and notice obligations are unchanged and no new
+  component is introduced. Fresh v0.2.0 candidate inventory evidence is
+  in [results/2027-01-01-v020-j-integration.md](results/2027-01-01-v020-j-integration.md).
 
 ## Embedded in the distributed binary
 

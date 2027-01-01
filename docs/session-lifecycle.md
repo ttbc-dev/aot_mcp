@@ -29,8 +29,7 @@ registry, request tracking, handler dispatch or I/O.
 | `set_log_level(level)` / `log_level` | `log_level` is a frozen String defaulting to `"info"`. `set_log_level` accepts one of `Payload::LOGGING_LEVELS`, returns the frozen assigned level and raises `ArgumentError` without changing state for any other value (including subclasses). Emitted filtering uses RFC 5424 severity order; `close` resets to `"info"`. |
 
 Queries: `state`, `fresh?`, `initialize_accepted?`, `ready?`, `closed?`,
-`negotiated_version`, `client_info`, `client_capabilities`,
-`log_level`.
+`negotiated_version`, `client_info`, `client_capabilities`, `log_level`.
 
 Transitions accept only their classified `Envelope` outcome class
 (`Request` for `admit_request`, `Notification` for

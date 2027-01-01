@@ -89,24 +89,41 @@ Tool results support the five 2025-11-25 content block types (text,
 image, audio, resource_link and embedded resource text/blob) with strict
 shape validation and content bounds; resource_link/embedded resource
 do not advertise a resources capability and no resources endpoints
-exist. Single-page tools/list is supported; no HTTP/SSE, OAuth, client
-features, resources capability/endpoints, prompts, sampling, tasks or
-other protocol generations are implemented.
+exist. tools/list supports bounded cursor pagination (`page_size` 1..256,
+default 256 single page; invalid cursors return -32602); opt-in
+2025-11-25 logging (`logging: true`) advertises the logging capability,
+serves logging/setLevel and emits filtered notifications/message; default
+logging is disabled and capabilities stay exactly {"tools":{}}. Context-
+aware handlers may emit progress notifications for active tokens and
+cooperatively observe cancellation/deadline in the opt-in bounded
+execution mode; the default execution mode remains synchronous. No
+HTTP/SSE, OAuth, client features, resources capability/endpoints,
+prompts, sampling, tasks or other protocol generations are implemented.
 
 Support limits and security responsibilities
 --------------------------------------------
-- Synchronous single-reader/single-writer loop: one handler runs at a
-  time; ping during long/blocked handler work, cancellation during work,
-  and EOF observation while a handler runs are not prompt or concurrent.
-  There is no library-enforced handler deadline; use bounded handlers and
-  your process supervisor for deadlines.
+- Default execution is a synchronous single-reader/single-writer loop:
+  one handler runs at a time; ping during long/blocked handler work,
+  client cancellation during work, and EOF observation while a handler
+  runs are not prompt or concurrent; cancellation is stale after the
+  reply and no library-enforced handler deadline exists in this default
+  mode. Opt-in `execution: :bounded` adds one reader and one writer plus
+  one handler slot and bounded 64-entry output queue for prompt
+  control/ping, cooperative cancellation (reply suppression when observed
+  before terminal commit), cooperative handler deadline
+  (`handler_deadline:`) and EOF/fatal-I/O cleanup during work; no
+  preemption or force-kill is used, a blocked handler that ignores
+  `cancelled?` can delay cooperative close, and a second concurrent
+  tools/call is rejected -32600.
 - Request IDs: a client MUST NOT reuse an ID in a session. The server
   accounts only for outstanding pending/active requests and offers no
   lifetime duplicate detection, history cap or replay protection; reuse
   is a sender violation, not compliant behavior or idempotence.
 - Wire bounds: LF-delimited input frames up to 1 MiB; serialized replies
   up to 8 MiB (oversized replies are replaced with sanitized -32603
-  carrying the original ID); tools/list is capped at 256 tools / 1 MiB.
+  carrying the original ID); tools/list is capped at 256 tools / 1 MiB;
+  progress/log notifications share the 8 MiB envelope bound and reject
+  invalid/over-bound emissions with ArgumentError before write.
 - Content bounds: CallToolResult.content accepts 0-256 blocks (text
   blocks included); each block is capped at 1 MiB compact serialized
   UTF-8 JSON and the content array at 4 MiB. Malformed/unknown/unsupported/over-bound content fails
@@ -119,7 +136,9 @@ Support limits and security responsibilities
 - Consumers own tool authorization/access control, rate limits, result
   sizing, handler resource limits, secrets and any filesystem/network
   access performed by tool code. JSON Schema validation is not a sandbox.
-  Handlers must not write to stdout; use stderr for diagnostics.
+  Logging data/logger are consumer-supplied JSON and are not redacted by
+  the library; do not include secrets. Handlers must not write to stdout;
+  use stderr for diagnostics.
 
 Troubleshooting
 ---------------

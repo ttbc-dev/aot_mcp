@@ -27,6 +27,21 @@ required tests/evidence), consuming ADR 0009/0010/0011 conditions and
 leaving final `api-reference.md` reconciliation to #120. No product
 source change.
 
+v0.2.0 implementation and integration update (2027-01-01, issues
+#115/#116/#117/#118/#119/#120): the v0.2.0 server-core issues are
+implemented on main with additive opt-in surface and preserved `:sync`
+default — bounded `tools/list` pagination (#115), five content block
+types and bounds (#116), context-aware handler/progress (#117),
+cooperative cancellation/deadline and opt-in bounded execution (#118,
+with the required macOS 15 arm64 + Ubuntu 24.04 x86-64 #111 probe gate
+satisfied), and opt-in 2025-11-25 logging (#119). Issue #120 reconciles
+`api-reference.md`, README/limits, CHANGELOG/release-note draft, ADR
+0006/0011/0012 review records and the full CRuby/native evidence
+package; ADR 0011 bounded non-regexp schema expansion remains
+**not implemented in v0.2.0** and explicitly deferred for maintainer
+acceptance (`pattern`/`patternProperties` remain NO-GO/Unsupported), and
+no tag/release/publication/visibility change is authorized.
+
 ## Baseline: what exists today
 
 `lib/aot_mcp.rb` statically requires five areas with clear ownership:

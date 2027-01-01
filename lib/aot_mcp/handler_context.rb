@@ -12,10 +12,6 @@ module AotMCP
   # as the second argument of `call(arguments, context)`; legacy
   # `call(arguments)` handlers never receive it.
   #
-  # This file implements the ADR 0012 HandlerContext surface for issues
-  # #117, #118 and #119 (request/token, progress/log emission,
-  # cooperative cancellation/deadline/bounded-mode behavior):
-  #
   # Public readers/methods:
   #
   #   #request_id      exact owned request ID (String or Integer)
@@ -26,9 +22,8 @@ module AotMCP
   #   #progress(value, total: nil, message: nil)
   #   #log(level, data, logger: nil)
   #
-  # `#log` and logging state are implemented by issue #119 (v0.2.0-H);
-  # `#cancelled?`, `#deadline_at`, `#deadline_exceeded?` and bounded-mode
-  # context behavior are implemented by issue #118 (v0.2.0-G).
+  # Implements the ADR 0012 HandlerContext surface assigned to issues
+  # #117, #118 and #119.
   #
   # Direct construction is internal/unsupported. The server constructs
   # one context per active request and passes the connection writer so
@@ -51,13 +46,12 @@ module AotMCP
     # Internal server/direct-dispatch constructor. writer is nil for a
     # detached inert context; otherwise it is the single connection
     # writer: Transport::Stdio in :sync mode or Server::BoundedWriter in
-    # :bounded mode. logging/logging_state carry the connection's opt-in
-    # logging enablement and per-connection level source
-    # (Session::Lifecycle); a detached context has neither and emits
-    # nothing. Direct construction is not supported public API.
-    def initialize(request_id:, progress_token:, writer: nil,
-                   deadline_at: nil, bounded: false, logging: false,
-                   logging_state: nil)
+    # :bounded mode. Direct construction is not supported public API.
+    # logging/logging_state carry the connection's opt-in logging
+    # enablement and per-connection level source (Session::Lifecycle);
+    # a detached context has neither and emits nothing.
+    def initialize(request_id:, progress_token:, writer: nil, deadline_at: nil,
+                   bounded: false, logging: false, logging_state: nil)
       @request_id = own_id(request_id)
       @progress_token = own_token(progress_token)
       @writer = writer
@@ -196,6 +190,7 @@ module AotMCP
               if status == :ok
                 accepted = true
               else
+                # Connection is closing; no notification after close.
                 @active = false
               end
             else

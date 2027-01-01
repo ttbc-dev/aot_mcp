@@ -1,0 +1,588 @@
+{
+  "schema": "aot_mcp-wire-parity-details/1",
+  "recorded_at": "2027-01-01T22:37:51Z",
+  "candidate": {
+    "tarball_sha256": "2f7b451dcfb9beb17b095edf6b4a551204a68aaefc755ce831c13c11e7367fec",
+    "binary_sha256": "e068e249cdd24542af5df1082b8dd83bf954b7f77439f617dac9c52a6366ea65",
+    "source_tree_sha256": "84959b58d6716ddf7db79be6019176bd2616a61ce87c322eb5249a96ff513909",
+    "source_git_commit": "c9eded7513855e4577f104ef2493c51630e74dcd",
+    "version": "0.1.1",
+    "platform": {
+      "system": "Linux",
+      "machine": "x86_64"
+    }
+  },
+  "legs": {
+    "cruby-3.4.13": {
+      "runtime": "cruby",
+      "ruby_version": "3.4.13",
+      "ruby_path": "/opt/hostedtoolcache/Ruby/3.4.13/x64/bin/ruby",
+      "status": "PASS",
+      "command": [
+        "/opt/hostedtoolcache/Ruby/4.1.0/x64/bin/ruby",
+        "/home/runner/work/aot_mcp/aot_mcp/tools/dist_wire_driver.rb",
+        "--leg",
+        "cruby-3.4.13",
+        "--ruby",
+        "/opt/hostedtoolcache/Ruby/3.4.13/x64/bin/ruby",
+        "--server",
+        "/tmp/aot_mcp-dist-verify.hH8YO2/extracted/mcp-example-server-0.1.1-linux-x86_64/examples/stdio_server.rb",
+        "--version",
+        "0.1.1",
+        "--out",
+        "/home/runner/work/aot_mcp/aot_mcp/.tmp/evidence"
+      ],
+      "summary_file": "wire-cruby-3.4.13.json",
+      "transcript_file": "wire-cruby-3.4.13.jsonl",
+      "case_statuses": {
+        "lifecycle_and_ping": "PASS",
+        "protocol_version_negotiation": "PASS",
+        "tools_list_schema": "PASS",
+        "heterogeneous_calls": "PASS",
+        "input_validation_and_error_channels": "PASS",
+        "exact_ids_and_types": "PASS",
+        "silence_and_cleanup": "PASS",
+        "frame_recovery_and_limits": "PASS",
+        "unsupported_features_and_subset": "PASS",
+        "documented_synchronous_ordering": "PASS"
+      },
+      "measurements_ms": {
+        "ping_idle_ms": 0
+      }
+    },
+    "cruby-4.0.10": {
+      "runtime": "cruby",
+      "ruby_version": "4.0.10",
+      "ruby_path": "/opt/hostedtoolcache/Ruby/4.0.10/x64/bin/ruby",
+      "status": "PASS",
+      "command": [
+        "/opt/hostedtoolcache/Ruby/4.1.0/x64/bin/ruby",
+        "/home/runner/work/aot_mcp/aot_mcp/tools/dist_wire_driver.rb",
+        "--leg",
+        "cruby-4.0.10",
+        "--ruby",
+        "/opt/hostedtoolcache/Ruby/4.0.10/x64/bin/ruby",
+        "--server",
+        "/tmp/aot_mcp-dist-verify.hH8YO2/extracted/mcp-example-server-0.1.1-linux-x86_64/examples/stdio_server.rb",
+        "--version",
+        "0.1.1",
+        "--out",
+        "/home/runner/work/aot_mcp/aot_mcp/.tmp/evidence"
+      ],
+      "summary_file": "wire-cruby-4.0.10.json",
+      "transcript_file": "wire-cruby-4.0.10.jsonl",
+      "case_statuses": {
+        "lifecycle_and_ping": "PASS",
+        "protocol_version_negotiation": "PASS",
+        "tools_list_schema": "PASS",
+        "heterogeneous_calls": "PASS",
+        "input_validation_and_error_channels": "PASS",
+        "exact_ids_and_types": "PASS",
+        "silence_and_cleanup": "PASS",
+        "frame_recovery_and_limits": "PASS",
+        "unsupported_features_and_subset": "PASS",
+        "documented_synchronous_ordering": "PASS"
+      },
+      "measurements_ms": {
+        "ping_idle_ms": 1
+      }
+    },
+    "cruby-4.1.0": {
+      "runtime": "cruby",
+      "ruby_version": "4.1.0",
+      "ruby_path": "/opt/hostedtoolcache/Ruby/4.1.0/x64/bin/ruby",
+      "status": "PASS",
+      "command": [
+        "/opt/hostedtoolcache/Ruby/4.1.0/x64/bin/ruby",
+        "/home/runner/work/aot_mcp/aot_mcp/tools/dist_wire_driver.rb",
+        "--leg",
+        "cruby-4.1.0",
+        "--ruby",
+        "/opt/hostedtoolcache/Ruby/4.1.0/x64/bin/ruby",
+        "--server",
+        "/tmp/aot_mcp-dist-verify.hH8YO2/extracted/mcp-example-server-0.1.1-linux-x86_64/examples/stdio_server.rb",
+        "--version",
+        "0.1.1",
+        "--out",
+        "/home/runner/work/aot_mcp/aot_mcp/.tmp/evidence"
+      ],
+      "summary_file": "wire-cruby-4.1.0.json",
+      "transcript_file": "wire-cruby-4.1.0.jsonl",
+      "case_statuses": {
+        "lifecycle_and_ping": "PASS",
+        "protocol_version_negotiation": "PASS",
+        "tools_list_schema": "PASS",
+        "heterogeneous_calls": "PASS",
+        "input_validation_and_error_channels": "PASS",
+        "exact_ids_and_types": "PASS",
+        "silence_and_cleanup": "PASS",
+        "frame_recovery_and_limits": "PASS",
+        "unsupported_features_and_subset": "PASS",
+        "documented_synchronous_ordering": "PASS"
+      },
+      "measurements_ms": {
+        "ping_idle_ms": 1
+      }
+    },
+    "native": {
+      "runtime": "native",
+      "platform": "Linux-x86_64",
+      "status": "PASS",
+      "command": [
+        "/opt/hostedtoolcache/Ruby/4.1.0/x64/bin/ruby",
+        "/home/runner/work/aot_mcp/aot_mcp/tools/dist_wire_driver.rb",
+        "--leg",
+        "native",
+        "--bin",
+        "/tmp/aot_mcp-dist-verify.hH8YO2/extracted/mcp-example-server-0.1.1-linux-x86_64/bin/mcp-example-server",
+        "--version",
+        "0.1.1",
+        "--out",
+        "/home/runner/work/aot_mcp/aot_mcp/.tmp/evidence"
+      ],
+      "summary_file": "wire-native.json",
+      "transcript_file": "wire-native.jsonl",
+      "case_statuses": {
+        "lifecycle_and_ping": "PASS",
+        "protocol_version_negotiation": "PASS",
+        "tools_list_schema": "PASS",
+        "heterogeneous_calls": "PASS",
+        "input_validation_and_error_channels": "PASS",
+        "exact_ids_and_types": "PASS",
+        "silence_and_cleanup": "PASS",
+        "frame_recovery_and_limits": "PASS",
+        "unsupported_features_and_subset": "PASS",
+        "documented_synchronous_ordering": "PASS"
+      },
+      "measurements_ms": {
+        "ping_idle_ms": 0
+      }
+    }
+  },
+  "parity": {
+    "lifecycle_and_ping": {
+      "status": "PASS",
+      "classification": null,
+      "reason": null,
+      "legs_compared": [
+        "cruby-3.4.13",
+        "cruby-4.0.10",
+        "cruby-4.1.0",
+        "native"
+      ]
+    },
+    "protocol_version_negotiation": {
+      "status": "PASS",
+      "classification": null,
+      "reason": null,
+      "legs_compared": [
+        "cruby-3.4.13",
+        "cruby-4.0.10",
+        "cruby-4.1.0",
+        "native"
+      ]
+    },
+    "tools_list_schema": {
+      "status": "PASS",
+      "classification": null,
+      "reason": null,
+      "legs_compared": [
+        "cruby-3.4.13",
+        "cruby-4.0.10",
+        "cruby-4.1.0",
+        "native"
+      ]
+    },
+    "heterogeneous_calls": {
+      "status": "PASS",
+      "classification": null,
+      "reason": null,
+      "legs_compared": [
+        "cruby-3.4.13",
+        "cruby-4.0.10",
+        "cruby-4.1.0",
+        "native"
+      ]
+    },
+    "input_validation_and_error_channels": {
+      "status": "PASS",
+      "classification": null,
+      "reason": null,
+      "legs_compared": [
+        "cruby-3.4.13",
+        "cruby-4.0.10",
+        "cruby-4.1.0",
+        "native"
+      ]
+    },
+    "exact_ids_and_types": {
+      "status": "PASS",
+      "classification": null,
+      "reason": null,
+      "legs_compared": [
+        "cruby-3.4.13",
+        "cruby-4.0.10",
+        "cruby-4.1.0",
+        "native"
+      ]
+    },
+    "silence_and_cleanup": {
+      "status": "PASS",
+      "classification": null,
+      "reason": null,
+      "legs_compared": [
+        "cruby-3.4.13",
+        "cruby-4.0.10",
+        "cruby-4.1.0",
+        "native"
+      ]
+    },
+    "frame_recovery_and_limits": {
+      "status": "PASS",
+      "classification": null,
+      "reason": null,
+      "legs_compared": [
+        "cruby-3.4.13",
+        "cruby-4.0.10",
+        "cruby-4.1.0",
+        "native"
+      ]
+    },
+    "unsupported_features_and_subset": {
+      "status": "PASS",
+      "classification": null,
+      "reason": null,
+      "legs_compared": [
+        "cruby-3.4.13",
+        "cruby-4.0.10",
+        "cruby-4.1.0",
+        "native"
+      ]
+    },
+    "documented_synchronous_ordering": {
+      "status": "PASS",
+      "classification": null,
+      "reason": null,
+      "legs_compared": [
+        "cruby-3.4.13",
+        "cruby-4.0.10",
+        "cruby-4.1.0",
+        "native"
+      ]
+    }
+  },
+  "clients": {
+    "client-sdk:cruby-3.4.13": {
+      "status": "PASS",
+      "runtime_leg": "cruby-3.4.13",
+      "invocation": [
+        "/opt/hostedtoolcache/Ruby/3.4.13/x64/bin/ruby",
+        "-I",
+        "/home/runner/.local/src/ruby-sdk/lib",
+        "/home/runner/work/aot_mcp/aot_mcp/test/cruby_only/sdk_client_smoke.rb",
+        "--runtime",
+        "cruby",
+        "--server",
+        "/tmp/aot_mcp-dist-verify.hH8YO2/extracted/mcp-example-server-0.1.1-linux-x86_64/examples/stdio_server.rb",
+        "--server-version",
+        "0.1.1"
+      ],
+      "sdk_commit": "87cb94cc67996bfe15186984e58a128848b20f11",
+      "sdk_version": "1.13.1",
+      "negotiated_protocol_version": "2025-11-25",
+      "harness_dependencies": {
+        "sdk_gem": "mcp",
+        "sdk_version": "1.13.1",
+        "harness_gem": "json_schemer",
+        "harness_gem_version_pinned": "2.5.0",
+        "harness_gem_version_loaded": null
+      },
+      "summary_file": "sdk-cruby-3.4.13.json",
+      "reason": null
+    },
+    "client-sdk:cruby-4.0.10": {
+      "status": "PASS",
+      "runtime_leg": "cruby-4.0.10",
+      "invocation": [
+        "/opt/hostedtoolcache/Ruby/4.0.10/x64/bin/ruby",
+        "-I",
+        "/home/runner/.local/src/ruby-sdk/lib",
+        "/home/runner/work/aot_mcp/aot_mcp/test/cruby_only/sdk_client_smoke.rb",
+        "--runtime",
+        "cruby",
+        "--server",
+        "/tmp/aot_mcp-dist-verify.hH8YO2/extracted/mcp-example-server-0.1.1-linux-x86_64/examples/stdio_server.rb",
+        "--server-version",
+        "0.1.1"
+      ],
+      "sdk_commit": "87cb94cc67996bfe15186984e58a128848b20f11",
+      "sdk_version": "1.13.1",
+      "negotiated_protocol_version": "2025-11-25",
+      "harness_dependencies": {
+        "sdk_gem": "mcp",
+        "sdk_version": "1.13.1",
+        "harness_gem": "json_schemer",
+        "harness_gem_version_pinned": "2.5.0",
+        "harness_gem_version_loaded": null
+      },
+      "summary_file": "sdk-cruby-4.0.10.json",
+      "reason": null
+    },
+    "client-sdk:cruby-4.1.0": {
+      "status": "PASS",
+      "runtime_leg": "cruby-4.1.0",
+      "invocation": [
+        "/opt/hostedtoolcache/Ruby/4.1.0/x64/bin/ruby",
+        "-I",
+        "/home/runner/.local/src/ruby-sdk/lib",
+        "/home/runner/work/aot_mcp/aot_mcp/test/cruby_only/sdk_client_smoke.rb",
+        "--runtime",
+        "cruby",
+        "--server",
+        "/tmp/aot_mcp-dist-verify.hH8YO2/extracted/mcp-example-server-0.1.1-linux-x86_64/examples/stdio_server.rb",
+        "--server-version",
+        "0.1.1"
+      ],
+      "sdk_commit": "87cb94cc67996bfe15186984e58a128848b20f11",
+      "sdk_version": "1.13.1",
+      "negotiated_protocol_version": "2025-11-25",
+      "harness_dependencies": {
+        "sdk_gem": "mcp",
+        "sdk_version": "1.13.1",
+        "harness_gem": "json_schemer",
+        "harness_gem_version_pinned": "2.5.0",
+        "harness_gem_version_loaded": null
+      },
+      "summary_file": "sdk-cruby-4.1.0.json",
+      "reason": null
+    },
+    "client-sdk:native": {
+      "status": "PASS",
+      "runtime_leg": "native",
+      "invocation": [
+        "/opt/hostedtoolcache/Ruby/4.1.0/x64/bin/ruby",
+        "-I",
+        "/home/runner/.local/src/ruby-sdk/lib",
+        "/home/runner/work/aot_mcp/aot_mcp/test/cruby_only/sdk_client_smoke.rb",
+        "--runtime",
+        "native",
+        "--bin",
+        "/tmp/aot_mcp-dist-verify.hH8YO2/extracted/mcp-example-server-0.1.1-linux-x86_64/bin/mcp-example-server",
+        "--server-version",
+        "0.1.1"
+      ],
+      "sdk_commit": "87cb94cc67996bfe15186984e58a128848b20f11",
+      "sdk_version": "1.13.1",
+      "negotiated_protocol_version": "2025-11-25",
+      "harness_dependencies": {
+        "sdk_gem": "mcp",
+        "sdk_version": "1.13.1",
+        "harness_gem": "json_schemer",
+        "harness_gem_version_pinned": "2.5.0",
+        "harness_gem_version_loaded": null
+      },
+      "summary_file": "sdk-native.json",
+      "reason": null
+    },
+    "client-inspector:cruby-3.4.13": {
+      "status": "PASS",
+      "runtime_leg": "cruby-3.4.13",
+      "invocation": [
+        "/opt/hostedtoolcache/Ruby/4.1.0/x64/bin/ruby",
+        "/home/runner/work/aot_mcp/aot_mcp/tools/inspector_client.rb",
+        "--leg",
+        "cruby-3.4.13",
+        "--prefix",
+        "/home/runner/work/aot_mcp/aot_mcp/.tmp/inspector-2.13.0",
+        "--ruby",
+        "/opt/hostedtoolcache/Ruby/3.4.13/x64/bin/ruby",
+        "--server",
+        "/tmp/aot_mcp-dist-verify.hH8YO2/extracted/mcp-example-server-0.1.1-linux-x86_64/examples/stdio_server.rb",
+        "--server-version",
+        "0.1.1",
+        "--out",
+        "/home/runner/work/aot_mcp/aot_mcp/.tmp/evidence/inspector-cruby-3.4.13.json"
+      ],
+      "inspector_version": "2.13.0",
+      "registry_integrity": "sha512-k+eCnlMFWTVRops5+vGljX74f+eb7XsvTCB3ODWuEKXhIwKL2cLcnwsO3vOfXIp0gczjc1kzl8lS5+cwvGPYdA==",
+      "registry_shasum": "93cc4898cdd8c1f5a7fc97176dc9251720b36781",
+      "install_action": "installed",
+      "negotiated_protocol_version": "2025-11-25",
+      "checks": {
+        "initialize": true,
+        "tools/list": true,
+        "tools/call echo": true,
+        "tools/call status": true,
+        "tools/call word_count": true,
+        "error bad arguments": true,
+        "error unknown tool": true
+      },
+      "summary_file": "inspector-cruby-3.4.13.json",
+      "reason": null
+    },
+    "client-inspector:cruby-4.0.10": {
+      "status": "PASS",
+      "runtime_leg": "cruby-4.0.10",
+      "invocation": [
+        "/opt/hostedtoolcache/Ruby/4.1.0/x64/bin/ruby",
+        "/home/runner/work/aot_mcp/aot_mcp/tools/inspector_client.rb",
+        "--leg",
+        "cruby-4.0.10",
+        "--prefix",
+        "/home/runner/work/aot_mcp/aot_mcp/.tmp/inspector-2.13.0",
+        "--ruby",
+        "/opt/hostedtoolcache/Ruby/4.0.10/x64/bin/ruby",
+        "--server",
+        "/tmp/aot_mcp-dist-verify.hH8YO2/extracted/mcp-example-server-0.1.1-linux-x86_64/examples/stdio_server.rb",
+        "--server-version",
+        "0.1.1",
+        "--out",
+        "/home/runner/work/aot_mcp/aot_mcp/.tmp/evidence/inspector-cruby-4.0.10.json"
+      ],
+      "inspector_version": "2.13.0",
+      "registry_integrity": "sha512-k+eCnlMFWTVRops5+vGljX74f+eb7XsvTCB3ODWuEKXhIwKL2cLcnwsO3vOfXIp0gczjc1kzl8lS5+cwvGPYdA==",
+      "registry_shasum": "93cc4898cdd8c1f5a7fc97176dc9251720b36781",
+      "install_action": "present",
+      "negotiated_protocol_version": "2025-11-25",
+      "checks": {
+        "initialize": true,
+        "tools/list": true,
+        "tools/call echo": true,
+        "tools/call status": true,
+        "tools/call word_count": true,
+        "error bad arguments": true,
+        "error unknown tool": true
+      },
+      "summary_file": "inspector-cruby-4.0.10.json",
+      "reason": null
+    },
+    "client-inspector:cruby-4.1.0": {
+      "status": "PASS",
+      "runtime_leg": "cruby-4.1.0",
+      "invocation": [
+        "/opt/hostedtoolcache/Ruby/4.1.0/x64/bin/ruby",
+        "/home/runner/work/aot_mcp/aot_mcp/tools/inspector_client.rb",
+        "--leg",
+        "cruby-4.1.0",
+        "--prefix",
+        "/home/runner/work/aot_mcp/aot_mcp/.tmp/inspector-2.13.0",
+        "--ruby",
+        "/opt/hostedtoolcache/Ruby/4.1.0/x64/bin/ruby",
+        "--server",
+        "/tmp/aot_mcp-dist-verify.hH8YO2/extracted/mcp-example-server-0.1.1-linux-x86_64/examples/stdio_server.rb",
+        "--server-version",
+        "0.1.1",
+        "--out",
+        "/home/runner/work/aot_mcp/aot_mcp/.tmp/evidence/inspector-cruby-4.1.0.json"
+      ],
+      "inspector_version": "2.13.0",
+      "registry_integrity": "sha512-k+eCnlMFWTVRops5+vGljX74f+eb7XsvTCB3ODWuEKXhIwKL2cLcnwsO3vOfXIp0gczjc1kzl8lS5+cwvGPYdA==",
+      "registry_shasum": "93cc4898cdd8c1f5a7fc97176dc9251720b36781",
+      "install_action": "present",
+      "negotiated_protocol_version": "2025-11-25",
+      "checks": {
+        "initialize": true,
+        "tools/list": true,
+        "tools/call echo": true,
+        "tools/call status": true,
+        "tools/call word_count": true,
+        "error bad arguments": true,
+        "error unknown tool": true
+      },
+      "summary_file": "inspector-cruby-4.1.0.json",
+      "reason": null
+    },
+    "client-inspector:native": {
+      "status": "PASS",
+      "runtime_leg": "native",
+      "invocation": [
+        "/opt/hostedtoolcache/Ruby/4.1.0/x64/bin/ruby",
+        "/home/runner/work/aot_mcp/aot_mcp/tools/inspector_client.rb",
+        "--leg",
+        "native",
+        "--prefix",
+        "/home/runner/work/aot_mcp/aot_mcp/.tmp/inspector-2.13.0",
+        "--bin",
+        "/tmp/aot_mcp-dist-verify.hH8YO2/extracted/mcp-example-server-0.1.1-linux-x86_64/bin/mcp-example-server",
+        "--server-version",
+        "0.1.1",
+        "--out",
+        "/home/runner/work/aot_mcp/aot_mcp/.tmp/evidence/inspector-native.json"
+      ],
+      "inspector_version": "2.13.0",
+      "registry_integrity": "sha512-k+eCnlMFWTVRops5+vGljX74f+eb7XsvTCB3ODWuEKXhIwKL2cLcnwsO3vOfXIp0gczjc1kzl8lS5+cwvGPYdA==",
+      "registry_shasum": "93cc4898cdd8c1f5a7fc97176dc9251720b36781",
+      "install_action": "present",
+      "negotiated_protocol_version": "2025-11-25",
+      "checks": {
+        "initialize": true,
+        "tools/list": true,
+        "tools/call echo": true,
+        "tools/call status": true,
+        "tools/call word_count": true,
+        "error bad arguments": true,
+        "error unknown tool": true
+      },
+      "summary_file": "inspector-native.json",
+      "reason": null
+    }
+  },
+  "negative_controls": {
+    "negative-controls:dist-wire": {
+      "status": "PASS",
+      "exit_status": 0,
+      "elapsed_ms": 16184,
+      "log_excerpt": "dist wire driver self-test: 42 ok / 0 bad"
+    },
+    "negative-controls:m2h-wire": {
+      "status": "PASS",
+      "exit_status": 0,
+      "elapsed_ms": 9122,
+      "log_excerpt": "wire driver self-test: 30 ok / 0 bad"
+    }
+  },
+  "harness": {
+    "gate_ruby": "ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [x86_64-linux]",
+    "node": "v24.22.3",
+    "npm": "11.19.1",
+    "ruby_sdk": {
+      "version_pin": "v1.13.1 (2026-12-08)",
+      "commit": "87cb94cc67996bfe15186984e58a128848b20f11",
+      "harness_gem": "json_schemer",
+      "harness_gem_version": "2.5.0"
+    },
+    "mcp_inspector": {
+      "package": "@modelcontextprotocol/inspector",
+      "version": "2.13.0",
+      "registry_integrity": "sha512-k+eCnlMFWTVRops5+vGljX74f+eb7XsvTCB3ODWuEKXhIwKL2cLcnwsO3vOfXIp0gczjc1kzl8lS5+cwvGPYdA==",
+      "registry_shasum": "93cc4898cdd8c1f5a7fc97176dc9251720b36781"
+    }
+  },
+  "findings": [
+    {
+      "client": "pinned ruby-sdk",
+      "mode": "legacy 2025-11-25 stdio mode",
+      "status": "EXERCISED",
+      "note": "initialize/list/call/observed errors; pin enforced by sdk_checkout_is_pin"
+    },
+    {
+      "client": "pinned ruby-sdk",
+      "mode": "modern discovery generation / HTTP-SSE transports / OAuth",
+      "status": "NOT SUPPORTED",
+      "note": "out of M3 scope (docs/m3-distribution-contract.md); not a PASS claim"
+    },
+    {
+      "client": "MCP Inspector 2.13.0 CLI",
+      "mode": "stdio CLI legacy-compatible mode (--cli --format json)",
+      "status": "EXERCISED",
+      "note": "initialize/list/call plus observed client tool_is_error/tool_not_found errors; package version+integrity verified against pins"
+    },
+    {
+      "client": "MCP Inspector 2.13.0 CLI",
+      "mode": "web UI / TUI / modern protocol era / HTTP-SSE-OAuth transports",
+      "status": "NOT SUPPORTED",
+      "note": "not a server target in M3; never counted as a PASS leg"
+    }
+  ],
+  "status": "PASS"
+}

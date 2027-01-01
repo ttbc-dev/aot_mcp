@@ -1,0 +1,98 @@
+{
+  "schema": "aot_mcp-clean-runtime-details/1",
+  "recorded_at": "2027-01-01T23:05:22Z",
+  "platform": {
+    "system": "Darwin",
+    "machine": "arm64"
+  },
+  "artifact": {
+    "tarball_sha256": "d79be804032ebfbf247896298a7af8a04b9fbbb511f775a8d27579f5f9fff91d",
+    "binary_sha256": "a7763fca7adcada4f149e18e8c6043c21b1be7e1e97a0c49c1bdf12203804c4e",
+    "source_tree_sha256": "84959b58d6716ddf7db79be6019176bd2616a61ce87c322eb5249a96ff513909",
+    "artifact_source_git_commit": "c9eded7513855e4577f104ef2493c51630e74dcd"
+  },
+  "checks": {
+    "clean-runtime-env": {
+      "binary_sha256": "a7763fca7adcada4f149e18e8c6043c21b1be7e1e97a0c49c1bdf12203804c4e",
+      "env_keys": [
+        "HOME",
+        "PATH",
+        "TMPDIR"
+      ],
+      "env": {
+        "PATH": "<empty dir>",
+        "HOME": "<throwaway>",
+        "TMPDIR": "<throwaway>"
+      },
+      "cwd_outside_checkout": true,
+      "stdout_lines": 7,
+      "stderr_bytes": 0,
+      "exit_status": 0,
+      "timed_out": false,
+      "pure_stdout": true,
+      "error_recovery": true,
+      "errors": [],
+      "status": "PASS"
+    },
+    "clean-runtime-real-client": {
+      "reason": null,
+      "sdk_version": "1.13.1",
+      "sdk_commit": "87cb94cc67996bfe15186984e58a128848b20f11",
+      "pinned_sdk_commit": "87cb94cc67996bfe15186984e58a128848b20f11",
+      "target_exit_status": {
+        "exitstatus": 0,
+        "termsig": null,
+        "signaled": false,
+        "success": true
+      },
+      "stdout_lines": 9,
+      "stderr_bytes": 0,
+      "checks": {
+        "sdk_checkout_is_pin": true,
+        "binary_in_isolated_dir": true,
+        "relay_script_present": true,
+        "run_cwd_outside_checkout": true,
+        "connect": true,
+        "protocol_version": true,
+        "server_info": true,
+        "capabilities_tools_only": true,
+        "tools_list_three_named": true,
+        "call_echo": true,
+        "call_status_structured": true,
+        "call_word_count": true,
+        "unknown_tool_error_frame": true,
+        "recover_after_protocol_error": true,
+        "bad_args_iserror": true,
+        "recover_after_tool_error": true,
+        "client_close": true,
+        "pure_stdout": true,
+        "stdout_frame_count": true,
+        "stderr_empty": true,
+        "target_clean_exit": true
+      },
+      "summary_file": "clean-runtime-client.json",
+      "status": "PASS"
+    },
+    "native-dependency-abi": {
+      "system": "Darwin",
+      "deployment": "platform=macOS minos=15.0 sdk=15.5",
+      "reason": null,
+      "log": "clean-runtime-inspect.log",
+      "status": "PASS"
+    },
+    "embedded-component-inventory": {
+      "reason": null,
+      "inventory_status": "PASS",
+      "runtime_objects": 41,
+      "generated_c_sources": 28,
+      "release_blockers": [],
+      "inventory_file": "embedded-inventory.json",
+      "status": "PASS"
+    },
+    "clean-runtime-negative-controls": {
+      "reason": null,
+      "log": "clean-runtime-negative-controls.log",
+      "status": "PASS"
+    }
+  }
+}
