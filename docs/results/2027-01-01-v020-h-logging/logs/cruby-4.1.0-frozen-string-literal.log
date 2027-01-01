@@ -1,11 +1,12 @@
 platform: arm64-darwin25
 ruby: ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [arm64-darwin25]
-product tests (cruby): 26 entries discovered (19 cruby_only excluded)
+product tests (cruby): 28 entries discovered (19 cruby_only excluded)
 test/api/public_api_test.rb: PASS (log .tmp/product-test/api/public_api_test.cruby.log)
 test/api/quickstart_example_test.rb: PASS (log .tmp/product-test/api/quickstart_example_test.cruby.log)
 test/dispatch/tool_dispatch_test.rb: PASS (log .tmp/product-test/dispatch/tool_dispatch_test.cruby.log)
 test/pagination/list_pagination_test.rb: PASS (log .tmp/product-test/pagination/list_pagination_test.cruby.log)
 test/protocol/boundary_test.rb: PASS (log .tmp/product-test/protocol/boundary_test.cruby.log)
+test/protocol/content_blocks_test.rb: PASS (log .tmp/product-test/protocol/content_blocks_test.cruby.log)
 test/protocol/envelope_test.rb: PASS (log .tmp/product-test/protocol/envelope_test.cruby.log)
 test/protocol/json_codec_test.rb: PASS (log .tmp/product-test/protocol/json_codec_test.cruby.log)
 test/protocol/logging_payload_test.rb: PASS (log .tmp/product-test/protocol/logging_payload_test.cruby.log)
@@ -18,6 +19,7 @@ test/registry/tool_registry_test.rb: PASS (log .tmp/product-test/registry/tool_r
 test/schema/definition_test.rb: PASS (log .tmp/product-test/schema/definition_test.cruby.log)
 test/schema/validator_spoof_test.rb: PASS (log .tmp/product-test/schema/validator_spoof_test.cruby.log)
 test/schema/validator_test.rb: PASS (log .tmp/product-test/schema/validator_test.cruby.log)
+test/server/content_wire_test.rb: PASS (log .tmp/product-test/server/content_wire_test.cruby.log)
 test/server/logging_test.rb: PASS (log .tmp/product-test/server/logging_test.cruby.log)
 test/server/long_session_test.rb: PASS (log .tmp/product-test/server/long_session_test.cruby.log)
 test/server/output_bound_test.rb: PASS (log .tmp/product-test/server/output_bound_test.cruby.log)
@@ -27,4 +29,4 @@ test/session/lifecycle_test.rb: PASS (log .tmp/product-test/session/lifecycle_te
 test/session/request_tracker_test.rb: PASS (log .tmp/product-test/session/request_tracker_test.cruby.log)
 test/smoke_test.rb: PASS (log .tmp/product-test/smoke_test.cruby.log)
 test/transport/stdio_test.rb: PASS (log .tmp/product-test/transport/stdio_test.cruby.log)
-product tests: 26 PASS / 0 FAIL
+product tests: 28 PASS / 0 FAIL
