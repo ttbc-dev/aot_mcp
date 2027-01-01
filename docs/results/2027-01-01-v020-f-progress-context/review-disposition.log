@@ -82,3 +82,13 @@ Code-tested revision for CRuby/local evidence: 73fceac1c474d43103ff6c9c991ef9826
    into 5e5b776, resolving README/tool-dispatch/notice_inventory conflicts by
    preserving both #115 pagination and #117 progress/context behavior and docs;
    product tests 24 entries PASS on CRuby series and frozen oracles.
+
+6. Final head shadow review infrastructure outcome
+   Head: c9a9ce8ff0d0fcaf1d1cc9b59a32600b7f9c6901 (docs-only evidence update)
+   Shadow review status current_head/verdict_head c9a9ce8: verdict 4e77143c0e83
+   returned inconclusive "adapter outcome error: provider_refused". No new findings
+   were posted (0 open at last verdict; previous 3 threads replied/resolved).
+   Per issue-start and shadow-verdict-fix rules, this is recorded honestly as a
+   blocked infrastructure review (provider_refused); no blind retry loop and no
+   CONVERGED claim. PR scaffold CI on the final head is the required local/remote
+   gate; code revision 885f0b5 has both required native target legs PASS.

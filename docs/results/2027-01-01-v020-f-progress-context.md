@@ -10,7 +10,9 @@ targets (macOS 15 arm64 and Ubuntu 24.04 x86-64) at tested code revision
 1 findings are fixed; round 2 timed out after 600s and is recorded as
 **blocked review** (not CONVERGED). Shadow review findings on the prior
 head are fixed in `885f0b5`; the shadow review of `885f0b5` reported no
-new findings. Native CI run 1 failed at embedded inventory before the
+new findings, and the shadow review on the final docs head `c9a9ce8`
+returned inconclusive (`provider_refused`) and is recorded as blocked
+infrastructure review without retry. Native CI run 1 failed at embedded inventory before the
 coordinator-approved MT variant fix; native runs 2 and 3 passed both
 required targets.
 
@@ -123,7 +125,7 @@ artifact resolves to a tracked file.
 | Native CI run 3 (`53137222131`, head `885f0b5`) | Required native legs on final tested code revision including merged #115 and shadow fixes | Both `native (linux-x86_64, ubuntu-24.04, Linux, x86_64)` and `native (darwin-arm64, macos-15, Darwin, arm64)` completed success; `m3-readiness` success; includes pinned-Spinel 24-entry product tests, clean-runtime/embedded inventory MT variant, dist distribution/wire/clean/measure, wire-test and sdk-smoke | PASS (both targets) | [native run 3 summary](2027-01-01-v020-f-progress-context/logs/native-run-3-53137222131.json) |
 | Independent pi review round 1 | Manifest/invariant/risk/test alignment; report only material findings | 3 findings: FIND-001 medium fixed (`close_handler_scope` + handler-thread tests); FIND-002 low docs fixed; FIND-003 low manifest behavior_changes fixed; manifest check with findings passed | PASS (findings fixed) | [review disposition](2027-01-01-v020-f-progress-context/review-disposition.log) |
 | Independent pi review round 2 (findings recheck) | Confirm fixes and close findings | Reviewer timed out after 600s under host load; classified **blocked review** (not CONVERGED), no blind retry; local self-review + manifest check confirm fixes | NOT RUN / TIMEOUT (blocked review) | [review disposition](2027-01-01-v020-f-progress-context/review-disposition.log) |
-| Shadow review findings on `e512d82` | Fix native-evidence gap, no-token/closed/detached over-bound validation, embedded inventory mixed-variant/missing-flag acceptance | FIND-004 docs native pending (resolved by native runs 2/3 and this final result update); FIND-005 progress bound validation moved before no-token/closed/detached short-circuit with tests; FIND-006 embedded inventory enforces matching mode pair and required/forbidden defines/system libs with tests; shadow review of `885f0b5` reported no new findings | PASS (fixed; threads replied/resolved) | [review disposition](2027-01-01-v020-f-progress-context/review-disposition.log), [progress_test.rb](../../test/server/progress_test.rb), [clean_runtime_test.rb](../../test/cruby_only/clean_runtime_test.rb) |
+| Shadow review findings on `e512d82` | Fix native-evidence gap, no-token/closed/detached over-bound validation, embedded inventory mixed-variant/missing-flag acceptance | FIND-004 docs native pending (resolved by native runs 2/3 and this final result update); FIND-005 progress bound validation moved before no-token/closed/detached short-circuit with tests; FIND-006 embedded inventory enforces matching mode pair and required/forbidden defines/system libs with tests; shadow review of `885f0b5` reported no new findings; final docs-head `c9a9ce8` shadow review inconclusive (`provider_refused`) recorded as blocked infrastructure review, not CONVERGED | PASS (findings fixed; threads replied/resolved; final shadow infra review blocked) | [review disposition](2027-01-01-v020-f-progress-context/review-disposition.log), [progress_test.rb](../../test/server/progress_test.rb), [clean_runtime_test.rb](../../test/cruby_only/clean_runtime_test.rb) |
 | Scope/docs/limits/packaging | api-reference, server-contract, session-request-accounting, server-composition, tool-dispatch, README limits, embedded inventory, gem allowlist, notice digests updated; deferred #118/#119 documented; #115 docs preserved; docs links pass | All updated; check doc links pass all three CRuby series; notice inventory source pass | PASS | [api-reference.md](../api-reference.md), [server-contract.md](../server-contract.md), [README.md](../../README.md), [logs](2027-01-01-v020-f-progress-context/logs/cruby-4.1.0-check.log) |
 
 Statuses summary: CRuby 3.4.13/4.0.10/4.1.0 PASS (24 product entries
@@ -188,6 +190,8 @@ revision `885f0b5`.
 
 External pi review round 2 did not return (blocked/timeout) and is
 reported honestly rather than as CONVERGED; shadow review findings from
-`e512d82` are fixed and regression-tested in `885f0b5`, and the shadow
-review of `885f0b5` reported no new findings. PR review/merge and final
-#120 reconciliation remain outside this issue.
+`e512d82` are fixed and regression-tested in `885f0b5`; the shadow review
+of `885f0b5` reported no new findings, and the shadow review on final
+docs head `c9a9ce8` returned inconclusive (`provider_refused`) and is
+recorded honestly as blocked infrastructure review without blind retry.
+PR review/merge and final #120 reconciliation remain outside this issue.
