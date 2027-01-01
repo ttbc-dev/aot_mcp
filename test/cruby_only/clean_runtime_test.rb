@@ -126,7 +126,9 @@ def tree_digest_ruby(dir)
   Digest::SHA256.hexdigest(lines)
 end
 
-def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, json_references_ruby_json:, mruby_reference: true, repo_notice_resolved: false, repo_checkout_only: false, mruby_files_present: true)
+def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, json_references_ruby_json:, mruby_reference: true, repo_notice_resolved: false, repo_checkout_only: false, mruby_files_present: true, mt_variant: false, extra_link: nil, runtime_archive_name: nil)
+  link_label = mt_variant ? "packages/json/sp_json_mt.o" : "packages/json/sp_json.o"
+  runtime_archive_base = runtime_archive_name || (mt_variant ? "libspinel_rt_mt.a" : "libspinel_rt.a")
   src = File.join(dir, "spinel-src")
   prefix = File.join(dir, "spinel-prefix")
   source_root = File.join(dir, "candidate-source")
@@ -176,13 +178,25 @@ def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, j
   File.write(File.join(src, "include/mruby.h"), "Copyright (c) mruby developers\n") if mruby_notice_present
   File.write(File.join(src, "packages/json/LICENSE"), "MIT License\n") if json_license_present
   File.write(File.join(src, "packages/json/sp_json.o"), "SRC_JSON_OBJECT\n")
+  File.write(File.join(src, "packages/json/sp_json_mt.o"), "SRC_JSON_MT_OBJECT\n")
   File.write(File.join(prefix, "lib/spinel/packages/json/sp_json.o"), "PREFIX_JSON_OBJECT\n")
+  File.write(File.join(prefix, "lib/spinel/packages/json/sp_json_mt.o"), "PREFIX_JSON_MT_OBJECT\n")
+  if extra_link
+    extra_src = File.join(src, extra_link)
+    extra_prefix = File.join(prefix, "lib/spinel", extra_link)
+    FileUtils.mkdir_p(File.dirname(extra_src))
+    FileUtils.mkdir_p(File.dirname(extra_prefix))
+    File.write(extra_src, "SRC_EXTRA_OBJECT\n")
+    File.write(extra_prefix, "PREFIX_EXTRA_OBJECT\n")
+  end
 
   dummy = File.join(dir, "dummy.o")
   File.write(dummy, "dummy\n")
-  archive = File.join(prefix, "lib/spinel/lib/libspinel_rt.a")
-  _o, e, st = run_cmd({}, "ar", "rc", archive, dummy)
-  abort "clean_runtime_test: ar failed: #{e}" unless st.success?
+  ["libspinel_rt.a", "libspinel_rt_mt.a", runtime_archive_base].uniq.each do |archive_name|
+    archive = File.join(prefix, "lib/spinel/lib", archive_name)
+    _o, e, st = run_cmd({}, "ar", "rc", archive, dummy)
+    abort "clean_runtime_test: ar failed: #{e}" unless st.success?
+  end
 
   File.write(File.join(source_root, "lib/aot_mcp.rb"), "# candidate source\n")
   File.write(File.join(source_root, "examples/stdio_server.rb"), "# candidate source\n")
@@ -245,9 +259,13 @@ def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, j
     if ARGV.include?("--print-build")
       File.open(log, "a") { |f| f.puts(Dir.pwd) }
       puts "cflag -ffp-contract=off"
-      puts "link " + ENV.fetch("FAKE_SPINEL_PREFIX") + "/lib/spinel/packages/json/sp_json.o"
-      puts "runtime " + ENV.fetch("FAKE_SPINEL_PREFIX") + "/lib/spinel/lib/libspinel_rt.a"
+      puts "link " + ENV.fetch("FAKE_SPINEL_PREFIX") + "/lib/spinel/#{link_label}"
+      extra = ENV["FAKE_SPINEL_EXTRA_LINK"]
+      puts "link " + ENV.fetch("FAKE_SPINEL_PREFIX") + "/lib/spinel/" + extra if extra
+      puts "runtime " + ENV.fetch("FAKE_SPINEL_PREFIX") + "/lib/spinel/lib/#{runtime_archive_base}"
       puts "lib -lm"
+      puts "lib -lpthread" if #{mt_variant ? 'true' : 'false'}
+      puts "define -DSP_THREADS" if #{mt_variant ? 'true' : 'false'}
       puts "define -DSP_INT_OVERFLOW_MODE_RAISE"
       exit 0
     end
@@ -266,7 +284,7 @@ def build_inventory_fixture(dir, mruby_notice_present:, json_license_present:, j
   FileUtils.chmod(0o755, spinel)
 
   { src: src, prefix: prefix, source_root: source_root, repo_root: repo_root,
-    log: log, binary: binary, pins: pins, commit: commit }
+    log: log, binary: binary, pins: pins, commit: commit, extra_link: extra_link }
 end
 
 def run_inventory(fixture, dir, out_name)
@@ -276,7 +294,8 @@ def run_inventory(fixture, dir, out_name)
     "FAKE_SPINEL_PIN" => fixture[:commit],
     "FAKE_SPINEL_PREFIX" => fixture[:prefix],
     "FAKE_SPINEL_SRC" => fixture[:src],
-    "FAKE_SPINEL_SOURCE_ROOT" => fixture[:source_root]
+    "FAKE_SPINEL_SOURCE_ROOT" => fixture[:source_root],
+    "FAKE_SPINEL_EXTRA_LINK" => fixture[:extra_link]
   }
   _o, err, st = run_cmd(env, RUBY_BIN, INVENTORY_RB,
                         "--binary", fixture[:binary],
@@ -508,12 +527,117 @@ Dir.mktmpdir("clean-runtime-inventory") do |dir|
   prefix_obj = File.join(resolved[:prefix], "lib/spinel/packages/json/sp_json.o")
   src_obj = File.join(resolved[:src], "packages/json/sp_json.o")
   linked = inv && inv["linked_package_objects"]&.first
+  archive_obj = File.join(resolved[:prefix], "lib/spinel/lib/libspinel_rt.a")
   report("linked package object digest is measured from resolved link path",
          linked &&
+         linked["path"] == "packages/json/sp_json.o" &&
+         linked["variant"] == "non-mt" &&
          linked["sha256"] == Digest::SHA256.file(prefix_obj).hexdigest &&
          linked["sha256"] != Digest::SHA256.file(src_obj).hexdigest &&
-         linked["resolved_path"] == "<spinel-prefix>/lib/spinel/packages/json/sp_json.o",
+         linked["resolved_path"] == "<spinel-prefix>/lib/spinel/packages/json/sp_json.o" &&
+         linked["source_files"] == ["packages/json/sp_json.c", "packages/json/sp_json.h", "packages/json/json.rb"] &&
+         linked["source_paths"].map { |s| s["resolved_path"] } == [
+           "<spinel-src>/packages/json/sp_json.c",
+           "<spinel-src>/packages/json/sp_json.h",
+           "<spinel-src>/packages/json/json.rb"
+         ] &&
+         inv.dig("build_ingredients", "runtime_archive") == "lib/libspinel_rt.a" &&
+         inv.dig("build_ingredients", "runtime_archive_variant") == "non-mt" &&
+         inv.dig("build_ingredients", "linked_package_object_variant") == "non-mt" &&
+         inv.dig("runtime_archive", "path") == "<spinel-prefix>/lib/spinel/lib/libspinel_rt.a" &&
+         inv.dig("runtime_archive", "sha256") == Digest::SHA256.file(archive_obj).hexdigest,
          linked ? "sha=#{linked['sha256'][0, 12]} path=#{linked['resolved_path']}" : "no inventory")
+
+  default_runtime_core = inv ? inv["embedded_components"].find { |c| c["component"].start_with?("Spinel runtime core") } : nil
+  default_json = inv ? inv["embedded_components"].find { |c| c["component"].include?("bundled json") } : nil
+  default_role_ok = default_runtime_core && default_runtime_core["role"].include?("libspinel_rt.a") &&
+                    default_json && default_json["component"].include?("sp_json.o") &&
+                    default_json["role"].include?("packages/json/sp_json.o") &&
+                    !default_json["component"].include?("sp_json_mt.o")
+  report("embedded inventory records non-MT component strings dynamically",
+         default_role_ok,
+         "runtime=#{default_runtime_core && default_runtime_core['role']} json=#{default_json && default_json['component']}")
+
+  mt_fixture = build_inventory_fixture(File.join(dir, "mt-variant").tap { |d| FileUtils.mkdir_p(d) },
+                                       mruby_notice_present: false,
+                                       json_license_present: false,
+                                       json_references_ruby_json: true,
+                                       repo_notice_resolved: true,
+                                       mt_variant: true)
+  st_mt, err_mt, inv_mt = run_inventory(mt_fixture, dir, "inventory-mt.json")
+  mt_prefix_obj = File.join(mt_fixture[:prefix], "lib/spinel/packages/json/sp_json_mt.o")
+  mt_src_obj = File.join(mt_fixture[:src], "packages/json/sp_json_mt.o")
+  mt_archive = File.join(mt_fixture[:prefix], "lib/spinel/lib/libspinel_rt_mt.a")
+  mt_linked = inv_mt && inv_mt["linked_package_objects"]&.first
+  mt_runtime_core = inv_mt ? inv_mt["embedded_components"].find { |c| c["component"].start_with?("Spinel runtime core") } : nil
+  mt_mruby = inv_mt ? inv_mt["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint", "mruby packed") } : []
+  mt_json = inv_mt ? inv_mt["embedded_components"].find { |c| c["component"].include?("bundled json") } : nil
+  mt_ok = st_mt.success? && inv_mt && inv_mt["status"] == "PASS" &&
+          inv_mt["release_blockers"] == [] &&
+          mt_linked &&
+          mt_linked["path"] == "packages/json/sp_json_mt.o" &&
+          mt_linked["variant"] == "mt" &&
+          mt_linked["sha256"] == Digest::SHA256.file(mt_prefix_obj).hexdigest &&
+          mt_linked["sha256"] != Digest::SHA256.file(mt_src_obj).hexdigest &&
+          mt_linked["resolved_path"] == "<spinel-prefix>/lib/spinel/packages/json/sp_json_mt.o" &&
+          mt_linked["source_files"] == ["packages/json/sp_json.c", "packages/json/sp_json.h", "packages/json/json.rb"] &&
+          mt_linked["source_paths"].map { |s| s["resolved_path"] } == [
+            "<spinel-src>/packages/json/sp_json.c",
+            "<spinel-src>/packages/json/sp_json.h",
+            "<spinel-src>/packages/json/json.rb"
+          ] &&
+          inv_mt.dig("build_ingredients", "linked_package_objects") == ["packages/json/sp_json_mt.o"] &&
+          inv_mt.dig("build_ingredients", "linked_package_object_variant") == "mt" &&
+          inv_mt.dig("build_ingredients", "runtime_archive") == "lib/libspinel_rt_mt.a" &&
+          inv_mt.dig("build_ingredients", "runtime_archive_variant") == "mt" &&
+          inv_mt.dig("build_ingredients", "defines").include?("-DSP_THREADS") &&
+          inv_mt.dig("build_ingredients", "defines").include?("-DSP_INT_OVERFLOW_MODE_RAISE") &&
+          inv_mt.dig("runtime_archive", "path") == "<spinel-prefix>/lib/spinel/lib/libspinel_rt_mt.a" &&
+          inv_mt.dig("runtime_archive", "sha256") == Digest::SHA256.file(mt_archive).hexdigest &&
+          mt_runtime_core && mt_runtime_core["role"].include?("libspinel_rt_mt.a") &&
+          mt_mruby.size == 3 && mt_mruby.all? { |c| c["role"].include?("libspinel_rt_mt.a") } &&
+          mt_json && mt_json["component"].include?("sp_json_mt.o") &&
+          mt_json["role"].include?("packages/json/sp_json_mt.o") &&
+          inv_mt.dig("notice_resolution", "mruby_notice") == true &&
+          inv_mt.dig("notice_resolution", "bundled_json_notice") == true
+  report("embedded inventory accepts pinned Spinel MT runtime/json variant and records actual paths",
+         mt_ok,
+         "exit=#{st_mt.exitstatus} mt=#{inv_mt && inv_mt['status']} linked=#{mt_linked && mt_linked['path']} err=#{err_mt.lines.first&.strip}")
+
+  unknown_fixture = build_inventory_fixture(File.join(dir, "unknown-object").tap { |d| FileUtils.mkdir_p(d) },
+                                            mruby_notice_present: false,
+                                            json_license_present: false,
+                                            json_references_ruby_json: true,
+                                            repo_notice_resolved: true,
+                                            extra_link: "packages/json/sp_unknown.o")
+  st_unk, err_unk, inv_unk = run_inventory(unknown_fixture, dir, "inventory-unknown-object.json")
+  report("embedded inventory rejects unknown linked package objects",
+         !st_unk.success? && err_unk.include?("unexpected linked package object(s) requiring review: packages/json/sp_unknown.o"),
+         "exit=#{st_unk.exitstatus} doc=#{inv_unk ? 'written' : 'absent'} err=#{err_unk.lines.first&.strip}")
+
+  both_fixture = build_inventory_fixture(File.join(dir, "both-json-objects").tap { |d| FileUtils.mkdir_p(d) },
+                                         mruby_notice_present: false,
+                                         json_license_present: false,
+                                         json_references_ruby_json: true,
+                                         repo_notice_resolved: true,
+                                         extra_link: "packages/json/sp_json_mt.o")
+  st_both, err_both, inv_both = run_inventory(both_fixture, dir, "inventory-both-objects.json")
+  report("embedded inventory rejects more than one linked JSON object",
+         !st_both.success? && err_both.include?("expected exactly one linked JSON package object") &&
+         inv_both.nil?,
+         "exit=#{st_both.exitstatus} err=#{err_both.lines.first&.strip}")
+
+  bad_archive_fixture = build_inventory_fixture(File.join(dir, "unexpected-runtime-archive").tap { |d| FileUtils.mkdir_p(d) },
+                                               mruby_notice_present: false,
+                                               json_license_present: false,
+                                               json_references_ruby_json: true,
+                                               repo_notice_resolved: true,
+                                               runtime_archive_name: "libspinel_rt_nogc.a")
+  st_arch, err_arch, inv_arch = run_inventory(bad_archive_fixture, dir, "inventory-unexpected-archive.json")
+  report("embedded inventory rejects unexpected runtime archives",
+         !st_arch.success? && err_arch.include?("unexpected runtime archive requiring review: lib/libspinel_rt_nogc.a") &&
+         inv_arch.nil?,
+         "exit=#{st_arch.exitstatus} err=#{err_arch.lines.first&.strip}")
 
   mruby_components = inv ? inv["embedded_components"].select { |c| c["component"].start_with?("mruby-regexp", "mruby-bigint") } : []
   json_component = inv ? inv["embedded_components"].find { |c| c["component"].include?("bundled json") } : nil

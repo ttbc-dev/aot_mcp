@@ -265,21 +265,36 @@ print_build_out.each_line do |line|
     defines << sanitize.call(Regexp.last_match(1))
   end
 end
-allowed_linked = ["packages/json/sp_json.o"]
+allowed_linked = ["packages/json/sp_json.o", "packages/json/sp_json_mt.o"]
 unknown_linked = linked_objects - allowed_linked
 fail!("unexpected linked package object(s) requiring review: #{unknown_linked.join(', ')}") unless unknown_linked.empty?
-fail!("expected packages/json/sp_json.o linked, got #{linked_objects.inspect}") unless linked_objects.include?("packages/json/sp_json.o")
-json_linked_object = linked_object_paths.find { |o| o[:label] == "packages/json/sp_json.o" }
-fail!("linked package object packages/json/sp_json.o not resolved") unless json_linked_object
+unless linked_objects.length == 1 && allowed_linked.include?(linked_objects[0])
+  fail!("expected exactly one linked JSON package object (#{allowed_linked.join(' or ')}), got #{linked_objects.inspect}")
+end
+json_linked_label = linked_objects[0]
+json_linked_variant = json_linked_label == "packages/json/sp_json_mt.o" ? "mt" : "non-mt"
+json_linked_object = linked_object_paths.find { |o| o[:label] == json_linked_label }
+fail!("linked package object #{json_linked_label} not resolved") unless json_linked_object
 fail!("linked package object absent: #{sanitize.call(json_linked_object[:path])}") unless File.file?(json_linked_object[:path])
 fail!("runtime archive not resolved from --print-build") unless runtime_archive_rel
+allowed_runtime_archives = ["lib/libspinel_rt.a", "lib/libspinel_rt_mt.a"]
+unless allowed_runtime_archives.include?(runtime_archive_rel)
+  fail!("unexpected runtime archive requiring review: #{sanitize.call(runtime_archive_rel)} (allowed: #{allowed_runtime_archives.join(', ')})")
+end
+runtime_archive_variant = runtime_archive_rel == "lib/libspinel_rt_mt.a" ? "mt" : "non-mt"
+json_source_files = ["packages/json/sp_json.c", "packages/json/sp_json.h", "packages/json/json.rb"]
+json_source_files.each do |rel|
+  fail!("linked JSON package source absent: #{rel}") unless File.file?(File.join(src, rel))
+end
 
 runtime_archive_path = [
   File.join(prefix, "lib", "spinel", runtime_archive_rel),
   File.join(prefix, runtime_archive_rel),
   File.join(src, runtime_archive_rel)
 ].find { |p| File.file?(p) }
-fail!("runtime archive absent: #{runtime_archive_rel}") unless runtime_archive_path
+fail!("runtime archive absent: #{sanitize.call(runtime_archive_rel)}") unless runtime_archive_path
+runtime_archive_basename = File.basename(runtime_archive_rel)
+json_linked_basename = File.basename(json_linked_label)
 runtime_members_out, _e, st = capture("ar", "t", runtime_archive_path)
 fail!("ar t failed on runtime archive") unless st.success?
 runtime_members = runtime_members_out.lines.map(&:strip).reject(&:empty?)
@@ -524,7 +539,7 @@ components = [
   },
   {
     "component" => "Spinel runtime core (lib/sp_*.c objects)",
-    "role" => "embedded (libspinel_rt.a)",
+    "role" => "embedded (#{runtime_archive_basename})",
     "source_reference" => "matz/spinel @ #{pin_commit} (LICENSE)",
     "license" => "MIT (#{spinel_copyright})",
     "notice_status" => spinel_notice_resolved ?
@@ -534,7 +549,7 @@ components = [
   },
   {
     "component" => "mruby-regexp engine + Unicode tables (lib/regexp/** excluding Spinel shim)",
-    "role" => "embedded (libspinel_rt.a: re_compile/re_exec/re_utf8/unicase)",
+    "role" => "embedded (#{runtime_archive_basename}: re_compile/re_exec/re_utf8/unicase)",
     "source_reference" => "matz/spinel @ #{pin_commit} lib/regexp (mruby-regexp#{mruby_header_note})",
     "license" => mruby_license,
     "notice_status" => mruby_notice_status,
@@ -542,7 +557,7 @@ components = [
   },
   {
     "component" => "Spinel regexp adaptation shim (lib/regexp/re_spinel*, lib/regexp/shim/**)",
-    "role" => "embedded (libspinel_rt.a: re_spinel.o)",
+    "role" => "embedded (#{runtime_archive_basename}: re_spinel.o)",
     "source_reference" => "matz/spinel @ #{pin_commit} lib/regexp/re_spinel.c/re_spinel.h/re_spinel_utf8.inc/shim/** (original Spinel adaptation layer around mruby-regexp API)",
     "license" => "MIT (#{spinel_copyright})",
     "notice_status" => spinel_notice_resolved ?
@@ -552,7 +567,7 @@ components = [
   },
   {
     "component" => "mruby-bigint (lib/sp_bigint.c, lib/mruby_bigint.inc, lib/sp_bigint.h, lib/mruby_shim.h)",
-    "role" => "embedded (libspinel_rt.a: sp_bigint.o)",
+    "role" => "embedded (#{runtime_archive_basename}: sp_bigint.o)",
     "source_reference" => "matz/spinel @ #{pin_commit}; mruby-bigint#{mruby_bigint_header_note}",
     "license" => mruby_license,
     "notice_status" => mruby_notice_status,
@@ -560,7 +575,7 @@ components = [
   },
   {
     "component" => "mruby fp_uscale-derived float conversion (lib/sp_dtoa.c, lib/mruby_dtoa.inc)",
-    "role" => "embedded (libspinel_rt.a: sp_dtoa.o)",
+    "role" => "embedded (#{runtime_archive_basename}: sp_dtoa.o)",
     "source_reference" => "matz/spinel @ #{pin_commit}; header says from mruby's fp_uscale.c (Russ Cox)",
     "license" => dtoa_license,
     "notice_status" => dtoa_notice_status,
@@ -568,15 +583,15 @@ components = [
   },
   {
     "component" => "mruby packed Unicode table decoding (lib/sp_str_cold.c)",
-    "role" => "embedded (libspinel_rt.a: sp_str_cold.o)",
+    "role" => "embedded (#{runtime_archive_basename}: sp_str_cold.o)",
     "source_reference" => "matz/spinel @ #{pin_commit} lib/sp_str_cold.c (mruby packed Unicode tables)",
     "license" => mruby_license,
     "notice_status" => mruby_notice_status,
     "release_blocker" => mruby_blocker
   },
   {
-    "component" => "Spinel bundled json package (packages/json/json.rb + sp_json.o)",
-    "role" => "embedded (generated C json.rb + linked packages/json/sp_json.o)",
+    "component" => "Spinel bundled json package (packages/json/json.rb + #{json_linked_basename})",
+    "role" => "embedded (generated C json.rb + linked #{json_linked_label})",
     "source_reference" => json_source_reference,
     "license" => json_license,
     "notice_status" => json_notice_status,
@@ -639,7 +654,9 @@ inventory = {
   "build_ingredients" => {
     "print_build" => print_build_lines,
     "linked_package_objects" => linked_objects,
+    "linked_package_object_variant" => json_linked_variant,
     "runtime_archive" => runtime_archive_rel,
+    "runtime_archive_variant" => runtime_archive_variant,
     "system_libs" => system_libs,
     "defines" => defines
   },
@@ -651,10 +668,14 @@ inventory = {
   },
   "linked_package_objects" => [
     {
-      "path" => "packages/json/sp_json.o",
+      "path" => json_linked_label,
       "resolved_path" => sanitize.call(json_linked_object[:path]),
       "sha256" => sha.call(json_linked_object[:path]),
-      "source_files" => ["packages/json/sp_json.c", "packages/json/sp_json.h", "packages/json/json.rb"]
+      "variant" => json_linked_variant,
+      "source_files" => json_source_files,
+      "source_paths" => json_source_files.map do |rel|
+        { "path" => rel, "resolved_path" => sanitize.call(File.join(src, rel)) }
+      end
     }
   ],
   "embedded_components" => components,

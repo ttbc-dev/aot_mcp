@@ -28,7 +28,11 @@ The historical M3-E machine inventory artifacts record five component-level
 `release_blockers` entries (product, mruby-regexp, mruby-bigint, mruby dtoa,
 bundled json) plus the separately recorded `embedded_build_path_metadata`
 observation; the historical artifacts also record each linked package
-object's `resolved_path`. Those artifacts are preserved unchanged.
+object's `resolved_path`. Those artifacts are preserved unchanged and
+recorded the non-MT `libspinel_rt.a` + `packages/json/sp_json.o` variant;
+v0.2.0 thread use selects the MT variant with the same source and
+license/notice obligations, and fresh candidate inventory evidence is
+carried to issue #120.
 
 M3-G readiness evidence (2026-12-23-m3-readiness, source `fba0d61`)
 reconfirmed this same embedded component inventory and blocker set on
@@ -51,13 +55,38 @@ M4-C results doc and fresh candidate inventory.
   (recorded in pins): `-O2` with `-ffp-contract=off` and the common
   warning/alignment defaults; `SP_INT_OVERFLOW_MODE_RAISE`; target
   runtime archive `libspinel_rt.a`; system link library `-lm` only.
+  Pinned Spinel ships two precompiled runtime/json variants from the
+  same source tree with unchanged source and license obligations:
+  - **non-MT (default):** runtime archive `libspinel_rt.a`, linked JSON
+    object `packages/json/sp_json.o`, system library `-lm`, define
+    `-DSP_INT_OVERFLOW_MODE_RAISE`;
+  - **MT (threads):** runtime archive `libspinel_rt_mt.a`, linked JSON
+    object `packages/json/sp_json_mt.o`, system libraries `-lm` and
+    `-lpthread`, defines `-DSP_THREADS` and
+    `-DSP_INT_OVERFLOW_MODE_RAISE`. Both runtime archives carry the
+    same 41 object member set; `sp_json_mt.o` is compiled from the same
+    `packages/json/sp_json.c` source with `-DSP_THREADS`.
 - Target build/link command (`tools/package.sh`): pinned `spinel
   examples/stdio_server.rb -I lib -o build/bin/mcp-example-server`.
-- `spinel ... --print-build` for this source resolves:
-  - linked package object: `packages/json/sp_json.o` only;
-  - runtime archive: `lib/spinel/lib/libspinel_rt.a`;
-  - system lib: `-lm`;
-  - defines: `-DSP_INT_OVERFLOW_MODE_RAISE`.
+- `spinel ... --print-build` resolves exactly one JSON object and one
+  allowed runtime archive for the selected mode:
+  - non-MT: linked package object `packages/json/sp_json.o` only;
+    runtime archive `lib/spinel/lib/libspinel_rt.a`; system lib `-lm`;
+    defines `-DSP_INT_OVERFLOW_MODE_RAISE`;
+  - MT: linked package object `packages/json/sp_json_mt.o` only;
+    runtime archive `lib/spinel/lib/libspinel_rt_mt.a`; system libs
+    `-lm` and `-lpthread`; defines `-DSP_THREADS` and
+    `-DSP_INT_OVERFLOW_MODE_RAISE`.
+  The embedded inventory records the actual linked object label,
+  resolved path and SHA256 plus the actual runtime archive path, SHA256
+  and members dynamically; it accepts exactly one of the two JSON
+  objects and one of the two runtime archives and rejects any other
+  linked package object or runtime archive.
+- **v0.2.0 thread use (issue #117):** HandlerContext/ToolDispatch
+  synchronization uses Ruby `Mutex`, so pinned Spinel selects the MT
+  runtime variant automatically. This selects the precompiled MT
+  objects for the same pinned source; copyrights, license texts and
+  notice obligations are unchanged and no new component is introduced.
 
 ## Embedded in the distributed binary
 
@@ -69,16 +98,18 @@ required at execution.
 | Component | Source reference (pinned revision) | License / copyright status | Notice / redistribution obligation |
 | --- | --- | --- | --- |
 | aot_mcp product library `lib/aot_mcp/**` + reference consumer `examples/stdio_server.rb`, `examples/stdio_server/tools/*.rb` | this repository (artifact source commit in `manifest.json`) | **MIT OR Apache-2.0**, `Copyright (c) 2026 TTBC` | Include `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE` in source and archives |
-| Spinel runtime core (`sp_*.c` objects in `libspinel_rt.a`) | `matz/spinel` @ `22e95820` `lib/` | MIT — `LICENSE`: `Copyright (c) 2024- Yukihiro Matsumoto (matz@ruby.or.jp)` | Include `licenses/spinel-MIT.txt` + NOTICE attribution (resolved #69) |
+| Spinel runtime core (`sp_*.c` objects in `libspinel_rt.a` or `libspinel_rt_mt.a`) | `matz/spinel` @ `22e95820` `lib/` | MIT — `LICENSE`: `Copyright (c) 2024- Yukihiro Matsumoto (matz@ruby.or.jp)` | Include `licenses/spinel-MIT.txt` + NOTICE attribution (resolved #69) |
 | Spinel builtins compiled into generated C (`builtins/enumerable.rb`) | `matz/spinel` @ `22e95820` `builtins/enumerable.rb` | MIT (Spinel `LICENSE`) | Covered by Spinel notice (resolved #69) |
 | mruby-regexp engine + Unicode tables (`lib/regexp/**` excluding Spinel shim) | `mruby/mruby` @ `91c180eb5f21a4274b2eddb2725abe5947d8c2e8`, imported at `matz/spinel` `7c4cc2a5f554…`; carried in pinned `22e95820` | MIT — `Copyright (c) 2010- mruby developers` | Include exact mruby notice `licenses/mruby-MIT.txt` + NOTICE + per-file provenance (resolved #69) |
 | Spinel regexp adaptation shim (`lib/regexp/re_spinel.c`, `re_spinel.h`, `re_spinel_utf8.inc`, `lib/regexp/shim/**`) | `matz/spinel` @ `22e95820` | MIT — `Copyright (c) 2024- Yukihiro Matsumoto (matz@ruby.or.jp)` | Covered by Spinel notice `licenses/spinel-MIT.txt` + NOTICE (resolved #69) |
 | mruby-bigint (`lib/sp_bigint.c`, `lib/sp_bigint.h`, `lib/mruby_bigint.inc`, `lib/mruby_shim.h`) | same mruby revision via pinned `22e95820` | MIT — mruby developers | Same mruby notice obligation (resolved #69) |
 | mruby `fp_uscale`-derived float conversion (`lib/sp_dtoa.c`, `lib/mruby_dtoa.inc`) | same mruby revision via pinned `22e95820`; header says from mruby `fp_uscale.c` (Russ Cox) | MIT — mruby developers / Russ Cox via mruby | Per-file provenance in `docs/provenance-audit.md`; mruby notice shipped (resolved #69) |
 | mruby packed Unicode table decoding (`lib/sp_str_cold.c`) | same mruby revision via pinned `22e95820` | MIT — mruby developers | Per-file provenance in `docs/provenance-audit.md`; mruby notice shipped (resolved #69) |
-| Spinel bundled `json` package (`packages/json/json.rb` compiled into generated C + `packages/json/sp_json.o` linked) | `matz/spinel` @ `22e95820` `packages/json/`; adapted from `ruby/json` @ `v2.18.0` (`1cdd2122d537…`) | Ruby License or 2-clause BSDL — `(C) 1993-2013 Yukihiro Matsumoto. All rights reserved.` | Ship `licenses/ruby-json-COPYING.txt`, `-BSDL.txt`, `-LEGAL.txt` + NOTICE + per-file provenance (resolved #69) |
+| Spinel bundled `json` package (`packages/json/json.rb` compiled into generated C + `packages/json/sp_json.o` or `packages/json/sp_json_mt.o` linked) | `matz/spinel` @ `22e95820` `packages/json/`; adapted from `ruby/json` @ `v2.18.0` (`1cdd2122d537…`) | Ruby License or 2-clause BSDL — `(C) 1993-2013 Yukihiro Matsumoto. All rights reserved.` | Ship `licenses/ruby-json-COPYING.txt`, `-BSDL.txt`, `-LEGAL.txt` + NOTICE + per-file provenance (resolved #69) |
 
-Runtime archive member evidence (from `ar t libspinel_rt.a`): 41 object
+Runtime archive member evidence (from `ar t` of `libspinel_rt.a` or its
+MT counterpart `libspinel_rt_mt.a`; both carry the same 41 object
+members): 41 object
 members — `re_compile.o`, `re_exec.o`, `re_utf8.o`, `unicase.o`,
 `re_spinel.o`, `sp_bigint.o`, `sp_crypto.o`, `sp_pack.o`, `sp_time.o`,
 `sp_core.o`, `sp_net.o`, `sp_system.o`, `sp_gc.o`, `sp_slab.o`,
