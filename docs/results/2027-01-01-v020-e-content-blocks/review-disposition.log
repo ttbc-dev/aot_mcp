@@ -40,3 +40,23 @@ Base: origin/main 4a5aff5fcc84b7a57ba54479b43a479003c11879
 
 Finding ledger (agent-side): findings.json has FIND-001/FIND-002 fixed with
 original scenario text preserved.
+
+4. Independent pi round 2 (packet-only, reviewed head 55f5cd8; final code 330cdbf)
+   Result: FIND-001/FIND-002 confirmed resolved; 2 new low docs/manifest findings.
+   - FIND-003 (low, evidence-revision-mismatch / INV-007): manifest
+     tests.executed native row referenced superseded pre-fix run 53131455872
+     at 28ed3e2 and check.rb rows lacked the 28ed3e2 caveat. FIXED: native
+     row updated to final run 53133487262 at 330cdbf (old run marked
+     superseded), check rows state 28ed3e2 capture and final 330cdbf
+     focused/frozen/PR-CI/native verification, result doc rows aligned.
+   - FIND-004 (low, doc-precision / INV-003): protocol-boundary and
+     protocol-core implied unconditional v0.1 text wire compatibility despite
+     new 1 MiB/block and 4 MiB/content bounds. FIXED: both docs now state
+     in-bound text-only results retain identical wire output while oversize
+     text results fail closed -32603.
+   Context request: added tracked
+   docs/results/2027-01-01-v020-e-content-blocks/pinned-spinel-local-nontarget-content-tests.log
+   showing FIND-001 regression content_blocks_test and content_wire_test
+   compile/run PASS under local pinned Spinel (non-target macOS 26 arm64).
+   No further unresolved findings; required native/PR-CI statuses tracked in
+   the result record and updated after completion.

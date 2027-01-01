@@ -162,7 +162,9 @@ A production registry with indexing and registration lifecycle is M2's;
   reply remains bounded by the 8 MiB wire output replacement rule.
   No base64/image/audio decoding, MIME sniffing, URI validation/fetch,
   resources capability or resources endpoints are added.
-  Text-only v0.1 results retain identical wire output.
+  In-bound text-only v0.1 results retain identical wire output; results
+  over 1 MiB/block or 4 MiB/content now fail closed `-32603` under the
+  v0.2.0 content bounds.
 - **Schema**: the bounded JSON Schema 2020-12 subset of protocol-core.md
   §8 (M1-E declaration + M1-F instance evaluation), root `type:
   "object"` for tool schemas.
