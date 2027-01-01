@@ -1,0 +1,17 @@
+host: Darwin arm64 (non-target local host)
+spinel: $HOME/.local/spinel-master-22e95820/bin/spinel
+compile test/protocol/logging_payload_test.rb
+test/protocol/logging_payload_test.rb -> .tmp/native-logging/logging_payload_test
+run .tmp/native-logging/logging_payload_test
+logging_payload: PASS
+compile test/server/logging_test.rb
+test/server/logging_test.rb -> .tmp/native-logging/logging_test
+run .tmp/native-logging/logging_test
+logging: PASS
+compile test/session/lifecycle_test.rb
+test/session/lifecycle_test.rb -> .tmp/native-logging/lifecycle_test
+run .tmp/native-logging/lifecycle_test
+lifecycle: PASS
+compile test/server/fixtures/logging_fixture.rb
+test/server/fixtures/logging_fixture.rb -> .tmp/native-logging/logging_fixture
+fixture compiled: yes

@@ -73,6 +73,8 @@ module AotMCP
     module Payload
       PROTOCOL_VERSION = "2025-11-25"
       MAX_TOOL_NAME_LENGTH = 128
+      LOGGING_LEVELS = %w[debug info notice warning error critical alert emergency].freeze
+      DEFAULT_LOGGING_LEVEL = "info"
       MAX_CONTENT_BLOCKS = 256
       MAX_CONTENT_BLOCK_BYTES = 1_048_576
       MAX_CONTENT_TOTAL_BYTES = 4_194_304
@@ -95,6 +97,14 @@ module AotMCP
       TEXT_RESOURCE_MEMBERS = %w[uri mimeType text _meta].freeze
       BLOB_RESOURCE_MEMBERS = %w[uri mimeType blob _meta].freeze
       EXECUTION_MEMBERS = %w[taskSupport].freeze
+      SET_LEVEL_MEMBERS = %w[level _meta].freeze
+      LOGGING_MESSAGE_MEMBERS = %w[level logger data _meta].freeze
+      # Reserve the enclosing notifications/message envelope (root object,
+      # params object, level/logger values) so validated data always fits
+      # the complete envelope's codec depth/value limits: 98 nested data
+      # containers and 999,994 data values (1,000,000 - 6 envelope values).
+      LOGGING_DATA_DEPTH_LIMIT = JSONCodec::MAX_DEPTH - 2
+      LOGGING_DATA_VALUE_LIMIT = JSONCodec::MAX_VALUE_COUNT - 6
 
       # --- Outcomes ---------------------------------------------------
 
@@ -179,7 +189,10 @@ module AotMCP
           freeze
         end
       end
-      private_constant :Problem
+      private_constant :Problem, :SET_LEVEL_MEMBERS,
+                       :LOGGING_MESSAGE_MEMBERS,
+                       :LOGGING_DATA_DEPTH_LIMIT,
+                       :LOGGING_DATA_VALUE_LIMIT
 
       # --- Validated payload objects ---------------------------------
 
@@ -479,11 +492,14 @@ module AotMCP
         attr_reader :protocol_version, :capabilities, :server_info,
                     :instructions, :meta
 
-        def initialize(server_info:, instructions: nil, meta: nil)
+        def initialize(server_info:, instructions: nil, meta: nil,
+                       logging: false)
           @protocol_version = PROTOCOL_VERSION
           caps = Hash.new
           caps["tools"] = Hash.new
+          caps["logging"] = Hash.new if logging
           @capabilities = caps.freeze
+          @logging = logging
           @server_info = server_info
           @instructions = instructions
           @meta = meta
@@ -495,6 +511,7 @@ module AotMCP
           out["protocolVersion"] = PROTOCOL_VERSION
           caps = Hash.new
           caps["tools"] = Hash.new
+          caps["logging"] = Hash.new if @logging
           out["capabilities"] = caps
           out["serverInfo"] = @server_info.to_h
           out["instructions"] = @instructions unless @instructions.nil?
@@ -536,6 +553,52 @@ module AotMCP
           out = Hash.new
           out["requestId"] = @request_id unless @request_id.nil?
           out["reason"] = @reason unless @reason.nil?
+          out["_meta"] = @meta unless @meta.nil?
+          out
+        end
+      end
+
+      # Validated logging/setLevel request params (v0.2.0-H, issue
+      # #119). level is one of the exact RFC 5424 LOGGING_LEVELS strings;
+      # _meta is an optional object. to_h emits the canonical member
+      # order level, _meta.
+      class SetLevelParams
+        attr_reader :level, :meta
+
+        def initialize(level:, meta: nil)
+          @level = level
+          @meta = meta
+          freeze
+        end
+
+        def to_h
+          out = Hash.new
+          out["level"] = @level
+          out["_meta"] = @meta unless @meta.nil?
+          out
+        end
+      end
+
+      # Validated notifications/message params (v0.2.0-H, issue #119).
+      # level is an exact RFC 5424 LOGGING_LEVELS string, logger is an
+      # optional String, data is a deeply frozen module-owned JSON value.
+      # to_h emits canonical wire member order level, logger, data, _meta.
+      class LoggingMessageParams
+        attr_reader :level, :logger, :data, :meta
+
+        def initialize(level:, data:, logger: nil, meta: nil)
+          @level = level
+          @logger = logger
+          @data = data
+          @meta = meta
+          freeze
+        end
+
+        def to_h
+          out = Hash.new
+          out["level"] = @level
+          out["logger"] = @logger unless @logger.nil?
+          out["data"] = @data
           out["_meta"] = @meta unless @meta.nil?
           out
         end
@@ -757,6 +820,7 @@ module AotMCP
         when "ping" then :request
         when "tools/list" then :request
         when "tools/call" then :request
+        when "logging/setLevel" then :request
         when "notifications/initialized" then :notification
         when "notifications/cancelled" then :notification
         else nil
@@ -802,12 +866,19 @@ module AotMCP
       # Build an InitializeResult from server info/instructions/meta.
       # The pinned contract always answers protocolVersion 2025-11-25
       # (never echoes the request, D-12) and advertises exactly
-      # {"tools" => {}} (no unsupported capabilities, D-9).
-      def self.build_initialize_result(server_info: nil, instructions: nil, meta: nil)
+      # {"tools" => {}} unless opt-in logging adds {"logging" => {}}
+      # (no unsupported capabilities, D-9 / ADR 0012).
+      def self.build_initialize_result(server_info: nil, instructions: nil,
+                                       meta: nil, logging: false)
+        unless true_or_false?(logging)
+          return InvalidResult.new(path: "$.capabilities.logging",
+                                   reason: "logging must be a boolean")
+        end
         raw = Hash.new
         raw["protocolVersion"] = PROTOCOL_VERSION
         caps = Hash.new
         caps["tools"] = Hash.new
+        caps["logging"] = Hash.new if logging
         raw["capabilities"] = caps
         unless server_info.nil?
           if implementation_object?(server_info)
@@ -823,9 +894,9 @@ module AotMCP
 
       # Validate an InitializeResult: protocolVersion must be the one
       # supported revision (another string is Unsupported), capabilities
-      # exactly {"tools" => {}} (any other named capability or tools
-      # sub-member is Unsupported), serverInfo an Implementation,
-      # optional instructions string.
+      # exactly {"tools" => {}} or {"tools" => {}, "logging" => {}}
+      # (any other named capability or sub-member is Unsupported),
+      # serverInfo an Implementation, optional instructions string.
       def self.validate_initialize_result(value)
         p = object_problem(value, "$", "result")
         return result_failure(p) if p
@@ -850,10 +921,13 @@ module AotMCP
         p = object_problem(caps, "$.capabilities", "capabilities")
         return result_failure(p) if p
         cap_keys = hash_keys(caps)
+        logging_capability = false
         i = 0
         while i < cap_keys.length
           key = cap_keys[i]
-          unless string_equals?(key, "tools")
+          if string_equals?(key, "logging")
+            logging_capability = true
+          elsif !string_equals?(key, "tools")
             return Unsupported.new(
               path: "$.capabilities.#{safe_text(key)}",
               reason: "server capability \"#{safe_text(key)}\" is outside the supported surface"
@@ -875,6 +949,19 @@ module AotMCP
             reason: "tools capability member \"#{safe_text(key)}\" is outside the supported surface"
           )
         end
+        if logging_capability
+          logging_cap = hash_get(caps, "logging")
+          p = object_problem(logging_cap, "$.capabilities.logging", "logging capability")
+          return result_failure(p) if p
+          logging_cap_keys = hash_keys(logging_cap)
+          if logging_cap_keys.length > 0
+            key = logging_cap_keys[0]
+            return Unsupported.new(
+              path: "$.capabilities.logging.#{safe_text(key)}",
+              reason: "logging capability member \"#{safe_text(key)}\" is outside the supported surface"
+            )
+          end
+        end
 
         unless hash_key?(value, "serverInfo")
           return result_failure(Problem.new("$.serverInfo", "serverInfo is required"))
@@ -891,7 +978,8 @@ module AotMCP
         InitializeResult.new(
           server_info: info,
           instructions: optional_frozen_string(value, "instructions"),
-          meta: optional_frozen_meta(value)
+          meta: optional_frozen_meta(value),
+          logging: logging_capability
         )
       end
 
@@ -1008,6 +1096,134 @@ module AotMCP
         if ProgressParams.equal?(domain_class(outcome))
           outcome
         elsif InvalidParams.equal?(domain_class(outcome))
+          InvalidResult.new(path: outcome.path, reason: outcome.reason)
+        else
+          outcome
+        end
+      end
+
+      # Validate logging/setLevel request params: closed object with
+      # required exact String level in LOGGING_LEVELS and optional _meta
+      # object; missing/non-string/unknown level or any other member is
+      # InvalidParams (-32602).
+      def self.validate_set_level_params(value)
+        p = object_problem(value, "$", "params")
+        return params_failure(p) if p
+
+        unless hash_key?(value, "level")
+          return params_failure(Problem.new("$.level", "level is required"))
+        end
+        raw_level = hash_get(value, "level")
+        p = string_problem(raw_level, "$.level", "level")
+        return params_failure(p) if p
+        unless logging_level?(raw_level)
+          return params_failure(Problem.new("$.level",
+                                            "level must be one of the RFC 5424 logging levels"))
+        end
+
+        p = check_result_meta(value, "$")
+        return params_failure(p) if p
+        keys = hash_keys(value)
+        i = 0
+        while i < keys.length
+          key = keys[i]
+          unless SET_LEVEL_MEMBERS.include?(key)
+            return params_failure(Problem.new(
+                                    "$.#{safe_text(key)}",
+                                    "unsupported setLevel param \"#{safe_text(key)}\""
+                                  ))
+          end
+          i += 1
+        end
+
+        SetLevelParams.new(
+          level: frozen_string(raw_level),
+          meta: optional_frozen_meta(value)
+        )
+      end
+
+      # Validate notifications/message params: required level in
+      # LOGGING_LEVELS, optional String logger, required exact-class JSON
+      # data and optional object _meta within the shared codec depth/value
+      # budget reserving the notification envelope (at most 98 nested
+      # containers each and 999,994 combined data/meta values), and no
+      # other members. data and _meta are stored as deeply frozen owned
+      # copies.
+      def self.validate_logging_message_params(value)
+        p = object_problem(value, "$", "params")
+        return params_failure(p) if p
+
+        unless hash_key?(value, "level")
+          return params_failure(Problem.new("$.level", "level is required"))
+        end
+        raw_level = hash_get(value, "level")
+        p = string_problem(raw_level, "$.level", "level")
+        return params_failure(p) if p
+        unless logging_level?(raw_level)
+          return params_failure(Problem.new("$.level",
+                                            "level must be one of the RFC 5424 logging levels"))
+        end
+
+        p = check_optional_string(value, "logger", "$.logger")
+        return params_failure(p) if p
+
+        unless hash_key?(value, "data")
+          return params_failure(Problem.new("$.data", "data is required"))
+        end
+        budget = [LOGGING_DATA_VALUE_LIMIT]
+        copied = isolate_logging_value(hash_get(value, "data"), [], 0, budget, "$.data")
+        if Problem.equal?(domain_class(copied))
+          return params_failure(Problem.new(copied.path, copied.reason))
+        end
+
+        meta_copy = nil
+        if hash_key?(value, "_meta")
+          raw_meta = hash_get(value, "_meta")
+          p = object_problem(raw_meta, "$._meta", "_meta")
+          return params_failure(p) if p
+          meta_copy = isolate_logging_value(raw_meta, [], 0, budget, "$._meta")
+          if Problem.equal?(domain_class(meta_copy))
+            return params_failure(Problem.new(meta_copy.path, meta_copy.reason))
+          end
+        end
+
+        keys = hash_keys(value)
+        i = 0
+        while i < keys.length
+          key = keys[i]
+          unless LOGGING_MESSAGE_MEMBERS.include?(key)
+            return params_failure(Problem.new(
+                                    "$.#{safe_text(key)}",
+                                    "unsupported logging message param \"#{safe_text(key)}\""
+                                  ))
+          end
+          i += 1
+        end
+
+        LoggingMessageParams.new(
+          level: frozen_string(raw_level),
+          logger: optional_frozen_string(value, "logger"),
+          data: copied,
+          meta: meta_copy
+        )
+      end
+
+      # Build notifications/message params from named members. Returns a
+      # validated frozen LoggingMessageParams with a deeply frozen owned
+      # data copy or InvalidResult; never serializes or retains invalid
+      # data.
+      def self.build_logging_message_params(level:, data:, logger: nil,
+                                             meta: nil)
+        raw = Hash.new
+        raw["level"] = level unless level.nil?
+        raw["logger"] = logger unless logger.nil?
+        raw["data"] = data
+        raw["_meta"] = meta unless meta.nil?
+        outcome = validate_logging_message_params(raw)
+        klass = domain_class(outcome)
+        if LoggingMessageParams.equal?(klass)
+          outcome
+        elsif InvalidParams.equal?(klass) || Unsupported.equal?(klass)
           InvalidResult.new(path: outcome.path, reason: outcome.reason)
         else
           outcome
@@ -2544,6 +2760,87 @@ module AotMCP
         TOOL_MEMBERS.include?(key)
       end
 
+      def self.logging_level?(value)
+        LOGGING_LEVELS.include?(value)
+      end
+
+      def self.isolate_logging_value(value, ancestors, depth, budget, path)
+        budget[0] -= 1
+        if budget[0] < 0
+          return Problem.new(path, "data/meta value count exceeds #{LOGGING_DATA_VALUE_LIMIT}")
+        end
+        klass = domain_class(value)
+        if ::Hash.equal?(klass)
+          guard = logging_container_problem(value, ancestors, depth, path)
+          return guard unless guard.nil?
+
+          ancestors.push(value)
+          out = Hash.new
+          pairs = 0
+          ::Hash.instance_method(:each).bind(value).call do |key, element|
+            pairs += 1
+            unless ::String.equal?(domain_class(key)) && encodable_string?(key)
+              ancestors.pop
+              return Problem.new(path, "data/meta object key must be an encodable String")
+            end
+            copied = isolate_logging_value(element, ancestors, depth + 1, budget, path)
+            if Problem.equal?(domain_class(copied))
+              ancestors.pop
+              return copied
+            end
+            out[String.new(key).freeze] = copied
+          end
+          ancestors.pop
+          if out.size != pairs
+            return Problem.new(path, "data/meta object keys must be distinct strings")
+          end
+          out.freeze
+        elsif ::Array.equal?(klass)
+          guard = logging_container_problem(value, ancestors, depth, path)
+          return guard unless guard.nil?
+
+          ancestors.push(value)
+          out = []
+          ::Array.instance_method(:each).bind(value).call do |element|
+            copied = isolate_logging_value(element, ancestors, depth + 1, budget, path)
+            if Problem.equal?(domain_class(copied))
+              ancestors.pop
+              return copied
+            end
+            out << copied
+          end
+          ancestors.pop
+          out.freeze
+        elsif ::String.equal?(klass)
+          unless encodable_string?(value)
+            return Problem.new(path, "data/meta string is not valid JSON content")
+          end
+          String.new(value).freeze
+        elsif ::Integer.equal?(klass)
+          value
+        elsif ::Float.equal?(klass)
+          unless ::Float.instance_method(:finite?).bind(value).call
+            return Problem.new(path, "non-finite number is not a JSON value")
+          end
+          value
+        elsif ::TrueClass.equal?(klass) || ::FalseClass.equal?(klass) || ::NilClass.equal?(klass)
+          value
+        else
+          Problem.new(path, "data/meta must be an exact-class JSON value")
+        end
+      end
+
+      def self.logging_container_problem(value, ancestors, depth, path)
+        if ancestors.any? { |open| ::Object.instance_method(:equal?).bind(open).call(value) }
+          return Problem.new(path, "cyclic data/meta structure is not a JSON value")
+        end
+        if depth >= LOGGING_DATA_DEPTH_LIMIT
+          return Problem.new(path, "data/meta nests deeper than #{LOGGING_DATA_DEPTH_LIMIT}")
+        end
+        nil
+      end
+
+
       def self.implementation_object?(value)
         Implementation.equal?(domain_class(value))
       end
@@ -2593,7 +2890,9 @@ module AotMCP
                            :array_items, :valid_tool_name?,
                            :allowed_tool_name_byte?, :tool_member?,
                            :implementation_object?, :tool_metadata_object?,
-                           :content_block_object?
+                           :content_block_object?, :logging_level?,
+                           :isolate_logging_value,
+                           :logging_container_problem
     end
   end
 end

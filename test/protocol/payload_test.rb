@@ -327,11 +327,22 @@ o = Payload.validate_initialize_result(
 assert_failure(o, InvalidResult, "$.protocolVersion", "non-string protocolVersion invalid")
 
 o = Payload.validate_initialize_result(
-  { "protocolVersion" => "2025-11-25", "capabilities" => { "logging" => {} },
+  { "protocolVersion" => "2025-11-25",
+    "capabilities" => { "tools" => {}, "logging" => {} },
     "serverInfo" => { "name" => "srv", "version" => "1" } }
 )
-assert_failure(o, Unsupported, "$.capabilities.logging",
-               "unsupported server capability rejected explicitly")
+assert_equal(Payload::InitializeResult, o.class,
+             "empty opt-in logging capability accepted")
+assert_equal({ "tools" => {}, "logging" => {} }, o.capabilities,
+             "logging capability advertised alongside tools")
+
+o = Payload.validate_initialize_result(
+  { "protocolVersion" => "2025-11-25",
+    "capabilities" => { "tools" => {}, "logging" => { "level" => "debug" } },
+    "serverInfo" => { "name" => "srv", "version" => "1" } }
+)
+assert_failure(o, Unsupported, "$.capabilities.logging.level",
+               "logging capability sub-member rejected explicitly")
 
 o = Payload.validate_initialize_result(
   { "protocolVersion" => "2025-11-25", "capabilities" => { "tools" => { "listChanged" => true } },
@@ -691,6 +702,7 @@ assert_failure(Payload.build_call_tool_result(content: "x"),
   "ping" => :request,
   "tools/list" => :request,
   "tools/call" => :request,
+  "logging/setLevel" => :request,
   "notifications/initialized" => :notification,
   "notifications/cancelled" => :notification
 }.each do |method_name, kind|
@@ -702,7 +714,7 @@ assert_failure(Payload.build_call_tool_result(content: "x"),
   assert_equal(kind == :notification, contract.notification?, "notification? for #{method_name}")
 end
 
-%w[resources/list prompts/list logging/setLevel notifications/progress
+%w[resources/list prompts/list notifications/progress
    notifications/tools/list_changed server/discover].each do |method_name|
   outcome = Payload.contract_for(method_name)
   assert_equal(UnsupportedMethod, outcome.class, "#{method_name} is outside the M1 surface")

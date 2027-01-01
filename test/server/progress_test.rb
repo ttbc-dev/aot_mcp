@@ -462,7 +462,7 @@ while i < expected.length
   assert_equal(nil, row["context"].deadline_at, "unconfigured deadline_at nil")
   assert_equal(true, row["context"].respond_to?(:deadline_exceeded?), "deadline_exceeded? available (#118)")
   assert_equal(false, row["context"].deadline_exceeded?, "no-deadline deadline_exceeded? false")
-  assert_equal(false, row["context"].respond_to?(:log), "log deferred to #119")
+  assert_equal(true, row["context"].respond_to?(:log), "log available (#119)")
   i += 1
 end
 

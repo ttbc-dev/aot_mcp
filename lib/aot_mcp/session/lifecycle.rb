@@ -133,12 +133,18 @@ module AotMCP
 
       # server_info/instructions are validated eagerly through M1's
       # InitializeResult builder and bounded to 1 MiB compact serialized
-      # UTF-8 before serving; invalid startup fails loud.
-      def initialize(server_info:, instructions: nil)
+      # UTF-8 before serving; invalid startup fails loud. logging is a
+      # per-connection opt-in boolean capability flag (default false).
+      def initialize(server_info:, instructions: nil, logging: false)
+        logging_class = exact_class(logging)
+        unless ::TrueClass.equal?(logging_class) || ::FalseClass.equal?(logging_class)
+          raise ArgumentError, "logging must be true or false"
+        end
         result =
           begin
             Protocol::Payload.build_initialize_result(
-              server_info: server_info, instructions: instructions
+              server_info: server_info, instructions: instructions,
+              logging: logging
             )
           rescue StandardError
             raise ArgumentError, "server_info/instructions are not a valid InitializeResult"
@@ -158,6 +164,8 @@ module AotMCP
         end
 
         @initialize_result = result
+        @logging = logging
+        @log_level = Protocol::Payload::DEFAULT_LOGGING_LEVEL
         @state = FRESH
         @negotiated_version = nil
         @client_info = nil
@@ -179,6 +187,22 @@ module AotMCP
 
       def closed?
         @state == CLOSED
+      end
+
+      # Frozen current per-connection log level (default "info").
+      def log_level
+        @log_level
+      end
+
+      # Set the per-connection log level to one of
+      # Payload::LOGGING_LEVELS. Invalid input raises ArgumentError before
+      # changing state; returns the frozen assigned level String.
+      def set_log_level(level)
+        unless logging_level_value?(level)
+          raise ArgumentError, "log level must be one of #{Protocol::Payload::LOGGING_LEVELS.join(", ")}"
+        end
+        @log_level = own_string(level)
+        @log_level
       end
 
       # Admit one classified Envelope::Request according to the M2-A
@@ -209,6 +233,8 @@ module AotMCP
           admit_ping(request, id)
         elsif name == "tools/list" || name == "tools/call"
           Admitted.new(method_name: own_string(name))
+        elsif name == "logging/setLevel"
+          admit_logging_set_level(request, id)
         else
           Error.new(code: Protocol::Envelope::METHOD_NOT_FOUND, id: id)
         end
@@ -289,6 +315,7 @@ module AotMCP
         @client_info = nil
         @client_capabilities = nil
         @pending_initialize = nil
+        @log_level = Protocol::Payload::DEFAULT_LOGGING_LEVEL
         nil
       end
 
@@ -335,6 +362,43 @@ module AotMCP
         )
         @pending_initialize = pending
         pending
+      end
+
+      # logging/setLevel is served only when the lifecycle was
+      # constructed with logging: true. Disabled connections keep the
+      # unknown-method -32601 outcome; enabled ones validate params and
+      # update this connection's level only on valid input.
+      def admit_logging_set_level(request, id)
+        unless @logging
+          return Error.new(code: Protocol::Envelope::METHOD_NOT_FOUND, id: id)
+        end
+
+        outcome =
+          begin
+            Protocol::Payload.validate_set_level_params(request.params)
+          rescue StandardError
+            nil
+          end
+        unless Protocol::Payload::SetLevelParams.equal?(exact_class(outcome))
+          return Error.new(code: Protocol::Envelope::INVALID_PARAMS, id: id)
+        end
+
+        begin
+          set_log_level(outcome.level)
+        rescue ArgumentError
+          return Error.new(code: Protocol::Envelope::INVALID_PARAMS, id: id)
+        end
+
+        result =
+          begin
+            Protocol::Payload.build_empty_result
+          rescue StandardError
+            nil
+          end
+        unless Protocol::Payload::EmptyResult.equal?(exact_class(result))
+          return Error.new(code: Protocol::Envelope::INTERNAL_ERROR, id: id)
+        end
+        Result.new(result: result)
       end
 
       def admit_ping(request, id)
@@ -397,6 +461,21 @@ module AotMCP
         return false unless ::String.equal?(klass) && encodable_string?(value)
 
         ::String.instance_method(:==).bind(value).call(expected)
+      end
+
+      def logging_level_value?(value)
+        klass = exact_class(value)
+        return false unless ::String.equal?(klass) && encodable_string?(value)
+
+        levels = Protocol::Payload::LOGGING_LEVELS
+        i = 0
+        while i < levels.length
+          if ::String.instance_method(:==).bind(value).call(levels[i])
+            return true
+          end
+          i += 1
+        end
+        false
       end
     end
   end

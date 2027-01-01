@@ -258,6 +258,14 @@ def initialize_result?(result)
     result["instructions"] == "M2-H wire fixture"
 end
 
+def logging_initialize_result?(result)
+  result.is_a?(Hash) &&
+    result["protocolVersion"] == "2025-11-25" &&
+    result["capabilities"] == { "tools" => {}, "logging" => {} } &&
+    result["serverInfo"] == { "name" => "aot_mcp-logging-fixture", "version" => "0.1.0" } &&
+    result["instructions"] == "Issue #119 logging fixture"
+end
+
 def tools_list_result?(result, names)
   return false unless result.is_a?(Hash)
   tools = result["tools"]
@@ -604,6 +612,97 @@ CASES = {
     clean_eof?(s, c, "progress case clean stdout")
   end,
 
+  "logging_notifications" => lambda do |s, c, _cmd, log|
+    handshake(s, c, "logging disabled")
+    request(s, 2, "logging/setLevel", { "level" => "debug" })
+    disabled = s.read_json_line(ORDINARY_TIMEOUT)
+    c.check(rpc_error?(disabled, -32_601, 2),
+            "default disabled fixture logging/setLevel -32601 exact id")
+    quiet_ok?(s, c, "disabled fixture emits no logging notification")
+
+    extra = Session.new($logging_cmd, log)
+    begin
+      initialize_frame(extra, 1)
+      init = extra.read_json_line(ORDINARY_TIMEOUT)
+      c.check(rpc_result?(init, 1) && logging_initialize_result?(init["result"]),
+              "logging fixture initialize advertises tools+logging capability exact")
+      notification(extra, "notifications/initialized")
+      request(extra, 2, "logging/setLevel", { "level" => "debug" })
+      set = extra.read_json_line(ORDINARY_TIMEOUT)
+      c.check(rpc_result?(set, 2) && set["result"] == {},
+              "logging fixture debug setLevel result {} exact id")
+
+      call_frame(extra, 3, "log_messages", {})
+      error_line = extra.read_line(ORDINARY_TIMEOUT)
+      c.check(error_line == '{"jsonrpc":"2.0","method":"notifications/message","params":{"level":"error","logger":"wire.logger","data":{"code":42,"note":"hello"}}}',
+              "exact error log notification bytes (no id, canonical member order)")
+      info_line = extra.read_line(ORDINARY_TIMEOUT)
+      c.check(info_line == '{"jsonrpc":"2.0","method":"notifications/message","params":{"level":"info","data":"plain"}}',
+              "exact info log notification bytes before reply")
+      msg_reply = extra.read_json_line(ORDINARY_TIMEOUT)
+      c.check(rpc_result?(msg_reply, 3) && text_result?(msg_reply["result"], "logged:log_messages"),
+              "log_messages reply follows ordered notifications/message")
+
+      call_frame(extra, 4, "log_fail", {})
+      fail_line = extra.read_line(ORDINARY_TIMEOUT)
+      c.check(fail_line == '{"jsonrpc":"2.0","method":"notifications/message","params":{"level":"critical","data":["a",1]}}',
+              "exact critical log notification before handler raise")
+      fail_reply = extra.read_json_line(ORDINARY_TIMEOUT)
+      c.check(rpc_result?(fail_reply, 4) &&
+              tool_error_result?(fail_reply["result"], "Tool execution failed"),
+              "log_fail reply is sanitized in-band tool error")
+      c.check(!JSON.generate(fail_reply).include?("SECRET-WIRE-LOGGING-78654") &&
+              !extra.stderr_lines.join.include?("SECRET-WIRE-LOGGING-78654"),
+              "logging handler exception text never reaches wire or stderr")
+
+      call_frame(extra, 5, "log_invalid", {})
+      invalid_reply = extra.read_json_line(ORDINARY_TIMEOUT)
+      c.check(rpc_result?(invalid_reply, 5) &&
+              tool_error_result?(invalid_reply["result"], "Tool execution failed"),
+              "invalid log emission maps in-band without writing a notification")
+
+      call_frame(extra, 6, "log_messages", {})
+      recovery_error = extra.read_line(ORDINARY_TIMEOUT)
+      recovery_info = extra.read_line(ORDINARY_TIMEOUT)
+      recovery_reply = extra.read_json_line(ORDINARY_TIMEOUT)
+      c.check(recovery_error == error_line && recovery_info == info_line,
+              "session recovers after invalid log and handler failure")
+      c.check(rpc_result?(recovery_reply, 6) &&
+              text_result?(recovery_reply["result"], "logged:log_messages"),
+              "recovery reply follows notifications")
+
+      request(extra, 7, "logging/setLevel", { "level" => "warning" })
+      set_warn = extra.read_json_line(ORDINARY_TIMEOUT)
+      c.check(rpc_result?(set_warn, 7) && set_warn["result"] == {},
+              "warning setLevel result {} exact id")
+      call_frame(extra, 8, "log_messages", {})
+      filtered_line = extra.read_line(ORDINARY_TIMEOUT)
+      filtered_reply_line = extra.read_line(ORDINARY_TIMEOUT)
+      c.check(filtered_line == error_line,
+              "threshold warning emits error log only")
+      c.check(filtered_reply_line == '{"jsonrpc":"2.0","id":8,"result":{"content":[{"type":"text","text":"logged:log_messages"}]}}',
+              "below-threshold info log suppressed; terminator reply follows")
+
+      notification(extra, "notifications/message", { "level" => "info", "data" => "inbound" })
+      quiet_ok?(extra, c, "inbound notifications/message remains silent")
+      request(extra, 9, "notifications/message", { "level" => "info", "data" => "x" })
+      id_bearing = extra.read_json_line(ORDINARY_TIMEOUT)
+      c.check(rpc_error?(id_bearing, -32_601, 9),
+              "id-bearing notifications/message is -32601 exact id")
+      extra.close_stdin
+      status = extra.wait_exit
+      c.check(status && status.exitstatus == 0, "logging fixture clean exit 0")
+      clean_eof?(extra, c, "logging fixture clean stdout")
+    ensure
+      extra.finish
+    end
+
+    s.close_stdin
+    status = s.wait_exit
+    c.check(status && status.exitstatus == 0, "disabled fixture clean exit 0")
+    clean_eof?(s, c, "disabled fixture clean stdout")
+  end,
+
   "silence_frames" => lambda do |s, c, _cmd, _log|
     handshake(s, c, "silence")
     s.write("\n\n")
@@ -772,6 +871,19 @@ def self_test
   report.call(!initialize_result?(good_init.reject { |k, _v| k == "instructions" }),
               "initialize_result? rejects missing instructions")
 
+  good_logging_init = { "protocolVersion" => "2025-11-25",
+                        "capabilities" => { "tools" => {}, "logging" => {} },
+                        "serverInfo" => { "name" => "aot_mcp-logging-fixture", "version" => "0.1.0" },
+                        "instructions" => "Issue #119 logging fixture" }
+  report.call(logging_initialize_result?(good_logging_init),
+              "logging_initialize_result? accepts exact logging capability")
+  report.call(!logging_initialize_result?(good_logging_init.merge(
+    "capabilities" => { "tools" => {} }
+  )), "logging_initialize_result? rejects missing logging capability")
+  report.call(!logging_initialize_result?(good_logging_init.merge(
+    "capabilities" => { "tools" => {}, "logging" => { "listChanged" => true } }
+  )), "logging_initialize_result? rejects logging sub-members")
+
   report.call(!tools_list_result?({ "tools" => [{ "name" => "echo" }] }, ["echo"]),
               "tools_list_result? rejects a tool without an object inputSchema")
   report.call(!tools_list_result?({ "tools" => [], "nextCursor" => "x" }, []),
@@ -835,6 +947,8 @@ def main
     opts.on("--runtime NAME") { |v| options[:runtime] = v }
     opts.on("--server PATH") { |v| options[:server] = v }
     opts.on("--bin PATH") { |v| options[:bin] = v }
+    opts.on("--logging-server PATH") { |v| options[:logging_server] = v }
+    opts.on("--logging-bin PATH") { |v| options[:logging_bin] = v }
     opts.on("--out DIR") { |v| options[:out] = v }
     opts.on("--self-test") { self_test }
   end.parse!
@@ -847,6 +961,19 @@ def main
       [RbConfig.ruby, options[:server]]
     else
       abort "usage: wire_driver --runtime cruby --server FILE | --runtime native --bin PATH [--out DIR]"
+    end
+  $logging_cmd =
+    if options[:bin]
+      unless options[:logging_bin]
+        abort "usage: wire_driver --runtime native requires --logging-bin PATH"
+      end
+      [options[:logging_bin]]
+    elsif options[:logging_server]
+      [RbConfig.ruby, options[:logging_server]]
+    elsif options[:server]
+      [RbConfig.ruby, File.join(File.dirname(options[:server]), "logging_fixture.rb")]
+    else
+      abort "usage: wire_driver logging fixture path unavailable"
     end
 
   if options[:out]
