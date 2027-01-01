@@ -203,8 +203,18 @@ class ApiPrivateHandler
 end
 
 class ApiWrongArityHandler
-  def call(_first, _second)
+  def call(_first, _second, _third)
     { "content" => [] }
+  end
+end
+
+class ApiContextHandler
+  def call(arguments, context)
+    {
+      "content" => [
+        { "type" => "text", "text" => "context:#{context.request_id}:#{arguments["text"]}" }
+      ]
+    }
   end
 end
 
@@ -280,7 +290,7 @@ end
 assert_raises(Registry::InvalidHandlerError, "handler without public call rejected") do
   registry.register(api_declaration("private-handler"), ApiPrivateHandler.new)
 end
-assert_raises(Registry::InvalidHandlerError, "two-positional-argument handler rejected") do
+assert_raises(Registry::InvalidHandlerError, "three-positional-argument handler rejected") do
   registry.register(api_declaration("wrong-arity"), ApiWrongArityHandler.new)
 end
 assert_raises(Registry::InvalidHandlerError, "required-keyword handler rejected") do
@@ -289,6 +299,12 @@ end
 assert_equal(["mutable"], registry.names,
              "failed registrations leave registry names unchanged")
 assert_equal(1, registry.size, "failed registrations leave registry size unchanged")
+
+context_registry = Registry.new
+assert_equal(nil, context_registry.register(api_declaration("contextual"), ApiContextHandler.new),
+             "exact two-positional context-aware handler registers additively")
+assert_equal(["contextual"], context_registry.names,
+             "context-aware handler registration is additive")
 
 assert_equal(nil, registry.seal, "first seal returns nil")
 assert_equal(nil, registry.seal, "repeated seal is harmless")

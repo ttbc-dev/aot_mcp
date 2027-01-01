@@ -72,8 +72,8 @@ project.
 
 | Area | Supported by current source (v0.1.0 published scope is recorded in its release notes) |
 | --- | --- |
-| Protocol | MCP **2025-11-25** over stdio only: `initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call`, `notifications/cancelled` (observed, non-interrupting). JSON-RPC 2.0 over LF-delimited messages. No HTTP/SSE, OAuth, client features, resources, prompts, sampling, tasks or newer protocol generations. |
-| Tool model | Static registration at startup; bounded JSON Schema 2020-12 subset for `inputSchema` / `outputSchema`; text content blocks; bounded cursor pagination for `tools/list` (`page_size` 1..256, default 256 single page); structured content and `isError` result channels. |
+| Protocol | MCP **2025-11-25** over stdio only: `initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call`, `notifications/cancelled` (observed, non-interrupting), and outbound `notifications/progress` for active request tokens (context-aware handler API, issue #117). JSON-RPC 2.0 over LF-delimited messages. No HTTP/SSE, OAuth, client features, resources, prompts, sampling, tasks or newer protocol generations. |
+| Tool model | Static registration at startup; bounded JSON Schema 2020-12 subset for `inputSchema` / `outputSchema`; legacy `call(arguments)` and additive context-aware `call(arguments, context)` handlers; text content blocks; bounded cursor pagination for `tools/list` (`page_size` 1..256, default 256 single page); structured content and `isError` result channels. |
 | Ruby runtime | CRuby **3.4.x**, **4.0.x** and **4.1.x** (tested patches: 3.4.13, 4.0.10 and 4.1.0). Zero runtime dependencies beyond the Ruby standard library `json`. |
 | Native runtime | Pinned Spinel commit `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`): macOS 15 arm64 (`minos 15.0`) and Ubuntu 24.04 x86-64 (`glibc 2.38`, system-library allowlist only). Published release archives are built and verified on the matching target runners; a local build on a newer host inherits that host SDK's higher deployment floor (for example `minos 26.0` on macOS 26) and is not the published release artifact. No other OS, ABI, architecture or Ruby series is claimed. |
 | Public API | `AotMCP::Server` and the documented building blocks in [docs/api-reference.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/api-reference.md). Everything outside that reference is internal and may change without notice. |
@@ -440,11 +440,27 @@ authorization before any draft release. See
   pending slot and one active request) and offers no lifetime duplicate
   detection, history cap or replay protection; reuse is a sender
   violation, not compliant behavior or idempotence.
+- **Progress notifications (current source, issue #117).** A
+  context-aware `call(arguments, context)` handler receives a
+  per-request `AotMCP::HandlerContext` (`request_id`, `progress_token`,
+  `progress(value, total: nil, message: nil)`). Progress emits strictly
+  increasing, single complete `notifications/progress` envelopes (no
+  `id`, exact validated String/Integer token echo, optional `total` and
+  `message`) through the same single writer before the request's terminal
+  reply; requests without a token emit nothing. Invalid, non-finite,
+  non-increasing or over-8 MiB emissions raise `ArgumentError` before
+  write without advancing state; a writer/flush failure closes the
+  connection with status `1`, no retry and no terminal reply. Retained or
+  closed contexts are inert. Cancellation/deadline context methods and
+  bounded execution (#118) and the logging utility (#119) remain
+  unimplemented pending their issues.
 - **Wire bounds.** Input frames are LF-delimited and capped at 1 MiB;
   serialized replies are capped at 8 MiB (oversized replies are replaced
-  with sanitized `-32603` carrying the original ID); malformed/oversized
-  input receives the fixed JSON-RPC error and the connection can recover.
-  `tools/list` is capped at 256 tools and 1 MiB per result;
+  with sanitized `-32603` carrying the original ID); each outbound
+  progress notification is capped at the same 8 MiB envelope bound and
+  over-bound/invalid emissions raise `ArgumentError` before write;
+  malformed/oversized input receives the fixed JSON-RPC error and the
+  connection can recover. `tools/list` is capped at 256 tools and 1 MiB per result;
   `Server.new(page_size: 1..256)` defaults to `256`, which returns the
   full list in one page without `nextCursor` for every legal registry.
   Smaller page sizes slice the sealed list in insertion order with an

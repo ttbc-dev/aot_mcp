@@ -17,10 +17,13 @@ module AotMCP
   # lifecycle state remain outside this module (M2 dispatch/server
   # issues #44/#46).
   #
-  # Handler contract: an instance with one public `call(arguments)`
-  # method. Handlers are never serialized or exposed through list
-  # metadata; consumer code looks the instance up by exact tool name
-  # (`handler_for`) and calls it through that fixed interface.
+  # Handler contract (v0.2.0 additive, issue #117 / ADR 0012): an
+  # instance with one public `call(arguments)` method (legacy) or an
+  # exact two-required-positional `call(arguments, context)` method
+  # (context-aware). Optional/variadic signatures remain legacy. Handlers
+  # are never serialized or exposed through list metadata; consumer code
+  # looks the instance up by exact tool name (`handler_for`) and calls it
+  # through that fixed interface.
   #
   # Bounds (docs/server-contract.md): at most MAX_TOOLS tools and
   # MAX_LIST_BYTES for the complete validated tools/list result in
@@ -57,8 +60,9 @@ module AotMCP
       if @sealed
         raise SealedError, "tool registry is sealed"
       end
-      unless handler_contract?(handler)
-        raise InvalidHandlerError, "handler must provide a public call(arguments) method"
+      if handler_kind(handler).nil?
+        raise InvalidHandlerError,
+              "handler must provide a public call(arguments) or call(arguments, context) method"
       end
 
       canonical = canonical_declaration(declaration)
@@ -160,6 +164,14 @@ module AotMCP
       end
     end
 
+    # Internal dispatch seam: true when the handler's public call method
+    # is the additive exact two-positional context-aware contract. The
+    # registry validated the same rule at register; a handler is never
+    # reinterpreted between legacy and context-aware for the same shape.
+    def context_aware_handler?(handler)
+      handler_kind(handler) == :context_aware
+    end
+
     private
 
     # Validate a raw declaration through M1-G/M1-E, then canonicalize it
@@ -255,33 +267,41 @@ module AotMCP
       String.new(name).freeze
     end
 
-    # A handler must expose a public call method that accepts the single
-    # positional arguments value (arity 1, or optional/variadic with at
-    # most one required positional parameter) and has no required keyword
-    # parameter. Bound public_method avoids dispatching on a handler's
-    # respond_to?/method overrides. Method#parameters is used only to
-    # reject keyword-only signatures that Method#arity alone accepts;
-    # the pinned Spinel supports it (compat_proc_parameters probe) and
-    # the native product tests cover this path.
-    def handler_contract?(handler)
+    # Classify a handler's public call method without dispatching on the
+    # candidate or its respond_to?/method overrides. Bound public_method
+    # avoids respond_to? spoofing; Method#parameters is used only to
+    # reject keyword-only/keyword-required signatures that Method#arity
+    # alone accepts (supported by pinned Spinel, covered natively).
+    #
+    # Accepted shapes (ADR 0012):
+    #   :legacy         arity 1/-1/-2, at most one required positional,
+    #                   no required keyword, at least one positional slot
+    #   :context_aware  arity 2, exactly two required positional
+    #                   parameters, no required keyword
+    #   nil             every other signature (invalid)
+    def handler_kind(handler)
       public_names = ::Kernel.instance_method(:public_methods).bind(handler).call
-      return false unless public_names.include?(:call)
+      return nil unless public_names.include?(:call)
 
       call_method = ::Kernel.instance_method(:public_method).bind(handler).call(:call)
       arity = call_method.arity
-      return false unless arity == 1 || arity == -1 || arity == -2
-
-      positional_callable?(call_method)
+      params = call_method.parameters
+      if arity == 2 && context_callable?(params)
+        :context_aware
+      elsif (arity == 1 || arity == -1 || arity == -2) && positional_callable?(params)
+        :legacy
+      else
+        nil
+      end
     rescue StandardError
-      false
+      nil
     end
 
     # True when call(arguments) can be invoked with exactly one positional
     # argument: no required keyword parameters and at least one positional
     # parameter slot (req/opt/rest). Rejects def call(**options),
     # def call(flag:), def call(*args, flag:), and similar signatures.
-    def positional_callable?(call_method)
-      params = call_method.parameters
+    def positional_callable?(params)
       required_positional = 0
       positional_slots = 0
       has_rest = false
@@ -303,6 +323,25 @@ module AotMCP
       return false if required_positional > 1
 
       has_rest || positional_slots >= 1
+    end
+
+    # True when call(arguments, context) has exactly two required
+    # positional parameters and no required keyword parameter.
+    def context_callable?(params)
+      required_positional = 0
+      i = 0
+      while i < params.length
+        kind = params[i][0]
+        if kind == :req
+          required_positional += 1
+        elsif kind == :opt || kind == :rest
+          return false
+        elsif kind == :keyreq
+          return false
+        end
+        i += 1
+      end
+      required_positional == 2
     end
 
     def byte_length(string)

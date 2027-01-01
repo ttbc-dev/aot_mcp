@@ -8,6 +8,7 @@ THIRD_PARTY.md
 docs/api-reference.md
 docs/licensing.md
 lib/aot_mcp.rb
+lib/aot_mcp/handler_context.rb
 lib/aot_mcp/protocol.rb
 lib/aot_mcp/protocol/boundary.rb
 lib/aot_mcp/protocol/envelope.rb

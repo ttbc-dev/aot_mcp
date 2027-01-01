@@ -380,6 +380,34 @@ module AotMCP
         end
       end
 
+      # Validated notifications/progress params (v0.2.0 baseline,
+      # issue #117). progressToken follows the D-14 string-or-integer
+      # rule; progress and total are finite JSON numbers with total >=
+      # progress when total is present; message is an optional String.
+      # to_h emits canonical wire member order.
+      class ProgressParams
+        attr_reader :progress_token, :progress, :total, :message, :meta
+
+        def initialize(progress_token:, progress:, total:, message:, meta:)
+          @progress_token = progress_token
+          @progress = progress
+          @total = total
+          @message = message
+          @meta = meta
+          freeze
+        end
+
+        def to_h
+          out = Hash.new
+          out["progressToken"] = @progress_token
+          out["progress"] = @progress
+          out["total"] = @total unless @total.nil?
+          out["message"] = @message unless @message.nil?
+          out["_meta"] = @meta unless @meta.nil?
+          out
+        end
+      end
+
       # Validated ping request params (params optional).
       class PingParams
         attr_reader :meta
@@ -750,6 +778,79 @@ module AotMCP
           reason: optional_frozen_string(value, "reason"),
           meta: optional_frozen_meta(value)
         )
+      end
+
+      # Validate notifications/progress params. progressToken is
+      # required and must be an exact String or Integer (D-14); progress
+      # is a required finite JSON number; optional total is a finite JSON
+      # number >= progress; optional message is a String; optional _meta
+      # is a JSON object. Unknown params members are tolerated, matching
+      # the other notification payload validators.
+      def self.validate_progress_params(value)
+        p = object_problem(value, "$", "params")
+        return params_failure(p) if p
+
+        unless hash_key?(value, "progressToken")
+          return params_failure(Problem.new("$.progressToken", "progressToken is required"))
+        end
+        token = hash_get(value, "progressToken")
+        unless string?(token) || integer_value?(token)
+          return params_failure(Problem.new("$.progressToken",
+                                            "progressToken must be a string or integer"))
+        end
+
+        unless hash_key?(value, "progress")
+          return params_failure(Problem.new("$.progress", "progress is required"))
+        end
+        progress = hash_get(value, "progress")
+        p = number_problem(progress, "$.progress", "progress")
+        return params_failure(p) if p
+
+        total = nil
+        if hash_key?(value, "total")
+          raw_total = hash_get(value, "total")
+          p = number_problem(raw_total, "$.total", "total")
+          return params_failure(p) if p
+          if raw_total < progress
+            return params_failure(Problem.new("$.total",
+                                              "total must be greater than or equal to progress"))
+          end
+          total = raw_total
+        end
+
+        p = check_optional_string(value, "message", "$.message")
+        return params_failure(p) if p
+        p = check_result_meta(value, "$")
+        return params_failure(p) if p
+
+        ProgressParams.new(
+          progress_token: string?(token) ? frozen_string(token) : token,
+          progress: progress,
+          total: total,
+          message: optional_frozen_string(value, "message"),
+          meta: optional_frozen_meta(value)
+        )
+      end
+
+      # Build notifications/progress params from named members. Returns
+      # a validated frozen ProgressParams or InvalidResult; never
+      # serializes or retains invalid data.
+      def self.build_progress_params(progress_token:, progress:, total: nil,
+                                      message: nil, meta: nil)
+        raw = Hash.new
+        raw["progressToken"] = progress_token unless progress_token.nil?
+        raw["progress"] = progress unless progress.nil?
+        raw["total"] = total unless total.nil?
+        raw["message"] = message unless message.nil?
+        raw["_meta"] = meta unless meta.nil?
+        outcome = validate_progress_params(raw)
+        if ProgressParams.equal?(domain_class(outcome))
+          outcome
+        elsif InvalidParams.equal?(domain_class(outcome))
+          InvalidResult.new(path: outcome.path, reason: outcome.reason)
+        else
+          outcome
+        end
       end
 
       # Validate ping request params (optional; _meta object with typed

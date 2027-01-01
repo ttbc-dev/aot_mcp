@@ -46,9 +46,12 @@ module AotMCP
     # Cancellation notifications are validated with M1
     # Protocol::Payload.validate_cancelled_params and can only mark the active
     # non-initialize request as cancellation-requested; they never
-    # interrupt or release live work. No progress notifications are
-    # emitted. See docs/session-request-accounting.md for the documented
-    # wire-level limitations and open gate dispositions.
+    # interrupt or release live work. The tracker stores the active
+    # request's optional validated progress token; outbound progress
+    # notifications (issue #117) are emitted by Server/HandlerContext
+    # through the single writer, not by the tracker. See
+    # docs/session-request-accounting.md for the documented wire-level
+    # limitations and open gate dispositions.
     class RequestTracker
       # Defensive per-ID bound at the direct seam, matching the
       # transport's 1 MiB frame bound: an ID larger than a whole frame
