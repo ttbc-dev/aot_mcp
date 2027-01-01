@@ -22,9 +22,9 @@ class are internal implementation seams.
 
 | Item | Contract |
 | --- | --- |
-| `ToolDispatch.new(registry:, server_info:, instructions: nil, page_size: 256)` | Requires a real `AotMCP::ToolRegistry` that is already sealed; unsealed or non-registry objects raise `ArgumentError` before any frame is handled. `page_size` must be an exact Integer in `1..256` (invalid values raise `ArgumentError` eagerly) and is propagated to the M1 `Boundary::Surface`. Builds that surface from `server_info`/`instructions` and the registry's canonical metadata declarations (`ToolMetadata#to_h`, revalidated and isolated by `Surface`), with the registry-backed adapter as its `Handler`. |
+| `ToolDispatch.new(registry:, server_info:, instructions: nil, page_size: 256, logging: false)` | Requires a real `AotMCP::ToolRegistry` that is already sealed; unsealed or non-registry objects raise `ArgumentError` before any frame is handled. `logging` must be a boolean and `page_size` must be an exact Integer in `1..256` (invalid values raise `ArgumentError` eagerly) and both are propagated to the M1 `Boundary::Surface` (logging capability advertisement; pagination page size). Builds that surface from `server_info`/`instructions` and the registry's canonical metadata declarations (`ToolMetadata#to_h`, revalidated and isolated by `Surface`), with the registry-backed adapter as its `Handler`. |
 | `ToolDispatch#handler_adapter` | Frozen `ToolDispatch::HandlerAdapter < Protocol::Boundary::Handler`. `#invoke(name, arguments)` looks up the exact registered handler through `ToolRegistry#handler_for` and calls its fixed interface once: legacy `call(arguments)` or additive context-aware `call(arguments, context)` (issue #117). The transient per-call context slot used for context-aware handlers is internal, mutex-coordinated and reset after each invocation; a missing handler fails closed as `Boundary::HandlerContractError` (a `StandardError` mapped in-band by M1-H, never a second dispatch path). |
-| `ToolDispatch#handle_classified(classified)` | Passes one classified `Envelope` outcome to M1-H's public `Boundary.handle_classified(classified, surface)` seam and returns `Boundary::Reply` or `Boundary::Silence`. Direct use outside `Server#serve_stdio` supplies an inert detached `HandlerContext` reflecting the supplied request ID/token where available: valid progress calls return `false` and emit nothing. No decoding, classification, schema evaluation, error mapping or sanitization is re-implemented here. |
+| `ToolDispatch#handle_classified(classified)` | Passes one classified `Envelope` outcome to M1-H's public `Boundary.handle_classified(classified, surface)` seam and returns `Boundary::Reply` or `Boundary::Silence`. Direct use outside `Server#serve_stdio` supplies an inert detached `HandlerContext` reflecting the supplied request ID/token where available: valid progress/log calls return `false` and emit nothing, while invalid log arguments still validate/raise. No decoding, classification, schema evaluation, error mapping or sanitization is re-implemented here. |
 | `ToolDispatch#registry`, `#surface` | Read-only references to the sealed registry and the constructed M1 surface. Dispatch retains no per-call context: the same dispatch serves successive calls, including after failures; server composition uses the internal context plumbing (`#handle_classified_with_context`) for active requests. |
 
 No transport, byte framing, lifecycle state, request tracking or server
@@ -109,7 +109,9 @@ in-band tool-error mapping.
 
 Authored product tests live in
 [test/dispatch/tool_dispatch_test.rb](../test/dispatch/tool_dispatch_test.rb)
-and exercise the real sealed `ToolRegistry` through production
+and the logging/detached-context seam is covered additionally in
+[test/server/logging_test.rb](../test/server/logging_test.rb);
+they exercise the real sealed `ToolRegistry` through production
 `ToolDispatch` on CRuby and pinned Spinel: construction/sealing gates,
 adapter subclass/direct-miss fail-closed, empty and multiple-tool
 `tools/list`, v0.2.0 invalid-cursor policy, consumer handlers from

@@ -17,8 +17,10 @@ lifecycle state, registry or public server API yet — those were M2
 work). This document keeps the M1-H contract and hand-off notes;
 M2 subsequently added the server/stdio/registry/lifecycle/client
 harnesses, and v0.2.0 adds bounded `tools/list` pagination (#115,
-`Protocol::ListPagination`/`Surface`/`ToolDispatch`/`Server`) and five
-content block types (#116) on the same boundary seam.
+`Protocol::ListPagination`/`Surface`/`ToolDispatch`/`Server`), five
+content block types (#116), context-aware handler progress (#117),
+cooperative cancellation/deadline and opt-in bounded execution (#118),
+and opt-in 2025-11-25 logging (#119) on the same boundary seam.
 
 ## Entry point
 
@@ -68,11 +70,13 @@ decision the M1-E/M1-F outcome's, every envelope the M1-D builder's.
 | inbound response-shaped frame (well-formed or malformed) | `Silence` | none (D-2) |
 | request for an unknown method, or a notification-only method carrying an `id` | `Reply` | `-32601`, `id` echoed (D-4) |
 | request payload shape failure (`InvalidParams`, `Unsupported` from a params validator) | `Reply` | `-32602`, `id` echoed |
-| `initialize` valid params | `Reply` | result: `protocolVersion` always `"2025-11-25"` (D-12), `capabilities` exactly `{"tools":{}}`, `serverInfo`/`instructions` from the `Surface` |
+| `initialize` valid params | `Reply` | result: `protocolVersion` always `"2025-11-25"` (D-12), `capabilities` exactly `{"tools":{}}` or `{"tools":{},"logging":{}}` when the `Surface` opts into logging, `serverInfo`/`instructions` from the `Surface` |
 | `ping` | `Reply` | result `{}` (EmptyResult, D-9) |
 | `tools/list` | `Reply` | result: validated `ListToolsResult` page per v0.2.0 #115 (`page_size` default 256 full single page without `nextCursor`; smaller page size/valid cursor may emit opaque stateless `nextCursor`; invalid cursor `-32602` exact ID, no handler) |
 | request whose `id` cannot be a wire JSON string (non-UTF-8/US-ASCII or invalid encoding; reachable through `handle_value` or an `Envelope.classify`-produced Request handed to `handle_classified`) | `Reply` | `-32600` with the `id` member absent (D-1); never raises while building the reply |
 | `tools/call` valid params, unregistered or empty `name` | `Reply` | `-32602` (`pc-call-unknown`) — distinct from argument validation and handler execution |
+| `logging/setLevel` when the `Surface` opts into logging | `Reply` | valid closed params → `{}` exact ID; malformed/missing/unknown/extra params → `-32602` exact ID, no `data`; the pure boundary holds no per-connection level state |
+| `logging/setLevel` when the `Surface` does not opt into logging | `Reply` | `-32601` exact ID (known contract method disabled) |
 | `tools/call` carrying `params.task` (task-augmented execution) | `Reply` | `-32602` explicit rejection (P-9); handler never invoked |
 | `tools/call` arguments failing `inputSchema` | `Reply` | result: `isError: true` + text block; handler never invoked (`pc-call-schema-invalid`, D-11) |
 | `tools/call` handler raises `StandardError` | `Reply` | result: `isError: true` + fixed text; exception text never on the wire (`pc-call-handler-error`, D-7) |
@@ -110,15 +114,17 @@ wire.
 
 ## Surface contract
 
-`Surface.new(server_info:, tools:, handler:, instructions: nil)` fails
-loudly with `ArgumentError` (a misconfigured surface never starts
-serving) when:
+`Surface.new(server_info:, tools:, handler:, instructions: nil, logging:
+false, page_size: 256)` fails loudly with `ArgumentError` (a
+misconfigured surface never starts serving) when:
 
 - `handler` is not a `Boundary::Handler` (checked without dispatching on
   the candidate or its class: bound `Kernel#is_a?` against the literal
   `Handler` class, so an object overriding `is_a?`/`kind_of?`/`class`,
   or a class overriding `ancestors`/`==`, cannot pass the gate, and a
   duck-typed object with `#invoke` is still rejected);
+- `logging` is not exact `true`/`false`, or `page_size` is not an exact
+  Integer in `1..256` (both fail eagerly before serving);
 - `server_info`/`instructions` do not form a valid `InitializeResult`
   (through `Payload.build_initialize_result`; a malformed
   `Implementation` object whose `to_h` raises is also reported as
@@ -153,13 +159,17 @@ A production registry with indexing and registration lifecycle is M2's;
 | Spec vs pinned SDK | D-1: error reply id absent (never `null`) | Envelope layer; boundary test asserts the member is absent. |
 | Language oracle | CRuby 4.0.10 with `--enable-frozen-string-literal` (ADR 0004) vs CRuby 3.4.13 / 4.0.10 vs pinned Spinel `22e95820` | For the M1-H source revision the same `boundary_test.rb` source passed on all four runs (macOS arm64 locally; Linux x86-64 via the dispatched `native.yml` run recorded in the [M1-H results](results/2026-12-21-m1-h-integration.md)); no divergence observed, nothing normalized or skipped. The #51 seam additions are verified on CRuby 3.4.13 / 4.0.10, the 4.0.10 frozen-string-literal oracle and pinned Spinel macOS arm64; Linux x86-64 native is NOT RUN for the #51 source (see [#51 results](results/2026-12-21-m1-classified-seam.md)). |
 | External oracle | `json_schemer` gem | NOT RUN — not installed in the pinned runtimes and not a product dependency; expectations are authored from the pinned contract, not derived from the gem. |
+| Logging protocol additions (#119) | `Surface` logging option, logging InitializeResult capabilities, stateless direct `logging/setLevel` validation and detached `context.log` false/validation behavior are covered by [test/protocol/logging_payload_test.rb](../test/protocol/logging_payload_test.rb) and end-to-end by [test/server/logging_test.rb](../test/server/logging_test.rb). |
 
 ## Supported subset and limits (what M2 inherits)
 
 - **Methods**: `initialize`, `notifications/initialized`, `ping`,
   `tools/list`, `tools/call`, `notifications/cancelled` (protocol-core.md
-  §6). Everything else is `-32601` on a request, silence on a
-  notification.
+  §6), plus stateless `logging/setLevel` validation when the `Surface`
+  opts into logging (default disabled answers `-32601`). Per-connection
+  log level state and handler `context.log` emission belong to
+  `Session::Lifecycle`/`HandlerContext`/`Server` (issue #119).
+  Everything else is `-32601` on a request, silence on a notification.
 - **Content blocks**: the five MCP 2025-11-25 types are validated per
   ADR 0012/#116: `text`, `image`, `audio`, `resource_link`, and embedded
   `resource` (`text` or `blob`, exactly one). Unknown type/malformed/
