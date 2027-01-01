@@ -1,0 +1,51 @@
+command: $HOME/.local/share/mise/installs/ruby/4.1.0/bin/ruby -Ilib <tests> && product wire/notice/docs probes
+version: ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [arm64-darwin25]
+revision: 17c8c9a5755de70427878a2833bb262f13624956 (merge commit 17c8c9a; includes #115/#116/#117; final code for #116 evidence)
+=== test/protocol/content_blocks_test.rb
+content_blocks: PASS
+=== test/server/content_wire_test.rb
+content_wire: PASS
+=== test/server/output_bound_test.rb
+output_bound: PASS
+=== test/protocol/boundary_test.rb
+boundary: PASS
+=== test/protocol/payload_test.rb
+payload: PASS
+=== test/protocol/progress_payload_test.rb
+progress_payload: PASS
+=== test/pagination/list_pagination_test.rb
+list_pagination: PASS
+=== test/server/progress_test.rb
+progress: PASS
+=== test/api/public_api_test.rb
+public_api: PASS
+=== test/api/quickstart_example_test.rb
+quickstart_example: PASS
+=== tools/notice_inventory.rb
+notice-inventory: PASS (source)
+=== test/cruby_only/license_notice_test.rb
+  ok   package notice inventory rejects stale blocker wording
+license_notice_test: PASS
+=== test/cruby_only/docs_commands_test.rb
+
+docs_commands: PASS
+=== test/cruby_only/stdio_wire_driver.rb --self-test
+  ok   undelivered write raises WriteTimeout within the deadline
+wire driver self-test: 27 ok / 0 bad
+=== test/cruby_only/stdio_wire_driver.rb --runtime cruby
+handshake_and_duplicate_init: PASS
+ping_idle_latency: PASS
+listing_and_calls: PASS
+validated_inputs_and_error_channels: PASS
+invocation_negative_controls: PASS
+handler_failure_isolation: PASS
+bad_result_sanitized: PASS
+mixed_content_blocks: PASS
+progress_notifications: PASS
+silence_frames: PASS
+frame_recovery: PASS
+duplicate_ids_and_types: PASS
+cancellation_race: PASS
+ping_during_long_work: PASS
+clean_shutdown: PASS
+wire driver (cruby): 15 PASS / 0 FAIL

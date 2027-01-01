@@ -1,0 +1,217 @@
+Review disposition — issue #116 v0.2.0-E content block types and bounds
+Date: 2027-01-01 (UTC)
+Base: origin/main 4a5aff5fcc84b7a57ba54479b43a479003c11879
+
+1. Local issue-start manifest review (independent pi, packet-only, no session)
+   Reviewed head: 28ed3e2b787c2ee870c15c9e798000a9acbf5dbd
+   Result: 2 findings (1 medium, 1 low); no critical. No provider_refused/outage.
+   - FIND-001 (medium, content-shape-widening / INV-002): base64 validator accepted
+     data after padding (e.g. "Zg==AAAA", "Zg==Zg==", "AAA=AAAA", "AA==AA==").
+     FIXED in 330cdbf: valid_base64? tracks padded state and rejects any byte
+     after padding; regression cases added to test/protocol/content_blocks_test.rb
+     (red before fix, green after on CRuby 4.1.0 and local pinned Spinel).
+   - FIND-002 (low, manifest-behavior-change-omission / INV-003): manifest/manifest docs
+     omitted that v0.1 oversized text blocks/content arrays (>1 MiB block or
+     >4 MiB content) now fail closed -32603 under the new bounds.
+     FIXED: manifest behavior_changes updated; docs/api-reference.md,
+     docs/protocol-payloads.md, README.md and README.dist.txt record the text
+     content-bound tightening; notice/embedded digests refreshed.
+2. Context requests in the pi review
+   - Native verification: final code commit 330cdbf dispatched as native.yml
+     run 53133487262 (required macOS 15 arm64 + Ubuntu 24.04 x86-64); statuses
+     recorded honestly in the result record after completion. Earlier dispatch
+     53131455872 (28ed3e2, pre-FIND-001 fix) macOS leg completed PASS, Linux
+     leg still in progress at time of recording; not claimed as final evidence.
+   - Dangling result-doc link: docs/results/2027-01-01-v020-e-content-blocks.md
+     and logs under docs/results/2027-01-01-v020-e-content-blocks/ are tracked
+     with this branch; tools/check.rb doc-link checks pass in final PR scaffold
+     CI/local logs.
+   - check_icons return domain: check_icons returns only Problem or a frozen
+     array of Icon (never Unsupported); ResourceLink icons path is covered by
+     product tests and no Unsupported leaks into ResourceLink#icons.
+   - notice digests: tools/notice_inventory.rb and tools/embedded_inventory.rb
+     SHA256 values were recomputed from the final README.md/README.dist.txt;
+     tools/notice_inventory.rb, license_notice_test.rb and clean_runtime_test.rb
+     pass on the final code.
+3. External shadow review / maintainer approval
+   - Shadow bot review pending PR creation; any findings will be dispositioned
+     here with original scenario text and fixed regression tests. Maintainer
+     approval/merge remains pending PR review.
+
+Finding ledger (agent-side): findings.json has FIND-001/FIND-002 fixed with
+original scenario text preserved.
+
+4. Independent pi round 2 (packet-only, reviewed head 55f5cd8; final code 330cdbf)
+   Result: FIND-001/FIND-002 confirmed resolved; 2 new low docs/manifest findings.
+   - FIND-003 (low, evidence-revision-mismatch / INV-007): manifest
+     tests.executed native row referenced superseded pre-fix run 53131455872
+     at 28ed3e2 and check.rb rows lacked the 28ed3e2 caveat. FIXED: native
+     row updated to final run 53133487262 at 330cdbf (old run marked
+     superseded), check rows state 28ed3e2 capture and final 330cdbf
+     focused/frozen/PR-CI/native verification, result doc rows aligned.
+   - FIND-004 (low, doc-precision / INV-003): protocol-boundary and
+     protocol-core implied unconditional v0.1 text wire compatibility despite
+     new 1 MiB/block and 4 MiB/content bounds. FIXED: both docs now state
+     in-bound text-only results retain identical wire output while oversize
+     text results fail closed -32603.
+   Context request: added tracked
+   docs/results/2027-01-01-v020-e-content-blocks/pinned-spinel-local-nontarget-content-tests.log
+   showing FIND-001 regression content_blocks_test and content_wire_test
+   compile/run PASS under local pinned Spinel (non-target macOS 26 arm64).
+   No further unresolved findings; required native/PR-CI statuses tracked in
+   the result record and updated after completion.
+
+5. External shadow review (advisory bot on PR #135)
+   Reviewed heads: 49629467 (verdict 74554210818f; 3 folded findings) and
+   74c00e6466 (verdict c1df52e65a53; 2 inline findings). All 5 findings fixed
+   in code/docs commit 5041ec8515:
+   - FIND-005 (red/high, security performance): check_content_total_size
+     serialized the full content array before 4 MiB check, allowing 256x1 MiB
+     blocks to force ~256 MiB JSON generation. FIXED by accumulating exact
+     array size from per-block encoded sizes (2 + sum bytes + commas) while
+     validating each block and rejecting as soon as total exceeds bound;
+     256-block over-total regression added to content_blocks_test.
+   - FIND-006 (low docs): result doc claimed docs_commands_test at final code
+     but final-focused log did not run it. FIXED: regenerated final-focused log
+     at 5041ec8 including docs_commands_test PASS; result record aligned.
+   - FIND-007/FIND-009 (low docs duplicate): tool-dispatch text-only
+     byte-identical claim lacked bounds caveat. FIXED in docs/tool-dispatch.md
+     (in-bound text unchanged; >1 MiB/block or >4 MiB/content -32603).
+   - FIND-008 (low docs): feature-gap summary still listed non-text content
+     blocks among largest gaps. FIXED in docs/post-v010-feature-gap-analysis.md
+     to note pagination/content blocks implemented (#115/#116).
+   No provider_refused/outage. Shadow re-review/PR bot checks continue on the
+   new head; replies with 5041ec8 and this log are posted to PR #135 threads.
+
+6. Shadow re-review and final evidence update
+   On 5041ec8 the shadow bot verified FIND-005/FIND-007/FIND-008/FIND-009
+   fixed and reported FIND-006 (result record cited log missing
+   docs_commands_test) plus a new low finding that the result record still
+   showed PR scaffold CI as NOT RUN while scaffold-linux legs had passed.
+   FIXED in the docs-only result-record update commit after 5041ec8:
+   final-focused-tests-cruby-4.1.0.log now explicitly runs
+   docs_commands_test (PASS at 5041ec8), frozen/client/local-Spinel logs
+   are regenerated at 5041ec8, and native run 53139217578 (final code
+   5041ec8, both required targets + m3-readiness PASS) and PR scaffold run
+   53139223322 (5041ec8, all CRuby matrix jobs + scaffold-required PASS)
+   with tracked per-target logs/summaries are recorded. No open code
+   change remains for this issue; PR #135 continues monitoring.
+
+7. Shadow verdict c98147560687 on 9aed4c157086 (2027-01-01)
+   - Real docs finding (blue): docs/post-v010-feature-gap-analysis.md:110
+     pagination row still described v0.1 ignored-cursor single-page behavior
+     after #115 implementation. FIXED: pagination row and sibling tools/list
+     row now describe implemented v0.2.0 #115 cursor/page_size/nextCursor/
+     invalid-cursor behavior with evidence link; summary already noted #115.
+   - Real docs finding (blue): docs/protocol-payloads.md:161 extension-policy
+     table claimed "all supported content block/resource members" were
+     rejected as Unsupported. FIXED: split row distinguishes known supported
+     content block/resource members (validated/accepted) from unknown members
+     (rejected Unsupported); tools/list bullet updated for ListPagination
+     next_cursor builder and single-page default.
+   - Sibling stale pagination statements in docs/protocol-boundary.md
+     (wire mapping, Supported subset, future list) aligned with #115.
+   - Kept-open old findings on result record lines 128/130 are STALE on
+     9aed4c1: result record now has no pending scaffold NOT RUN row (records
+     scaffold run 53139223322 / native run 53139217578 PASS) and
+     final-focused-tests-cruby-4.1.0.log explicitly runs docs_commands_test
+     (PASS at 5041ec8); withheld candidate key 3f3b16... is the same stale
+     scaffold-status finding.
+   - Local/docs checks for this round: docs_commands_test, license_notice_test,
+     notice_inventory and doc-link scan on changed docs.
+
+8. Shadow-verdict-fix round for verdict c98147560687 on 9aed4c157086
+   (worktree docs-only, uncommitted at dispatch; caller commits after):
+   - Current real findings FIXED:
+     * docs/post-v010-feature-gap-analysis.md tools/list + pagination rows
+       now describe v0.2.0 #115 bounded cursor pagination with evidence link;
+       conformance row wire matrix count updated to 14 cases including
+       mixed content blocks.
+     * docs/protocol-payloads.md extension policy split into known supported
+       content block/resource members (validated/accepted) vs unknown members
+       (rejected Unsupported); tools/list builder bullet updated for
+       next_cursor and ListPagination; page_size noted as server config.
+   - Sibling stale pagination docs FIXED: docs/protocol-boundary.md entry
+     point, wire mapping, Supported subset, Hand-off item 5 and historical
+     gap labels; docs/protocol-core.md M1 tools/list row annotated with
+     v0.2.0 #115 implementation while preserving historical M1 baseline.
+   - Kept-open old result-record findings lines 128/130 are STALE on
+     9aed4c1 (no pending scaffold NOT RUN row; final-focused log explicitly
+     runs docs_commands_test PASS at 5041ec8). Withheld candidate key
+     3f3b16... is the same stale finding.
+   - Independent pi invariants review round 1 raised FIND-011 (low,
+     remaining M2 pagination wording in protocol-boundary), fixed; round 2
+     with result doc/log/ListPagination/payload excerpts returned NO FINDINGS
+     and confirmed kept-open findings stale. Non-blocking observations applied:
+     manifest role wording aligned to final 5041ec8/24 PASS, feature-gap
+     wire count 14, protocol-boundary historical M1 gaps labelled.
+   - Local verification: docs_commands_test PASS, notice_inventory PASS,
+     license_notice_test PASS, full doc-link scan PASS, manifest check PASS.
+
+9. Shadow verdict 99cb3f972aa1 on c90c6886e6ef (2027-01-01; working tree)
+   - Real red/security finding (FIND-010, INV-011): per-block 1 MiB bound
+     was enforced only after content_block_bytes fully JSON-encoded the
+     block, leaving unbounded single-block generation/allocation (including
+     large/heavily escaped strings). FIXED: bounded_json_bytes exact-class
+     remaining-budget walker pre-bounds raw block before shape copies/base64
+     scan, checks strings' minimum encoded size before bounded scalar encode,
+     accumulates exact compact UTF-8 bytes for arrays/hashes with immediate
+     over-limit rejection, and computes total content bytes from per-block
+     sizes without full-array generation. Regression tests add 3 MiB
+     over-limit text block and heavily escaped over-limit block rejection
+     while preserving exact 1 MiB/4 MiB boundary acceptance.
+   - Real yellow/data finding (FIND-011, INV-012): nested Hash/Array/String
+     subclasses inside content block _meta passed public Payload validation
+     because JSONCodec case checks match subclasses. FIXED: bounded walker
+     checks exact domain_class at every depth, rejects duplicate string-equal
+     keys/cycles/over-depth/non-finite/non-string keys; regression tests add
+     nested Hash/Array/String subclasses in _meta rejected InvalidResult at
+     $.content[0]; valid exact nested JSON remains accepted.
+   - Kept-open old result-record finding line 130 is STALE (current result
+     record records final scaffold/native PASS; final-focused log explicitly
+     runs docs_commands_test PASS at 5041ec8); unchanged.
+   - Local verification: CRuby 4.1.0 tools/product_test.rb 24/24 PASS and
+     frozen oracle 24/24 PASS; local pinned-Spinel content_blocks_test and
+     content_wire_test compile/run PASS; wire driver CRuby 14/14 PASS;
+     docs_commands_test/notice_inventory/license_notice_test/full doc-link
+     scan/manifest check PASS.
+   - Independent pi invariants review for this stack timed out after 600s
+     (Reviewer status: timed out; classify as blocked, do not retry blindly);
+     local manifest-diff/test self-check completed and recorded; caller must
+     commit/push and refresh PR scaffold CI + required native workflow
+     evidence for the new code revision.
+
+10. Final merge/integration and evidence refresh (17c8c9a, 2027-01-01)
+   - Merged origin/main 77d27b0 (#136 #117 progress context, already
+     containing #134 #115 pagination and #114 #132 contract) into
+     issue-116-agent at merge commit
+     17c8c9a5755de70427878a2833bb262f13624956. Resolved conflicts in
+     README.md, docs/api-reference.md, test/cruby_only/stdio_wire_driver.rb,
+     test/server/fixtures/wire_fixture.rb and tools/notice_inventory.rb
+     preserving both #115/#117 surfaces (context-aware handler/progress,
+     pagination) and #116 content block support; refreshed README/embedded
+     notice digests. No #115/#117 work reverted.
+   - Final code local verification: CRuby 4.1.0 tools/product_test.rb 26/26
+     PASS and frozen oracle 26/26 PASS; CRuby 4.0.10 frozen oracle 26/26
+     PASS; pinned ruby-sdk content client PASS on 3.4.13/4.0.10/4.1.0;
+     local pinned-Spinel content_blocks/content_wire PASS; wire driver
+     self-test 27/27 + CRuby 15/15 PASS; docs_commands/license_notice/
+     notice_inventory/full doc-link checks PASS.
+   - PR scaffold CI run 53198479328 at 17c8c9a completed success:
+     scaffold-linux 3.4.13/4.0.10/4.1.0, scaffold-macos and
+     scaffold-required all PASS; previous scaffold run 53154515217 at
+     c728cdf was also green but superseded by the #117 merge.
+   - Required native workflow run 53198472931 at 17c8c9a completed success:
+     linux-x86_64 and darwin-arm64 native jobs PASS (26/26 product tests,
+     15/15 wire CRuby+native, sdk-smoke PASS per target) plus m3-readiness
+     PASS (source tree be47e3a3c2a3...); tracked native-17c8c9a-* logs/
+     reports and native-run-53198472931-summary.json in result directory.
+     Earlier c728cdf native run 53196629445 also succeeded but is superseded
+     by the #117 merge and not claimed as final evidence.
+   - Shadow review on c728cdf returned adapter error/provider_refused
+     (verdict 42de7244d388, state error no reason); per policy not
+     loop-retried. All review threads on PR #135 were resolved
+     (GraphQL reviewThreads isResolved=true), and old kept-open
+     result-record docs_commands finding is stale/fixed. Final-head shadow
+     re-review outcome remains recorded honestly as blocked/inconclusive if
+     the bot does not produce a verdict; no open code/docs findings remain.

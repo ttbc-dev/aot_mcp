@@ -85,8 +85,12 @@ that accepts command/args with this archive's binary, for example:
 Clients must complete initialize -> notifications/initialized before
 relying on session state. The server serves tools/list and tools/call in
 pre-ready states too, per the pinned MCP 2025-11-25 compatibility policy.
-Only text content blocks and single-page tools/list are supported; no
-HTTP/SSE, OAuth, client features, resources, prompts, sampling, tasks or
+Tool results support the five 2025-11-25 content block types (text,
+image, audio, resource_link and embedded resource text/blob) with strict
+shape validation and content bounds; resource_link/embedded resource
+do not advertise a resources capability and no resources endpoints
+exist. Single-page tools/list is supported; no HTTP/SSE, OAuth, client
+features, resources capability/endpoints, prompts, sampling, tasks or
 other protocol generations are implemented.
 
 Support limits and security responsibilities
@@ -103,6 +107,11 @@ Support limits and security responsibilities
 - Wire bounds: LF-delimited input frames up to 1 MiB; serialized replies
   up to 8 MiB (oversized replies are replaced with sanitized -32603
   carrying the original ID); tools/list is capped at 256 tools / 1 MiB.
+- Content bounds: CallToolResult.content accepts 0-256 blocks (text
+  blocks included); each block is capped at 1 MiB compact serialized
+  UTF-8 JSON and the content array at 4 MiB. Malformed/unknown/unsupported/over-bound content fails
+  closed as sanitized -32603; no image/audio decoding, MIME sniffing,
+  URI validation or resource fetching is performed.
 - Schema validation uses a bounded JSON Schema 2020-12 subset; invalid
   arguments return an in-band isError result without invoking the
   handler. Handler StandardError maps to the fixed text
