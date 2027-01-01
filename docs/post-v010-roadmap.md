@@ -120,6 +120,12 @@ reassigning them (existing issues are not edited by this roadmap work).
   schema-expansion implementation. #117 gates #118/#119. #120 depends on
   all implementation issues and the #113 decision. Design work can start
   before v0.1.1 publication; v0.2.0 release/publication is later.
+  #111 is recorded in [ADR 0009](decisions/0009-execution-model-and-concurrency.md)
+  and [results/2027-01-01-v020-a-execution-model-probe.md](results/2027-01-01-v020-a-execution-model-probe.md):
+  Option 2 is the target model with synchronous v0.x default preserved;
+  Linux x86-64 execution of the tracked concurrency/IO probe battery is
+  NOT RUN and is a required gate for #118 before concurrent product code
+  ships.
 - **Deliverables:** Accepted ADRs for execution model, transport/client
   boundary and v0.2 API contract; updated public API reference with
   migration notes; implemented pagination, content types, progress,
@@ -163,7 +169,9 @@ Recommended start order:
 2. Record/accepted decisions, then complete #114 (API/contract).
 3. Implement #115, #116 and #117 in parallel on the approved contract.
 4. Implement #118 and #119 after #117, with #111's execution-model
-   outcome as the gate for #118.
+   outcome ([ADR 0009](decisions/0009-execution-model-and-concurrency.md))
+   and Linux x86-64 execution of its tracked probe battery as the gate
+   for #118.
 5. Complete #120 of the integration gate; request maintainer disposition.
    Any release/tag/publication is separate and requires fresh approval.
 

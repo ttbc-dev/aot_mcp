@@ -353,6 +353,14 @@ was prepared against main `bd20a03`, MCP 2025-11-25 (target) and
 2026-07-28 (latest published stable), and ruby-sdk v1.15.0 as behavior
 reference; an isolated pinned-Spinel probe is recorded in
 [results/2026-12-30-post-v010-spinel-feasibility-probe.md](results/2026-12-30-post-v010-spinel-feasibility-probe.md).
+The v0.2.0-A execution-model decision (#111) is recorded in
+[decisions/0009-execution-model-and-concurrency.md](decisions/0009-execution-model-and-concurrency.md)
+with its probe battery in
+[results/2027-01-01-v020-a-execution-model-probe.md](results/2027-01-01-v020-a-execution-model-probe.md):
+Option 2 (bounded reader/worker + single writer + cooperative context)
+is the target model, synchronous v0.x default behavior is preserved
+pending #114, macOS arm64 probes PASS and Linux x86-64 probe execution
+is NOT RUN and carried as a gate for #118.
 
 Created GitHub milestones (existing M0–M4 remain unchanged):
 

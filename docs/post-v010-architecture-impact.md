@@ -8,6 +8,12 @@ Supporting records:
 [post-v010-feature-gap-analysis.md](post-v010-feature-gap-analysis.md),
 [post-v010-spinel-feasibility.md](post-v010-spinel-feasibility.md),
 [post-v010-roadmap.md](post-v010-roadmap.md).
+Execution-model decision update (2027-01-01, issue #111):
+[ADR 0009](decisions/0009-execution-model-and-concurrency.md) and its
+[probe result](results/2027-01-01-v020-a-execution-model-probe.md) choose
+Option 2 (bounded reader/worker + single writer + cooperative context)
+as the target model, preserve the synchronous v0.x default pending #114,
+and carry a Linux x86-64 probe-execution condition to #118.
 
 ## Baseline: what exists today
 
@@ -138,6 +144,15 @@ current loop and features that require the loop to change.
    synchronous contract, take a **Maintainer Decision** on which features
    remain out of scope or are delivered in a separately approved
    component. Never silently make cancellation/concurrency CRuby-only.
+
+**Update 2027-01-01 (issue #111):** this recommendation is recorded in
+[ADR 0009](decisions/0009-execution-model-and-concurrency.md) with the
+[probe result](results/2027-01-01-v020-a-execution-model-probe.md).
+Option 2 is chosen as the target model with synchronous v0.x default
+behavior preserved pending #114; the pinned Spinel probe battery passes
+on macOS arm64 and is **NOT RUN** on Linux x86-64, carried as a required
+native gate for #118 before concurrency product code ships. No Spinel
+blocker was found on macOS; no CRuby-only fallback is introduced.
 
 ### Invariants the execution model must continue to enforce
 
@@ -331,7 +346,10 @@ requirement demands it.
   [server-contract.md](server-contract.md),
   [server-composition.md](server-composition.md),
   [protocol-boundary.md](protocol-boundary.md).
-- Spinel probe: [results/2026-12-30-post-v010-spinel-feasibility-probe.md](results/2026-12-30-post-v010-spinel-feasibility-probe.md).
+- Spinel probe: [results/2026-12-30-post-v010-spinel-feasibility-probe.md](results/2026-12-30-post-v010-spinel-feasibility-probe.md)
+  and the #111 execution-model probe/decision:
+  [results/2027-01-01-v020-a-execution-model-probe.md](results/2027-01-01-v020-a-execution-model-probe.md),
+  [ADR 0009](decisions/0009-execution-model-and-concurrency.md).
 - Official SDK comparison: [post-v010-feature-gap-analysis.md](post-v010-feature-gap-analysis.md)
   and the pinned SDK research record in
   [reference-implementation.md](reference-implementation.md).
