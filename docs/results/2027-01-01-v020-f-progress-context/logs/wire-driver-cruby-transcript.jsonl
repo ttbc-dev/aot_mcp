@@ -287,7 +287,7 @@
 {"event":"write","bytes":94}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"slow:done\"}]}}"}
 {"event":"check","label":"non-cancellable slow work still completes and replies","ok":true}
-{"event":"check","label":"slow reply reflects full synchronous work (>=1.4s, measured 1511ms)","ok":true}
+{"event":"check","label":"slow reply reflects full synchronous work (>=1.4s, measured 1505ms)","ok":true}
 {"event":"check","label":"cancellation notification produces no output and no duplicate reply","ok":true}
 {"event":"write","bytes":76}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"calls:1\"}]}}"}
@@ -308,7 +308,7 @@
 {"event":"check","label":"in-flight slow work replies first (synchronous single-writer order)","ok":true}
 {"event":"read","line":"{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{}}"}
 {"event":"check","label":"ping queued behind work is answered after the tool reply","ok":true}
-{"event":"check","label":"ping during long work is delayed by the handler (measured 1508ms) — the documented synchronous-model limit","ok":true}
+{"event":"check","label":"ping during long work is delayed by the handler (measured 1511ms) — the documented synchronous-model limit","ok":true}
 {"event":"check","label":"delayed ping still answers within the 10s ordinary deadline","ok":true}
 {"event":"check","label":"no extra output after delayed ping","ok":true}
 {"event":"close_stdin"}

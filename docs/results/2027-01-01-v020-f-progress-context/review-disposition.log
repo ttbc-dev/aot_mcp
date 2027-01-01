@@ -45,3 +45,50 @@ Code-tested revision for CRuby/local evidence: 73fceac1c474d43103ff6c9c991ef9826
 
 3. Maintainer approval
    Pending PR review/merge. No maintainer approval is claimed before PR review.
+
+4. Shadow review findings (advisory PR bot) and fixes
+   First shadow review head: e512d82b7e5d04ce0ffe13a297ebf581cbff1d0a
+   Verdict 894290be97e9: 3 findings (2 bug, 1 docs).
+   - FIND-004 docs (result doc native verification pending):
+     Required native-target verification incomplete because result doc said
+     run 2 on 73fceac was pending and PR snapshot head e512d82 had no completed
+     native result. Resolution: native run 2 on 73fceac completed success on
+     both target legs after macOS infra rerun; final tested code revision
+     885f0b5 (merged #115 + shadow fixes) dispatched as native run 53137222131
+     and completed success on both macOS 15 arm64 and Linux x86-64 plus
+     m3-readiness; result doc updated with both run summaries.
+   - FIND-005 bug (lib/aot_mcp/handler_context.rb:83):
+     Output-bound validation ran only inside active-token branch, so shape-valid
+     over-bound message on no-token/closed/detached context returned false instead
+     of documented ArgumentError. Resolution: FIXED in 885f0b5; progress now
+     serializes/validates envelope bound before token/active short-circuit;
+     progress_test adds no-token, closed and detached over-bound ArgumentError
+     tests, local pinned-Spinel progress_test compiles/runs PASS.
+   - FIND-006 bug (tools/embedded_inventory.rb:268):
+     Inventory accepted allowed JSON object and runtime archive independently,
+     allowing mixed MT/non-MT builds and missing -DSP_THREADS/-lpthread flags.
+     Resolution: FIXED in 885f0b5; require matching runtime/JSON variant pair,
+     require -DSP_INT_OVERFLOW_MODE_RAISE and -lm, require MT -DSP_THREADS and
+     -lpthread, reject MT flags on non-MT; clean_runtime_test adds mixed pair,
+     missing MT define/pthread and unwanted non-MT define/pthread controls;
+     docs/embedded-component-inventory.md and notice digest updated.
+   Shadow review on 885f0b56b0313e09dcdb885db62d5a3e0a4d4c14 (verdict
+   2a276b65d867): no new findings reported; prior threads fixed/replied and
+   resolved after final result-doc update. Recorded honestly: shadow advisory
+   review only, not a merge gate; no human/maintainer approval claimed.
+
+5. Merge integration
+   Merged origin/main 0d1623f9598b1d621483c698ff095a2e71480d8e (#115 pagination)
+   into 5e5b776, resolving README/tool-dispatch/notice_inventory conflicts by
+   preserving both #115 pagination and #117 progress/context behavior and docs;
+   product tests 24 entries PASS on CRuby series and frozen oracles.
+
+6. Final head shadow review infrastructure outcome
+   Head: c9a9ce8ff0d0fcaf1d1cc9b59a32600b7f9c6901 (docs-only evidence update)
+   Shadow review status current_head/verdict_head c9a9ce8: verdict 4e77143c0e83
+   returned inconclusive "adapter outcome error: provider_refused". No new findings
+   were posted (0 open at last verdict; previous 3 threads replied/resolved).
+   Per issue-start and shadow-verdict-fix rules, this is recorded honestly as a
+   blocked infrastructure review (provider_refused); no blind retry loop and no
+   CONVERGED claim. PR scaffold CI on the final head is the required local/remote
+   gate; code revision 885f0b5 has both required native target legs PASS.
