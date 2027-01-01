@@ -1,0 +1,7 @@
+grep mcp-gemhome in compile log:
+/private/tmp/mcp-gemhome113/gems/json_schemer-2.5.0
+/private/tmp/mcp-gemhome113/gems/mcp-1.13.1
+/private/tmp/mcp-gemhome113/gems/regexp_parser-2.14.0
+bigdecimal refs:
+/Users/shin/.herdr/worktrees/ruby-mcp/verify-20119/docs/results/2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/mcp/require_mcp_113.aot.compile.log:0
+/Users/shin/.herdr/worktrees/ruby-mcp/verify-20119/docs/results/2026-12-27-mcp-gem-spinel-compat/logs/verify-20863/regexp_parser/probe.spinel.compile.log:0

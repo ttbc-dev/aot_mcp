@@ -1,0 +1,5 @@
+=== cruby gem resolution 113 ===
+mcp=1.13.1
+regexp_parser=2.14.0
+/private/tmp/mcp-gemhome113/gems/regexp_parser-2.14.0/lib/regexp_parser/version.rb
+/private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/version.rb

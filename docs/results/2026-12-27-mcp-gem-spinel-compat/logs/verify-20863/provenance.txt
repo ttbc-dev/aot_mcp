@@ -1,0 +1,114 @@
+date: 2026-12-31 (UTC) / 2027-01-01 (JST)
+host: Darwin 25.6.0 arm64, macOS 26.7.1 (Build 25G241), Apple A18 Pro, 8 GB RAM, 6 cores
+host load during runs: compile started at load averages 36.78 / 82.39 / 59.35; compile ended at 5.98 / 13.38 / 13.46 (shared host)
+compiler:
+Apple clang version 21.0.0 (clang-2100.1.1.101)
+Target: arm64-apple-darwin25.6.0
+cruby:
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25]
+gem executable: 4.0.20
+
+spinel worktree (no local patches; branch verify-20863):
+  /Users/shin/.herdr/worktrees/spinel/verify-20863
+  HEAD: d30d6d267af4f391bf5014dfa067975008b64cd5
+  commit date: 2027-01-01T05:43:37+09:00
+  subject: Merge PR #21565: Rebuild the index of container stores less often, and by name
+  cb3e47c9a5c6ceb22c44dcf986993bc601cfdecf is an ancestor of HEAD (verified with git merge-base --is-ancestor)
+  build started (UTC): 2026-12-31T21:22:43Z
+
+build commands (CRuby 4.0.10 on PATH, serialized):
+  make deps        # prism v1.9.0, rbs v4.3.0
+  make -j1
+  make fluxpinel
+
+build timings (/usr/bin/time -l on the make process itself; peak memory is the make process, not children):
+  deps:      1.66s real, 0.77s user, 0.66s sys; max RSS 53,657,600 B; peak memory footprint 3,555,568 B
+  make -j1:  344.99s real, 628.58s user, 45.93s sys; max RSS 413,712,384 B; peak memory footprint 4,686,064 B
+  fluxpinel: 116.02s real, 36.64s user, 7.32s sys; max RSS 724,484,096 B; peak memory footprint 5,275,864 B
+
+build outputs:
+  bin/spinel --version: spinel 2026.12.22+10669 (d30d6d267af4) [apple clang 21.0.0 (cc)]
+  bin/fluxpinel --version: fluxpinel 1 (spinel d30d6d267, ruby 4.0.10) [aarch64-darwin]
+  bin/spinel sha256: f1c01567eae1fda6d6d31f2b5bd7d7e6bc63ca6a99238a98b60c506a4c03f0e7
+  lib/libspinel_rt.a sha256: 0917c2430d5b363e0faa23f1f724725ed529f28efe5fbf7748ff7f25e93eb919
+  bin/fluxpinel sha256: f4afd6f2195de405648c0dfd90e8b4117e775bc47b889506fba6646100a92c4c
+
+gem inputs:
+  The recorded CRuby checks and Spinel compiles used the pinned gems under
+  /tmp/mcp-gemhome113 (mcp 1.13.1). /tmp/mcp-gemhome110 (mcp 1.10.0) was
+  prepared but no 1.10.0 stage was compiled. The compile log load paths and
+  CRuby gem-resolution log confirm /private/tmp/mcp-gemhome113/gems/...
+  paths were present and loaded during the runs. The exact pinned versions
+  come from logs/mcp-gem/dependencies.txt:
+    gem fetch <name> -v <version>  -> /tmp/mcp-gems/*.gem
+    gem install --no-document --local --install-dir /tmp/mcp-gemhome<V> <pinned .gem files>
+  All seven recorded .gem SHA256s exactly match the documented values:
+    bigdecimal 4.1.4:    786b23cdc1f7d300c68400d618781cf8c812a5eceb657e7792774569a8cae593
+    hana 1.3.7:          5425db42d651fea08859811c29d20446f16af196308162894db208cac5ce9b0d
+    json_schemer 2.5.0:  2f01fb4cce721a4e08dd068fc2030cffd0702a7f333f1ea2be6e8991f00ae396
+    mcp 1.10.0:          0ced6143750f865330fdf3e37fc82309a9bcb175d8e9ed435c89599967d35e60
+    mcp 1.13.1:          3039afe5da1b4d76f222db2336eb91458495099ccb4bbc86e324e0d559ed4012
+    regexp_parser 2.14.0: 60e5a6d8b164c8d679f4526682ebcba51d6c8e2cd0f372d2999885d46704c476
+    simpleidn 0.3.0:     12ca730bed2f3db04d11e9bfd1bca3e11fb37f55b21eb2e9793fb5814bf54d03
+  See build/gem-sha256.txt, build/gem-install-113.log, build/gem-install-110.log.
+  Timestamp caveat: build/gem-sha256.txt records "fetched 2026-12-31T22:43:45Z",
+  which is after the require "mcp" compile finished at 2026-12-31T22:42:03Z
+  (mcp/require_mcp_113.started). The gemfetch/install logs contain no
+  per-command timestamps, and the state of /tmp at task start is not
+  documented by tracked logs. The compile logs establish only that the
+  pinned gem paths under /private/tmp/mcp-gemhome113/gems/... were present
+  and loaded during compilation. This record does not claim that the gem
+  homes were absent at task start or that fetch/install preceded the compile.
+  Unmodified gems; no gem source or lockfile was edited.
+  CRuby resolution for 1.13.1 confirmed:
+    mcp=1.13.1; regexp_parser=2.14.0
+    loaded regexp_parser from /private/tmp/mcp-gemhome113/gems/regexp_parser-2.14.0/lib/regexp_parser/version.rb
+    loaded mcp from /private/tmp/mcp-gemhome113/gems/mcp-1.13.1/lib/mcp/version.rb
+
+bigdecimal / environment handling for Spinel:
+  external bigdecimal 4.1.4 gem lib is NOT in any Spinel -I list;
+  GEM_HOME/GEM_PATH/BUNDLE_GEMFILE/RUBYOPT are unset for every Spinel compile/run.
+  Compile log and standalone probe log contain zero references to bigdecimal-4.1.4.
+  Spinel uses its bundled packages/bigdecimal.
+
+compiler options and budget:
+  --timing --jobs=2 --split-parts=32 ; default optimization
+  compile timeout budget: 7200 s per AOT compile invocation, enforced by run_bounded.py
+  (setsid process group; SIGTERM then SIGKILL after 10 s; samples process-group RSS every 3 s)
+  caffeinate -i /usr/bin/time -l wraps each Spinel compile.
+
+compile results observed 2026-12-31 UTC:
+  standalone regexp_parser 2.14.0 probe:
+    command: spinel --timing --jobs=2 --split-parts=32 inputs/regexp_parser_probe.rb \
+               -I /tmp/mcp-gemhome113/gems/regexp_parser-2.14.0/lib -o /tmp/rp_probe_20863
+    rc=0 timeout=False elapsed=118.65s peak_tree_kb=562080
+    /usr/bin/time -l: 118.55 real 101.01 user 4.13 sys; max RSS 499,073,024 B; peak memory footprint 640,222,168 B
+    phases: analysis 71181.6ms (analysis_fixpoint 44630.3ms rounds=25 total_rounds=30;
+            analysis_renarrow 1492.5ms rounds=1), codegen_program 76906.9ms, write_c 18.4ms,
+            cc_preprocess 549.1ms, cc_split 247.7ms, cc_compile 39929.2ms (jobs=2 parts=32),
+            cc_link 363.6ms, cc_total 41122.2ms
+    binary: /tmp/rp_probe_20863 6,129,440 bytes sha256
+            defa5d8e1e772fed286a6f21fb82f48c88abd73a49d7ca8ffca58d78edd69c4d
+    run: rc=0, 85 lines, sha256 of run output identical to CRuby output:
+         717494c990c3351c3520f9d383423a6d46cd8beebdc91875fc1bfc78e6f9821b
+
+  unmodified mcp 1.13.1 require graph:
+    command: spinel --timing --jobs=2 --split-parts=32 inputs/require_mcp.rb \
+               -I .../mcp-1.13.1/lib -I .../json_schemer-2.5.0/lib \
+               -I .../hana-1.3.7/lib -I .../regexp_parser-2.14.0/lib \
+               -I .../simpleidn-0.3.0/lib -o /tmp/require_mcp_113_20863
+    rc=1 timeout=False elapsed=4081.53s peak_tree_kb=1860320
+    /usr/bin/time -l: 4081.51 real 3097.43 user 343.99 sys;
+                     max RSS 1,938,817,024 B; peak memory footprint 9,685,165,128 B
+    phases: analysis 3430201.9ms (an_pre_fixpoint 26486.5ms, an_cls_facts 7119.7ms,
+            analysis_fixpoint 2780981.0ms rounds=25 total_rounds=42,
+            analysis_renarrow 550016.7ms rounds=3, an_post_fixpoint 149847.2ms);
+            codegen: cg_prepare 18050.0ms, cg_preamble 22576.8ms, cg_classes 180.0ms,
+            cg_methods 592072.7ms methods=22701, cg_dispatch 1309.5ms, cg_main 18.9ms,
+            cg_assemble 6502.7ms, cg_write_barriers 5555.2ms
+    result: 6 codegen refusals, nothing written; exit 1; no C emitted; C compile/run not reached
+    compile start/finish UTC: 2026-12-31T21:34:00Z / 2026-12-31T22:42:03Z
+
+host load note: shared 8 GB host with other agents active; wall times include that contention.
+No compile hit the 7200 s timeout and none was killed for memory pressure.
+No verification process was left running after the runs.
