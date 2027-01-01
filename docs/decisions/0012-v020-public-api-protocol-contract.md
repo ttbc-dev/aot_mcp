@@ -183,7 +183,7 @@ writes nothing before raising.
 | --- | --- | --- | --- |
 | `request_id` | `#request_id` | Frozen module-owned copy of the exact request ID (UTF-8/US-ASCII String or Integer preserving original wire value). | Same immutable value retained. |
 | `progress_token` | `#progress_token` | Frozen module-owned copy of the exact validated token (String or Integer) or `nil` when the active request had no token. | Same immutable value retained. |
-| `cancelled?` | `#cancelled?` | Boolean; `true` once a valid `notifications/cancelled` matching this exact active non-initialize request has been observed by the reader/control path; monotonic true for this context until close. In `:sync` mode cancellation cannot be read while the handler runs, so it stays `false` during handler execution (documented v0.1.x limit). | Returns the retained final value (`true` if observed before completion, else `false`). |
+| `cancelled?` | `#cancelled?` | Boolean; `true` once the server has marked this active request for cooperative cancellation: either a valid `notifications/cancelled` matching this exact active non-initialize request was observed by the reader/control path, or the connection entered closing/fatal state (clean EOF, fatal read/write failure, or fatal context-emission write failure) while this request was active. Monotonic true for this context until close. In `:sync` mode client cancellation cannot be read while the handler runs, so it stays `false` during handler execution (documented v0.1.x limit); a fatal context-emission write failure during that execution does set it true for cleanup. A normal terminal commit/completion does not retroactively flip `false` to `true`; only cancellation or connection-closing while active does. | Returns the retained final value (`true` if set before completion/close, else `false`). |
 | `deadline_at` | `#deadline_at` | `Float` monotonic (`Process::CLOCK_MONOTONIC`) deadline timestamp when `handler_deadline` is configured for this `tools/call` request, else `nil`. Immutable. | Same immutable value retained. |
 | `deadline_exceeded?` | `#deadline_exceeded?` | Boolean; `false` when `deadline_at` is `nil`; otherwise true iff `Process::CLOCK_MONOTONIC` is at/after `deadline_at`. Cooperative query only; no timer/preemption. | Computes against the retained deadline (no write). |
 | `progress` | `#progress(value, total: nil, message: nil)` | Validates arguments first: `value` finite JSON number (Integer or finite Float; no NaN/Infinity); optional `total` finite JSON number with `total >= value` when both present; optional `message` String. If the request has no `progress_token`, returns `false` and writes nothing. If token present, the value must be strictly greater than the last accepted progress for this active request (first accepted value unconstrained finite number; subsequent must be `> previous`). Accepted emission writes one complete `notifications/progress` envelope through the single writer (bounds/ordering below) and returns `true`. Invalid shape/non-finite/non-increasing value raises `ArgumentError` before any write and does not advance the last value. A writer failure while emitting is fatal to the connection (status `1`, no retry, no terminal reply), even if the handler rescues it. | Valid arguments return `false` and write nothing; no notification after terminal commit/close. Invalid arguments may still raise `ArgumentError`; in practice handlers must not rely on a retained context. |
@@ -337,18 +337,20 @@ advanced integrations.
   state.
 - **EOF/close during work:** the reader observes EOF/fatal input close,
   admits no new work, clears pending/queued state, marks the active
-  handler's context cancelled, and waits for the cooperative handler
-  to return (bounded join only in the sense of one handler slot and
-  cleanup; the server never preempts/kills a blocked handler). Once
-  the handler returns, its terminal reply is suppressed because the
-  connection is closing, all state is released, and clean EOF returns
-  `0` (fatal read/write failure returns `1`). A handler that ignores
-  cancellation and blocks forever delays `serve_stdio` return — this
-  is the explicit cooperative limit, not a forced-termination claim.
+  handler's context cancelled (`cancelled?` becomes `true`) and inert,
+  and waits for the cooperative handler to return (bounded join only
+  in the sense of one handler slot and cleanup; the server never
+  preempts/kills a blocked handler). Once the handler returns, its
+  terminal reply is suppressed because the connection is closing, all
+  state is released, and clean EOF returns `0` (fatal read/write
+  failure returns `1`). A handler that ignores cancellation and blocks
+  forever delays `serve_stdio` return — this is the explicit
+  cooperative limit, not a forced-termination claim.
 - **Write failure during work:** fatal close status `1`, no retry,
-  active context marked cancelled/inert, blocked emitters wake and
-  write nothing further, terminal reply suppressed, handler joined
-  cooperatively before returning to the caller.
+  active context marked cancelled (`cancelled?` becomes `true` even if
+  a handler rescues the fatal emission error) and inert, blocked
+  emitters wake and write nothing further, terminal reply suppressed,
+  handler joined cooperatively before returning to the caller.
 
 ### Cooperative cancellation contract
 
@@ -378,8 +380,13 @@ advanced integrations.
   notification is emitted after completion/close.
 - Cancellation does not release another record's state, does not
   mutate duplicate/mismatched requests, and cannot cancel
-  `initialize`. No `Timeout`/`Thread#raise`/`Thread#kill` product
-  cancellation machinery is used.
+  `initialize`. Connection EOF/fatal close/write failure while work is
+  active also sets `context.cancelled?` true for cooperative cleanup
+  (and suppresses the terminal reply because the connection is
+  closing); that shutdown flag is not a client
+  `notifications/cancelled` event and does not emit or require a
+  reply. No `Timeout`/`Thread#raise`/`Thread#kill` product cancellation
+  machinery is used.
 
 ### Cooperative deadline contract
 
@@ -391,21 +398,35 @@ advanced integrations.
   nil`.
 - The handler checks `deadline_exceeded?` cooperatively. The server
   does not interrupt or kill blocked handler code; no timer/thread
-  injection or preemption exists. If the deadline is already exceeded
-  before handler invocation, the handler is not invoked and the fixed
-  deadline outcome is committed.
+  injection or preemption exists. **Pre-handler protocol/validation
+  outcomes are never replaced by the deadline outcome:** params
+  validation failures (`-32602`), unknown/empty tool name (`-32602`),
+  task-augmented call (`-32602`), schema-invalid arguments (in-band
+  `isError: true` argument-validation result), and argument validation
+  `BudgetExceeded`/`InvalidDefinition` (`-32603`) keep their existing
+  channels exactly (INV-EXEC-04). Only after params validation, tool
+  lookup and argument schema validation succeed does the deadline gate
+  apply: if the deadline is already exceeded when a validated handler
+  invocation would start, the handler is not invoked and the fixed
+  deadline outcome is committed for that validated call.
 - At terminal commit, if no cancellation suppressed the reply and the
-  deadline has expired, the server abandons any handler result/error
-  and commits the fixed in-band outcome: JSON-RPC result with
-  `isError: true`, content `[{"type":"text","text":"Tool execution
-  deadline exceeded"}]` (constant
-  `Protocol::Boundary::DEADLINE_ERROR_TEXT`), exact request ID, no
-  `structuredContent`, no `_meta`, no `data`. If the handler result or
-  error was committed before expiry, it stands. The deadline outcome is
-  sanitized and never includes exception/deadline internals.
-- Precedence at terminal commit: cancellation observed before commit →
-  suppress reply; else deadline expired before commit → fixed deadline
-  outcome; else normal validated result/handler-error result. Prior
+  request reached handler execution (handler invoked or pre-invocation
+  deadline outcome) and the deadline has expired, the server abandons
+  any handler-produced result/error and commits the fixed in-band
+  outcome: JSON-RPC result with `isError: true`, content
+  `[{"type":"text","text":"Tool execution deadline exceeded"}]`
+  (constant `Protocol::Boundary::DEADLINE_ERROR_TEXT`), exact request
+  ID, no `structuredContent`, no `_meta`, no `data`. If the
+  handler-produced result or error was committed before expiry, it
+  stands. The deadline outcome is sanitized and never includes
+  exception/deadline internals.
+- Precedence at terminal commit for a request that reached handler
+  execution: cancellation observed before commit → suppress reply;
+  else deadline expired before commit → fixed deadline outcome; else
+  normal validated result/handler-error result. Pre-handler
+  protocol/validation errors were already determined before handler
+  execution and commit through their pinned error/in-band channels
+  unchanged; they are not replaced by the deadline outcome. Prior
   progress/log notifications committed before the terminal outcome
   stand; no output is emitted after the terminal outcome/close.
 
@@ -648,7 +669,7 @@ capabilities beyond the existing `tools` advertisement.
 | `context.progress` invalid value/total/message or non-increasing value; `context.log` invalid level/logger/data/over-bound | `ArgumentError` raised before any write (if uncaught, maps as handler raise above) | 1 | No partial/oversize notification; monotonic state unchanged on rejected progress. |
 | Progress/log emission when token absent / logging disabled / below threshold / context closed | No wire output; method returns `false` | 1 | Not an error. |
 | Writer/transport failure during progress/log emission or terminal write | Fatal connection close, `serve_stdio` returns `1`, no retry/second reply | n/a | Overrides in-band handler mapping; no partial retry; diagnostics stderr only. |
-| Configured deadline expired before handler invocation or before terminal commit (and no cancellation suppress) | In-band `result`: `isError: true`, content `[{"type":"text","text":"Tool execution deadline exceeded"}]`, exact ID, no `structuredContent`/`_meta` | 0 (pre-invoke) or 1 (post-invoke) | Fixed sanitized text `Protocol::Boundary::DEADLINE_ERROR_TEXT`; no preemption claim; cancellation suppression takes precedence. |
+| Configured deadline expired after pre-handler validation succeeded, before handler invocation or before terminal commit (and no cancellation suppress) | In-band `result`: `isError: true`, content `[{"type":"text","text":"Tool execution deadline exceeded"}]`, exact ID, no `structuredContent`/`_meta` | 0 (pre-invoke) or 1 (post-invoke) | Fixed sanitized text `Protocol::Boundary::DEADLINE_ERROR_TEXT`; no preemption claim; cancellation suppression takes precedence; pre-handler protocol/validation errors (`-32602`/`-32603`/in-band argument error) keep their channels and are never replaced by deadline. |
 | Matching cancellation observed before terminal commit (`:bounded` only) | No reply for that request (silence for the request), state released once | n/a | Spec cancellation suppression; progress/log already committed stand; no duplicate reply. `:sync` mode reply stands due observation limit. |
 | Second `tools/call` while handler slot active (`:bounded`) | JSON-RPC `-32600`, exact ID, no `data` | 0 | Bounded execution limit; active work unchanged; no handler backlog; duplicate pending/active ID same `-32600`. |
 | `logging/setLevel` disabled server | JSON-RPC `-32601`, exact ID | 0 | Same unknown method as v0.1.x; capability absent. |
@@ -880,8 +901,12 @@ CRuby-only).
   detached direct-dispatch context behavior match the additive/
   unchanged table in this ADR and `api-reference.md`. No product code
   was changed by the review.
-- Findings ledger: empty (`findings.json` with no findings); no
-  provider_refused/outage was encountered for the independent review.
+- Findings ledger: empty (no findings from the independent pi review);
+  no provider_refused/outage was encountered for that independent
+  review. External shadow-review advisory findings posted on the PR
+  are dispositioned in the tracked
+  [review disposition log](../results/2027-01-01-v020-c-public-api-contract/review-disposition.log)
+  and result record; fixed findings are rechecked on the next head.
 - Maintainer review/approval: this ADR is the #114 deliverable and
   requires maintainer review/approval of the PR (and ADR 0006 change
   review) before implementation issues #115–#119 treat it as accepted.
