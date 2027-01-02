@@ -670,7 +670,17 @@ release candidate is generated through #126's read-only
 `release-candidate.yml` strict dry-run from the exact reviewed `main`
 source commit, and the canonical approval package/digest is verified with
 `tools/release_candidate.rb verify-staging` for both GitHub Release and
-RubyGems channels. This is product-specification and release-preparation
-work only: no `v0.2.0` tag, Draft Release, GitHub Release, RubyGems
-publication or Gate 1/Gate 2 approval is authorized or performed until
-the separate explicit maintainer gates are recorded.
+RubyGems channels.
+
+**State update (v0.2.0 published, 2027-01-02, issue #154):** the exact
+staged v0.2.0 artifacts were published on GitHub Release (tag `v0.2.0`,
+Release ID `507606118`, published `2027-01-02T12:47:56Z`, latest, 14
+verified assets) and RubyGems.org (`aot_mcp` `0.2.0`, SHA256
+`aa50cf5b9f8da66dfb8a462d4abe88764dff87deed549732e29eac7be54e1a97`) from
+release source commit `dd3385a210e1434593a5e881c3ccf735d3667f18` after
+explicit Gate 1, Gate 2 and separate RubyGems channel approvals recorded
+in #154, under the protected `release` environment and OIDC Trusted
+Publishing. No rebuild, substitution, retag, overwrite or yank occurred;
+no `v0.1.0`/`v0.1.1` record or asset changed. Post-release verification
+is recorded in
+[results/2027-01-02-v020-publication.md](results/2027-01-02-v020-publication.md).

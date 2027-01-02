@@ -459,31 +459,41 @@ steps are in [release-candidate.md](release-candidate.md).
   update roadmap/README. Local surfaces not executed are `NOT RUN`, never
   `PASS`. Never rewrite historical release evidence.
 
-## G. v0.2.0 release preparation status (2027-01-02, issue #154)
+## G. v0.2.0 published release status (2027-01-02, issue #154)
 
-Status: release preparation and Gate 1 verification in progress; product-
-specification maintainer decisions recorded as a new approval record in
-issue #120 (2027-01-02 comment) and release tracking issue #154. History
-above (A–F) is retained unchanged. v0.2.0 procedure follows section F and
-[release-candidate.md](release-candidate.md); no `v0.2.0` tag, Draft
-Release, GitHub Release, RubyGems publication or Gate 1/Gate 2 approval is
-authorized until separately recorded.
+Status: **COMPLETE** — v0.2.0 published on GitHub Release and RubyGems.org
+from approved exact staged artifacts; post-release verification recorded
+in [results/2027-01-02-v020-publication.md](results/2027-01-02-v020-publication.md).
+History above (A–F) is retained unchanged. v0.2.0 procedure followed
+section F and [release-candidate.md](release-candidate.md).
 
-- [ ] Release preparation PR merged on `main` (version `0.2.0`, release
-  notes/README/installation/support/compatibility/ADR/roadmap records,
-  pinned notice digests, packaging/release expectations) with required
-  CI green on the merged source; exact release source commit recorded in
-  #154.
-- [ ] Strict read-only `release-candidate.yml` `mode=dry-run` dispatched
-  from trusted `main` for the exact source commit/version/tag; all
-  required CRuby, frozen-oracle, native-target and RubyGem verifications
-  individually PASS.
-- [ ] Staged `release-candidate-<run_id>-<run_attempt>` artifact
+- [x] Release preparation PR #156 merged on `main` (version `0.2.0`,
+  release notes/README/installation/support/compatibility/ADR/roadmap
+  records, pinned notice digests) with required CI green; release control
+  fixes PR #160 and PR #161 merged with main CI and regenerated candidate;
+  final release source `dd3385a210e1434593a5e881c3ccf735d3667f18` recorded
+  in #154.
+- [x] Strict read-only `release-candidate.yml` `mode=dry-run` run
+  `53294363481` attempt 1 success; CRuby 3.4.13/4.0.10/4.1.0,
+  frozen-string-literal oracle, both required native targets and RubyGem
+  verifications individually PASS.
+- [x] Staged `release-candidate-53294363481-1` (artifact ID `18465547803`)
   downloaded and verified with `verify-staging --require-publication-eligible`
-  for both GitHub Release and RubyGems channels; artifact inventory,
-  canonical approval package and `approval_digest` recorded in #154.
-- [ ] Gate 1 approval requested in #154 with exact release/candidate
-  identity, artifact inventory, verification matrix and approval digest;
-  tag creation, Draft Release creation, GitHub publication and RubyGems
-  publication remain forbidden until separate explicit Gate 1 and Gate 2
-  approvals (section F).
+  for both GitHub Release and RubyGems channels; approval digest
+  `214ccdd419d5a194afe7894f5998471fdf974e036d233dd72b270191b0cea9bb`
+  and artifact inventory recorded in #154.
+- [x] Gate 1 approval recorded (#154 comment `8307091035`); `release.yml`
+  run `53299055194` created annotated tag `v0.2.0` and Draft Release
+  `507606118`; independent Draft verification PASS (#154 comment
+  `8307139794`).
+- [x] Gate 2 approval recorded (#154 comment `8307167417`); GitHub Release
+  `507606118` published `2027-01-02T12:47:56Z`, latest = `v0.2.0`, 14
+  assets verified (`verify-release --expect published` PASS, anonymous
+  14/14 digest checks OK).
+- [x] Separate RubyGems publication authorization recorded (#154 comment
+  `8307212585`); `rubygems.yml` run `53299766876` success (OIDC Trusted
+  Publishing, exact staged `aot_mcp-0.2.0.gem` SHA256
+  `aa50cf5b9f8da66dfb8a462d4abe88764dff87deed549732e29eac7be54e1a97`);
+  anonymous fetch/install/Bundler/minimal stdio smoke and post-release
+  verification recorded in
+  [results/2027-01-02-v020-publication.md](results/2027-01-02-v020-publication.md).
