@@ -1,0 +1,118 @@
+{
+  "schema": "aot_mcp-benchmark-parity/1",
+  "recorded_at": "2027-01-01T21:50:10Z",
+  "status": "PASS",
+  "version": "0.1.1",
+  "platform_label": "macos-arm64",
+  "source_git_commit": "3298425be4127a0bd43b8f968291064de041306c",
+  "source_tree_sha256": "46d1534f4dd7be37d1f978b1fd6ee4bdc064e9d2576794aa1bf2bc8e983638da",
+  "tarball": {
+    "name": "mcp-example-server-0.1.1-darwin-arm64.tar.gz",
+    "bytes": 1133847,
+    "sha256": "d7cd098e403624f3a68651036fee45d0565c0bdba617f48fca59154bbad67e9c"
+  },
+  "native_binary": {
+    "bytes": 2708160,
+    "sha256": "75ccbf16653ab059d4cd237015a1604ea41d0baef6ac7c270198c2f270b9754e"
+  },
+  "cruby": {
+    "version": "4.1.0",
+    "platform": "arm64-darwin25",
+    "version_output": "ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [arm64-darwin25]"
+  },
+  "wire_matrix": {
+    "driver_sha256": "ab372dec33e42296e42428e1abb6cd0850bd9c4f1c892cd93cf6037f40d7fe96",
+    "cruby_exit": 0,
+    "spinel_aot_exit": 0,
+    "cruby_stderr": "",
+    "spinel_aot_stderr": "",
+    "cruby_case_count": 10,
+    "spinel_aot_case_count": 10,
+    "cruby_pass": 10,
+    "spinel_aot_pass": 10,
+    "case_statuses": {
+      "documented_synchronous_ordering": {
+        "cruby": "PASS",
+        "spinel-aot": "PASS"
+      },
+      "exact_ids_and_types": {
+        "cruby": "PASS",
+        "spinel-aot": "PASS"
+      },
+      "frame_recovery_and_limits": {
+        "cruby": "PASS",
+        "spinel-aot": "PASS"
+      },
+      "heterogeneous_calls": {
+        "cruby": "PASS",
+        "spinel-aot": "PASS"
+      },
+      "input_validation_and_error_channels": {
+        "cruby": "PASS",
+        "spinel-aot": "PASS"
+      },
+      "lifecycle_and_ping": {
+        "cruby": "PASS",
+        "spinel-aot": "PASS"
+      },
+      "protocol_version_negotiation": {
+        "cruby": "PASS",
+        "spinel-aot": "PASS"
+      },
+      "silence_and_cleanup": {
+        "cruby": "PASS",
+        "spinel-aot": "PASS"
+      },
+      "tools_list_schema": {
+        "cruby": "PASS",
+        "spinel-aot": "PASS"
+      },
+      "unsupported_features_and_subset": {
+        "cruby": "PASS",
+        "spinel-aot": "PASS"
+      }
+    },
+    "missing_cruby": [],
+    "missing_spinel_aot": [],
+    "parity_diffs": [],
+    "normalized_responses_equal": true
+  },
+  "representative_session": {
+    "session_sha256": "8b52d225b1ad316f8c0aec1c6505c3c18d0a056d3462cffba9c017d9f2b0cd8f",
+    "runtimes": {
+      "cruby": {
+        "ok": true,
+        "exit": 0,
+        "stderr_bytes": 0,
+        "stdout_lines": 5,
+        "validation": {
+          "ok": true,
+          "oracle": "product-semantic-v1",
+          "expected_responses": 5,
+          "observed_responses": 5,
+          "errors": []
+        },
+        "stdout_sha256": "8794978a0cf79fd09656e9fe4904f70dec5b8437a00fffe87f59d2b13844c1bc",
+        "normalized_sha256": "bb7ca104427e59dd46a9c841e9ee1b1b067d1c93c035aefdf421002f2c1af47b"
+      },
+      "spinel-aot": {
+        "ok": true,
+        "exit": 0,
+        "stderr_bytes": 0,
+        "stdout_lines": 5,
+        "validation": {
+          "ok": true,
+          "oracle": "product-semantic-v1",
+          "expected_responses": 5,
+          "observed_responses": 5,
+          "errors": []
+        },
+        "stdout_sha256": "8794978a0cf79fd09656e9fe4904f70dec5b8437a00fffe87f59d2b13844c1bc",
+        "normalized_sha256": "bb7ca104427e59dd46a9c841e9ee1b1b067d1c93c035aefdf421002f2c1af47b"
+      }
+    },
+    "responses_equal": true,
+    "exact_stdout_bytes_equal": true,
+    "check": "initialize + initialized + tools/list + echo + word_count + status; exit 0; no stderr; no non-protocol stdout"
+  }
+}

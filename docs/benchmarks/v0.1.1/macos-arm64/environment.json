@@ -1,0 +1,341 @@
+{
+  "schema": "aot_mcp-benchmark-environment/1",
+  "platform_label": "macos-arm64",
+  "recorded_at": "2027-01-01T22:07:26Z",
+  "host": {
+    "os": {
+      "system": "Darwin",
+      "release": "25.6.0",
+      "version": "Darwin Kernel Version 25.6.0: Tue Aug 18 17:51:14 PDT 2026; root:xnu-12377.161.15.700.19~2/RELEASE_ARM64_T8140",
+      "machine": "arm64",
+      "os_pretty_name": null,
+      "macos_version": "26.7.1"
+    },
+    "cpu": {
+      "logical_cpus": 6,
+      "affinity_cpus": null,
+      "model": "Apple A18 Pro",
+      "machine_model": "Mac17,5",
+      "core_count": "6"
+    },
+    "memory": {
+      "memory_total_bytes": 8589934592,
+      "memory_available_bytes": 1518878720,
+      "memory_free_bytes": 67092480,
+      "method": "vm_stat pages (free + inactive + speculative) * hw.pagesize as approximate available"
+    }
+  },
+  "cruby": {
+    "RUBY_VERSION": "4.1.0",
+    "RUBY_DESCRIPTION": "ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [arm64-darwin25]",
+    "RUBY_PLATFORM": "arm64-darwin25",
+    "RUBY_PATCHLEVEL": 0,
+    "RUBY_REVISION": "149c31e378308005379fb8ccaf649426ebb7a5e1",
+    "arch": "arm64-darwin25",
+    "host": "arm64-apple-darwin25",
+    "build_os": "darwin25.6.0",
+    "CC": "clang",
+    "CFLAGS": "-fstack-protector-strong -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -fdeclspec  -O3 -fno-fast-math -ggdb3 -Wall -Wextra -Wextra-tokens -Wdeprecated-declarations -Wdivision-by-zero -Wdiv-by-zero -Wimplicit-function-declaration -Wimplicit-int -Wpointer-arith -Wwrite-strings -Wold-style-definition -Wmissing-noreturn -Wno-cast-function-type -Wno-long-long -Wno-missing-field-initializers -Wno-overlength-strings -Wno-tautological-compare -Wno-unused-parameter -Wno-unused-value -Wunused-variable -Wno-constant-logical-operand -Wno-parentheses-equality -Wno-self-assign -Wmisleading-indentation -Wshorten-64-to-32 -Wundef -fno-common -pipe",
+    "configure_args": " '--prefix=$HOME/.local/share/mise/installs/ruby/4.1.0' '--with-openssl-dir=/opt/homebrew/opt/openssl@4' '--enable-shared' '--with-libyaml-dir=/opt/homebrew/opt/libyaml' '--with-gmp-dir=/opt/homebrew/opt/gmp' '--with-ext=openssl,psych,+' 'CC=clang'",
+    "version_output": "ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [arm64-darwin25]"
+  },
+  "toolchain": {
+    "release_pins": {
+      "spinel_ref": "master-22e95820",
+      "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+      "cruby_development": "4.1.0",
+      "cruby_minimum_series": "3.4.13",
+      "protocol_revision": "2025-11-25"
+    },
+    "pins_file_protocol_revision": "2025-11-25",
+    "spinel_ref": "master-22e95820",
+    "spinel_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+    "spinel_build": {
+      "build_ruby": "ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin25] via mise, on PATH for the Makefile's ruby shell-outs \u2014 retained as the Spinel build-host pin after issue #103 moved the product development/check runtime to 4.1.0 (ADR 0004 keeps build-host Ruby a separately recorded role; the pinned compiler was not rebuilt or mixed with the CRuby 4.1 validation); the previous pin's local build ran under 3.3.6, recorded under cruby.superseded",
+      "platform": "macOS arm64 (Darwin 25.6.0)",
+      "c_compiler": "cc = Apple clang 21.0.0 (clang-2100.1.1.101), Target: arm64-apple-darwin25.6.0",
+      "copt": "-O2 (upstream default; no config.mk/local.mk overrides)",
+      "cflags": "-O2 -Wno-all -Wno-unknown-warning-option -Wno-alloc-size-larger-than -Wno-format-truncation -ffp-contract=off (common.mk defaults)",
+      "binary_manifest": {
+        "pin_ref": "master-22e95820",
+        "pin_commit": "22e9582018369e9156ac36a2ccf599dede7916c3",
+        "resolved_bin": "~/.local/spinel-master-22e95820/bin/spinel",
+        "resolved_bin_sha256": "9511d89e85929448e67c4ea93bf6263990689a6bb95f74e7e1a3fab1abb14f1d",
+        "version_output": "spinel unreleased (22e95820) [apple clang 17.0.0 (cc)]",
+        "compile_command": "/Users/runner/.local/spinel-master-22e95820/bin/spinel examples/stdio_server.rb -I lib -o build/bin/mcp-example-server"
+      }
+    },
+    "cruby_pin": "4.1.0",
+    "supported_series": [
+      "3.4.13",
+      "4.0.10",
+      "4.1.0"
+    ]
+  },
+  "source": {
+    "git_commit": "3298425be4127a0bd43b8f968291064de041306c",
+    "tree_sha256": "46d1534f4dd7be37d1f978b1fd6ee4bdc064e9d2576794aa1bf2bc8e983638da",
+    "version": "0.1.1",
+    "server_source_sha256": "95e5f0735cdd61d548391a20e395345a2ad71f598ef3de905be8ba00eebe4ffe",
+    "session_sha256": "8b52d225b1ad316f8c0aec1c6505c3c18d0a056d3462cffba9c017d9f2b0cd8f",
+    "session_bytes": 559
+  },
+  "artifacts": {
+    "release_tarball": {
+      "name": "mcp-example-server-0.1.1-darwin-arm64.tar.gz",
+      "bytes": 1133847,
+      "sha256": "d7cd098e403624f3a68651036fee45d0565c0bdba617f48fca59154bbad67e9c"
+    },
+    "native_binary": {
+      "bytes": 2708160,
+      "sha256": "75ccbf16653ab059d4cd237015a1604ea41d0baef6ac7c270198c2f270b9754e"
+    },
+    "sizes": {
+      "unit": "bytes",
+      "tarball_archive_bytes": 1133847,
+      "binary_bytes": 2708160,
+      "extracted_install_bytes": 2998923,
+      "gem_bytes": 95744,
+      "gem_sha256": "b6c23331d36cba97ad6a5a611a9dde2c622aa6ce902f1860b79b53b66ed0937d"
+    },
+    "dynamic_links": {
+      "tool": "otool",
+      "dependencies": [
+        "/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1351.0.0)"
+      ],
+      "file_type": "Mach-O 64-bit executable arm64"
+    }
+  },
+  "harness": {
+    "benchmark_tool": "aot_mcp-benchmark/1",
+    "benchmark_script_sha256": "a7befcfbef9304dccf762a865bfc60083ad621f4dca7756b38b9ae4f08011e81",
+    "measurement_script_sha256": "9fe0bfba626db5976e1bf73234ef0ffbb58a9fd6f53ff2ea73aef7338b67b053",
+    "harness_git_commit": "bf258e47b92dacf0089317265c897bc6c0a26d53",
+    "harness_tools_clean": true,
+    "python_version": "3.14.7",
+    "python_implementation": "CPython",
+    "clock": {
+      "monotonic": "time.perf_counter (Python); target wall/initialize/ping/call timings",
+      "unit": "milliseconds"
+    },
+    "rss_method": "Linux: tools/rss_helper.c minimal launcher wait4 ru_maxrss (KiB raw, scale 1024); macOS: Python os.wait4 rusage.ru_maxrss (bytes raw, scale 1)",
+    "platform_label": "macos-arm64"
+  },
+  "runtime_conditions": {
+    "cwd_note": "subprocesses inherit harness cwd; servers receive only stdio",
+    "session_stdin": "8b52d225b1ad316f8c0aec1c6505c3c18d0a056d3462cffba9c017d9f2b0cd8f",
+    "cleared_env_vars": [],
+    "recorded_env_vars_before_clearing": {
+      "LANG": "ja_JP.UTF-8",
+      "LC_ALL": null,
+      "TZ": null,
+      "RUBYOPT": null,
+      "RUBYLIB": null,
+      "GEM_HOME": null,
+      "GEM_PATH": null
+    },
+    "filesystem_cache": "not dropped; OS page cache retained (not a cold-cache benchmark)",
+    "warmup": 5,
+    "measured_samples": 100,
+    "repeated_calls": 200,
+    "per_sample_deadline_seconds": 30.0,
+    "balanced_order": "alternating CRuby-first / Spinel-AOT-first per round"
+  },
+  "run_id": "20270101T220647Z-macos-arm64",
+  "system_load": {
+    "snapshots": [
+      {
+        "stage": "before_run",
+        "elapsed_seconds": 0.01,
+        "load_1min": 3.505,
+        "load_5min": 5.405,
+        "load_15min": 7.67,
+        "memory_available_bytes": 1525284864,
+        "memory_free_bytes": 82214912,
+        "disk_free_bytes": 31434850304
+      },
+      {
+        "stage": "before_workload:process-start-exit",
+        "elapsed_seconds": 0.02,
+        "load_1min": 3.505,
+        "load_5min": 5.405,
+        "load_15min": 7.67,
+        "memory_available_bytes": 1526038528,
+        "memory_free_bytes": 80887808,
+        "disk_free_bytes": 31434850304
+      },
+      {
+        "stage": "after_workload:process-start-exit",
+        "elapsed_seconds": 5.735,
+        "load_1min": 3.545,
+        "load_5min": 5.381,
+        "load_15min": 7.648,
+        "memory_available_bytes": 1550172160,
+        "memory_free_bytes": 74006528,
+        "disk_free_bytes": 31421612032
+      },
+      {
+        "stage": "before_workload:startup-initialize",
+        "elapsed_seconds": 5.746,
+        "load_1min": 3.545,
+        "load_5min": 5.381,
+        "load_15min": 7.648,
+        "memory_available_bytes": 1543733248,
+        "memory_free_bytes": 63471616,
+        "disk_free_bytes": 31421607936
+      },
+      {
+        "stage": "after_workload:startup-initialize",
+        "elapsed_seconds": 11.199,
+        "load_1min": 3.387,
+        "load_5min": 5.286,
+        "load_15min": 7.588,
+        "memory_available_bytes": 1652113408,
+        "memory_free_bytes": 169148416,
+        "disk_free_bytes": 31454801920
+      },
+      {
+        "stage": "before_workload:representative-session",
+        "elapsed_seconds": 11.213,
+        "load_1min": 3.387,
+        "load_5min": 5.286,
+        "load_15min": 7.588,
+        "memory_available_bytes": 1646313472,
+        "memory_free_bytes": 163512320,
+        "disk_free_bytes": 31454801920
+      },
+      {
+        "stage": "after_workload:representative-session",
+        "elapsed_seconds": 16.729,
+        "load_1min": 3.516,
+        "load_5min": 5.281,
+        "load_15min": 7.572,
+        "memory_available_bytes": 1643577344,
+        "memory_free_bytes": 81395712,
+        "disk_free_bytes": 31431065600
+      },
+      {
+        "stage": "before_workload:post-init-ping",
+        "elapsed_seconds": 16.738,
+        "load_1min": 3.516,
+        "load_5min": 5.281,
+        "load_15min": 7.572,
+        "memory_available_bytes": 1646919680,
+        "memory_free_bytes": 84738048,
+        "disk_free_bytes": 31431065600
+      },
+      {
+        "stage": "after_workload:post-init-ping",
+        "elapsed_seconds": 22.156,
+        "load_1min": 3.714,
+        "load_5min": 5.293,
+        "load_15min": 7.563,
+        "memory_available_bytes": 1646886912,
+        "memory_free_bytes": 106987520,
+        "disk_free_bytes": 31400529920
+      },
+      {
+        "stage": "before_workload:post-init-echo",
+        "elapsed_seconds": 22.164,
+        "load_1min": 3.714,
+        "load_5min": 5.293,
+        "load_15min": 7.563,
+        "memory_available_bytes": 1644576768,
+        "memory_free_bytes": 101580800,
+        "disk_free_bytes": 31400529920
+      },
+      {
+        "stage": "after_workload:post-init-echo",
+        "elapsed_seconds": 27.557,
+        "load_1min": 3.737,
+        "load_5min": 5.271,
+        "load_15min": 7.542,
+        "memory_available_bytes": 1586413568,
+        "memory_free_bytes": 97222656,
+        "disk_free_bytes": 31398510592
+      },
+      {
+        "stage": "before_workload:repeated-calls-200",
+        "elapsed_seconds": 27.568,
+        "load_1min": 3.737,
+        "load_5min": 5.271,
+        "load_15min": 7.542,
+        "memory_available_bytes": 1583644672,
+        "memory_free_bytes": 92274688,
+        "disk_free_bytes": 31398510592
+      },
+      {
+        "stage": "after_workload:repeated-calls-200",
+        "elapsed_seconds": 39.009,
+        "load_1min": 3.617,
+        "load_5min": 5.196,
+        "load_15min": 7.488,
+        "memory_available_bytes": 1506590720,
+        "memory_free_bytes": 72548352,
+        "disk_free_bytes": 31397728256
+      },
+      {
+        "stage": "after_run",
+        "elapsed_seconds": 39.02,
+        "load_1min": 3.617,
+        "load_5min": 5.196,
+        "load_15min": 7.488,
+        "memory_available_bytes": 1503084544,
+        "memory_free_bytes": 65667072,
+        "disk_free_bytes": 31397728256
+      }
+    ],
+    "before_run_load_1min": 3.505,
+    "after_run_load_1min": 3.617,
+    "max_load_1min": 3.737,
+    "cpu_steal_time": {
+      "available": false,
+      "reason": "CPU steal time is not exposed on this platform"
+    }
+  },
+  "protocol": {
+    "benchmark_tool": "aot_mcp-benchmark/1",
+    "samples_per_runtime_workload": 100,
+    "warmup_per_runtime_workload": 5,
+    "repeated_calls": 200,
+    "deadline_seconds": 30.0,
+    "max_failed_rounds": 20,
+    "order": "alternating CRuby-first / Spinel-AOT-first per warmup and measured round",
+    "fresh_process_per_sample": true,
+    "os_page_cache": "not dropped (not a cold-cache benchmark)",
+    "timing_clock": "time.perf_counter monotonic, milliseconds",
+    "outliers": "none removed; all attempts retained in raw data",
+    "workloads": {
+      "process-start-exit": {
+        "spec_section": "5.1",
+        "description": "spawn server -> stdin EOF -> clean exit",
+        "primary_metric": "process_start_exit_ms"
+      },
+      "startup-initialize": {
+        "spec_section": "5.2",
+        "description": "spawn -> valid MCP initialize response received",
+        "primary_metric": "startup_initialize_ms"
+      },
+      "representative-session": {
+        "spec_section": "5.3",
+        "description": "packaged session.jsonl: initialize, initialized, tools/list, echo, word_count, status -> clean exit",
+        "primary_metric": "representative_session_ms"
+      },
+      "post-init-ping": {
+        "spec_section": "5.4",
+        "description": "after initialize handshake: write ping -> response time (process startup excluded from primary metric)",
+        "primary_metric": "ping_ms"
+      },
+      "post-init-echo": {
+        "spec_section": "5.4",
+        "description": "after initialize handshake: write tools/call echo -> response time (process startup excluded from primary metric)",
+        "primary_metric": "echo_ms"
+      },
+      "repeated-calls-200": {
+        "spec_section": "5.5",
+        "description": "after initialize handshake: 200 sequential tools/call echo calls; distinguish full process wall, post-initialize 200-call time and per-call time",
+        "primary_metric": "post_init_calls_ms"
+      }
+    }
+  }
+}
