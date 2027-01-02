@@ -9,18 +9,24 @@ initial public release `v0.1.0` was published
 on 2026-12-29 under the pre-rename `ruby-mcp` project name; its historical
 record below is retained unchanged.
 
-## v0.2.0 — draft/unreleased (issue #120 integration gate)
+## v0.2.0 — release preparation (2027-01-02)
 
-Status: **draft for maintainer review; not tagged, released or
+Status: **release candidate preparation; not tagged, released or
 published.** This section records the integrated v0.2.0 source surface
-from issues #115–#119 and the reconciliation gate #120. No tag, GitHub
-Release, RubyGems/npm publication, repository visibility change or
-v0.1.x artifact change is authorized or performed here;
-`AotMCP::VERSION` remains `0.1.1` pending separately authorized release
-preparation. Maintainer disposition/sign-off of the additive API
-surface, the #113 deferral and remaining limits is requested in
-[docs/results/2027-01-01-v020-j-integration.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2027-01-01-v020-j-integration.md).
-Draft release notes with migration details are in
+from issues #115–#119, the reconciliation gate #120 and the v0.2.0
+release preparation tracked in issue #154. Release preparation sets
+`AotMCP::VERSION` to `0.2.0`; no `v0.2.0` tag, GitHub Release,
+RubyGems publication, repository visibility change or v0.1.x artifact
+change is authorized or performed here. Maintainer decisions
+(2027-01-02, new approval record in issue #120 and tracking issue #154)
+approve the implemented/verified Public API, compatibility policy and
+migration notes (#114–#120 and related ADRs), approve deferring the
+#113 / ADR 0011 bounded non-regexp JSON Schema expansion beyond
+v0.2.0 to v0.3.0 or later, and approve the documented remaining
+limitations; these are product-specification approvals only, not
+release candidate or publication approval. Integration evidence:
+[docs/results/2027-01-01-v020-j-integration.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2027-01-01-v020-j-integration.md);
+release notes with migration details:
 [docs/release-notes/v0.2.0.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.2.0.md).
 The published v0.1.0 and v0.1.1 entries below remain unchanged.
 
@@ -79,8 +85,10 @@ The published v0.1.0 and v0.1.1 entries below remain unchanged.
 ### Changed
 
 - `docs/api-reference.md` reconciled by issue #120 to the exact final
-  v0.1.x + v0.2.0 public surface with migration notes; ADR 0006/0011/0012
-  review records updated (maintainer approval still pending).
+  v0.1.x + v0.2.0 public surface with migration notes; ADR 0006/0009/
+  0011/0012 approval records updated with the 2027-01-02 maintainer
+  decisions (product-specification approval recorded in issue #120 and
+  #154).
 - Embedded component inventory/notice records the accepted pinned Spinel
   MT runtime/JSON variant selected automatically for thread/Mutex use
   (`libspinel_rt_mt.a` + `sp_json_mt.o`, same pinned source and license/
@@ -100,6 +108,11 @@ The published v0.1.0 and v0.1.1 entries below remain unchanged.
   4.0.10 comparison; both required pinned-Spinel native targets pass
   fresh distribution/clean-runtime/wire-parity/measurement/real-client/
   native-product verification from the final source revision.
+- Release preparation (issue #154) sets `AotMCP::VERSION` = `0.2.0`,
+  updates the release notes/README/installation/support and compatibility
+  records and refreshes the pinned notice digests for the changed living
+  documentation; no product behavior change, dependency update, toolchain
+  pin update or v0.3.0+ implementation is included.
 
 ### Breaking changes and migration
 
@@ -124,14 +137,17 @@ The published v0.1.0 and v0.1.1 entries below remain unchanged.
   `-32600`; blocked handler can delay cooperative close. Default `:sync`
   and `handler_deadline: nil` preserve v0.1.x behavior.
 - **Schema subset deferral:** no schema keyword expansion is implemented
-  in v0.2.0. ADR 0011 bounded non-regexp expansion remains a proposed
-  follow-up requiring separate maintainer acceptance; `pattern`/
-  `patternProperties` remain NO-GO/Unsupported. Explicit maintainer
-  deferral requested.
-- **No release/identity change:** no tag, release, publication,
-  visibility change, runtime dependency, support-matrix removal,
-  toolchain pin change or v0.1.x artifact change. The `aot_mcp`/
-  `AotMCP` identity and MCP `2025-11-25` wire identifiers are unchanged.
+  in v0.2.0. The maintainer-approved disposition defers the #113 / ADR 0011
+  bounded non-regexp expansion beyond v0.2.0 to v0.3.0 or later; any
+  follow-up implementation still requires its own reviewed design and
+  required-target native evidence. `pattern`/`patternProperties` remain
+  NO-GO/Unsupported.
+- **Release/identity scope:** release preparation changes the version
+  constant to `0.2.0` and the release metadata/docs only; there is no
+  tag, release, publication, visibility change, runtime dependency,
+  support-matrix removal, toolchain pin change or v0.1.x artifact
+  change. The `aot_mcp`/`AotMCP` identity and MCP `2025-11-25` wire
+  identifiers are unchanged.
 
 ### Known limitations
 
@@ -151,10 +167,14 @@ The published v0.1.0 and v0.1.1 entries below remain unchanged.
   validation/fetch or arbitrary-JSON `structuredContent` widening.
 - Logging is legacy/opt-in/per-connection only with no redaction,
   persistence, structured backend/OTel or modern per-request logLevel.
-- Schema remains the bounded M1 2020-12 subset; ADR 0011 expansion is not
-  implemented in v0.2.0 (explicit deferral request).
-- Maintainer disposition/sign-off, tag and release/publication remain
-  open and separately authorized; no v0.2.0 artifact is published.
+- Schema remains the bounded M1 2020-12 subset; the maintainer-approved
+  deferral places ADR 0011 expansion beyond v0.2.0 (v0.3.0 or later), and
+  it is not implemented in v0.2.0.
+- Maintainer decisions (2027-01-02) approve the Public API, the #113
+  deferral and the remaining limitations as product-specification
+  decisions; tag, release and publication remain separately gated and
+  `v0.1.1` remains the latest published release. No v0.2.0 artifact has
+  been published.
 
 ## v0.1.1 — published 2026-12-31
 

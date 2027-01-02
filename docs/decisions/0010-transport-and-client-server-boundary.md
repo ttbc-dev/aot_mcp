@@ -1,6 +1,7 @@
 # ADR 0010 — Transport abstraction and client/server boundary for v0.2.0
 
-Status: **accepted decision record**, 2027-01-01
+Status: **accepted decision record**, 2027-01-01; included in the
+2027-01-02 v0.2.0 maintainer approval record below
 ([issue #112](https://github.com/ttbc-dev/aot_mcp/issues/112), v0.2.0-B).
 This ADR records the architecture decision only: no transport or client
 implementation, no new public classes/methods, no frozen-public-API
@@ -325,3 +326,12 @@ not implemented by this ADR.
 - No product source, example, test, pin, release or frozen API file is
   changed by this decision; verification evidence is recorded in
   [results/2027-01-01-v020-b-transport-boundary.md](../results/2027-01-01-v020-b-transport-boundary.md).
+
+## v0.2.0 maintainer approval record (2027-01-02)
+
+The maintainer decision recorded in issue #120 (2027-01-02 comment) and
+release tracking issue #154 approves the v0.2.0 implemented and verified
+Public API/compatibility contract (#114–#120 and related ADRs, including
+this accepted transport/client boundary decision). This is a product-
+specification decision only; it does not approve a release candidate,
+tag, release, publication or any change to this accepted boundary.

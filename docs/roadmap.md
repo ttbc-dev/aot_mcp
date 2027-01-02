@@ -406,3 +406,33 @@ Created GitHub milestones (existing M0–M4 remain unchanged):
 Milestone-level planning does not authorize implementation outside the
 created issues, and no tag, release, publication, support-matrix change
 or API freeze is implied.
+
+## v0.2.0 release preparation (2027-01-02, release tracking issue #154)
+
+All Milestone #7 v0.2.0 issues (#111–#120) and the release-automation
+alignment issue #126 are closed. The #120 integration gate recorded its
+verification evidence at tested product/package source revision
+`c9eded7513855e4577f104ef2493c51630e74dcd` (CRuby 3.4.13/4.0.10/4.1.0,
+both frozen-string-literal product oracles, and both required pinned-
+Spinel native targets with fresh candidate distribution, clean-runtime,
+wire parity/real clients, measurement and 29 native product tests per
+target); those historical records are unchanged.
+
+A new maintainer approval record (2027-01-02 comment on #120; release
+tracking issue #154) approves, as product-specification decisions, the
+implemented/verified v0.2.0 Public API, compatibility policy and migration
+notes (#114–#120 and related ADR 0006/0009/0010/0011/0012), defers the
+#113 / ADR 0011 bounded non-regexp JSON Schema expansion beyond v0.2.0 to
+v0.3.0 or later (bounded M1/v0.1 subset and `pattern`/`patternProperties`
+NO-GO maintained), and approves the documented remaining limitations.
+These are not release-candidate or publication approvals.
+
+Release preparation (issue #154) sets `AotMCP::VERSION` to `0.2.0`, aligns
+release notes/README/installation/support/compatibility/ADR status records,
+and uses the mandatory #126 byte-bound candidate/promotion flow. The
+`v0.2.0` release candidate, approval package and Gate 1 approval request
+are verified from the exact release source commit on `main`; the `v0.2.0`
+tag, GitHub Release, RubyGems publication and post-publication verification
+remain separately gated and are not authorized by release preparation.
+Milestone #8 (v0.3.0) remains milestone-level planning only; no v0.3.0
+implementation is included.

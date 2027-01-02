@@ -6,7 +6,7 @@ source runs on stock CRuby and compiles to a standalone native binary with
 the pinned [Spinel](https://github.com/matz/spinel) toolchain — zero runtime
 dependencies, a small single binary, and a statically auditable design.
 
-**Release status:** `v0.1.1` is published (2026-12-31 UTC) on GitHub
+**Release status:** `v0.1.1` remains the latest published release (2026-12-31 UTC) on GitHub
 Release at tag `v0.1.1` (source commit
 `3298425be4127a0bd43b8f968291064de041306c`) and on RubyGems.org as
 `aot_mcp` `0.1.1` (`gem install aot_mcp --version 0.1.1`):
@@ -25,30 +25,38 @@ recorded in
 original 14 immutable assets (the repository was renamed in place from
 `ttbc-dev/ruby-mcp` on 2026-12-30; old URLs redirect). The v0.1.0 source
 used the pre-rename constant `RubyMCP::VERSION` = `0.1.0`; its historical
-release notes remain unchanged. Current main uses `AotMCP::VERSION` =
-`0.1.1` (published v0.1.1). Each release's example archive names and
-`serverInfo.version` follow that single constant.
+release notes remain unchanged. Each release's example archive names and
+`serverInfo.version` follow the single `AotMCP::VERSION` constant.
 Security reports use GitHub private vulnerability reporting (enabled)
 with the documented [`SECURITY.md`](https://github.com/ttbc-dev/aot_mcp/blob/main/SECURITY.md) fallback route. See
 [CHANGELOG.md](https://github.com/ttbc-dev/aot_mcp/blob/main/CHANGELOG.md),
 [docs/release-notes/v0.1.1.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.1.1.md),
-[docs/release-notes/v0.1.0.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.1.0.md) and
+[docs/release-notes/v0.1.0.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.1.0.md),
+[docs/release-notes/v0.2.0.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.2.0.md) and
 [docs/results/2026-12-29-m4-g-release-publication.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2026-12-29-m4-g-release-publication.md).
 
-**v0.2.0 integration draft (not released):** this source line includes
-the integrated v0.2.0 server-core additions from issues #115–#119
-(pagination, five content block types/bounds, progress/context,
-cooperative cancellation/deadline and opt-in bounded execution, opt-in
-logging) reconciled by the #120 integration/API-freeze/verification
-gate. No `v0.2.0` tag, GitHub Release or RubyGems publication exists;
-`AotMCP::VERSION` remains `0.1.1` until separately authorized release
-preparation/tagging, and maintainer disposition/sign-off is requested via
+**v0.2.0 release preparation (2027-01-02):** the current `main` source
+line is prepared for **`v0.2.0`** (`AotMCP::VERSION` = `0.2.0`) with the
+integrated server-core additions from issues #115–#119 (pagination, five
+content block types/bounds, progress/context, cooperative cancellation/
+deadline and opt-in bounded execution, opt-in logging). The byte-bound
+release candidate is generated and verified from the exact release
+source commit under the mandatory #126 flow, and the `v0.2.0` tag, GitHub
+Release and RubyGems publication remain separately gated by explicit
+Gate 1 and Gate 2 approvals. No `v0.2.0` tag, GitHub Release or RubyGems
+publication exists. Maintainer decisions (2027-01-02, issue #120 and
+tracking issue #154) approve the v0.2.0 Public API/compatibility policy/
+migration notes, defer the #113/ADR 0011 bounded non-regexp JSON Schema
+expansion beyond v0.2.0 to v0.3.0 or later, and approve the documented
+remaining limitations; these are product-specification approvals, not
+release candidate or publication approval. Release notes and migration
+notes are in
+[docs/release-notes/v0.2.0.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.2.0.md);
+integration evidence is in
 [docs/results/2027-01-01-v020-j-integration.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2027-01-01-v020-j-integration.md).
-Draft release notes and migration notes are in
-[docs/release-notes/v0.2.0.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.2.0.md).
 The published v0.1.0 and v0.1.1 notes/assets remain unchanged.
 
-**Current release (v0.1.1, dual-channel):** the pure-Ruby RubyGem
+**Current published release (v0.1.1, dual-channel):** the pure-Ruby RubyGem
 `aot_mcp` (loaded with `require "aot_mcp"`) is published for stock
 CRuby alongside the retained source-checkout and pinned-Spinel native
 example archive paths. RubyGems publication used short-lived OIDC
@@ -83,16 +91,16 @@ project.
 
 ## Supported feature matrix
 
-| Area | Supported by current source (v0.1.0 published scope is recorded in its release notes) |
+| Area | Supported by current source (v0.2.0 release preparation; v0.1.1 latest published release, v0.1.0 historical scope recorded in its release notes) |
 | --- | --- |
 | Protocol | MCP **2025-11-25** over stdio only: `initialize`, `notifications/initialized`, `ping`, `tools/list` (bounded cursor pagination, issue #115), `tools/call` (five content block types and bounds, issue #116), `notifications/cancelled` (stale/observation-only in default `:sync`; cooperative cancellation suppression and deadline in opt-in `:bounded`, issue #118), outbound `notifications/progress` for active request tokens (context-aware handler API, issue #117), and opt-in 2025-11-25 logging (`logging` capability, `logging/setLevel`, filtered outbound `notifications/message` via `Server.new(logging: true)` and `HandlerContext#log`, issue #119; default disabled). JSON-RPC 2.0 over LF-delimited messages. No HTTP/SSE, OAuth, client features, resources capability/endpoints, prompts, sampling, tasks or newer protocol generations (including 2026-07-28 per-request metadata/logLevel). |
-| Tool model | Static registration at startup; bounded JSON Schema 2020-12 subset for `inputSchema` / `outputSchema` (ADR 0011 bounded non-regexp expansion explicitly deferred/not implemented in v0.2.0; `pattern`/`patternProperties` NO-GO/Unsupported); legacy `call(arguments)` and additive context-aware `call(arguments, context)` handlers with `HandlerContext` progress/log/cancellation/deadline methods; five 2025-11-25 result content block types (`text`, `image`, `audio`, `resource_link`, embedded `resource` text/blob) with strict shape validation and content bounds; bounded cursor pagination for `tools/list` (`page_size` 1..256, default 256 single page, opaque stateless cursors); structured content and `isError` result channels. Tool result content validation follows [ADR 0012](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0012-v020-public-api-protocol-contract.md); `resource_link`/embedded `resource` are accepted without a `resources` capability or endpoints. |
+| Tool model | Static registration at startup; bounded JSON Schema 2020-12 subset for `inputSchema` / `outputSchema` (ADR 0011 bounded non-regexp expansion maintainer-deferred beyond v0.2.0 to v0.3.0 or later and not implemented in v0.2.0; `pattern`/`patternProperties` NO-GO/Unsupported); legacy `call(arguments)` and additive context-aware `call(arguments, context)` handlers with `HandlerContext` progress/log/cancellation/deadline methods; five 2025-11-25 result content block types (`text`, `image`, `audio`, `resource_link`, embedded `resource` text/blob) with strict shape validation and content bounds; bounded cursor pagination for `tools/list` (`page_size` 1..256, default 256 single page, opaque stateless cursors); structured content and `isError` result channels. Tool result content validation follows [ADR 0012](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0012-v020-public-api-protocol-contract.md); `resource_link`/embedded `resource` are accepted without a `resources` capability or endpoints. |
 | Execution model | Default `:sync` preserves the v0.1.x Synchronous single-reader/single-writer loop (cooperative deadline/cancellation context only). Opt-in `execution: :bounded` adds one reader, one single writer, one handler slot, a bounded 64-entry outbound queue, prompt control/ping, cooperative cancellation and cooperative `handler_deadline` (no preemption; opt-in logging via `logging: true`). |
 | Ruby runtime | CRuby **3.4.x**, **4.0.x** and **4.1.x** (tested patches: 3.4.13, 4.0.10 and 4.1.0). Zero runtime dependencies beyond the Ruby standard library `json`. |
 | Native runtime | Pinned Spinel commit `22e9582018369e9156ac36a2ccf599dede7916c3` (`master-22e95820`): macOS 15 arm64 (`minos 15.0`) and Ubuntu 24.04 x86-64 (`glibc 2.38`, system-library allowlist only). v0.2.0 thread/Mutex use automatically selects the pinned Spinel MT runtime/JSON variant (`libspinel_rt_mt.a` + `packages/json/sp_json_mt.o`, same source and license/notice obligations; see [docs/embedded-component-inventory.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/embedded-component-inventory.md)). Published release archives are built and verified on the matching target runners; a local build on a newer host inherits that host SDK's higher deployment floor (for example `minos 26.0` on macOS 26) and is not the published release artifact. No other OS, ABI, architecture or Ruby series is claimed. |
 | Public API | `AotMCP::Server` and the documented building blocks in [docs/api-reference.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/api-reference.md), including the reconciled v0.2.0 additive surface. Everything outside that reference is internal and may change without notice. |
 | Example consumer | `examples/stdio_server.rb` — a fixed three-tool example (`echo`, `status`, `word_count`), not a generic or dynamically discovering server. `examples/quickstart_server.rb` is an independent two-tool example. |
-| Distribution | `v0.1.0`: source checkout and GitHub release native example archives `mcp-example-server-<version>-<os>-<arch>.tar.gz` (no gem published for `v0.1.0`). `v0.1.1` (published 2026-12-31): adds the pure-Ruby RubyGem `aot_mcp` on RubyGems.org (CRuby, `require "aot_mcp"`, no runtime gem dependencies) and publishes the native example archives `mcp-example-server-0.1.1-<os>-<arch>.tar.gz` alongside the source layout. `v0.2.0` is an unreleased integration draft: no v0.2.0 tag, GitHub Release, RubyGem or native archive has been published; fresh candidate verification evidence is recorded in [docs/results/2027-01-01-v020-j-integration.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2027-01-01-v020-j-integration.md). |
+| Distribution | `v0.1.0`: source checkout and GitHub release native example archives `mcp-example-server-<version>-<os>-<arch>.tar.gz` (no gem published for `v0.1.0`). `v0.1.1` (published 2026-12-31): adds the pure-Ruby RubyGem `aot_mcp` on RubyGems.org (CRuby, `require "aot_mcp"`, no runtime gem dependencies) and publishes the native example archives `mcp-example-server-0.1.1-<os>-<arch>.tar.gz` alongside the source layout. `v0.2.0` release preparation sets `AotMCP::VERSION` = `0.2.0` and binds the candidate gem/native archives (`aot_mcp-0.2.0.gem`, `mcp-example-server-0.2.0-<os>-<arch>.tar.gz`) and release notes from one exact source commit under the byte-bound #126 flow; the `v0.2.0` tag, GitHub Release and RubyGems publication remain separately gated, and `v0.1.1` remains the latest published release. Fresh integration evidence: [docs/results/2027-01-01-v020-j-integration.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2027-01-01-v020-j-integration.md). |
 | License | Original aot_mcp code: **MIT OR Apache-2.0** (dual; either license at the user's option), Copyright (c) 2026 TTBC. Third-party/embedded components keep their own terms and notices; see [NOTICE](https://github.com/ttbc-dev/aot_mcp/blob/main/NOTICE), [THIRD_PARTY.md](https://github.com/ttbc-dev/aot_mcp/blob/main/THIRD_PARTY.md), [docs/licensing.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/licensing.md) and [docs/provenance-audit.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/provenance-audit.md). |
 
 The immutable `v0.1.0` release notes record that published release's
@@ -134,6 +142,10 @@ Install and use the published `v0.1.1` gem as:
 gem install aot_mcp --version 0.1.1
 ruby -e 'require "aot_mcp"; puts AotMCP::VERSION'
 ```
+
+Release preparation sets `AotMCP::VERSION` to `0.2.0`; the analogous
+`gem install aot_mcp --version 0.2.0` applies only after the approved
+v0.2.0 release is published from the verified candidate.
 
 A minimal stdio server consumer uses the documented public API with the
 installed gem (no source-tree load path):
@@ -360,9 +372,14 @@ https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.1.1 release page):
 - `mcp-example-server-0.1.1-linux-x86_64.tar.gz`
 - release checksums (`SHA256SUMS` / release manifest) and release notes
 
-The v0.1.0 release assets remain unchanged. No RubyGems package was
-published for v0.1.0; the published `v0.1.1` gem `aot_mcp` is a separate
-distribution path. Each archive contains the
+Release preparation for `v0.2.0` binds the candidate archives
+`mcp-example-server-0.2.0-darwin-arm64.tar.gz` and
+`mcp-example-server-0.2.0-linux-x86_64.tar.gz` plus `aot_mcp-0.2.0.gem`
+and the release notes from one exact source commit; they are published
+only after the separately authorized release gates. The v0.1.0 release
+assets remain unchanged. No RubyGems package was published for v0.1.0;
+the published `v0.1.1` gem `aot_mcp` is a separate distribution path.
+Each archive contains the
 fixed three-tool example server binary, the product library source, the
 reference consumer source and authored session, `README.txt`,
 `manifest.json`, `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`,
@@ -537,11 +554,12 @@ authorization before any draft release. See
   depth 256, 100,000 JSON values; instance validation uses 5,000 work
   units, at most 100 errors, instance depth 100 and evaluation depth 64.
   Unsupported keywords/dialects are rejected explicitly, never silently
-  ignored. No schema keyword expansion is implemented in v0.2.0;
+  ignored. No schema keyword expansion is implemented in v0.2.0; the
+  maintainer-approved disposition defers
   [ADR 0011](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0011-schema-subset-expansion-feasibility.md)
-  bounded non-regexp expansion is an explicit deferral request requiring
-  maintainer acceptance/follow-up issues, and `pattern`/
-  `patternProperties` remain NO-GO/Unsupported.
+  bounded non-regexp expansion beyond v0.2.0 to v0.3.0 or later as a
+  separately gated follow-up, and `pattern`/`patternProperties` remain
+  NO-GO/Unsupported.
 - **Consumer responsibilities.** You own tool authorization/access
   control, rate limits, result sizing, handler resource limits, secrets
   and any filesystem/network access performed by your tool code. The
@@ -569,7 +587,8 @@ per-request `_meta` metadata/logLevel), structured logging backends/OTel
 or automatic log secret-redaction/persistence, and other
 OS/architecture/ABI/Ruby-series combinations than the matrix above.
 Schema keyword expansion (ADR 0011 bounded non-regexp expansion) is
-explicitly deferred/not implemented in v0.2.0; `pattern`/
+maintainer-deferred beyond v0.2.0 to v0.3.0 or later and is not
+implemented in v0.2.0; `pattern`/
 `patternProperties`, `format` assertion semantics, remote/file `$ref`,
 `$id`/anchors/dynamic refs, `$vocabulary`, `unevaluated*`,
 `contentSchema` and other dialects remain unsupported. Execution
@@ -581,7 +600,8 @@ accepted as opaque/self-contained content without advertising or
 implementing the MCP `resources` capability (recorded ADR 0012 SHOULD
 deviation).
 `v0.1.0` did not publish a RubyGem; `v0.1.1` `aot_mcp` is published on
-RubyGems.org; no `v0.2.0` artifact is published. Compatibility with the
+RubyGems.org; no `v0.2.0` artifact has been published (release candidate
+preparation is pending Gate 1 approval). Compatibility with the
 official MCP Ruby SDK or other MCP SDKs is not claimed.
 
 ## Troubleshooting

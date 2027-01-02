@@ -6,8 +6,10 @@
   `v0.2.0-C`; integration reconciliation in
   [issue #120](https://github.com/ttbc-dev/aot_mcp/issues/120)).
   Maintainer disposition/sign-off of the additive v0.2.0 surface, the
-  #113 deferral and remaining limits is requested via #120 and is not
-  self-claimed. This ADR is the reviewed v0.2.0 public API, protocol and
+  #113 deferral and remaining limits was requested via #120 at that
+  gate; the new 2027-01-02 maintainer approval record below approves
+  the product specification (no release candidate or publication
+  approval). This ADR is the reviewed v0.2.0 public API, protocol and
   compatibility contract that gates implementation issues `v0.2.0-D`
   through `v0.2.0-H` (#115–#119) and integration gate `v0.2.0-J` (#120).
   It changes no product source (`lib/**`, `examples/**`, `test/**`), no
@@ -965,6 +967,33 @@ Issue #120 reconciles this contract with the implemented and merged
 - Maintainer review/approval: this ADR is the #114 deliverable and
   requires maintainer review/approval of the PR (and ADR 0006 change
   review) before implementation issues #115–#119 treat it as accepted.
-  No maintainer approval is claimed before PR review/merge; the review
+  No maintainer approval was claimed before PR review/merge; the review
   disposition and check evidence are in the
   [result record](../results/2027-01-01-v020-c-public-api-contract.md).
+
+## v0.2.0 maintainer approval record (2027-01-02)
+
+A new maintainer approval record (issue #120 2027-01-02 comment; release
+tracking issue #154) approves, as product-specification decisions:
+
+1. this ADR 0012 v0.2.0 Public API, protocol and compatibility contract
+   together with the implemented/verified additive surface and migration
+   notes (#114–#120, reconciled in
+   [api-reference.md](../api-reference.md) and the
+   [#120 integration result](../results/2027-01-01-v020-j-integration.md));
+2. the explicit #113 / ADR 0011 deferral: bounded non-regexp JSON Schema
+   expansion is not implemented in v0.2.0 and is deferred beyond v0.2.0
+   to v0.3.0 or later, with `pattern`/`patternProperties` NO-GO
+   maintained and the bounded M1/v0.1 subset unchanged;
+3. the documented remaining limitations (default synchronous execution,
+   opt-in bounded execution, cooperative cancellation and deadline
+   semantics, no forced handler interruption, explicit protocol/content
+   bounds, Resources/Prompts/Completion not implemented, and MCP
+   2025-11-25 stdio tools server scope).
+
+This approval covers the product specification only. It is not approval
+of a release candidate, tag, GitHub Release, RubyGems publication or any
+Gate 1/Gate 2 action, and it does not rewrite historical verification or
+review records. The v0.2.0 release preparation (issue #154) sets the
+version constant and release metadata only; product behavior remains as
+reconciled by #120.

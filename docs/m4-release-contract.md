@@ -649,3 +649,28 @@ publication path for future releases.
   rehearsals do not claim a real publication was exercised; actual
   publication remains a separate explicit maintainer-approved release
   execution.
+
+**State update (v0.2.0 release preparation, 2027-01-02, issue #154):**
+the frozen historical v0.1.0/v0.1.1 records and the #67–#126 evidence
+above remain unchanged as provenance. For v0.2.0, a new maintainer
+approval record (issue #120 2027-01-02 comment; release tracking issue
+#154) approves the product specification only: the v0.2.0 implemented and
+verified Public API, compatibility policy and migration notes (#114–#120
+and related ADR 0006/0009/0010/0011/0012); deferral of the #113 / ADR 0011
+bounded non-regexp JSON Schema expansion beyond v0.2.0 to v0.3.0 or later
+with the bounded M1/v0.1 subset unchanged and `pattern`/
+`patternProperties` NO-GO maintained; and the documented remaining
+limitations (default synchronous execution, opt-in bounded execution,
+cooperative cancellation/deadline semantics, no forced handler
+interruption, explicit protocol/content bounds, Resources/Prompts/
+Completion not implemented, and MCP 2025-11-25 stdio tools server scope).
+Release preparation sets `AotMCP::VERSION` to `0.2.0` and aligns release
+notes/README/installation/support/compatibility/ADR status records; the
+release candidate is generated through #126's read-only
+`release-candidate.yml` strict dry-run from the exact reviewed `main`
+source commit, and the canonical approval package/digest is verified with
+`tools/release_candidate.rb verify-staging` for both GitHub Release and
+RubyGems channels. This is product-specification and release-preparation
+work only: no `v0.2.0` tag, Draft Release, GitHub Release, RubyGems
+publication or Gate 1/Gate 2 approval is authorized or performed until
+the separate explicit maintainer gates are recorded.
