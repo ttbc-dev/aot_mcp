@@ -407,7 +407,7 @@ Milestone-level planning does not authorize implementation outside the
 created issues, and no tag, release, publication, support-matrix change
 or API freeze is implied.
 
-## v0.2.0 release preparation (2027-01-02, release tracking issue #154)
+## v0.2.0 published release (2027-01-02, release tracking issue #154)
 
 All Milestone #7 v0.2.0 issues (#111–#120) and the release-automation
 alignment issue #126 are closed. The #120 integration gate recorded its
@@ -419,20 +419,31 @@ wire parity/real clients, measurement and 29 native product tests per
 target); those historical records are unchanged.
 
 A new maintainer approval record (2027-01-02 comment on #120; release
-tracking issue #154) approves, as product-specification decisions, the
+tracking issue #154) approved, as product-specification decisions, the
 implemented/verified v0.2.0 Public API, compatibility policy and migration
-notes (#114–#120 and related ADR 0006/0009/0010/0011/0012), defers the
+notes (#114–#120 and related ADR 0006/0009/0010/0011/0012), deferred the
 #113 / ADR 0011 bounded non-regexp JSON Schema expansion beyond v0.2.0 to
 v0.3.0 or later (bounded M1/v0.1 subset and `pattern`/`patternProperties`
-NO-GO maintained), and approves the documented remaining limitations.
-These are not release-candidate or publication approvals.
+NO-GO maintained), and approved the documented remaining limitations.
 
-Release preparation (issue #154) sets `AotMCP::VERSION` to `0.2.0`, aligns
-release notes/README/installation/support/compatibility/ADR status records,
-and uses the mandatory #126 byte-bound candidate/promotion flow. The
-`v0.2.0` release candidate, approval package and Gate 1 approval request
-are verified from the exact release source commit on `main`; the `v0.2.0`
-tag, GitHub Release, RubyGems publication and post-publication verification
-remain separately gated and are not authorized by release preparation.
-Milestone #8 (v0.3.0) remains milestone-level planning only; no v0.3.0
-implementation is included.
+**v0.2.0 is published** (2027-01-02 UTC) from release source commit
+`dd3385a210e1434593a5e881c3ccf735d3667f18` (source tree
+`d54a485c92c4abeb957f79aa50af5b6b7755b6593b03b92021c47998f894b8d6`) on:
+- GitHub Release `v0.2.0` (Release ID `507606118`, annotated tag object
+  `18498a547a4d3dc171a67a359ce85991326d4e16`, latest, 14 verified assets):
+  https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.2.0
+- RubyGems.org `aot_mcp` `0.2.0` (`aot_mcp-0.2.0.gem`, 139,264 B, SHA256
+  `aa50cf5b9f8da66dfb8a462d4abe88764dff87deed549732e29eac7be54e1a97`):
+  https://rubygems.org/gems/aot_mcp
+
+Publication used the mandatory #126 byte-bound candidate/promotion flow
+(candidate run `53294363481` attempt 1, artifact
+`release-candidate-53294363481-1`, approval digest
+`214ccdd419d5a194afe7894f5998471fdf974e036d233dd72b270191b0cea9bb`) with
+explicit Gate 1, Gate 2 and separate RubyGems channel approvals recorded
+in #154. Post-release anonymous fetch/install/Bundler/minimal stdio smoke
+and native archive verification are recorded in
+[results/2027-01-02-v020-publication.md](results/2027-01-02-v020-publication.md).
+`v0.1.0`/`v0.1.1` historical releases remain immutable. Milestone #8
+(v0.3.0) remains milestone-level planning only; no v0.3.0 implementation
+is included.

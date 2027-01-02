@@ -9,25 +9,33 @@ initial public release `v0.1.0` was published
 on 2026-12-29 under the pre-rename `ruby-mcp` project name; its historical
 record below is retained unchanged.
 
-## v0.2.0 — release preparation (2027-01-02)
+## v0.2.0 — published 2027-01-02
 
-Status: **release candidate preparation; not tagged, released or
-published.** This section records the integrated v0.2.0 source surface
-from issues #115–#119, the reconciliation gate #120 and the v0.2.0
-release preparation tracked in issue #154. Release preparation sets
-`AotMCP::VERSION` to `0.2.0`; no `v0.2.0` tag, GitHub Release,
-RubyGems publication, repository visibility change or v0.1.x artifact
-change is authorized or performed here. Maintainer decisions
-(2027-01-02, new approval record in issue #120 and tracking issue #154)
-approve the implemented/verified Public API, compatibility policy and
-migration notes (#114–#120 and related ADRs), approve deferring the
-#113 / ADR 0011 bounded non-regexp JSON Schema expansion beyond
-v0.2.0 to v0.3.0 or later, and approve the documented remaining
-limitations; these are product-specification approvals only, not
-release candidate or publication approval. Integration evidence:
-[docs/results/2027-01-01-v020-j-integration.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2027-01-01-v020-j-integration.md);
-release notes with migration details:
-[docs/release-notes/v0.2.0.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.2.0.md).
+Status: **published on 2027-01-02 (UTC) on GitHub Release and
+RubyGems.org** from the approved exact staged artifacts at tag `v0.2.0`
+(source commit `dd3385a210e1434593a5e881c3ccf735d3667f18`, tree
+`d54a485c92c4abeb957f79aa50af5b6b7755b6593b03b92021c47998f894b8d6`):
+https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.2.0 and
+https://rubygems.org/gems/aot_mcp. The RubyGem is `aot_mcp` `0.2.0`
+(139,264 B, SHA256
+`aa50cf5b9f8da66dfb8a462d4abe88764dff87deed549732e29eac7be54e1a97`);
+the GitHub release has 14 verified assets. This section records the
+integrated v0.2.0 source surface from issues #115–#119, the
+reconciliation gate #120 and the v0.2.0 release preparation tracked in
+issue #154. Maintainer decisions (2027-01-02, new approval record in
+issue #120 and tracking issue #154) approve the implemented/verified
+Public API, compatibility policy and migration notes (#114–#120 and
+related ADRs), defer the #113 / ADR 0011 bounded non-regexp JSON Schema
+expansion beyond v0.2.0 to v0.3.0 or later, and approve the documented
+remaining limitations. Publication ran under the protected `release`
+environment with short-lived OIDC Trusted Publishing and the separate
+Gate 1/Gate 2 and RubyGems channel approvals recorded in issue #154;
+no artifact was rebuilt, substituted or retagged after approval. Release
+notes and publication evidence:
+[docs/release-notes/v0.2.0.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.2.0.md),
+[docs/results/2027-01-02-v020-publication.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2027-01-02-v020-publication.md)
+and
+[docs/results/2027-01-01-v020-j-integration.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2027-01-01-v020-j-integration.md).
 The published v0.1.0 and v0.1.1 entries below remain unchanged.
 
 ### Added
@@ -113,6 +121,13 @@ The published v0.1.0 and v0.1.1 entries below remain unchanged.
   records and refreshes the pinned notice digests for the changed living
   documentation; no product behavior change, dependency update, toolchain
   pin update or v0.3.0+ implementation is included.
+- Publication (2027-01-02, issue #154): the exact staged gem and native
+  archives were published to RubyGems.org and GitHub Release via the
+  mandatory #126 byte-bound candidate/promotion flow after explicit Gate 1,
+  Gate 2 and RubyGems channel approvals; post-release anonymous fetch,
+  isolated install/minimal stdio smoke on CRuby 3.4.13/4.0.10/4.1.0,
+  Bundler and native archive checks are recorded in
+  [docs/results/2027-01-02-v020-publication.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2027-01-02-v020-publication.md).
 
 ### Breaking changes and migration
 
@@ -142,12 +157,11 @@ The published v0.1.0 and v0.1.1 entries below remain unchanged.
   follow-up implementation still requires its own reviewed design and
   required-target native evidence. `pattern`/`patternProperties` remain
   NO-GO/Unsupported.
-- **Release/identity scope:** release preparation changes the version
-  constant to `0.2.0` and the release metadata/docs only; there is no
-  tag, release, publication, visibility change, runtime dependency,
-  support-matrix removal, toolchain pin change or v0.1.x artifact
-  change. The `aot_mcp`/`AotMCP` identity and MCP `2025-11-25` wire
-  identifiers are unchanged.
+- **Release/identity scope:** v0.2.0 uses the version constant `0.2.0`
+  with the same `aot_mcp`/`AotMCP` identity and MCP `2025-11-25` wire
+  identifiers; it is published from approved exact staged bytes. There
+  is no visibility change, runtime dependency, support-matrix removal,
+  toolchain pin change or v0.1.x artifact change.
 
 ### Known limitations
 
@@ -172,9 +186,10 @@ The published v0.1.0 and v0.1.1 entries below remain unchanged.
   it is not implemented in v0.2.0.
 - Maintainer decisions (2027-01-02) approve the Public API, the #113
   deferral and the remaining limitations as product-specification
-  decisions; tag, release and publication remain separately gated and
-  `v0.1.1` remains the latest published release. No v0.2.0 artifact has
-  been published.
+  decisions. v0.2.0 is published on GitHub Release and RubyGems.org
+  (2027-01-02), with post-release verification recorded in
+  [docs/results/2027-01-02-v020-publication.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2027-01-02-v020-publication.md);
+  `v0.1.1` remains available as the previous published release.
 
 ## v0.1.1 — published 2026-12-31
 

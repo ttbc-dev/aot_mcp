@@ -35,19 +35,20 @@ issue #154) are recorded in
 [ADR 0012](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0012-v020-public-api-protocol-contract.md)
 and [results/2027-01-01-v020-j-integration.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2027-01-01-v020-j-integration.md).
 That approval covers the public API/compatibility contract and
-remaining limitations as a product-specification decision; no v0.2.0
-tag, release, publication or release-candidate approval is claimed
-here.
+remaining limitations as a product-specification decision; the v0.2.0
+tag, GitHub Release and RubyGems publication were subsequently approved
+and executed on 2027-01-02, with evidence in
+[results/2027-01-02-v020-publication.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2027-01-02-v020-publication.md).
 
-`AotMCP::VERSION` is `0.2.0` for the v0.2.0 release preparation. The
+`AotMCP::VERSION` is `0.2.0` for the published v0.2.0 release. The
 value is not a stability guarantee of this reference; the reference
 revision (`v0.1`) is. `v0.1.0` remains the published GitHub-only release
 (it used the historical `RubyMCP::VERSION` constant and source layout);
-the pure-Ruby RubyGem (`aot_mcp`, require `"aot_mcp"`) v0.1.1 remains
-the latest published release on RubyGems.org since 2026-12-31 (UTC).
-v0.2.0 publication is separately gated after the verified release
-candidate. No `RubyMCP` alias or `ruby_mcp` require shim is shipped; the
-unrelated published `ruby_mcp` gem is a separate package.
+the pure-Ruby RubyGem (`aot_mcp`, require `"aot_mcp"`) v0.2.0 is
+published on RubyGems.org since 2027-01-02 (UTC), with v0.1.1 retained
+as the previous published release since 2026-12-31. No `RubyMCP` alias
+or `ruby_mcp` require shim is shipped; the unrelated published
+`ruby_mcp` gem is a separate package.
 
 ## Compatibility policy
 
@@ -130,7 +131,7 @@ unrelated published `ruby_mcp` gem is a separate package.
 ### Loading
 
 ```ruby
-# From the installed RubyGem (v0.1.1 published on RubyGems.org):
+# From the installed RubyGem (v0.2.0 published on RubyGems.org):
 require "aot_mcp"
 
 # With lib/ on the load path (source checkout):
