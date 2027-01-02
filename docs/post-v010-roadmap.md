@@ -39,7 +39,7 @@ existing milestone history is in [roadmap.md](roadmap.md).
 | --- | --- | --- | --- |
 | v0.1.1 — Ecosystem Readiness | Finish existing release/channel readiness work; no new feature surface | [#6](https://github.com/ttbc-dev/aot_mcp/milestone/6) | Existing issues #104/#109 plus #124 comprehensive `aot_mcp` rename (#103/#105 completed, PR #110 merged); no new feature issues created here |
 | v0.2.0 — Server Core Expansion | Complete 2025-11-25 tools-server core and settle execution/transport/client boundaries | [#7](https://github.com/ttbc-dev/aot_mcp/milestone/7) | Issues #111–#119 implemented/merged; #120 integration/API-freeze/verification gate active; #113 expansion explicitly deferred (not implemented in v0.2.0) |
-| v0.3.0 — Server Capability Expansion | Resources, Prompts, subscriptions/list changes, completion, capability advertisement | [#8](https://github.com/ttbc-dev/aot_mcp/milestone/8) | Milestone-level plan only |
+| v0.3.0 — Server Capability Expansion | Resources, Prompts, subscriptions/list changes, completion, capability advertisement | [#8](https://github.com/ttbc-dev/aot_mcp/milestone/8) | Issue graph created: decisions #142–#145, implementation/foundation #146–#152, integration gate #153; execution not started |
 | v0.4.0 — MCP Client Foundation | Shared protocol core + independent stdio MCP Client | [#9](https://github.com/ttbc-dev/aot_mcp/milestone/9) | Milestone-level plan only |
 | v0.5.0 — Modern Protocol 2026-07-28 | Dual-era/latest stable revision: per-request metadata, discover, resultType, MRTR, caching, subscriptions/listen | [#10](https://github.com/ttbc-dev/aot_mcp/milestone/10) | Milestone-level plan only |
 | v0.6.0 — Remote MCP | Streamable HTTP transport, sessions/stateless behavior, OAuth 2.1, remote security | [#11](https://github.com/ttbc-dev/aot_mcp/milestone/11) | Milestone-level plan only; starts with a feasibility investigation |
@@ -249,6 +249,89 @@ Recommended start order:
   package; distribution/clean-runtime/measurement from one exact source
   revision before release readiness; explicit unsupported/limits.
 
+### v0.3.0 issue graph
+
+Created 2027-01-02 against Milestone #8; no implementation has started.
+The decomposition preserves the v0.2.0 baseline and adds one shared
+payload/pagination foundation issue (#146) so feature issues do not
+conflict over the same protocol files.
+
+```
+#142 A (architecture + Spinel feasibility) ─┐
+#143 B (subscription/list-change policy) ───┼─> #145 D (API/contract) ─> #146 L (shared foundation)
+#144 C (schema expansion disposition) ──────┘                                     │
+                                                                                   ├─> #147 E (resources) ─> #148 F (templates) ─┐
+                                                                                   │        └──────────────> #151 I (subscriptions) ─┤
+                                                                                   └─> #149 G (prompts) ────────────────────────────┼─> #150 H (completion)
+                                                                                                                                  │
+#143 policy + #145–#151 implemented features ─────────────────────────────────────────────────────────────────────────────────────┴─> #152 J (capabilities/list changes)
+#142–#152 decisions + implementation ────────────────────────────────────────────────────────────────────────────────────────────────────> #153 K (integration gate)
+```
+
+Exact dependency edges:
+
+- `#142`, `#143`, `#144` have no hard dependency and start in
+  parallel (decision/feasibility work, no product source changes).
+- `#145` depends on `#142`, `#143`, `#144`; it gates `#146` and
+  `#147`–`#152`.
+- `#146` depends on `#145` and gates `#147`–`#152` where shared
+  payload/pagination/capability shapes are consumed.
+- `#147` depends on `#145`, `#146`; `#149` depends on `#145`, `#146`
+  (parallel with `#147`).
+- `#148` depends on `#145`, `#146`, `#147`.
+- `#151` depends on `#143`, `#145`, `#146`, `#147` (parallel with
+  `#148`).
+- `#150` depends on `#145`, `#146`, `#148`, `#149`.
+- `#152` depends on `#143`, `#145`, `#146`, `#147`, `#148`, `#149`,
+  `#150`, `#151` (only implemented/enabled capabilities may be
+  advertised).
+- `#153` depends on `#142`–`#152`; if `#144` approves schema expansion,
+  only maintainer-authorized follow-up issues explicitly added to the
+  milestone join the required list. Conditional follow-up scopes are
+  not automatic blockers.
+
+Parallel groups and recommended start order:
+
+1. Start `#142`, `#143`, `#144` in parallel. Record the architecture,
+   subscription/list-change policy and schema disposition. `#144` is a
+   maintainer-disposition gate: if no explicit disposition is recorded,
+   it remains open (approval-wait) and blocks `#145`/`#153`; ADR 0011's
+   bounded non-regexp expansion is not treated as approved and
+   `pattern`/`patternProperties` remain NO-GO/Unsupported.
+2. Complete `#145` (v0.3.0 public API/protocol/compatibility contract)
+   only after those records exist.
+3. Implement `#146` (shared resource/prompt/completion payload models and
+   bounded list pagination) on the approved contract.
+4. Implement `#147` (resources/list/read) and `#149` (prompt
+   list/get) in parallel; then `#148` (resource templates) and `#151`
+   (resource subscriptions, also consuming `#143` policy) in parallel;
+   then `#150` (completion) after `#148` and `#149`.
+5. Implement `#152` (capability advertisement and approved list-change
+   notifications) after all feature issues and `#143` policy, so no
+   unimplemented capability is advertised.
+6. Complete `#153` integration gate: reconcile contracts/API/docs,
+   full CRuby/oracle/native/wire/client/distribution matrix from one
+   exact source revision, and request maintainer disposition/sign-off.
+   A tag, release or publication is separate and requires fresh
+   explicit authorization.
+
+Critical path: `#142`/`#143`/`#144` → `#145` → `#146` → `#147` →
+`#148` → `#150` → `#152` → `#153` (eight dependency stages; `#149`
+is parallel with `#147`, `#151` is parallel with `#148`). `#144` is
+maintainer-gated, so an unresolved schema disposition blocks the chain
+at `#145`; `#153` also remains open if a required Maintainer Decision
+or sign-off is unrecorded.
+
+Carried v0.2.0/v0.1.x conditions: additive/opt-in defaults with `:sync`
+preserved; the documented synchronous ping/cancellation/EOF limits are
+not silently upgraded; completed-ID reuse remains a sender obligation
+with no lifetime detection/replay protection (#79); consumer security
+responsibilities remain consumer-owned; v0.2.0 additive surface and
+#120 sign-off request are consumed as baseline without reopening
+v0.2.0 design; required CRuby 3.4.13/4.0.10/4.1.0 checks, 4.1.0
+frozen-string-literal oracle (plus 4.0.10 comparison) and pinned Spinel
+macOS 15 arm64 + Ubuntu 24.04 x86-64 evidence remain mandatory.
+
 ## v0.4.0 — MCP Client Foundation
 
 - **Purpose:** Enable TTBC products (coding-worker, coding agents and
@@ -394,7 +477,8 @@ shared core vs refactor, spec pin/modern revision scope, Spinel fallback
 policy (no silent CRuby-only), remote support matrix, external
 dependencies. In addition, publication/tagging/release approval for each
 milestone remains separate and explicit; this roadmap does not authorize
-v0.2.0+ implementation or release beyond the created v0.2.0 issues.
+v0.2.0+ implementation or release beyond the created v0.2.0 and v0.3.0
+issues.
 
 ## Links to created milestones and issues
 
@@ -414,6 +498,18 @@ v0.2.0+ implementation or release beyond the created v0.2.0 issues.
   [#118 G](https://github.com/ttbc-dev/aot_mcp/issues/118),
   [#119 H](https://github.com/ttbc-dev/aot_mcp/issues/119),
   [#120 J](https://github.com/ttbc-dev/aot_mcp/issues/120).
+- v0.3.0 issues: [#142 A](https://github.com/ttbc-dev/aot_mcp/issues/142),
+  [#143 B](https://github.com/ttbc-dev/aot_mcp/issues/143),
+  [#144 C](https://github.com/ttbc-dev/aot_mcp/issues/144),
+  [#145 D](https://github.com/ttbc-dev/aot_mcp/issues/145),
+  [#146 L](https://github.com/ttbc-dev/aot_mcp/issues/146),
+  [#147 E](https://github.com/ttbc-dev/aot_mcp/issues/147),
+  [#148 F](https://github.com/ttbc-dev/aot_mcp/issues/148),
+  [#149 G](https://github.com/ttbc-dev/aot_mcp/issues/149),
+  [#150 H](https://github.com/ttbc-dev/aot_mcp/issues/150),
+  [#151 I](https://github.com/ttbc-dev/aot_mcp/issues/151),
+  [#152 J](https://github.com/ttbc-dev/aot_mcp/issues/152),
+  [#153 K](https://github.com/ttbc-dev/aot_mcp/issues/153).
 - Existing release-readiness issues: [#104](https://github.com/ttbc-dev/aot_mcp/issues/104)
   (RubyGems/v0.1.1, PR #107), [#109](https://github.com/ttbc-dev/aot_mcp/issues/109)
   (macOS CI consolidation), [#110](https://github.com/ttbc-dev/aot_mcp/pull/110)
