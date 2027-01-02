@@ -29,21 +29,25 @@ cancellation/deadline and opt-in bounded execution (#118), and opt-in
 2025-11-25 logging (#119) — are documented below and in the "v0.2.0
 public surface addition" section. They are additive/opt-in and preserve
 the frozen v0.x entries; the v0.2.0 API freeze review and maintainer
-disposition/sign-off are recorded by #120 in
+approval (2027-01-02 new approval record in issue #120 and tracking
+issue #154) are recorded in
 [ADR 0006](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0006-v0x-public-consumer-api-freeze.md),
 [ADR 0012](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0012-v020-public-api-protocol-contract.md)
 and [results/2027-01-01-v020-j-integration.md](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/results/2027-01-01-v020-j-integration.md).
-No v0.2.0 tag/release/publication or version bump is claimed here.
+That approval covers the public API/compatibility contract and
+remaining limitations as a product-specification decision; no v0.2.0
+tag, release, publication or release-candidate approval is claimed
+here.
 
-`AotMCP::VERSION` is `0.1.1` for the published v0.1.1 release and is
-updated before each release candidate freeze. The value is not a
-stability guarantee of this reference; the reference revision (`v0.1`)
-is. `v0.1.0` remains the published GitHub-only release (it used the
-historical `RubyMCP::VERSION` constant and source layout); the pure-Ruby
-RubyGem (`aot_mcp`, require `"aot_mcp"`) v0.1.1 is published on
-RubyGems.org since 2026-12-31 (UTC). No `RubyMCP` alias or `ruby_mcp`
-require shim is shipped; the unrelated published `ruby_mcp` gem is a
-separate package.
+`AotMCP::VERSION` is `0.2.0` for the v0.2.0 release preparation. The
+value is not a stability guarantee of this reference; the reference
+revision (`v0.1`) is. `v0.1.0` remains the published GitHub-only release
+(it used the historical `RubyMCP::VERSION` constant and source layout);
+the pure-Ruby RubyGem (`aot_mcp`, require `"aot_mcp"`) v0.1.1 remains
+the latest published release on RubyGems.org since 2026-12-31 (UTC).
+v0.2.0 publication is separately gated after the verified release
+candidate. No `RubyMCP` alias or `ruby_mcp` require shim is shipped; the
+unrelated published `ruby_mcp` gem is a separate package.
 
 ## Compatibility policy
 
@@ -349,13 +353,13 @@ String keys, absent optionals omitted).
   instance depth 100, evaluation depth 64. Over-bound evaluation fails
   closed (`BudgetExceeded` / sanitized `-32603`), never truncates
   silently.
-- **v0.2.0 schema subset status (issue #120):** no keyword expansion is
-  implemented in v0.2.0. [ADR 0011](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0011-schema-subset-expansion-feasibility.md)
-  recommends a bounded non-regexp expansion only as a separately
-  maintainer-accepted future follow-up and marks `pattern`/
-  `patternProperties` NO-GO; acceptance/follow-up implementation is
-  explicitly deferred/not part of v0.2.0. Existing unsupported keywords/
-  dialects remain explicit rejections.
+- **v0.2.0 schema subset status (issue #120, maintainer decision
+  2027-01-02):** no keyword expansion is implemented in v0.2.0.
+  [ADR 0011](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/decisions/0011-schema-subset-expansion-feasibility.md)
+  recommends a bounded non-regexp expansion only as a separately gated
+  follow-up and marks `pattern`/`patternProperties` NO-GO; the maintainer
+  approved deferring that expansion beyond v0.2.0 to v0.3.0 or later.
+  Existing unsupported keywords/dialects remain explicit rejections.
 
 ### `CallToolResult` representation and errors
 
@@ -556,19 +560,20 @@ contract scope is:
 Exact signatures, error mappings, bounds, unsupported/limits, spec
 references, required tests/evidence and release-note migration notes are
 in ADR 0012 and the
-[v0.2.0 release-note draft](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.2.0.md)
+[v0.2.0 release notes](https://github.com/ttbc-dev/aot_mcp/blob/main/docs/release-notes/v0.2.0.md)
 (notably invalid-cursor rejection, content-bound tightening for
 oversized text, opt-in logging capability, opt-in deadline and opt-in
 bounded execution behavior). The schema keyword subset stays the
 v0.1/M1 subset in v0.2.0: ADR 0011's bounded non-regexp expansion is
-**not implemented and explicitly deferred** for maintainer acceptance
-(including `pattern`/`patternProperties` NO-GO/Unsupported; `format`
-assertion semantics unsupported). Issue #120 reconciles this reference,
-README/limits, CHANGELOG/release-note draft, ADR 0006/0011/0012 review
-records and the verification evidence package; maintainer
-disposition/sign-off is requested and not self-claimed, and no tag/
-release/publication is authorized. This section changes no frozen v0.x
-entry beyond the reviewed additive/opt-in/migration-noted behavior.
+**not implemented** and is maintainer-deferred beyond v0.2.0 to v0.3.0
+or later (including `pattern`/`patternProperties` NO-GO/Unsupported;
+`format` assertion semantics unsupported). Issue #120 reconciled this
+reference, README/limits, CHANGELOG/release-note draft, ADR
+0006/0011/0012 review records and the verification evidence package; the
+2027-01-02 maintainer decision approves the product specification and
+remaining limitations (not a release candidate, tag or publication).
+This section changes no frozen v0.x entry beyond the reviewed additive/
+opt-in/migration-noted behavior.
 
 ### Implemented additive surface: `tools/list` pagination (issue #115)
 

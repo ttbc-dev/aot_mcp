@@ -1,7 +1,9 @@
 # ADR 0009: Execution model and Spinel concurrency/IO decision
 
 - Status: **proposed** (issue
-  [#111](https://github.com/ttbc-dev/aot_mcp/issues/111), 2027-01-01)
+  [#111](https://github.com/ttbc-dev/aot_mcp/issues/111), 2027-01-01);
+  v0.2.0 execution-model contract (`:sync` default, opt-in `:bounded`)
+  covered by the 2027-01-02 v0.2.0 maintainer approval record below
 - Scope: post-v0.1.0 execution model, concurrency/IO feasibility and the
   supported Spinel shapes; no product source, toolchain pin, release
   artifact, public API freeze or wire contract change
@@ -338,3 +340,17 @@ compiler pin in this issue.
   measurements, not product binary-size or sustained-load claims;
   product measurement/distribution evidence must be collected when
   concurrency is actually added.
+
+## v0.2.0 maintainer approval record (2027-01-02)
+
+The maintainer decision recorded in issue #120 (2027-01-02 comment) and
+release tracking issue #154 approves the v0.2.0 implemented and verified
+Public API and compatibility contract (#114–#120 and related ADRs
+0006/0009/0010/0011/0012), including this Option 2 execution model as
+shipped in v0.2.0: `execution: :sync` remains the default, cooperative
+cancellation/deadline context and `execution: :bounded` are opt-in, and
+no forced handler preemption/kill is claimed. The #111 local macOS 26
+arm64 probe evidence and the later required-target native evidence in
+the #120 integration record are preserved as recorded; this approval is
+of the product specification only and does not approve a release
+candidate, tag, release or publication.

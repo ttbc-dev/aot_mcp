@@ -1,6 +1,7 @@
 # ADR 0006 — Freeze the v0.x public Ruby consumer API
 
-Status: **accepted**, 2026-12-24
+Status: **accepted**, 2026-12-24; v0.2.0 additive-surface approval
+recorded 2027-01-02 (see the v0.2.0 maintainer approval record below)
 ([issue #68](https://github.com/ttbc-dev/ruby-mcp/issues/68), M4-B).
 Reviewed API freeze for the v0.x line; the authoritative reference is
 [api-reference.md](../api-reference.md) (reference revision `v0.1`).
@@ -175,6 +176,31 @@ options are enabled. All other documented behavior is preserved.
 
 This change review is recorded by the #120 integration gate; maintainer
 approval/sign-off of the v0.2.0 additive surface, the explicit #113
-schema-expansion deferral and the remaining limits is requested via the
-#120 PR and is not self-claimed. No tag, release, publication, toolchain
-pin change or v0.1.x artifact change is authorized here.
+schema-expansion deferral and the remaining limits was requested via the
+#120 PR and was not self-claimed at that gate. No tag, release,
+publication, toolchain pin change or v0.1.x artifact change was
+authorized there.
+
+## v0.2.0 maintainer approval record (2027-01-02)
+
+A new maintainer approval record (issue #120 2027-01-02 comment; release
+tracking issue #154) approves, as product-specification decisions:
+
+1. the v0.2.0 implemented and verified Public API, compatibility policy
+   and migration notes documented in [api-reference.md](../api-reference.md)
+   and the related ADR 0006/0009/0010/0011/0012 contracts (#114–#120);
+2. deferral of the #113 / ADR 0011 bounded non-regexp JSON Schema
+   expansion beyond v0.2.0 to v0.3.0 or later, with the bounded M1/v0.1
+   schema subset unchanged and `pattern`/`patternProperties` NO-GO
+   maintained;
+3. the documented remaining limitations (default synchronous execution,
+   opt-in bounded execution, cooperative cancellation/deadline semantics,
+   no forced handler interruption, explicit protocol/content bounds,
+   Resources/Prompts/Completion not implemented, and MCP 2025-11-25
+   stdio tools server scope).
+
+This approval is of the product specification only. It is not approval
+of a release candidate, tag, GitHub Release, RubyGems publication or any
+Gate 1/Gate 2 action, and it does not rewrite any historical verification
+result. The published v0.1.0/v0.1.1 records and artifacts remain
+immutable.

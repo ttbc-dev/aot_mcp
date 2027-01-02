@@ -458,3 +458,32 @@ steps are in [release-candidate.md](release-candidate.md).
   separately with exact commands/evidence under `docs/results/` and
   update roadmap/README. Local surfaces not executed are `NOT RUN`, never
   `PASS`. Never rewrite historical release evidence.
+
+## G. v0.2.0 release preparation status (2027-01-02, issue #154)
+
+Status: release preparation and Gate 1 verification in progress; product-
+specification maintainer decisions recorded as a new approval record in
+issue #120 (2027-01-02 comment) and release tracking issue #154. History
+above (A–F) is retained unchanged. v0.2.0 procedure follows section F and
+[release-candidate.md](release-candidate.md); no `v0.2.0` tag, Draft
+Release, GitHub Release, RubyGems publication or Gate 1/Gate 2 approval is
+authorized until separately recorded.
+
+- [ ] Release preparation PR merged on `main` (version `0.2.0`, release
+  notes/README/installation/support/compatibility/ADR/roadmap records,
+  pinned notice digests, packaging/release expectations) with required
+  CI green on the merged source; exact release source commit recorded in
+  #154.
+- [ ] Strict read-only `release-candidate.yml` `mode=dry-run` dispatched
+  from trusted `main` for the exact source commit/version/tag; all
+  required CRuby, frozen-oracle, native-target and RubyGem verifications
+  individually PASS.
+- [ ] Staged `release-candidate-<run_id>-<run_attempt>` artifact
+  downloaded and verified with `verify-staging --require-publication-eligible`
+  for both GitHub Release and RubyGems channels; artifact inventory,
+  canonical approval package and `approval_digest` recorded in #154.
+- [ ] Gate 1 approval requested in #154 with exact release/candidate
+  identity, artifact inventory, verification matrix and approval digest;
+  tag creation, Draft Release creation, GitHub publication and RubyGems
+  publication remain forbidden until separate explicit Gate 1 and Gate 2
+  approvals (section F).

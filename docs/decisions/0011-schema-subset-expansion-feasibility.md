@@ -1,7 +1,11 @@
 # ADR 0011 — JSON Schema subset expansion feasibility and bounded design
 
 Status: **proposed decision/design record**, recorded 2027-01-01 for
-issue #113 (`v0.2.0-I`). The investigation recommends **GO for a bounded,
+issue #113 (`v0.2.0-I`); maintainer v0.2.0 disposition approved
+2027-01-02: deferral beyond v0.2.0 to v0.3.0 or later, with the bounded
+non-regexp expansion not implemented in v0.2.0 and `pattern`/
+`patternProperties` NO-GO maintained (see the maintainer decision record
+below). The investigation recommends **GO for a bounded,
 non-regexp subset expansion** and **NO-GO for `pattern` /
 `patternProperties` (ECMA-262 regexp assertions) and `format` assertion
 semantics** under the pinned Spinel runtime. This ADR changes no product
@@ -331,3 +335,32 @@ and requested disposition are recorded in the
 - `pattern`/`patternProperties` remain explicit `Unsupported`; the
   bounded regexp question stays open only through a separate decision,
   not a silent feature gap.
+
+## v0.2.0 maintainer decision record (2027-01-02)
+
+A new maintainer approval record (issue #120 2027-01-02 comment; release
+tracking issue #154) approves the v0.2.0 disposition for this ADR:
+
+- The #113 / ADR 0011 bounded non-regexp JSON Schema expansion is **not
+  implemented in v0.2.0** and is approved for deferral beyond v0.2.0 to
+  **v0.3.0 or later**. No implementation is authorized by this v0.2.0
+  approval; any future implementation still requires its own reviewed
+  follow-up design/issues, authored tests and both required pinned-
+  Spinel native target evidence.
+- The bounded M1/v0.1 JSON Schema 2020-12 subset and bounds remain
+  unchanged for v0.2.0.
+- The `pattern` / `patternProperties` NO-GO disposition is maintained
+  (pinned Spinel does not enforce `Regexp.timeout`; Ruby `Regexp` is not
+  ECMA-262), and `format` assertion semantics, remote/file `$ref`, `$id`/
+  anchors/dynamic refs, `$vocabulary`, `unevaluated*`, `contentSchema`
+  and other dialects remain explicitly unsupported.
+- The historical #120 integration disposition text above remains as
+  recorded (at that gate no acceptance had been recorded); this section
+  is the new approval record and does not rewrite historical evidence.
+  The required macOS 15 arm64 and Ubuntu 24.04 x86-64 probe legs recorded
+  above remain **NOT RUN** for this feasibility record and are not
+  retroactively claimed as PASS by this decision.
+
+This is a product-specification deferral decision only; it does not
+approve a release candidate, tag, GitHub Release, RubyGems publication or
+any Gate 1/Gate 2 action.

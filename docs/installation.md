@@ -6,9 +6,11 @@ This document covers the three supported distribution paths for
 release used `RubyMCP::VERSION` = `0.1.0` before the issue #124 rename):
 
 1. pure-Ruby RubyGem for stock CRuby (`v0.1.1` published on
-   RubyGems.org, 2026-12-31 UTC);
+   RubyGems.org, 2026-12-31 UTC; `v0.2.0` release preparation sets the
+   version to `0.2.0` with publication separately gated);
 2. GitHub native example archives for the pinned Spinel targets
-   (`v0.1.1` published, with `v0.1.0` assets retained unchanged);
+   (`v0.1.1` published, with `v0.1.0` assets retained unchanged;
+   `v0.2.0` release preparation binds `0.2.0` candidate archives);
 3. public source checkout (works for both CRuby and pinned-Spinel
    compilation; always available).
 
@@ -33,7 +35,14 @@ protected `release` environment and short-lived OIDC Trusted Publishing
 (owner account `260603`); post-release verification is recorded in
 [results/2026-12-31-v0.1.1-publication.md](results/2026-12-31-v0.1.1-publication.md).
 
-Install the published gem:
+Release preparation sets `AotMCP::VERSION` to `0.2.0`; the `v0.2.0` gem
+candidate is verified under the mandatory byte-bound #126 flow, and
+`gem install aot_mcp --version 0.2.0` applies only after v0.2.0
+publication is separately authorized and executed from the approved
+candidate. Until then the published `v0.1.1` gem commands below remain
+current.
+
+Install the published `v0.1.1` gem:
 
 ```sh
 gem install aot_mcp --version 0.1.1
@@ -154,7 +163,11 @@ The published `v0.1.1` GitHub release
 - `SHA256SUMS`, release manifest, release notes, LICENSE/NOTICE/
   THIRD_PARTY/license texts.
 
-The `v0.1.0` GitHub release
+Release preparation for `v0.2.0` binds the candidate archives
+`mcp-example-server-0.2.0-darwin-arm64.tar.gz` and
+`mcp-example-server-0.2.0-linux-x86_64.tar.gz` and the release notes from
+the exact release source commit; publication remains separately gated by
+Gate 1 and Gate 2 approvals. The `v0.1.0` GitHub release
 (https://github.com/ttbc-dev/aot_mcp/releases/tag/v0.1.0) assets are
 immutable and unchanged by the `v0.1.1` release.
 Each archive contains the fixed three-tool `mcp-example-server` binary,
@@ -172,4 +185,7 @@ record the same `source_git_commit`, `version` (`AotMCP::VERSION`) and
 `source_tree_sha256` (the `lib/**` plus packaged-examples mapping) for one
 approved source commit. `v0.1.1` publication binds the exact gem bytes,
 native archive bytes and release notes from that common candidate
-(`3298425be4127a0bd43b8f968291064de041306c`).
+(`3298425be4127a0bd43b8f968291064de041306c`). `v0.2.0` release
+preparation sets `AotMCP::VERSION` to `0.2.0`; its candidate gem bytes,
+native archive bytes and release notes are bound to one exact release
+source commit under the same flow, with publication separately gated.
