@@ -433,7 +433,9 @@ report("release promotion consumes a previous candidate artifact without rebuild
        release_text.include?("tools/release_candidate.rb validate-promotion") &&
        release_text.include?("tools/release_candidate.rb verify-staging") &&
        release_text.include?("ruby toolbox/tools/release_candidate.rb publish-draft") &&
-       release_text.include?("ruby toolbox/tools/release_candidate.rb verify-staging") &&
+       release_text.include?("args=(toolbox/tools/release_candidate.rb verify-staging") &&
+       release_text.include?("ruby \"${args[@]}\"") &&
+       !release_text.include?("args=(ruby toolbox/tools/release_candidate.rb verify-staging") &&
        release_text.include?("--execute") &&
        !release_text.include?("tools/release_build.rb") &&
        !release_text.include?("tools/release_promote.rb") &&
@@ -500,7 +502,9 @@ report("RubyGems publication consumes previous candidate staging and retains OID
        rubygems_text.include?("tools/release_candidate.rb validate-promotion") &&
        rubygems_text.include?("tools/release_candidate.rb verify-staging") &&
        rubygems_text.include?("ruby toolbox/tools/release_candidate.rb rubygems-publish") &&
-       rubygems_text.include?("ruby toolbox/tools/release_candidate.rb verify-staging") &&
+       rubygems_text.include?("args=(toolbox/tools/release_candidate.rb verify-staging") &&
+       rubygems_text.include?("ruby \"${args[@]}\"") &&
+       !rubygems_text.include?("args=(ruby toolbox/tools/release_candidate.rb verify-staging") &&
        rubygems_text.include?("rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f") &&
        rubygems_text.include?("--execute") &&
        rubygems_text.include?("EXPECTED_REPOSITORY: ttbc-dev/aot_mcp") &&
